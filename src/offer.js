@@ -7,6 +7,9 @@
 //
 // The text lives in the server's own collection `offers` (id of<10 hex>): the page of the dashboard never reads
 // it, a backup carries it. A document opens by its token and only inside Telegram, so every answer has a name.
+//
+// An invoice is the same document with `kind: 'invoice'` (caption «/invoice проект»): a client gets it as a link,
+// and the page ends with «Я оплатил» (with a field for the number of the transfer) and «Есть вопрос».
 const crypto = require('crypto');
 const express = require('express');
 const cfg = require('./config');
@@ -21,12 +24,17 @@ const join = require('./join');
 let B = null; // what the bot lends: say, kb, esc, projects, pname, mine, matchProject, botName
 const init = (ctx) => { B = ctx; };
 
-const MAX_MD = 100 * 1024, MAX_ASK = 2000, MAX_ANSWERS = 400;
+const MAX_MD = 100 * 1024, MAX_ASK = 2000, MAX_PAID = 300, MAX_ANSWERS = 400;
 const TOKEN_RE = /^[A-Za-z0-9_-]{16}$/, ID_RE = /^of[0-9a-f]{10}$/;
 const https = () => /^https:\/\//.test(cfg.baseUrl);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const one = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
 const plain = (s) => String(s || '').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/`([^`]+)`/g, '$1');
+const isInv = (o) => !!o && o.kind === 'invoice';
+// what differs between a document to agree with and an invoice to pay
+const W = (o) => (isInv(o)
+  ? { what: 'счёт', open: 'Открыть счёт', end: 'В конце две кнопки: «Я оплатил» с полем для номера перевода и «Есть вопрос».' }
+  : { what: 'документ', open: 'Открыть документ', end: 'В конце две кнопки: «Согласен с условиями» и «Хочу уточнить».' });
 const person = (u) => auth.fullName(u || {}) || (u && u.username ? '@' + u.username : 'Без имени');
 
 /* ---------- the text ---------- */
@@ -48,7 +56,7 @@ const url = (o) => 'https://t.me/' + B.botName() + '?start=of_' + o.token;
 // what the work chat hears: the words of the one who sends it, or the title with the first paragraph
 function chatText(o) {
   const body = o.note ? esc(o.note) : '<b>' + esc(o.title) + '</b>' + (o.lead ? '\n\n' + esc(o.lead) : '');
-  return body + '\n\nОткройте документ кнопкой ниже. В конце две кнопки: «Согласен с условиями» и «Хочу уточнить».';
+  return body + '\n\nОткройте ' + W(o).what + ' кнопкой ниже. ' + W(o).end;
 }
 
 /* ---------- storage ---------- */
@@ -63,20 +71,57 @@ async function create(project, md, extra) {
   return db.setDoc('offers', id, {
     project, title: o.title, lead: o.lead, md: text, note: one(extra && extra.note, 1200), token: crypto.randomBytes(12).toString('base64url'),
     at: new Date().toISOString(), by: one(extra && extra.by, 80), sent: [], answers: [],
+    ...(extra && extra.kind === 'invoice' ? { kind: 'invoice' } : {}),
   });
 }
-// the last word of everybody: who agreed, who asked what
+// An invoice puts the money it waits for into the project's budget as planned income: the sum and the currency are
+// read from the line «К оплате: 100 USD». The owner marks it as received in the dashboard once the money is there.
+const SIGNS = { '$': 'USD', '€': 'EUR', '₾': 'GEL', '₽': 'RUB', '₹': 'INR', '₺': 'TRY' };
+function due(md) {
+  const m = /к\s+оплате[^0-9\n]{0,12}([0-9][0-9  .,]*)\s*(USD|EUR|GEL|RUB|INR|TRY|[$€₾₽₹₺])/i.exec(plain(md));
+  if (!m) return null;
+  const amount = +m[1].replace(/[  ]/g, '').replace(/,(\d{1,2})$/, '.$1').replace(/,/g, '');
+  return amount > 0 ? { amount, cur: SIGNS[m[2]] || m[2].toUpperCase() } : null;
+}
+async function planIncome(doc) {
+  const o = doc.data, sum = due(o.md);
+  if (!sum) return null;
+  const id = 'b' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex'), at = new Date().toISOString();
+  const rec = await db.setDoc('money', id, {
+    kind: 'in', amount: sum.amount, cur: sum.cur, date: clock.parts(Date.now(), await clock.appTz()).d, project: o.project,
+    cat: 'Счёт', title: 'Счёт «' + o.title + '»', plan: true, invoice: doc.id, u: at,
+  });
+  hub.publish('money', id, rec.data, rec.version);
+  journal.note('add', 'money', id, rec.data, null, 'бот');
+  await db.mutateDoc('offers', doc.id, (cur) => { if (cur.token) cur.money = id; return cur; });
+  return sum;
+}
+// deleting an invoice takes back its planned income; money already marked as received stays
+async function dropIncome(o) {
+  const rec = o.money && await db.getDoc('money', o.money);
+  if (!rec || !rec.data.plan) return;
+  await db.deleteDoc('money', rec.id);
+  hub.publish('money', rec.id, null, 0, null, rec.data);
+  journal.note('del', 'money', rec.id, null, rec.data, 'бот');
+  // as every deletion: a mark, so a later merge of copies does not bring the record back
+  const at = new Date().toISOString(), g = await db.setDoc('gone', ('money-' + rec.id).slice(0, 64), { c: 'money', i: rec.id, at, u: at });
+  hub.publish('gone', g.id, g.data, g.version);
+}
+const fmt = (s) => String(s.amount).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ' + s.cur;
+
+// the last word of everybody: who agreed, who paid (with what number), who asked what
 function tally(o) {
-  const yes = new Map(), asks = [];
+  const yes = new Map(), asks = [], paid = [];
   for (const a of Array.isArray(o.answers) ? o.answers : []) {
-    if (a.kind === 'yes') yes.set(a.tg, a); else if (a.kind === 'ask') asks.push(a);
+    if (a.kind === 'yes') yes.set(a.tg, a); else if (a.kind === 'paid') paid.push(a); else if (a.kind === 'ask') asks.push(a);
   }
-  return { yes: [...yes.values()], asks };
+  return { yes: [...yes.values()], paid, asks };
 }
 const who = (a) => esc(a.name || 'Без имени') + (a.username ? ' (@' + esc(a.username) + ')' : '');
 function answersText(o) {
   const t = tally(o), lines = [];
-  lines.push(t.yes.length ? '<b>Согласны (' + t.yes.length + '):</b>\n' + t.yes.map((a) => '• ' + who(a)).join('\n') : 'Согласных пока нет.');
+  if (isInv(o)) lines.push(t.paid.length ? '<b>Отметки об оплате (' + t.paid.length + '):</b>\n' + t.paid.map((a) => '• ' + who(a) + ': ' + esc(one(a.text, 300))).join('\n') : 'Оплату пока никто не отметил.');
+  else lines.push(t.yes.length ? '<b>Согласны (' + t.yes.length + '):</b>\n' + t.yes.map((a) => '• ' + who(a)).join('\n') : 'Согласных пока нет.');
   if (t.asks.length) lines.push('<b>Вопросы (' + t.asks.length + '):</b>\n' + t.asks.slice(-12).map((a) => '• ' + who(a) + ': ' + esc(one(a.text, 500))).join('\n'));
   return lines.join('\n\n');
 }
@@ -85,38 +130,54 @@ function answersText(o) {
 const chatsOf = async (project) => (await db.listDocs('chats')).filter((d) => d.data.project === project && d.data.on !== false && d.data.tg);
 async function card(chat, doc) {
   const o = doc.data, p = await db.getDoc('projects', o.project), chats = await chatsOf(o.project), rows = [];
-  if (https()) rows.push([{ text: 'Открыть документ', web_app: { url: cfg.baseUrl + '/o/' + o.token } }]);
+  if (https()) rows.push([{ text: W(o).open, web_app: { url: cfg.baseUrl + '/o/' + o.token } }]);
   chats.slice(0, 6).forEach((c) => rows.push([{ text: ('Отправить в чат «' + one(c.data.title, 30) + '»').slice(0, 60), callback_data: 'of:s:' + doc.id + ':' + c.id }]));
-  rows.push([{ text: 'Ответы', callback_data: 'of:a:' + doc.id }, { text: 'Удалить документ', callback_data: 'of:d:' + doc.id }]);
+  rows.push([{ text: 'Ответы', callback_data: 'of:a:' + doc.id }, { text: isInv(o) ? 'Удалить счёт' : 'Удалить документ', callback_data: 'of:d:' + doc.id }]);
+  // an invoice goes to a client as a link; a work chat is the second way
+  if (isInv(o)) {
+    return B.say(chat, 'Счёт <b>«' + esc(o.title) + '»</b> сохранён в проекте <b>' + esc(p ? B.pname(p) : '') + '</b>.\n\n' +
+      'Перешли клиенту эту ссылку, она откроет счёт у меня в Telegram:\n' + esc(url(o)) + '\n\n' +
+      'В конце счёта две кнопки: «Я оплатил» с полем для номера перевода и «Есть вопрос». Каждую отметку я пришлю сюда и сохраню в переписке проекта.' +
+      (chats.length ? '\n\nМожно отправить и в рабочий чат, сообщение будет таким:\n<blockquote>' + chatText(o) + '</blockquote>' : ''), B.kb(rows));
+  }
   return B.say(chat, 'Документ <b>«' + esc(o.title) + '»</b> сохранён в проекте <b>' + esc(p ? B.pname(p) : '') + '</b>.\n\n' +
     'В конце страницы две кнопки: «Согласен с условиями» и «Хочу уточнить» с полем для вопроса. Каждый ответ я пришлю координаторам проекта и сохраню в его переписке.\n\n' +
     (chats.length ? 'Сообщение для чата будет таким:' : 'У проекта нет рабочего чата со мной. Добавь меня в чат команды (страница проекта → «Рабочие чаты») или перешли людям эту ссылку сам:\n' + esc(url(o)) + '\n\nСообщение для чата было бы таким:') +
     '\n<blockquote>' + chatText(o) + '</blockquote>', B.kb(rows));
 }
 // A text file with the caption «/offer проект»; the lines of the caption after the first one are the words for the chat.
-async function fromFile(m) {
-  const chat = m.chat.id, d = m.document, cap = String(m.caption || '').trim();
-  const head = /^\/offer(?:@\w+)?[ \t]*([^\n]*)(?:\n([\s\S]*))?$/i.exec(cap) || [], query = (head[1] || '').trim(), note = (head[2] || '').trim();
-  if (!/^text\//.test(d.mime_type || '') && !/\.(md|txt|markdown)$/i.test(String(d.file_name || ''))) return B.say(chat, 'Документ принимаю текстовым файлом: .md или .txt.');
+// «/invoice проект» does the same for an invoice.
+async function fromFile(m, kind) {
+  const chat = m.chat.id, d = m.document, cap = String(m.caption || '').trim(), inv = kind === 'invoice', cmd = inv ? '/invoice' : '/offer';
+  const head = /^\/(?:offer|invoice)(?:@\w+)?[ \t]*([^\n]*)(?:\n([\s\S]*))?$/i.exec(cap) || [], query = (head[1] || '').trim(), note = (head[2] || '').trim();
+  if (!/^text\//.test(d.mime_type || '') && !/\.(md|txt|markdown)$/i.test(String(d.file_name || ''))) return B.say(chat, (inv ? 'Счёт' : 'Документ') + ' принимаю текстовым файлом: .md или .txt.');
   if ((+d.file_size || 0) > MAX_MD) return B.say(chat, 'Файл больше 100 КБ. Сократи документ или раздели его на два.');
   const list = await B.projects(), mp = query ? B.matchProject(query, list, false) : { best: list.length === 1 ? list[0] : null };
-  if (!mp.best) return B.say(chat, query ? 'Не нашёл проект «' + esc(query) + '». Пришли файл ещё раз с подписью: /offer название проекта' : 'К какому проекту относится документ? Пришли файл ещё раз с подписью: /offer название проекта');
+  if (!mp.best) return B.say(chat, query ? 'Не нашёл проект «' + esc(query) + '». Пришли файл ещё раз с подписью: ' + cmd + ' название проекта' : 'К какому проекту относится ' + (inv ? 'счёт' : 'документ') + '? Пришли файл ещё раз с подписью: ' + cmd + ' название проекта');
   const text = (await T.readFile(d.file_id, MAX_MD)).toString('utf8');
   let doc;
-  try { doc = await create(mp.best.id, text, { name: String(d.file_name || '').replace(/\.[a-z]+$/i, ''), note, by: B.me().name }); }
+  try { doc = await create(mp.best.id, text, { name: String(d.file_name || '').replace(/\.[a-z]+$/i, ''), note, by: B.me().name, kind: inv ? 'invoice' : '' }); }
   catch (e) { return B.say(chat, e.code === 'empty' ? 'В файле нет текста.' : 'Файл больше 100 КБ. Сократи документ или раздели его на два.'); }
-  journal.event('bulk', 'Документ на согласование «' + doc.data.title + '»: проект «' + B.pname(mp.best) + '»', B.me().name || 'бот');
+  journal.event('bulk', (inv ? 'Счёт «' : 'Документ на согласование «') + doc.data.title + '»: проект «' + B.pname(mp.best) + '»', B.me().name || 'бот');
+  if (inv) {
+    const sum = await planIncome(doc);
+    doc = await db.getDoc('offers', doc.id);
+    await card(chat, doc);
+    return B.say(chat, sum ? 'В бюджет проекта добавил плановый доход: <b>' + esc(fmt(sum)) + '</b>. Когда деньги придут, сними в записи галочку «Это план».'
+      : 'Сумму в счёте не нашёл, в бюджет ничего не записал. Чтобы записалось само, в счёте нужна строка вида «К оплате: 100 USD».');
+  }
   return card(chat, doc);
 }
 // «/offer» without a file: the documents of my projects and how to add one
 async function list(chat) {
   const mine = (await all()).filter((d) => B.mine(d.data.project)).sort((a, b) => String(b.data.at).localeCompare(String(a.data.at)));
-  const how = 'Чтобы отправить команде документ на согласование, пришли мне файл .md или .txt с подписью:\n<code>/offer название проекта</code>\nСо второй строки подписи можно написать свой текст сообщения для чата.';
-  if (!mine.length) return B.say(chat, 'Документов на согласование пока нет.\n\n' + how);
+  const how = 'Чтобы отправить команде документ на согласование, пришли мне файл .md или .txt с подписью:\n<code>/offer название проекта</code>\nСо второй строки подписи можно написать свой текст сообщения для чата.\n\nСчёт клиенту — так же, с подписью <code>/invoice название проекта</code>.';
+  if (!mine.length) return B.say(chat, 'Документов и счетов пока нет.\n\n' + how);
   const ps = await B.projects(), rows = mine.slice(0, 8).map((d) => [{ text: one(d.data.title, 44), callback_data: 'of:c:' + d.id }]);
   const lines = mine.slice(0, 8).map((d) => {
     const t = tally(d.data), p = ps.find((x) => x.id === d.data.project);
-    return '• <b>' + esc(d.data.title) + '</b>' + (p ? ', ' + esc(B.pname(p)) : '') + ': согласны ' + t.yes.length + ', вопросов ' + t.asks.length;
+    return '• ' + (isInv(d.data) ? 'Счёт ' : '') + '<b>' + esc(d.data.title) + '</b>' + (p ? ', ' + esc(B.pname(p)) : '') + ': ' +
+      (isInv(d.data) ? (t.paid.length ? 'оплата отмечена' : 'не оплачен') : 'согласны ' + t.yes.length) + ', вопросов ' + t.asks.length;
   });
   return B.say(chat, 'Документы на согласование:\n' + lines.join('\n') + '\n\nНажми на документ, чтобы открыть его, отправить в чат или посмотреть ответы.\n\n' + how, B.kb(rows));
 }
@@ -129,19 +190,20 @@ async function onCallback(cq, data, chat, ack, edit) {
   const o = doc.data;
   if (m[1] === 'c') { await ack(); return card(chat, doc); }
   if (m[1] === 'a') { await ack(); return B.say(chat, '<b>«' + esc(o.title) + '»</b>\n\n' + answersText(o)); }
-  if (m[1] === 'd') { await ack(); return B.say(chat, 'Удалить документ «' + esc(o.title) + '» вместе с ответами? Ссылка на него перестанет открываться.', B.kb([[{ text: 'Да, удалить', callback_data: 'of:D:' + doc.id }], [{ text: 'Отмена', callback_data: 'x' }]])); }
+  if (m[1] === 'd') { await ack(); return B.say(chat, (isInv(o) ? 'Удалить счёт «' : 'Удалить документ «') + esc(o.title) + '» вместе с ответами? Ссылка на него перестанет открываться.' + (isInv(o) ? ' Плановый доход по счёту уйдёт из бюджета.' : ''), B.kb([[{ text: 'Да, удалить', callback_data: 'of:D:' + doc.id }], [{ text: 'Отмена', callback_data: 'x' }]])); }
   if (m[1] === 'D') {
     await db.deleteDoc('offers', doc.id);
-    journal.event('bulk', 'Документ на согласование «' + o.title + '» удалён', B.me().name || 'бот');
+    if (isInv(o)) await dropIncome(o);
+    journal.event('bulk', (isInv(o) ? 'Счёт «' : 'Документ на согласование «') + o.title + '» удалён', B.me().name || 'бот');
     await ack('Удалил');
-    return edit(chat, 'Документ «' + esc(o.title) + '» удалён. Сообщения в переписке проекта остались.');
+    return edit(chat, (isInv(o) ? 'Счёт «' : 'Документ «') + esc(o.title) + '» удалён. Сообщения в переписке проекта остались.');
   }
   // send: the work chat of this very project, the bot still in it
   const ch = m[3] ? (await chatsOf(o.project)).find((c) => c.id === m[3]) : null;
   if (!ch) return ack('Этот чат больше не привязан к проекту');
   if (!B.botName()) return ack('Бот ещё не готов, попробуй через минуту');
   try {
-    await T.tg('sendMessage', { chat_id: ch.data.tg, text: chatText(o), parse_mode: 'HTML', link_preview_options: { is_disabled: true }, reply_markup: { inline_keyboard: [[{ text: 'Открыть документ', url: url(o) }]] } });
+    await T.tg('sendMessage', { chat_id: ch.data.tg, text: chatText(o), parse_mode: 'HTML', link_preview_options: { is_disabled: true }, reply_markup: { inline_keyboard: [[{ text: W(o).open, url: url(o) }]] } });
   } catch (e) {
     await ack('Не отправилось');
     return B.say(chat, 'Не получилось написать в чат «' + esc(ch.data.title || '') + '»: ' + esc(e.message) + '. Проверь, что я всё ещё в этом чате и могу там писать.');
@@ -158,32 +220,37 @@ async function onCallback(cq, data, chat, ack, edit) {
 async function start(m, token) {
   const doc = await byToken(token);
   if (!doc) return B.say(m.chat.id, 'Этот документ больше не доступен. Попросите у организатора новую ссылку.');
+  const inv = isInv(doc.data);
   return B.say(m.chat.id, '<b>' + esc(doc.data.title) + '</b>' + (doc.data.lead ? '\n\n' + esc(doc.data.lead) : '') +
-    (https() ? '\n\nДокумент открывается прямо здесь, в Telegram. В конце можно согласиться с условиями или задать вопрос.' : '\n\nУ сервера пока нет публичного адреса, документ открыть нельзя.'),
-  https() ? { inline_keyboard: [[{ text: 'Открыть документ', web_app: { url: cfg.baseUrl + '/o/' + doc.data.token } }]] } : undefined);
+    (!https() ? '\n\nУ сервера пока нет публичного адреса, ' + W(doc.data).what + ' открыть нельзя.'
+      : inv ? '\n\nСчёт открывается прямо здесь, в Telegram. После оплаты отметьте её в конце счёта и укажите номер перевода.'
+        : '\n\nДокумент открывается прямо здесь, в Telegram. В конце можно согласиться с условиями или задать вопрос.'),
+  https() ? { inline_keyboard: [[{ text: W(doc.data).open, web_app: { url: cfg.baseUrl + '/o/' + doc.data.token } }]] } : undefined);
 }
 
 /* ---------- the page ---------- */
 function stateFor(doc, user, p) {
   const o = doc.data, tg = String(user.id), mine = (Array.isArray(o.answers) ? o.answers : []).filter((a) => a.tg === tg);
   const yes = mine.filter((a) => a.kind === 'yes').pop();
-  return {
+  const st = {
     title: o.title, md: o.md, project: p ? String(p.data.name || '') : '', app: cfg.appName, by: o.by || '', at: o.at,
     user: { name: person(user) },
     mine: { yes: yes ? yes.at : '', asks: mine.filter((a) => a.kind === 'ask').map((a) => ({ text: a.text, at: a.at })) },
   };
+  if (isInv(o)) { st.kind = 'invoice'; st.mine.paid = mine.filter((a) => a.kind === 'paid').map((a) => ({ text: a.text, at: a.at })); }
+  return st;
 }
 async function answer(doc, user, kind, text) {
   const tg = String(user.id), at = new Date().toISOString(), o = doc.data;
   const entry = { tg, name: person(user), username: String(user.username || '').slice(0, 40), kind, at };
-  if (kind === 'ask') entry.text = text;
+  if (kind === 'ask' || kind === 'paid') entry.text = text;
   let added = false;
   const next = await db.mutateDoc('offers', doc.id, (cur) => {
     if (!cur.token) return cur; // deleted meanwhile
     const list = Array.isArray(cur.answers) ? cur.answers : [];
-    // «согласен» is said once; the same question twice in a row is a double tap
+    // «согласен» is said once; the same question (or payment) twice in a row is a double tap
     const last = list.filter((a) => a.tg === tg).pop();
-    if (kind === 'yes' ? list.some((a) => a.tg === tg && a.kind === 'yes') : !!last && last.kind === 'ask' && last.text === text) return cur;
+    if (kind === 'yes' ? list.some((a) => a.tg === tg && a.kind === 'yes') : !!last && last.kind === kind && last.text === text) return cur;
     cur.answers = list.concat([entry]).slice(-MAX_ANSWERS);
     added = true;
     return cur;
@@ -192,7 +259,9 @@ async function answer(doc, user, kind, text) {
   if (!added) return next;
   // the reply of a person is kept in the project's messages and waits for review, as every reply does
   const tz = await clock.appTz(), id = 'of' + crypto.randomBytes(6).toString('hex');
-  const body = kind === 'yes' ? 'Согласен с условиями документа «' + o.title + '».' : 'Вопрос по документу «' + o.title + '»: ' + text;
+  const body = kind === 'yes' ? 'Согласен с условиями документа «' + o.title + '».'
+    : kind === 'paid' ? 'Оплатил счёт «' + o.title + '»: ' + text
+      : 'Вопрос по ' + (isInv(o) ? 'счёту' : 'документу') + ' «' + o.title + '»: ' + text;
   const msg = await db.setDoc('messages', id, {
     project: o.project, contact: '', from: entry.name + (entry.username ? ' (@' + entry.username + ')' : ''), text: body, summary: '',
     date: clock.parts(Date.now(), tz).d, channel: 'tg', review: 'pending', proposal: null, applied: [], src: 'offer', u: at,
@@ -200,9 +269,10 @@ async function answer(doc, user, kind, text) {
   hub.publish('messages', id, msg.data, msg.version);
   journal.note('add', 'messages', id, msg.data, null, 'бот');
   const link = entry.username ? '@' + esc(entry.username) : '<a href="tg://user?id=' + tg + '">' + esc(entry.name) + '</a>';
-  const news = kind === 'yes'
-    ? '<b>' + esc(entry.name) + '</b>' + (entry.username ? ' (@' + esc(entry.username) + ')' : '') + ': согласен с условиями документа «' + esc(o.title) + '».'
-    : '<b>' + esc(entry.name) + '</b>' + (entry.username ? ' (@' + esc(entry.username) + ')' : '') + ' хочет уточнить по документу «' + esc(o.title) + '»:\n<blockquote>' + esc(text) + '</blockquote>\nОтветить: ' + link;
+  const nm = '<b>' + esc(entry.name) + '</b>' + (entry.username ? ' (@' + esc(entry.username) + ')' : '');
+  const news = kind === 'yes' ? nm + ': согласен с условиями документа «' + esc(o.title) + '».'
+    : kind === 'paid' ? nm + ' отметил оплату счёта «' + esc(o.title) + '»:\n<blockquote>' + esc(text) + '</blockquote>\nПроверь поступление. Написать: ' + link
+      : nm + ' хочет уточнить по ' + (isInv(o) ? 'счёту' : 'документу') + ' «' + esc(o.title) + '»:\n<blockquote>' + esc(text) + '</blockquote>\nОтветить: ' + link;
   if (cfg.botToken) await join.tell(o.project, tg, news).catch((e) => console.error('[offer] not told:', e.message));
   return next;
 }
@@ -220,7 +290,7 @@ function router(botName) {
     const doc = await byToken(req.params.token);
     if (!doc) return res.status(404).json({ error: 'link_closed' });
     res.setHeader('Cache-Control', 'no-store');
-    res.json({ title: doc.data.title, app: cfg.appName, bot: botName(), start: 'of_' + doc.data.token });
+    res.json({ title: doc.data.title, app: cfg.appName, bot: botName(), start: 'of_' + doc.data.token, ...(isInv(doc.data) ? { kind: 'invoice' } : {}) });
   });
   r.post('/:token/me', async (req, res) => {
     const c = await ctx(req, res); if (!c) return;
@@ -229,9 +299,12 @@ function router(botName) {
   });
   r.post('/:token/answer', async (req, res) => {
     const c = await ctx(req, res); if (!c) return;
-    const kind = req.body.kind === 'yes' ? 'yes' : req.body.kind === 'ask' ? 'ask' : '';
-    const text = kind === 'ask' ? String(req.body.text == null ? '' : req.body.text).replace(/\u0000/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, MAX_ASK) : '';
-    if (!kind || (kind === 'ask' && text.length < 2)) return res.status(400).json({ error: 'bad_request' });
+    // an offer is agreed with, an invoice is paid: each takes only its own answer
+    const inv = isInv(c.doc.data), k = req.body.kind;
+    const kind = k === 'ask' ? 'ask' : k === 'yes' && !inv ? 'yes' : k === 'paid' && inv ? 'paid' : '';
+    const worded = kind === 'ask' || kind === 'paid';
+    const text = worded ? String(req.body.text == null ? '' : req.body.text).replace(/\u0000/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, kind === 'paid' ? MAX_PAID : MAX_ASK) : '';
+    if (!kind || (worded && text.length < 2)) return res.status(400).json({ error: 'bad_request' });
     const next = await answer(c.doc, c.user, kind, text);
     if (!next) return res.status(404).json({ error: 'link_closed' });
     res.json(stateFor(next, c.user, c.p));
@@ -239,4 +312,4 @@ function router(botName) {
   return r;
 }
 
-module.exports = { init, router, start, fromFile, list, onCallback, create, byToken, outline, tally, ID_RE };
+module.exports = { init, router, start, fromFile, list, onCallback, create, byToken, outline, tally, due, ID_RE };

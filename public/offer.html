@@ -96,6 +96,7 @@ a.btn.pri{color:var(--on-accent)}
 .ask label{font-weight:600}
 .ask textarea{width:100%;min-height:120px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);resize:vertical;line-height:1.45}
 .ask textarea:focus{outline:none;border-color:var(--accent)}
+.ask textarea.short{min-height:64px}
 .cnt{align-self:flex-end;font-size:12px;color:var(--mute)}
 .err{color:var(--crit);font-weight:500}
 .asked{display:flex;flex-direction:column;gap:8px}
@@ -176,7 +177,28 @@ function md(src){
 }
 
 /* ---------- screens ---------- */
+/* an invoice ends with «Я оплатил» (and the number of the transfer) and «Есть вопрос» */
+function payBox(){
+  var m=S.mine, paid=m.paid||[], h='<section class="ans"><h2>Оплата</h2>';
+  paid.forEach(function(p){h+='<div class="ok"><i>'+CHECK+'</i><div><b>Вы отметили оплату</b><span class="small">'+esc(p.text)+' · '+esc(when(p.at))+'</span></div></div>'});
+  if(paid.length)h+='<p class="small">Отметка передана. Как только деньги придут, вам напишут в Telegram.</p>';
+  if(m.asks.length)h+='<div class="asked"><p class="small">Ваши вопросы переданы. Ответ придёт в Telegram.</p>'+m.asks.map(function(a){return '<div>'+esc(a.text)+'<span>'+esc(when(a.at))+'</span></div>'}).join('')+'</div>';
+  if(mode==='paid'||mode==='ask'){
+    var pay=mode==='paid', max=pay?300:2000;
+    h+='<div class="ask"><label for="q">'+(pay?'Номер перевода':'Ваш вопрос по счёту')+'</label>'+
+      '<textarea id="q" maxlength="'+max+'"'+(pay?' class="short"':'')+' placeholder="'+(pay?'Например, 8-значный номер MoneyGram и сумма':'Напишите, что хотите уточнить')+'">'+esc(draft)+'</textarea>'+
+      '<span class="cnt" id="cnt">'+draft.length+' / '+max+'</span>'+(err?'<p class="err">'+esc(err)+'</p>':'')+
+      '<div class="acts"><button class="btn pri" data-a="send"'+(busy?' disabled':'')+'>'+(busy?'Отправляю…':pay?'Отметить оплату':'Отправить вопрос')+'</button><button class="btn" data-a="back"'+(busy?' disabled':'')+'>Отмена</button></div></div>';
+  }else{
+    if(!paid.length&&!m.asks.length)h+='<p class="lead">После перевода нажмите «Я оплатил» и укажите номер перевода: без него деньги не получить.</p>';
+    if(err)h+='<p class="err">'+esc(err)+'</p>';
+    h+='<div class="acts">'+(paid.length?'':'<button class="btn pri" data-a="paid">Я оплатил</button>')+
+      '<button class="btn" data-a="ask">'+(m.asks.length?'Ещё вопрос':'Есть вопрос')+'</button></div>';
+  }
+  return h+'</section>';
+}
 function answerBox(){
+  if(S.kind==='invoice')return payBox();
   var m=S.mine, h='<section class="ans"><h2>Ваш ответ</h2>';
   if(m.yes)h+='<div class="ok"><i>'+CHECK+'</i><div><b>Вы согласились с условиями</b><span class="small">'+esc(when(m.yes))+' · '+esc(S.user.name)+'</span></div></div>';
   if(m.asks.length)h+='<div class="asked"><p class="small">Ваши вопросы переданы координаторам проекта. Ответ придёт в Telegram.</p>'+m.asks.map(function(a){return '<div>'+esc(a.text)+'<span>'+esc(when(a.at))+'</span></div>'}).join('')+'</div>';
@@ -196,8 +218,9 @@ function render(keepScroll){
   var y=window.scrollY;
   if(S){
     document.title=S.title;
-    app.innerHTML=(S.project?'<p class="kick">'+esc(S.project)+'</p>':'')+'<article class="doc">'+md(S.md)+'</article>'+answerBox();
-    if(mode==='ask'){var t=document.getElementById('q');if(t&&!busy){t.focus();t.setSelectionRange(t.value.length,t.value.length)}}
+    var kick=S.kind==='invoice'?'Счёт'+(S.project?' · '+S.project:''):S.project;
+    app.innerHTML=(kick?'<p class="kick">'+esc(kick)+'</p>':'')+'<article class="doc">'+md(S.md)+'</article>'+answerBox();
+    if(mode==='ask'||mode==='paid'){var t=document.getElementById('q');if(t&&!busy){t.focus();t.setSelectionRange(t.value.length,t.value.length)}}
     if(keepScroll)window.scrollTo(0,y);
     arrow();
   }
@@ -227,24 +250,24 @@ function words(e){return e.code==='network'?'Нет связи. Проверьт
 function send(kind,text){
   if(busy)return;busy=true;err='';render(true);
   api('POST','/answer',{initData:initData,kind:kind,text:text}).then(function(j){
-    busy=false;S=j;if(kind==='ask'){mode='';draft='';try{localStorage.removeItem(KEY)}catch(e){}}haptic('ok');render(true);
+    busy=false;S=j;if(kind==='ask'||kind==='paid'){mode='';draft='';try{localStorage.removeItem(KEY)}catch(e){}}haptic('ok');render(true);
   },function(e){busy=false;err=words(e);haptic('error');render(true)});
 }
 app.addEventListener('click',function(ev){
   var b=ev.target.closest('[data-a]');if(!b||busy)return;
   var a=b.getAttribute('data-a');
   if(a==='yes')return send('yes','');
-  if(a==='ask'){mode='ask';err='';return render(true)}
+  if(a==='ask'||a==='paid'){if(mode!==a)draft='';mode=a;err='';return render(true)}
   if(a==='back'){mode='';err='';return render(true)}
   if(a==='send'){
     var t=(document.getElementById('q').value||'').trim();draft=t;
-    if(t.length<2){err='Напишите, что хотите уточнить.';return render(true)}
-    return send('ask',t);
+    if(t.length<2){err=mode==='paid'?'Укажите номер перевода.':'Напишите, что хотите уточнить.';return render(true)}
+    return send(mode==='paid'?'paid':'ask',t);
   }
 });
 app.addEventListener('input',function(ev){
   if(ev.target.id!=='q')return;
-  draft=ev.target.value;var c=document.getElementById('cnt');if(c)c.textContent=draft.length+' / 2000';
+  draft=ev.target.value;var c=document.getElementById('cnt');if(c)c.textContent=draft.length+' / '+ev.target.maxLength;
   if(err){err='';var x=app.querySelector('.err');if(x)x.remove()}
   try{localStorage.setItem(KEY,draft)}catch(e){}
 });
@@ -254,7 +277,7 @@ theme();
 try{if(tg){tg.ready();tg.expand();if(tg.onEvent)tg.onEvent('themeChanged',theme)}}catch(e){}
 try{draft=localStorage.getItem(KEY)||''}catch(e){}
 if(!token)gate('В ссылке нет кода документа.');
-else if(!initData)api('GET','').then(function(j){info=j;document.title=j.title;gate('Документ открывается в Telegram: так координаторы проекта видят, кто ответил.',j.bot?'https://t.me/'+j.bot+'?start='+j.start:'')},function(e){gate(words(e))});
+else if(!initData)api('GET','').then(function(j){info=j;document.title=j.title;gate(j.kind==='invoice'?'Счёт открывается в Telegram: так отметка об оплате дойдёт с вашим именем.':'Документ открывается в Telegram: так координаторы проекта видят, кто ответил.',j.bot?'https://t.me/'+j.bot+'?start='+j.start:'')},function(e){gate(words(e))});
 else api('POST','/me',{initData:initData}).then(function(j){S=j;if(draft&&!j.mine.yes)mode='';render()},function(e){gate(words(e))});
 })();
 </script>

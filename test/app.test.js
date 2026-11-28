@@ -3046,6 +3046,81 @@ test('a document the team answers: a file to the bot, a message to the work chat
   await db.removeMember(String(VERA.id));
 });
 
+test('an invoice for a client: «/invoice проект», a link to forward, «Я оплатил» with the number of the transfer', async () => {
+  const db = require('../src/db');
+  const md = '# Счёт INV-1\n\n**К оплате: 100 USD**, через MoneyGram.\n\n| № | Работа | USD |\n| --- | --- | --- |\n| 1 | Правки | 100 |\n';
+  tgFiles['files/INVFILE1'] = Buffer.from(md);
+  const file = (cap) => msg(OWNER, { document: { file_id: 'INVFILE1', file_name: 'invoice.md', mime_type: 'text/markdown', file_size: Buffer.byteLength(md) }, caption: cap });
+  const to = (id, n) => sinceMark(n, 'sendMessage').map((c) => c.params).filter((p) => String(p.chat_id) === String(id));
+  const buttons = (p) => ((p.reply_markup && p.reply_markup.inline_keyboard) || []).flat();
+
+  let n = tgCalls.length;
+  await update(file('/invoice'));
+  assert.match(to(OWNER.id, n).pop().text, /К какому проекту относится счёт\? Пришли файл ещё раз с подписью: \/invoice название проекта/);
+  n = tgCalls.length;
+  await update(file('/invoice блог'));
+  const card = to(OWNER.id, n).find((p) => /сохранён в проекте/.test(p.text));
+  const doc = (await db.listDocs('offers')).find((d) => d.data.kind === 'invoice'), token = doc.data.token;
+  assert.equal(doc.data.title, 'Счёт INV-1');
+  assert.match(card.text, /Счёт <b>«Счёт INV-1»<\/b> сохранён в проекте <b>Личный блог<\/b>/);
+  assert.ok(card.text.includes('https://t.me/prooloog_test_bot?start=of_' + token), 'the card gives the link to forward');
+  assert.equal(buttons(card).find((b) => b.web_app).text, 'Открыть счёт');
+  // the money it waits for is planned income of the project
+  assert.match(lastSay().params.text, /В бюджет проекта добавил плановый доход: <b>100 USD<\/b>/);
+  const planned = await db.getDoc('money', doc.data.money);
+  assert.deepEqual([planned.data.kind, planned.data.amount, planned.data.cur, planned.data.plan, planned.data.project, planned.data.title, planned.data.invoice],
+    ['in', 100, 'USD', true, 'p-blog', 'Счёт «Счёт INV-1»', doc.id]);
+
+  // the client opens it through the bot; outside Telegram the page learns it is an invoice
+  const LENA = { id: 777311, first_name: 'Лена', username: 'lena_client' };
+  n = tgCalls.length;
+  await update(msg(LENA, { text: '/start of_' + token }));
+  const hello = to(LENA.id, n).pop();
+  assert.match(hello.text, /^<b>Счёт INV-1<\/b>\n\nК оплате: 100 USD, через MoneyGram\.\n\nСчёт открывается прямо здесь/);
+  assert.equal(buttons(hello)[0].text, 'Открыть счёт');
+  assert.equal((await call('GET', '/api/offer/' + token)).json.kind, 'invoice');
+  const me = await call('POST', '/api/offer/' + token + '/me', { json: { initData: initData(LENA) } });
+  assert.deepEqual([me.json.kind, me.json.mine.paid], ['invoice', []]);
+
+  // an invoice is paid, not agreed with; the number of the transfer is required
+  const say = (j) => call('POST', '/api/offer/' + token + '/answer', { json: Object.assign({ initData: initData(LENA) }, j) });
+  assert.equal((await say({ kind: 'yes' })).status, 400);
+  assert.equal((await say({ kind: 'paid', text: ' ' })).status, 400);
+  n = tgCalls.length;
+  const paid = await say({ kind: 'paid', text: '  12345678,   100 USD ' });
+  assert.equal(paid.status, 200);
+  assert.deepEqual(paid.json.mine.paid.map((p) => p.text), ['12345678, 100 USD']);
+  assert.match(to(OWNER.id, n).pop().text, /<b>Лена<\/b> \(@lena_client\) отметил оплату счёта «Счёт INV-1»:\n<blockquote>12345678, 100 USD<\/blockquote>\nПроверь поступление/);
+  const kept = (await db.listDocs('messages')).filter((d) => d.data.src === 'offer' && /Оплатил счёт/.test(d.data.text));
+  assert.deepEqual(kept.map((d) => [d.data.project, d.data.review, d.data.text]), [['p-blog', 'pending', 'Оплатил счёт «Счёт INV-1»: 12345678, 100 USD']]);
+  await say({ kind: 'paid', text: '12345678, 100 USD' }); // a double tap
+  assert.equal((await db.getDoc('offers', doc.id)).data.answers.length, 1);
+  // an offer still takes no «paid»
+  const off = await db.setDoc('offers', 'of00000000aa', { project: 'p-blog', title: 'О', md: '# О', token: 'BBBBBBBBBBBBBBBB', at: new Date().toISOString(), sent: [], answers: [] });
+  assert.equal((await call('POST', '/api/offer/BBBBBBBBBBBBBBBB/answer', { json: { initData: initData(LENA), kind: 'paid', text: '123' } })).status, 400);
+  await db.deleteDoc('offers', off.id);
+
+  // the list and the answers speak of payment
+  n = tgCalls.length;
+  await update(msg(OWNER, { text: '/invoice' }));
+  assert.match(to(OWNER.id, n).pop().text, /• Счёт <b>Счёт INV-1<\/b>, Личный блог: оплата отмечена, вопросов 0/);
+  await update(tap(OWNER, 'of:a:' + doc.id));
+  assert.match(lastSay().params.text, /<b>Отметки об оплате \(1\):<\/b>\n• Лена \(@lena_client\): 12345678, 100 USD/);
+
+  // a sum written with a sign and spaces is read too; without «К оплате» nothing goes to the budget
+  const offer = require('../src/offer');
+  const due = (md) => offer.due(md);
+  assert.deepEqual(due('**К оплате:** 1 250,50 €'), { amount: 1250.5, cur: 'EUR' });
+  assert.equal(due('# Счёт\n\nИтого 100 USD'), null);
+
+  // deleting the invoice takes back the planned income
+  await update(tap(OWNER, 'of:d:' + doc.id));
+  assert.match(lastSay().params.text, /Удалить счёт «Счёт INV-1» вместе с ответами\? .* Плановый доход по счёту уйдёт из бюджета\./);
+  await update(tap(OWNER, 'of:D:' + doc.id));
+  assert.equal(await db.getDoc('offers', doc.id), null);
+  assert.equal(await db.getDoc('money', doc.data.money), null);
+});
+
 test('the map of a project: a .json file to the bot, a link for the work chat, the poll with names, a new file keeps the link and the answers', async () => {
   const db = require('../src/db');
   const GID = -1001234500777, CH = 'g1001234500777';
