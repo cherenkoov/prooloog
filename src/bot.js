@@ -208,6 +208,8 @@ async function onDocument(m, cmd) {
   if (/\.json$/i.test(name) && (cmd === 'restore' || /prooloog-backup/i.test(name))) return me().role === 'owner' ? askRestore(m) : say(chat, WHOLE_ONLY);
   // a document for the team to answer: «/offer проект» under a text file (src/offer.js)
   if (cmd === 'offer') return isLead() ? offer.fromFile(m) : say(chat, LEADS_ONLY);
+  // an invoice for a client: «/invoice проект» under a text file, paid through «Я оплатил» at its end
+  if (cmd === 'invoice') return isLead() ? offer.fromFile(m, 'invoice') : say(chat, LEADS_ONLY);
   if (/^text\//.test(d.mime_type || '') || /\.(txt|md|log|csv)$/i.test(name)) {
     if ((+d.file_size || 0) > 512 * 1024) return say(chat, 'Файл больше 512 КБ. Пришли текст покороче или вставь его сообщением.');
     const text = (await T.readFile(d.file_id, 512 * 1024)).toString('utf8').replace(/\u0000/g, '').trim();
@@ -572,6 +574,7 @@ function helpText(role) {
     '• /announce — разослать встречу команде проекта: у каждого своя кнопка входа, по ней видно, кто пришёл. /members — у кого есть доступ к твоим проектам.\n' +
     '• /digest проект — лента проекта из переписки рабочего чата, с предложениями на ревью.\n' +
     '• /offer — документ на согласование: пришли файл .md или .txt с подписью «/offer проект», я отправлю его в чат команды. В конце документа кнопки «Согласен с условиями» и «Хочу уточнить»; ответы приходят сюда.\n' +
+    '• /invoice — счёт клиенту: файл .md или .txt с подписью «/invoice проект». Я дам ссылку для клиента; в конце счёта кнопки «Я оплатил» с номером перевода и «Есть вопрос».\n' +
     '• /login — ссылка для входа в обычном браузере.\n\n' +
     'Ответ клиента я только сохраняю. Сам проект меняется после ревью в дэшборде: подтвердить можешь ты или другой координатор.';
   return '<b>' + n + '</b> на связи.\n\n' +
@@ -589,6 +592,7 @@ function helpText(role) {
     '• /digest проект — лента проекта: что нового в переписке рабочего чата и в голосовых, сжато и по дням, с предложениями на ревью. /digest all проект — по всей переписке. В рабочем чате мне нужны права администратора: /admin в чате повторяет просьбу о них.\n' +
     '• /club проект — приглашение для личных встреч: постоянная ссылка, QR-код и тексты для участника и мастера. Человек заполняет анкету и попадает в контакты проекта.\n' +
     '• /offer — документ на согласование: пришли файл .md или .txt с подписью «/offer проект», я отправлю его в чат команды. В конце документа кнопки «Согласен с условиями» и «Хочу уточнить»; ответы приходят сюда.\n' +
+    '• /invoice — счёт клиенту: файл .md или .txt с подписью «/invoice проект». Я дам ссылку для клиента; в конце счёта кнопки «Я оплатил» с номером перевода и «Есть вопрос».\n' +
     '• /invite @имя editor или viewer — дать доступ ко всем проектам, /members — кто в команде. Доступ к выбранным проектам: значок «поделиться» рядом с «Данные» в дэшборде.\n\n' +
     'Ответ клиента я только сохраняю и привязываю к проекту. Сам проект меняется после ревью в дэшборде: подтвердить можешь ты или координатор проекта.';
 }
@@ -608,13 +612,13 @@ async function onCommand(m, role, cmd, arg) {
   }
   if (cmd === 'cancel') { await db.setState(uid, {}); return say(chat, 'Отменил.'); }
   // what belongs to a project is for everybody who runs it; what belongs to the whole dashboard is the owner's
-  const LEAD = ['digest', 'onboard', 'club', 'announce', 'votes', 'answers', 'members', 'offer'];
+  const LEAD = ['digest', 'onboard', 'club', 'announce', 'votes', 'answers', 'members', 'offer', 'invoice'];
   const WHOLE = ['ask', 'end', 'memory', 'forget', 'connect', 'usage', 'google', 'notes', 'backup', 'restore', 'invite', 'remove', 'admin'];
   if (!owner && WHOLE.includes(cmd)) return say(chat, WHOLE_ONLY);
   if (!owner && LEAD.includes(cmd) && role !== 'manager') return say(chat, LEADS_ONLY);
   if (!owner && !LEAD.includes(cmd)) return say(chat, 'Не знаю такую команду. Список: /help');
   if (cmd === 'digest') return feed(chat, arg);
-  if (cmd === 'offer') return offer.list(chat);
+  if (cmd === 'offer' || cmd === 'invoice') return offer.list(chat);
   if (cmd === 'ask') return askClaude(chat, uid, arg);
   if (cmd === 'end') {
     const r = await asks.end('command');
