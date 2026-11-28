@@ -9,7 +9,7 @@
 // it, a backup carries it. A document opens by its token and only inside Telegram, so every answer has a name.
 //
 // An invoice is the same document with `kind: 'invoice'` (caption «/invoice проект»): a client gets it as a link,
-// and the page ends with «Я оплатил» (with a field for the number of the transfer) and «Есть вопрос».
+// and the page ends with «Я оплатил(а)» (with a field for the number of the transfer) and «Есть вопрос».
 const crypto = require('crypto');
 const express = require('express');
 const cfg = require('./config');
@@ -33,7 +33,7 @@ const plain = (s) => String(s || '').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/
 const isInv = (o) => !!o && o.kind === 'invoice';
 // what differs between a document to agree with and an invoice to pay
 const W = (o) => (isInv(o)
-  ? { what: 'счёт', open: 'Открыть счёт', end: 'В конце две кнопки: «Я оплатил» с полем для номера перевода и «Есть вопрос».' }
+  ? { what: 'счёт', open: 'Открыть счёт', end: 'В конце две кнопки: «Я оплатил(а)» с полем для номера перевода и «Есть вопрос».' }
   : { what: 'документ', open: 'Открыть документ', end: 'В конце две кнопки: «Согласен с условиями» и «Хочу уточнить».' });
 const person = (u) => auth.fullName(u || {}) || (u && u.username ? '@' + u.username : 'Без имени');
 
@@ -137,7 +137,7 @@ async function card(chat, doc) {
   if (isInv(o)) {
     return B.say(chat, 'Счёт <b>«' + esc(o.title) + '»</b> сохранён в проекте <b>' + esc(p ? B.pname(p) : '') + '</b>.\n\n' +
       'Перешли клиенту эту ссылку, она откроет счёт у меня в Telegram:\n' + esc(url(o)) + '\n\n' +
-      'В конце счёта две кнопки: «Я оплатил» с полем для номера перевода и «Есть вопрос». Каждую отметку я пришлю сюда и сохраню в переписке проекта.' +
+      'В конце счёта две кнопки: «Я оплатил(а)» с полем для номера перевода и «Есть вопрос». Каждую отметку я пришлю сюда и сохраню в переписке проекта.' +
       (chats.length ? '\n\nМожно отправить и в рабочий чат, сообщение будет таким:\n<blockquote>' + chatText(o) + '</blockquote>' : ''), B.kb(rows));
   }
   return B.say(chat, 'Документ <b>«' + esc(o.title) + '»</b> сохранён в проекте <b>' + esc(p ? B.pname(p) : '') + '</b>.\n\n' +
@@ -260,7 +260,7 @@ async function answer(doc, user, kind, text) {
   // the reply of a person is kept in the project's messages and waits for review, as every reply does
   const tz = await clock.appTz(), id = 'of' + crypto.randomBytes(6).toString('hex');
   const body = kind === 'yes' ? 'Согласен с условиями документа «' + o.title + '».'
-    : kind === 'paid' ? 'Оплатил счёт «' + o.title + '»: ' + text
+    : kind === 'paid' ? 'Оплатил(а) счёт «' + o.title + '»: ' + text
       : 'Вопрос по ' + (isInv(o) ? 'счёту' : 'документу') + ' «' + o.title + '»: ' + text;
   const msg = await db.setDoc('messages', id, {
     project: o.project, contact: '', from: entry.name + (entry.username ? ' (@' + entry.username + ')' : ''), text: body, summary: '',
@@ -271,7 +271,7 @@ async function answer(doc, user, kind, text) {
   const link = entry.username ? '@' + esc(entry.username) : '<a href="tg://user?id=' + tg + '">' + esc(entry.name) + '</a>';
   const nm = '<b>' + esc(entry.name) + '</b>' + (entry.username ? ' (@' + esc(entry.username) + ')' : '');
   const news = kind === 'yes' ? nm + ': согласен с условиями документа «' + esc(o.title) + '».'
-    : kind === 'paid' ? nm + ' отметил оплату счёта «' + esc(o.title) + '»:\n<blockquote>' + esc(text) + '</blockquote>\nПроверь поступление. Написать: ' + link
+    : kind === 'paid' ? nm + ' отметил(а) оплату счёта «' + esc(o.title) + '»:\n<blockquote>' + esc(text) + '</blockquote>\nПроверь поступление. Написать: ' + link
       : nm + ' хочет уточнить по ' + (isInv(o) ? 'счёту' : 'документу') + ' «' + esc(o.title) + '»:\n<blockquote>' + esc(text) + '</blockquote>\nОтветить: ' + link;
   if (cfg.botToken) await join.tell(o.project, tg, news).catch((e) => console.error('[offer] not told:', e.message));
   return next;

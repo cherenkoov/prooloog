@@ -177,7 +177,7 @@ function md(src){
 }
 
 /* ---------- screens ---------- */
-/* an invoice ends with «Я оплатил» (and the number of the transfer) and «Есть вопрос» */
+/* an invoice ends with «Я оплатил(а)» (and the number of the transfer) and «Есть вопрос» */
 function payBox(){
   var m=S.mine, paid=m.paid||[], h='<section class="ans"><h2>Оплата</h2>';
   paid.forEach(function(p){h+='<div class="ok"><i>'+CHECK+'</i><div><b>Вы отметили оплату</b><span class="small">'+esc(p.text)+' · '+esc(when(p.at))+'</span></div></div>'});
@@ -190,9 +190,9 @@ function payBox(){
       '<span class="cnt" id="cnt">'+draft.length+' / '+max+'</span>'+(err?'<p class="err">'+esc(err)+'</p>':'')+
       '<div class="acts"><button class="btn pri" data-a="send"'+(busy?' disabled':'')+'>'+(busy?'Отправляю…':pay?'Отметить оплату':'Отправить вопрос')+'</button><button class="btn" data-a="back"'+(busy?' disabled':'')+'>Отмена</button></div></div>';
   }else{
-    if(!paid.length&&!m.asks.length)h+='<p class="lead">После перевода нажмите «Я оплатил» и укажите номер перевода: без него деньги не получить.</p>';
+    if(!paid.length&&!m.asks.length)h+='<p class="lead">После перевода нажмите «Я оплатил(а)» и укажите номер перевода: без него деньги не получить.</p>';
     if(err)h+='<p class="err">'+esc(err)+'</p>';
-    h+='<div class="acts">'+(paid.length?'':'<button class="btn pri" data-a="paid">Я оплатил</button>')+
+    h+='<div class="acts">'+(paid.length?'':'<button class="btn pri" data-a="paid">Я оплатил(а)</button>')+
       '<button class="btn" data-a="ask">'+(m.asks.length?'Ещё вопрос':'Есть вопрос')+'</button></div>';
   }
   return h+'</section>';

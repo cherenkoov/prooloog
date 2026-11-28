@@ -3046,7 +3046,7 @@ test('a document the team answers: a file to the bot, a message to the work chat
   await db.removeMember(String(VERA.id));
 });
 
-test('an invoice for a client: «/invoice проект», a link to forward, «Я оплатил» with the number of the transfer', async () => {
+test('an invoice for a client: «/invoice проект», a link to forward, «Я оплатил(а)» with the number of the transfer', async () => {
   const db = require('../src/db');
   const md = '# Счёт INV-1\n\n**К оплате: 100 USD**, через MoneyGram.\n\n| № | Работа | USD |\n| --- | --- | --- |\n| 1 | Правки | 100 |\n';
   tgFiles['files/INVFILE1'] = Buffer.from(md);
@@ -3090,9 +3090,9 @@ test('an invoice for a client: «/invoice проект», a link to forward, «�
   const paid = await say({ kind: 'paid', text: '  12345678,   100 USD ' });
   assert.equal(paid.status, 200);
   assert.deepEqual(paid.json.mine.paid.map((p) => p.text), ['12345678, 100 USD']);
-  assert.match(to(OWNER.id, n).pop().text, /<b>Лена<\/b> \(@lena_client\) отметил оплату счёта «Счёт INV-1»:\n<blockquote>12345678, 100 USD<\/blockquote>\nПроверь поступление/);
-  const kept = (await db.listDocs('messages')).filter((d) => d.data.src === 'offer' && /Оплатил счёт/.test(d.data.text));
-  assert.deepEqual(kept.map((d) => [d.data.project, d.data.review, d.data.text]), [['p-blog', 'pending', 'Оплатил счёт «Счёт INV-1»: 12345678, 100 USD']]);
+  assert.match(to(OWNER.id, n).pop().text, /<b>Лена<\/b> \(@lena_client\) отметил\(а\) оплату счёта «Счёт INV-1»:\n<blockquote>12345678, 100 USD<\/blockquote>\nПроверь поступление/);
+  const kept = (await db.listDocs('messages')).filter((d) => d.data.src === 'offer' && /Оплатил\(а\) счёт/.test(d.data.text));
+  assert.deepEqual(kept.map((d) => [d.data.project, d.data.review, d.data.text]), [['p-blog', 'pending', 'Оплатил(а) счёт «Счёт INV-1»: 12345678, 100 USD']]);
   await say({ kind: 'paid', text: '12345678, 100 USD' }); // a double tap
   assert.equal((await db.getDoc('offers', doc.id)).data.answers.length, 1);
   // an offer still takes no «paid»
