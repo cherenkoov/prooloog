@@ -3311,6 +3311,20 @@ test('the host of a paid call: a link bound to one invoice, the meeting, who has
   assert.deepEqual([me.count, me.sure], [2, 1]);
   assert.deepEqual(me.people.map((p) => [p.name, p.username, p.way, p.sure]), [['Зоя', 'zoya_p', 'Звёзды Telegram', true], ['Павел', '', 'Россия', false]]);
   assert.doesNotMatch(JSON.stringify(me), /0001|CH-HOST-1|2200|GE00|zoom\.us\/j\/77.*zoom/);
+  // the budget: the price times the people who paid, shared as the invoice says; the one who pays never sees the shares
+  const offer = require('../src/offer');
+  assert.deepEqual([me.sum, me.split], [{ amount: 24, cur: 'USD' }, []]);
+  const withSplit = md + '\n## Распределение бюджета\n\n- Арджун, ведущий: 30%\n- **Наталья**, ведущая — 30 %\n- Техподдержка: 30%\n- Развитие проекта: 10%\n- без доли\n';
+  assert.deepEqual(offer.split(withSplit), [{ label: 'Арджун, ведущий', pct: 30 }, { label: 'Наталья, ведущая', pct: 30 }, { label: 'Техподдержка', pct: 30 }, { label: 'Развитие проекта', pct: 10 }]);
+  assert.deepEqual([offer.split(md), offer.split('# С\n\n## Бюджет\n\n- А: 12,5%\n- Б: 150%\n')], [[], [{ label: 'А', pct: 12.5 }]]);
+  assert.doesNotMatch(offer.shown(withSplit), /Распределение|Арджун/);
+  assert.equal(offer.after(withSplit), 'Ссылка: https://zoom.us/j/77');
+  await db.mutateDoc('offers', ID, (cur) => { cur.md = withSplit; return cur; });
+  me = (await page()).json;
+  assert.deepEqual(me.sum, { amount: 24, cur: 'USD' });
+  assert.deepEqual(me.split.map((x) => [x.label, x.pct, x.amount]), [['Арджун, ведущий', 30, 7.2], ['Наталья, ведущая', 30, 7.2], ['Техподдержка', 30, 7.2], ['Развитие проекта', 10, 2.4]]);
+  const buyer = (await call('POST', '/api/offer/' + TOKEN + '/me', { json: { initData: initData(PAVEL) } })).json;
+  assert.doesNotMatch(JSON.stringify(buyer), /Распределение|Техподдержка/);
   // the one who runs the project sees the same page and is not added to the hosts
   const lead = (await call('POST', '/api/host/' + host + '/me', { json: { initData: initData(OWNER) } })).json;
   assert.deepEqual([lead.lead, lead.count], [true, 2]);

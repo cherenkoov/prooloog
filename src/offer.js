@@ -103,7 +103,19 @@ function stars(md) {
 // «## После оплаты» and everything under it, up to the next heading: kept off the page, sent after a payment in Stars
 const AFTER_RE = /(^|\n)#{1,3}[ \t]+после[ \t]+оплаты[ \t]*(?:\n([\s\S]*?))?(?=\n#{1,3}[ \t]|$)/i;
 const after = (md) => { const m = AFTER_RE.exec(String(md || '')); return m ? String(m[2] || '').trim().slice(0, 3000) : ''; };
-const shown = (md) => String(md || '').replace(AFTER_RE, '$1').trim();
+// «## Распределение бюджета»: how the money of the invoice is shared («- Ведущий: 30%»). Like «После оплаты» it is
+// kept off the page of the one who pays; the hosts see it on their page, next to the sum collected.
+const SPLIT_RE = /(^|\n)#{1,3}[ \t]+(?:распределение(?:[ \t]+бюджета)?|бюджет)[ \t]*(?:\n([\s\S]*?))?(?=\n#{1,3}[ \t]|$)/i;
+function split(md) {
+  const m = SPLIT_RE.exec(String(md || '')), out = [];
+  for (const l of (m ? String(m[2] || '') : '').split('\n')) {
+    const x = /^[ \t]*[-*+][ \t]+(.*?)[ \t]*[:—–-][ \t]*(\d{1,3}(?:[.,]\d{1,2})?)[ \t]*%[ \t]*$/.exec(l);
+    const pct = x ? +x[2].replace(',', '.') : 0;
+    if (x && pct > 0 && pct <= 100 && out.length < 12) out.push({ label: one(plain(x[1]), 80), pct });
+  }
+  return out;
+}
+const shown = (md) => String(md || '').replace(AFTER_RE, '$1').replace(SPLIT_RE, '$1').trim();
 // An invoice with several ways to pay opens as a few short screens instead of one long page: what it is for, the
 // choice of a way, then that way alone with a «Скопировать» button at every value. The ways are the list under
 // the heading «Как оплатить»: a top-level item is a way («- **Россия**»), the items indented under it are its
@@ -199,6 +211,8 @@ async function card(chat, doc) {
       'Перешли клиенту эту ссылку, она откроет счёт у меня в Telegram:\n' + esc(url(o)) + '\n\n' +
       'В конце счёта две кнопки: «Я оплатил(а)» с полем для номера перевода и «Есть вопрос». Каждую отметку я пришлю сюда и сохраню в переписке проекта.' +
       (flow(o.md) ? '\n\nСпособов оплаты в счёте: ' + flow(o.md).methods.length + '. Счёт откроется короткими экранами: описание, выбор способа, затем реквизиты одного способа с кнопками «Скопировать».' : '') +
+      (split(o.md).length ? '\n\nРаспределение бюджета: ' + split(o.md).map((x) => esc(x.label) + ' ' + x.pct + '%').join(', ') + '. Его и сумму сбора видят ведущие на своей странице; тому, кто платит, раздел не показывается.' +
+        (Math.abs(split(o.md).reduce((a, x) => a + x.pct, 0) - 100) > 0.01 ? ' Доли в сумме дают ' + split(o.md).reduce((a, x) => a + x.pct, 0) + '%, а не 100%: проверь файл.' : '') : '') +
       (stars(o.md) ? '\n\nОплата звёздами включена: ' + stars(o.md) + ' ⭐. ' + (after(o.md) ? 'После такой оплаты я сам отправлю человеку раздел «После оплаты» из счёта; на странице счёта этого раздела нет.' : 'Раздела «После оплаты» в счёте нет: после оплаты звёздами я только поблагодарю человека, остальное нужно написать самому.')
         : '\n\nЧтобы счёт можно было оплатить звёздами Telegram, добавь в файл строку «Оплата звёздами: 900», а то, что прислать после оплаты, — в раздел «## После оплаты».') +
       (chats.length ? '\n\nМожно отправить и в рабочий чат, сообщение будет таким:\n<blockquote>' + chatText(o) + '</blockquote>' : ''), B.kb(rows));
@@ -454,7 +468,7 @@ async function hostCallback(hm, chat, ack) {
   if (!o.host) return B.say(chat, 'Встреча привязана. Ссылку для ведущего даёт кнопка «Страница ведущего» у счёта.', B.kb([[{ text: 'Страница ведущего', callback_data: 'of:h:' + doc.id }]]));
   const mt = await meeting(o), hs = hostsOf(o);
   return B.say(chat, 'Страница ведущего по счёту <b>«' + esc(o.title) + '»</b>.\n\nПерешли ведущему эту ссылку:\n' + esc(hostUrl(o)) + '\n\n' +
-    'Кто откроет её, станет ведущим только этого счёта: увидит дату, ссылку на созвон, кто оплатил и сколько участников собралось, и будет получать от меня сообщение о каждой новой оплате. Реквизиты и то, что люди пишут о переводе, ведущий не видит.\n\n' +
+    'Кто откроет её, станет ведущим только этого счёта: увидит дату, ссылку на созвон, кто оплатил, сколько участников собралось, сумму сбора и распределение бюджета, и будет получать от меня сообщение о каждой новой оплате. Реквизиты и то, что люди пишут о переводе, ведущий не видит.\n\n' +
     'Встреча: ' + (mt ? esc(whenText(mt)) + (mt.link ? '' : ' — ссылки на созвон у встречи пока нет') + '. Ведущим я напомню о ней за день и за час.' : 'не привязана, поэтому даты на странице нет и напоминаний не будет.') + '\n' +
     'Ведущие: ' + (hs.length ? hs.map((h) => esc(h.name) + (h.username ? ' (@' + esc(h.username) + ')' : '')).join(', ') : 'пока никто не открыл ссылку') + '.',
   B.kb([[{ text: mt ? 'Другая встреча' : 'Привязать встречу', callback_data: 'of:e:' + doc.id }]].concat(https() ? [[{ text: 'Открыть страницу ведущего', web_app: { url: cfg.baseUrl + '/oh/' + o.host } }]] : [])));
@@ -475,9 +489,12 @@ function hostRouter() {
     if (!user) return res.status(401).json({ error: 'unauthorized' });
     const b = await bindHost(found, user);
     if (!b) return res.status(404).json({ error: 'link_closed' });
-    const o = b.doc.data, mt = await meeting(o), list = payers(o);
+    const o = b.doc.data, mt = await meeting(o), list = payers(o), price = due(o.md);
+    // the sum is the price of the invoice times the people who paid; the shares are counted from it
+    const total = price ? Math.round(price.amount * list.length * 100) / 100 : 0;
+    const shares = split(o.md).map((x) => ({ label: x.label, pct: x.pct, amount: price ? Math.round(total * x.pct) / 100 : 0 }));
     res.setHeader('Cache-Control', 'no-store');
-    res.json({ title: o.title, project: String(p.data.name || ''), app: cfg.appName, user: { name: person(user) }, lead: b.lead, due: due(o.md), stars: stars(o.md) || 0,
+    res.json({ title: o.title, project: String(p.data.name || ''), app: cfg.appName, user: { name: person(user) }, lead: b.lead, due: price, stars: stars(o.md) || 0, sum: price ? { amount: total, cur: price.cur } : null, split: shares,
       when: mt ? { ms: mt.ms, timed: mt.timed, d: mt.d, t: mt.t, label: mt.label, title: mt.title } : null, link: mt ? mt.link : '',
       count: list.length, sure: list.filter((x) => x.sure).length, people: list.slice(-300).reverse() });
   });
@@ -555,4 +572,4 @@ function router(botName) {
   return r;
 }
 
-module.exports = { init, router, hostRouter, hostStart, payers, start, fromFile, list, onCallback, create, byToken, outline, tally, due, stars, after, shown, flow, preCheckout, paidStars, ID_RE };
+module.exports = { init, router, hostRouter, hostStart, payers, start, fromFile, list, onCallback, create, byToken, outline, tally, due, stars, after, shown, split, flow, preCheckout, paidStars, ID_RE };
