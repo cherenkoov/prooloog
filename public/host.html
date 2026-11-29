@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Эфир</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+/* The page of a host: one paid call, when it is and who has paid. Same palette and type as the invoice. */
+:root{
+  --bg:#eceef3; --surface:#ffffff; --surface2:#f3f4f8; --ink:#14161c; --mute:#5f6575; --line:#dcdfe8;
+  --accent:#1c8556; --on-accent:#ffffff; --crit:#c2362b;
+  --display:"Unbounded","Golos Text",system-ui,sans-serif;
+  --body:"Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#0e1015; --surface:#171a22; --surface2:#1e222c; --ink:#eceef4; --mute:#9aa1b2; --line:#2b303c;
+  --accent:#4fc48c; --on-accent:#06281a; --crit:#f2766a;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+h1,h2,p,ul{margin:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+
+#app{max-width:720px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 18px calc(32px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:18px}
+.kick{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font:600 26px/1.15 var(--display);letter-spacing:-.02em;text-wrap:balance;overflow-wrap:break-word}
+.lead{color:var(--mute)}
+.small{font-size:13px;color:var(--mute)}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font-weight:600;text-align:center;text-decoration:none;color:inherit}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn[disabled]{opacity:.55}
+.card{display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.card h2{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.big{font:600 24px/1.2 var(--display);letter-spacing:-.01em}
+.num{font:600 44px/1 var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.sum{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;gap:10px}
+.list{list-style:none;padding:0;display:flex;flex-direction:column}
+.list li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line)}
+.list b{font-weight:600;overflow-wrap:anywhere}
+.list span{grid-column:1;font-size:13px;color:var(--mute)}
+.list i{grid-column:2;grid-row:1 / span 2;align-self:center;font-style:normal;font-size:12px;font-weight:600;padding:4px 8px;border-radius:8px;white-space:nowrap}
+.list i.sure{background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--accent)}
+.list i.wait{background:var(--surface2);color:var(--mute)}
+.gate{min-height:70vh;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.err{color:var(--crit);font-weight:500}
+</style>
+</head>
+<body>
+<div id="app" aria-live="polite"><p class="lead">Загружаю…</p></div>
+<script>
+(function(){
+'use strict';
+var tg=window.Telegram&&window.Telegram.WebApp, initData=(tg&&tg.initData)||'';
+var token=(/\/oh\/([A-Za-z0-9_-]{16})(?:$|[/?#])/.exec(location.pathname)||[])[1]||'';
+var app=document.getElementById('app'), S=null, busy=false, err='';
+var MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'], WD=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function theme(){var dark=tg&&tg.colorScheme?tg.colorScheme==='dark':window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches;document.documentElement.setAttribute('data-theme',dark?'dark':'light')}
+function two(n){return (n<10?'0':'')+n}
+function plural(n,a,b,c){var m=n%100,k=n%10;return m>10&&m<20?c:k===1?a:k>1&&k<5?b:c}
+function api(method,path,body){
+  return fetch('/api/host/'+token+path,{method:method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined}).then(function(r){
+    return r.json().catch(function(){return null}).then(function(j){if(!r.ok){var e=new Error((j&&j.error)||'http_'+r.status);e.code=(j&&j.error)||'';throw e}return j});
+  },function(){var e=new Error('network');e.code='network';throw e});
+}
+function words(e){return e.code==='network'?'Нет связи. Проверьте интернет и попробуйте ещё раз.':e.code==='link_closed'?'Эта ссылка ведущего больше не действует.':e.code==='unauthorized'?'Сессия Telegram устарела. Закройте страницу и откройте её заново.':e.code==='rate_limited'?'Слишком много запросов. Подождите минуту.':'Не получилось загрузить. Попробуйте ещё раз.'}
+/* the moment of the meeting by the clock of this phone; the organizer's own wording stands under it */
+function local(ms,timed){var d=new Date(ms);return d.getDate()+' '+MON[d.getMonth()]+', '+WD[d.getDay()]+(timed?' · '+two(d.getHours())+':'+two(d.getMinutes()):'')}
+function left(ms){
+  var s=Math.round((ms-Date.now())/60000);
+  if(s<-180)return 'Эфир прошёл';
+  if(s<=0)return 'Эфир идёт';
+  if(s<60)return 'Через '+s+' '+plural(s,'минуту','минуты','минут');
+  var h=Math.round(s/60);if(h<24)return 'Через '+h+' '+plural(h,'час','часа','часов');
+  var dd=Math.round(h/24);return 'Через '+dd+' '+plural(dd,'день','дня','дней');
+}
+function gcal(){
+  var w=S.when, f=function(ms){return new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g,'')};
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(S.title)+'&dates='+f(w.ms)+'/'+f(w.ms+3600000)+(S.link?'&details='+encodeURIComponent('Созвон: '+S.link):'');
+}
+function at(iso){var d=new Date(iso);return isNaN(d)?'':d.getDate()+' '+MON[d.getMonth()]+', '+two(d.getHours())+':'+two(d.getMinutes())}
+function render(){
+  document.title=S.title;
+  var w=S.when, h='<p class="kick">Эфир'+(S.project?' · '+esc(S.project):'')+'</p><h1>'+esc(S.title)+'</h1>';
+  if(S.lead)h+='<p class="small">Так страницу видит ведущий. В список ведущих вы не добавлены.</p>';
+  h+='<section class="card"><h2>Когда</h2>';
+  if(w){
+    h+='<p class="big">'+esc(local(w.ms,w.timed))+'</p><p class="lead">'+(w.timed?esc(left(w.ms))+' · время по часам вашего телефона':'Время ещё не назначено')+'</p><div class="col">'+
+      (S.link?'<a class="btn pri" data-open href="'+esc(S.link)+'" target="_blank" rel="noopener noreferrer">Открыть созвон</a>':'<p class="small">Ссылки на созвон пока нет: она появится здесь, когда организатор её добавит.</p>')+
+      (w.timed?'<a class="btn" data-open href="'+esc(gcal())+'" target="_blank" rel="noopener noreferrer">Добавить в Google Календарь</a>':'')+'</div>';
+  }else h+='<p class="big">Дата ещё не назначена</p><p class="lead">Она появится здесь, когда организатор привяжет эфир к встрече.</p>';
+  h+='</section><section class="card"><h2>Участники</h2><div class="sum"><span class="num">'+S.count+'</span><span class="lead">'+plural(S.count,'человек оплатил','человека оплатили','человек оплатили')+'</span></div>';
+  if(S.count&&S.sure<S.count)h+='<p class="small">Подтверждено звёздами: '+S.sure+'. Остальные отметили перевод, поступление проверяет организатор.</p>';
+  if(!S.count)h+='<p class="lead">Пока никто не оплатил. О каждой новой оплате бот напишет вам в Telegram.</p>';
+  else h+='<ul class="list">'+S.people.map(function(p){return '<li><b>'+esc(p.name)+(p.username?' <span style="display:inline;font-weight:400">@'+esc(p.username)+'</span>':'')+'</b><span>'+esc([p.way,at(p.at)].filter(Boolean).join(' · '))+'</span><i class="'+(p.sure?'sure':'wait')+'">'+(p.sure?'оплачено':'отметка')+'</i></li>'}).join('')+'</ul>';
+  h+='</section>'+(err?'<p class="err">'+esc(err)+'</p>':'')+'<button class="btn" data-a="load"'+(busy?' disabled':'')+'>'+(busy?'Обновляю…':'Обновить')+'</button>'+
+    '<p class="small">Вы видите только этот эфир. Бот пишет о каждой новой оплате'+(w?' и напоминает об эфире за день и за час':'')+'.</p>';
+  app.innerHTML=h;
+}
+function gate(text,link){app.innerHTML='<div class="gate"><h1>Страница ведущего</h1><p class="lead">'+esc(text)+'</p>'+(link?'<a class="btn pri" href="'+esc(link)+'">Открыть в Telegram</a>':'')+'</div>'}
+function load(first){
+  if(busy)return;busy=true;err='';if(S)render();
+  api('POST','/me',{initData:initData}).then(function(j){busy=false;S=j;render()},function(e){busy=false;if(first||e.code==='link_closed')gate(words(e));else{err=words(e);render()}});
+}
+app.addEventListener('click',function(ev){
+  var a=ev.target.closest&&ev.target.closest('a[data-open]');
+  if(a){try{if(tg&&tg.openLink){ev.preventDefault();tg.openLink(a.href)}}catch(e){}return}
+  var b=ev.target.closest('[data-a="load"]');if(b)load(false);
+});
+theme();
+try{if(tg){tg.ready();tg.expand();if(tg.onEvent)tg.onEvent('themeChanged',theme)}}catch(e){}
+if(!token)gate('В ссылке нет кода эфира.');
+else if(!initData)api('GET','').then(function(j){document.title=j.title;gate('Страница открывается в Telegram: так видно, кто её смотрит.',j.bot?'https://t.me/'+j.bot+'?start='+j.start:'')},function(e){gate(words(e))});
+else load(true);
+})();
+</script>
+</body>
+</html>
