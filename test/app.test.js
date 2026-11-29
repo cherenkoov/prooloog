@@ -3050,6 +3050,152 @@ test('a document the team answers: a file to the bot, a message to the work chat
   await db.removeMember(String(VERA.id));
 });
 
+test('a document waits for its hour: «Отправить позже», the hour by a button or in words, the pass that sends it', async () => {
+  const db = require('../src/db'), offer = require('../src/offer'), clock = require('../src/clock');
+  const GID = -1001234500777, CH = 'g1001234500777';
+  await db.setDoc('chats', CH, { tg: GID, title: 'Утренний чат', kind: 'supergroup', project: 'p-blog', on: true, collect: 'ask' });
+  tgFiles['files/LATERFILE'] = Buffer.from('# Оффер на утро\n\nУсловия подключения.\n');
+  const to = (id, n) => sinceMark(n, 'sendMessage').map((c) => c.params).filter((p) => String(p.chat_id) === String(id));
+  const buttons = (p) => ((p.reply_markup && p.reply_markup.inline_keyboard) || []).flat();
+  const later = async (id) => (await db.getDoc('offers', id)).data.later || [];
+
+  // what people write about the hour, by the clock of the dashboard
+  const tz = 'Asia/Tbilisi', night = Date.parse('2026-11-29T21:44:00Z'); // 01:44 on the 30th in Tbilisi
+  const at = (t) => { const ms = offer.parseWhen(t, tz, night); return ms ? clock.parts(ms, tz).d + ' ' + clock.parts(ms, tz).t : null; };
+  assert.deepEqual(['9', '09.30', 'в 9 утра', 'Утром.', '7 вечера', 'завтра 10:00', '01.12 09:30', '3 декабря в 9', 'через час', 'через 40 минут'].map(at),
+    ['2026-11-30 09:00', '2026-11-30 09:30', '2026-11-30 09:00', '2026-11-30 09:00', '2026-11-30 19:00', '2026-12-01 10:00', '2026-12-01 09:30', '2026-12-03 09:00', '2026-11-30 02:44', '2026-11-30 02:24']);
+  assert.deepEqual(['1:00', 'сегодня 1:30', '25:00', 'привет', '29.11 9:00', '31.02 9:00', 'завтра', '15 января 10:00'].map(at),
+    ['2026-12-01 01:00', null, null, null, null, null, null, null], 'the nearest such hour; the past, nonsense and more than 30 days ahead are refused');
+
+  let n = tgCalls.length;
+  await update(msg(OWNER, { document: { file_id: 'LATERFILE', file_name: 'offer.md', mime_type: 'text/markdown', file_size: 40 }, caption: '/offer блог' }));
+  const card = to(OWNER.id, n).pop(), doc = (await db.listDocs('offers')).find((d) => d.data.title === 'Оффер на утро');
+  assert.match(card.text, /сразу или в назначенное время/);
+  const laterBtn = buttons(card).find((b) => /^of:l:/.test(b.callback_data || ''));
+  assert.deepEqual([laterBtn.text, laterBtn.callback_data], ['Позже в чат «Утренний чат»', 'of:l:' + doc.id + ':' + CH], 'the project has two work chats: the button names its chat');
+
+  // «Отправить позже»: the bot asks when, with buttons for the nearest morning hours
+  n = tgCalls.length;
+  await update(tap(OWNER, laterBtn.callback_data));
+  const ask = to(OWNER.id, n).pop();
+  assert.match(ask.text, /Когда отправить «Оффер на утро» в чат «Утренний чат»\?/);
+  assert.deepEqual(buttons(ask).map((b) => b.callback_data), ['h9', 'h10', 'h12', 'h18', 'p60'].map((c) => 'of:t:' + doc.id + ':' + CH + ':' + c).concat(['x']));
+  assert.match(buttons(ask)[0].text, /^(Сегодня|Завтра) в 09:00$/);
+  // words that are not an hour: the bot says how to write it and keeps waiting
+  await update(msg(OWNER, { text: 'когда-нибудь' }));
+  assert.match(lastSay().params.text, /Не понял время/);
+  assert.equal((await later(doc.id)).length, 0);
+  assert.equal((await db.listDocs('messages')).filter((d) => d.data.text === 'когда-нибудь').length, 0, 'the line was not taken for a note');
+  // the hour in words
+  n = tgCalls.length;
+  const before = Date.now();
+  await update(msg(OWNER, { text: 'через 2 часа' }));
+  let plan = await later(doc.id);
+  assert.equal(plan.length, 1);
+  assert.deepEqual([plan[0].chat, plan[0].tg], [CH, String(OWNER.id)]);
+  const due = Date.parse(plan[0].at);
+  assert.ok(due >= before + 2 * 3600000 && due <= Date.now() + 2 * 3600000);
+  const set = to(OWNER.id, n).pop();
+  assert.match(set.text, /⏳ Отправлю «Оффер на утро» в чат «Утренний чат» <b>(сегодня|завтра), \d+ [а-я]+ в \d\d:\d\d \(UTC[+−]\d+(:\d\d)?\)<\/b>/);
+  assert.deepEqual(buttons(set).map((b) => b.callback_data), ['of:x:' + doc.id + ':' + CH, 'of:l:' + doc.id + ':' + CH]);
+  assert.equal(to(GID, n).length, 0, 'nothing goes to the chat yet');
+  // the next line of text is an ordinary one again
+  assert.deepEqual(await db.getState(OWNER.id), {});
+
+  // the card and the list show the plan
+  n = tgCalls.length;
+  await update(tap(OWNER, 'of:c:' + doc.id));
+  const card2 = to(OWNER.id, n).pop();
+  assert.match(card2.text, /⏳ Отложенная отправка: чат «Утренний чат» — /);
+  assert.ok(buttons(card2).some((b) => b.callback_data === 'of:x:' + doc.id + ':' + CH && b.text === 'Отменить отправку в «Утренний чат»'));
+  assert.ok(buttons(card2).some((b) => b.callback_data === 'of:l:' + doc.id + ':g1001234500999'), 'the other chat can still get its hour');
+  assert.ok(!buttons(card2).some((b) => b.callback_data === 'of:l:' + doc.id + ':' + CH));
+  await update(msg(OWNER, { text: '/offer' }));
+  assert.match(lastSay().params.text, /<b>Оффер на утро<\/b>, Личный блог: согласны 0, вопросов 0, отправка в чат /);
+
+  // before the hour the pass sends nothing; at the hour it sends once and tells the one who set it
+  n = tgCalls.length;
+  assert.equal(await offer.sendDue(due - 1000), 0);
+  assert.equal(to(GID, n).length, 0);
+  assert.equal(await offer.sendDue(due + 1000), 1);
+  const inChat = to(GID, n);
+  assert.equal(inChat.length, 1);
+  assert.match(inChat[0].text, /^<b>Оффер на утро<\/b>\n\nУсловия подключения\./);
+  assert.deepEqual(buttons(inChat[0]), [{ text: 'Открыть документ', url: 'https://t.me/prooloog_test_bot?start=of_' + doc.data.token }]);
+  assert.match(to(OWNER.id, n).pop().text, /^Отправил «Оффер на утро» в чат «Утренний чат», как было назначено\. Ответы/);
+  let kept = (await db.getDoc('offers', doc.id)).data;
+  assert.deepEqual([kept.later.length, kept.sent.length, kept.sent[0].later], [0, 1, true]);
+  assert.equal(await offer.sendDue(due + 60000), 0, 'never twice');
+  assert.equal(to(GID, n).length, 1);
+
+  // the hour by a button; «Отменить отправку» drops it
+  await update(tap(OWNER, 'of:t:' + doc.id + ':' + CH + ':h9'));
+  plan = await later(doc.id);
+  assert.equal(clock.parts(Date.parse(plan[0].at), await clock.appTz()).t, '09:00');
+  assert.ok(Date.parse(plan[0].at) > Date.now() && Date.parse(plan[0].at) <= Date.now() + 864e5);
+  // a new hour for the same chat replaces the old one
+  await update(tap(OWNER, 'of:t:' + doc.id + ':' + CH + ':p60'));
+  plan = await later(doc.id);
+  assert.equal(plan.length, 1);
+  n = tgCalls.length;
+  await update(tap(OWNER, 'of:x:' + doc.id + ':' + CH));
+  assert.match(to(OWNER.id, n).pop().text, /Отложенную отправку «Оффер на утро» в чат «Утренний чат» отменил/);
+  assert.equal((await later(doc.id)).length, 0);
+  assert.equal(await offer.sendDue(Date.parse(plan[0].at) + 1000), 0);
+  assert.equal(to(GID, n).length, 0);
+
+  // sent by hand before the hour: the plan for this chat is dropped, the message does not go twice
+  await update(tap(OWNER, 'of:t:' + doc.id + ':' + CH + ':p60'));
+  plan = await later(doc.id);
+  n = tgCalls.length;
+  await update(tap(OWNER, 'of:s:' + doc.id + ':' + CH));
+  assert.equal(to(GID, n).length, 1);
+  assert.match(to(OWNER.id, n).pop().text, /Отложенную отправку в этот чат снял/);
+  assert.equal(await offer.sendDue(Date.parse(plan[0].at) + 1000), 0);
+  assert.equal(to(GID, n).length, 1);
+
+  // the server slept through the hour: a little late it still sends and says so, six hours late it does not send
+  await update(tap(OWNER, 'of:t:' + doc.id + ':' + CH + ':p60'));
+  plan = await later(doc.id);
+  n = tgCalls.length;
+  assert.equal(await offer.sendDue(Date.parse(plan[0].at) + 20 * 60000), 1);
+  assert.match(to(OWNER.id, n).pop().text, /С опозданием на 20 мин: в назначенное время сервер не работал/);
+  await update(tap(OWNER, 'of:t:' + doc.id + ':' + CH + ':p60'));
+  plan = await later(doc.id);
+  n = tgCalls.length;
+  assert.equal(await offer.sendDue(Date.parse(plan[0].at) + 7 * 3600000), 0);
+  assert.equal(to(GID, n).length, 0);
+  const missed = to(OWNER.id, n).pop();
+  assert.match(missed.text, /Отложенную отправку «Оффер на утро» в чат «Утренний чат» не выполнил: в назначенное время .* сервер не работал/);
+  assert.deepEqual(buttons(missed).map((b) => b.callback_data), ['of:c:' + doc.id]);
+  assert.equal((await later(doc.id)).length, 0);
+
+  // the chat left the project meanwhile: nothing is sent, the one who set the hour is told
+  await update(tap(OWNER, 'of:t:' + doc.id + ':' + CH + ':p60'));
+  plan = await later(doc.id);
+  await db.setDoc('chats', CH, { tg: GID, title: 'Утренний чат', kind: 'supergroup', project: 'p-blog', on: false, collect: 'ask' });
+  n = tgCalls.length;
+  assert.equal(await offer.sendDue(Date.parse(plan[0].at) + 1000), 0);
+  assert.equal(to(GID, n).length, 0);
+  assert.match(to(OWNER.id, n).pop().text, /не выполнил: чат больше не привязан к проекту/);
+  await update(tap(OWNER, 'of:l:' + doc.id + ':' + CH));
+  assert.equal((await later(doc.id)).length, 0);
+  assert.deepEqual(await db.getState(OWNER.id), {});
+
+  // a deleted document takes its plan with it
+  await db.setDoc('chats', CH, { tg: GID, title: 'Утренний чат', kind: 'supergroup', project: 'p-blog', on: true, collect: 'ask' });
+  await update(tap(OWNER, 'of:t:' + doc.id + ':' + CH + ':p60'));
+  plan = await later(doc.id);
+  await update(tap(OWNER, 'of:d:' + doc.id));
+  assert.match(lastSay().params.text, /Отложенная отправка в чат отменится/);
+  await update(tap(OWNER, 'of:D:' + doc.id));
+  n = tgCalls.length;
+  assert.equal(await offer.sendDue(Date.parse(plan[0].at) + 1000), 0);
+  assert.equal(to(GID, n).length, 0);
+  assert.equal(await db.getDoc('offers', doc.id), null);
+  await db.deleteDoc('chats', CH);
+});
+
 test('an invoice for a client: «/invoice проект», a link to forward, «Я оплатил(а)» with the number of the transfer', async () => {
   const db = require('../src/db');
   const md = '# Счёт INV-1\n\n**К оплате: 100 USD**, через MoneyGram.\n\n| № | Работа | USD |\n| --- | --- | --- |\n| 1 | Правки | 100 |\n';

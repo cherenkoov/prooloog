@@ -5,6 +5,9 @@
 // question). Every answer is kept on the document, lands in the project's messages for review like any reply
 // of a client, and those who run the project hear about it at once.
 //
+// The message to the work chat can wait for its hour: «Отправить позже» under the card asks when (a button or a
+// line like «завтра 9:30»), the document keeps the plan in `later`, and the pass of the reminders sends it.
+//
 // The text lives in the server's own collection `offers` (id of<10 hex>): the page of the dashboard never reads
 // it, a backup carries it. A document opens by its token and only inside Telegram, so every answer has a name.
 //
@@ -202,7 +205,14 @@ const chatsOf = async (project) => (await db.listDocs('chats')).filter((d) => d.
 async function card(chat, doc) {
   const o = doc.data, p = await db.getDoc('projects', o.project), chats = await chatsOf(o.project), rows = [];
   if (https()) rows.push([{ text: W(o).open, web_app: { url: cfg.baseUrl + '/o/' + o.token } }]);
-  chats.slice(0, 6).forEach((c) => rows.push([{ text: ('Отправить в чат «' + one(c.data.title, 30) + '»').slice(0, 60), callback_data: 'of:s:' + doc.id + ':' + c.id }]));
+  const tz = await clock.appTz(), plans = planned(o).filter((x) => chats.some((c) => c.id === x.chat)), titleOf = (id) => one((chats.find((c) => c.id === id) || { data: {} }).data.title, 30);
+  chats.slice(0, 6).forEach((c) => {
+    rows.push([{ text: ('Отправить в чат «' + one(c.data.title, 30) + '»').slice(0, 60), callback_data: 'of:s:' + doc.id + ':' + c.id }]);
+    const x = plans.find((y) => y.chat === c.id);
+    rows.push(x ? [{ text: (chats.length > 1 ? 'Отменить отправку в «' + one(c.data.title, 24) + '»' : 'Отменить отложенную отправку').slice(0, 60), callback_data: 'of:x:' + doc.id + ':' + c.id }]
+      : [{ text: (chats.length > 1 ? 'Позже в чат «' + one(c.data.title, 30) + '»' : 'Отправить позже').slice(0, 60), callback_data: 'of:l:' + doc.id + ':' + c.id }]);
+  });
+  const plan = plans.length ? '\n\n⏳ Отложенная отправка: ' + plans.map((x) => 'чат «' + esc(titleOf(x.chat)) + '» — ' + whenLabel(Date.parse(x.at), tz)).join('; ') + '.' : '';
   if (isInv(o)) rows.push([{ text: 'Страница ведущего', callback_data: 'of:h:' + doc.id }]);
   rows.push([{ text: 'Ответы', callback_data: 'of:a:' + doc.id }, { text: isInv(o) ? 'Удалить счёт' : 'Удалить документ', callback_data: 'of:d:' + doc.id }]);
   // an invoice goes to a client as a link; a work chat is the second way
@@ -215,12 +225,12 @@ async function card(chat, doc) {
         (Math.abs(split(o.md).reduce((a, x) => a + x.pct, 0) - 100) > 0.01 ? ' Доли в сумме дают ' + split(o.md).reduce((a, x) => a + x.pct, 0) + '%, а не 100%: проверь файл.' : '') : '') +
       (stars(o.md) ? '\n\nОплата звёздами включена: ' + stars(o.md) + ' ⭐. ' + (after(o.md) ? 'После такой оплаты я сам отправлю человеку раздел «После оплаты» из счёта; на странице счёта этого раздела нет.' : 'Раздела «После оплаты» в счёте нет: после оплаты звёздами я только поблагодарю человека, остальное нужно написать самому.')
         : '\n\nЧтобы счёт можно было оплатить звёздами Telegram, добавь в файл строку «Оплата звёздами: 900», а то, что прислать после оплаты, — в раздел «## После оплаты».') +
-      (chats.length ? '\n\nМожно отправить и в рабочий чат, сообщение будет таким:\n<blockquote>' + chatText(o) + '</blockquote>' : ''), B.kb(rows));
+      (chats.length ? '\n\nМожно отправить и в рабочий чат, сразу или в назначенное время. Сообщение будет таким:\n<blockquote>' + chatText(o) + '</blockquote>' : '') + plan, B.kb(rows));
   }
   return B.say(chat, 'Документ <b>«' + esc(o.title) + '»</b> сохранён в проекте <b>' + esc(p ? B.pname(p) : '') + '</b>.\n\n' +
     'В конце страницы две кнопки: «Согласен с условиями» и «Хочу уточнить» с полем для вопроса. Каждый ответ я пришлю координаторам проекта и сохраню в его переписке.\n\n' +
-    (chats.length ? 'Сообщение для чата будет таким:' : 'У проекта нет рабочего чата со мной. Добавь меня в чат команды (страница проекта → «Рабочие чаты») или перешли людям эту ссылку сам:\n' + esc(url(o)) + '\n\nСообщение для чата было бы таким:') +
-    '\n<blockquote>' + chatText(o) + '</blockquote>', B.kb(rows));
+    (chats.length ? 'Отправить в чат можно сразу или в назначенное время. Сообщение для чата будет таким:' : 'У проекта нет рабочего чата со мной. Добавь меня в чат команды (страница проекта → «Рабочие чаты») или перешли людям эту ссылку сам:\n' + esc(url(o)) + '\n\nСообщение для чата было бы таким:') +
+    '\n<blockquote>' + chatText(o) + '</blockquote>' + plan, B.kb(rows));
 }
 // A text file with the caption «/offer проект»; the lines of the caption after the first one are the words for the chat.
 // «/invoice проект» does the same for an invoice.
@@ -250,26 +260,164 @@ async function list(chat) {
   const mine = (await all()).filter((d) => B.mine(d.data.project)).sort((a, b) => String(b.data.at).localeCompare(String(a.data.at)));
   const how = 'Чтобы отправить команде документ на согласование, пришли мне файл .md или .txt с подписью:\n<code>/offer название проекта</code>\nСо второй строки подписи можно написать свой текст сообщения для чата.\n\nСчёт клиенту — так же, с подписью <code>/invoice название проекта</code>.';
   if (!mine.length) return B.say(chat, 'Документов и счетов пока нет.\n\n' + how);
-  const ps = await B.projects(), rows = mine.slice(0, 8).map((d) => [{ text: one(d.data.title, 44), callback_data: 'of:c:' + d.id }]);
+  const tz = await clock.appTz(), ps = await B.projects(), rows = mine.slice(0, 8).map((d) => [{ text: one(d.data.title, 44), callback_data: 'of:c:' + d.id }]);
   const lines = mine.slice(0, 8).map((d) => {
     const t = tally(d.data), p = ps.find((x) => x.id === d.data.project);
     return '• ' + (isInv(d.data) ? 'Счёт ' : '') + '<b>' + esc(d.data.title) + '</b>' + (p ? ', ' + esc(B.pname(p)) : '') + ': ' +
-      (isInv(d.data) ? (t.paid.length ? 'оплата отмечена' : 'не оплачен') : 'согласны ' + t.yes.length) + ', вопросов ' + t.asks.length;
+      (isInv(d.data) ? (t.paid.length ? 'оплата отмечена' : 'не оплачен') : 'согласны ' + t.yes.length) + ', вопросов ' + t.asks.length +
+      (planned(d.data).length ? ', отправка в чат ' + whenLabel(Date.parse(planned(d.data)[0].at), tz) : '');
   });
   return B.say(chat, 'Документы на согласование:\n' + lines.join('\n') + '\n\nНажми на документ, чтобы открыть его, отправить в чат или посмотреть ответы.\n\n' + how, B.kb(rows));
 }
-// of:c:<id> the card, of:s:<id>:<chat> send to a work chat, of:a:<id> the answers, of:d:<id> / of:D:<id> delete
+/* ---------- the bot: the message to the work chat, now or at its hour ---------- */
+const LATE = 6 * 3600000, AHEAD = 30 * 864e5, ASK_FOR = 10 * 60000, MAX_LATER = 12;
+const HOURS = [9, 10, 12, 18];
+const MONTHS = ['янв', 'фев', 'мар', 'апр', 'ма', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+const addDays = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const pad = (n) => String(n).padStart(2, '0');
+const planned = (o) => (Array.isArray(o && o.later) ? o.later : []).filter((x) => x && x.chat && isFinite(Date.parse(x.at))).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+// «сегодня, 30 ноя в 09:00 (UTC+4)», «завтра, 1 дек в 09:00 (UTC+4)», «3 дек в 09:00 (UTC+4)»: by the clock of the
+// dashboard. The date is always there: at night «завтра» alone is read both ways.
+function whenLabel(ms, tz, nowMs) {
+  const p = clock.parts(ms, tz), today = clock.parts(nowMs || Date.now(), tz).d;
+  return (p.d === today ? 'сегодня, ' : p.d === addDays(today, 1) ? 'завтра, ' : '') + remind.dayLabel(p.d) + ' в ' + p.t + ' (' + clock.offsetLabel(ms, tz) + ')';
+}
+// the nearest moment when the clock of the zone shows this time: today if it is still ahead, tomorrow otherwise
+function nextAt(time, tz, now) {
+  const today = clock.parts(now, tz).d, ms = clock.wallToMs(today, time, tz);
+  return ms > now + 60000 ? ms : clock.wallToMs(addDays(today, 1), time, tz);
+}
+// What a person writes about the hour: «9», «9:30», «в 9 утра», «утром», «завтра 10:00», «послезавтра в 18»,
+// «01.12 09:30», «3 декабря в 9», «через час», «через 40 минут». The moment (ms) or null.
+const WHEN_RE = /^(?:(?:(сегодня|завтра|послезавтра)|(\d{1,2})\.(\d{1,2})(?:\.(\d{4}|\d{2}))?|(\d{1,2}) (янв|фев|мар|апр|ма[йя]|июн|июл|авг|сен|окт|ноя|дек)[а-я]*)(?:,? |$))?(?:в )?(?:(\d{1,2})(?:[:.](\d{2}))?(?: ?(утра|дня|вечера|ночи))?|(утром|днем|вечером))$/;
+function parseWhen(text, tz, nowMs) {
+  const now = nowMs || Date.now(), s = String(text || '').toLowerCase().replace(/ё/g, 'е').replace(/[\s ]+/g, ' ').replace(/[.!]+$/, '').trim();
+  const ok = (ms) => (isFinite(ms) && ms > now + 30000 && ms <= now + AHEAD ? ms : null);
+  if (s === 'через полчаса') return now + 30 * 60000;
+  const rel = /^через (?:(\d{1,3}) ?)?(мин|м$|час|ч$)/.exec(s);
+  if (rel) { const n = rel[1] ? +rel[1] : 1; return n >= 1 ? ok(now + n * (rel[2][0] === 'м' ? 60000 : 3600000)) : null; }
+  const m = WHEN_RE.exec(s);
+  if (!m) return null;
+  let h = m[10] ? { 'утром': 9, 'днем': 14, 'вечером': 19 }[m[10]] : +m[7];
+  const min = m[8] ? +m[8] : 0;
+  if ((m[9] === 'дня' || m[9] === 'вечера') && h < 12) h += 12;
+  if (h > 23 || min > 59) return null;
+  const time = pad(h) + ':' + pad(min), today = clock.parts(now, tz).d;
+  if (m[1]) return ok(clock.wallToMs(addDays(today, { 'сегодня': 0, 'завтра': 1, 'послезавтра': 2 }[m[1]]), time, tz));
+  if (m[2] || m[5]) {
+    const day = +(m[2] || m[5]), mon = m[2] ? +m[3] : MONTHS.findIndex((x) => m[6].startsWith(x)) + 1;
+    if (day < 1 || day > 31 || mon < 1 || mon > 12) return null;
+    const y0 = m[4] ? (m[4].length === 2 ? 2000 + +m[4] : +m[4]) : +today.slice(0, 4);
+    // a date without a year is the nearest such date ahead
+    for (const y of m[4] ? [y0] : [y0, y0 + 1]) {
+      const d = y + '-' + pad(mon) + '-' + pad(day);
+      if (new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) !== d) continue;
+      const ms = clock.wallToMs(d, time, tz);
+      if (ms > now + 30000) return ok(ms);
+    }
+    return null;
+  }
+  return ok(nextAt(time, tz, now));
+}
+const HOW_WHEN = 'Напиши время сообщением, например: <code>9:30</code>, <code>завтра 10:00</code>, <code>3 декабря в 9</code>, <code>через 2 часа</code>.';
+async function deliver(o, ch) {
+  await T.tg('sendMessage', { chat_id: ch.data.tg, text: chatText(o), parse_mode: 'HTML', link_preview_options: { is_disabled: true }, reply_markup: { inline_keyboard: [[{ text: W(o).open, url: url(o) }]] } });
+}
+// the plan of one chat: a new hour replaces the old one
+async function schedule(doc, ch, ms) {
+  const a = B.me(), entry = { chat: ch.id, at: new Date(ms).toISOString(), by: a.name || '', tg: String(a.id || ''), set: new Date().toISOString() };
+  const kept = await db.mutateDoc('offers', doc.id, (cur) => {
+    if (cur.token) cur.later = (Array.isArray(cur.later) ? cur.later : []).filter((x) => x && x.chat !== ch.id).concat([entry]).slice(-MAX_LATER);
+    return cur;
+  });
+  if (!kept.data.token) { await db.deleteDoc('offers', doc.id); return null; }
+  journal.event('bulk', 'Документ «' + doc.data.title + '»: отправка в чат «' + one(ch.data.title, 50) + '» назначена на ' + whenLabel(ms, await clock.appTz()), a.name || 'бот');
+  return entry;
+}
+async function unschedule(id, chatId) {
+  let had = false;
+  const kept = await db.mutateDoc('offers', id, (cur) => {
+    const l = Array.isArray(cur.later) ? cur.later : [];
+    if (cur.token && l.some((x) => x && x.chat === chatId)) { had = true; cur.later = l.filter((x) => x && x.chat !== chatId); }
+    return cur;
+  });
+  if (!kept.data.token) await db.deleteDoc('offers', id);
+  return had;
+}
+async function scheduled(chat, doc, ch, ms) {
+  const tz = await clock.appTz();
+  if (!(await schedule(doc, ch, ms))) return B.say(chat, 'Этого документа уже нет.');
+  return B.say(chat, '⏳ Отправлю «' + esc(doc.data.title) + '» в чат «' + esc(ch.data.title || '') + '» <b>' + whenLabel(ms, tz) + '</b>.\n\n' +
+    'Когда отправлю, напишу сюда. Время идёт по часам дэшборда. Если документ до этого удалить, отправки не будет.',
+  B.kb([[{ text: 'Отменить отправку', callback_data: 'of:x:' + doc.id + ':' + ch.id }], [{ text: 'Изменить время', callback_data: 'of:l:' + doc.id + ':' + ch.id }]]));
+}
+// A line of text after «Отправить позже»: the hour. True when the line was for this question.
+async function onText(m) {
+  const uid = m.from.id, st = await db.getState(uid), q = st && st.ofLater;
+  if (!q || !(q.until > Date.now())) return false;
+  const chat = m.chat.id, doc = ID_RE.test(String(q.doc)) ? await db.getDoc('offers', q.doc) : null;
+  if (!doc || !doc.data.token || !B.mine(doc.data.project)) { await db.setState(uid, {}); await B.say(chat, 'Этого документа уже нет.'); return true; }
+  const ch = (await chatsOf(doc.data.project)).find((c) => c.id === q.chat);
+  if (!ch) { await db.setState(uid, {}); await B.say(chat, 'Этот чат больше не привязан к проекту.'); return true; }
+  const tz = await clock.appTz(), ms = parseWhen(m.text, tz);
+  if (!ms) {
+    await B.say(chat, 'Не понял время или оно уже прошло (назначить можно не дальше чем на 30 дней вперёд). ' + HOW_WHEN + '\nСейчас на часах дэшборда ' + clock.parts(Date.now(), tz).t + ' (' + clock.offsetLabel(Date.now(), tz) + ').',
+      B.kb([[{ text: 'Отмена', callback_data: 'x' }]]));
+    return true;
+  }
+  await db.setState(uid, {});
+  await scheduled(chat, doc, ch, ms);
+  return true;
+}
+// One pass: every message whose hour has come goes to its chat, and the one who set the hour hears how it went.
+// The plan is taken off the document first, so a message never goes twice.
+async function sendDue(nowMs) {
+  if (!cfg.botToken || !B || !B.botName()) return 0;
+  const now = nowMs || Date.now(), tz = await clock.appTz();
+  let sent = 0;
+  for (const d of await all()) {
+    for (const x of planned(d.data).filter((y) => Date.parse(y.at) <= now)) {
+      let took = false;
+      const kept = await db.mutateDoc('offers', d.id, (cur) => {
+        const l = Array.isArray(cur.later) ? cur.later : [], i = l.findIndex((y) => y && y.chat === x.chat && y.at === x.at);
+        if (cur.token && i >= 0) { took = true; cur.later = l.filter((_, j) => j !== i); }
+        return cur;
+      });
+      if (!kept.data.token) { await db.deleteDoc('offers', d.id); break; }
+      if (!took) continue;
+      const o = kept.data, late = now - Date.parse(x.at), ch = (await chatsOf(o.project)).find((c) => c.id === x.chat);
+      const tell = (html, again) => (/^\d{1,20}$/.test(String(x.tg || ''))
+        ? B.say(x.tg, html, again ? B.kb([[{ text: 'Открыть карточку документа', callback_data: 'of:c:' + d.id }]]) : undefined).catch((e) => console.error('[offer] not told to ' + x.tg + ':', e.message)) : null);
+      const name = '«' + esc(o.title) + '»', where = 'в чат «' + esc(ch ? ch.data.title || '' : '') + '»';
+      if (!ch) { await tell('Отложенную отправку ' + name + ' не выполнил: чат больше не привязан к проекту.', true); continue; }
+      if (late > LATE) { await tell('Отложенную отправку ' + name + ' ' + where + ' не выполнил: в назначенное время (' + whenLabel(Date.parse(x.at), tz, now) + ') сервер не работал, а с тех пор прошло больше шести часов. Отправить сейчас или назначить новое время можно из карточки.', true); continue; }
+      try { await deliver(o, ch); } catch (e) {
+        await tell('Отложенную отправку ' + name + ' ' + where + ' выполнить не получилось: ' + esc(e.message) + '. Проверь, что я всё ещё в этом чате и могу там писать.', true);
+        continue;
+      }
+      sent++;
+      await db.mutateDoc('offers', d.id, (cur) => { if (cur.token) cur.sent = (Array.isArray(cur.sent) ? cur.sent : []).concat([{ chat: ch.id, at: new Date(now).toISOString(), by: x.by || '', later: true }]).slice(-20); return cur; })
+        .then((r) => (r.data.token ? null : db.deleteDoc('offers', d.id)));
+      journal.event('bulk', 'Документ «' + o.title + '» отправлен в чат «' + one(ch.data.title, 50) + '» в назначенное время', x.by || 'бот');
+      await tell('Отправил ' + name + ' ' + where + ', как было назначено.' + (late > 5 * 60000 ? ' С опозданием на ' + Math.round(late / 60000) + ' мин: в назначенное время сервер не работал.' : '') + ' Ответы буду присылать сюда; все сразу: /offer.');
+    }
+  }
+  return sent;
+}
+
+// of:c:<id> the card, of:s:<id>:<chat> send to a work chat, of:a:<id> the answers, of:d:<id> / of:D:<id> delete,
+// of:l:<id>:<chat> ask when to send, of:t:<id>:<chat>:<h9 | p60> the hour by a button, of:x:<id>:<chat> drop the plan
 async function onCallback(cq, data, chat, ack, edit) {
   const hm = /^of:([heE]):(of[0-9a-f]{10})(?::([A-Za-z0-9_-]{1,40}))?$/.exec(data);
   if (hm) return hostCallback(hm, chat, ack);
-  const m = /^of:([csadD]):(of[0-9a-f]{10})(?::(g\d{1,20}))?$/.exec(data);
+  const m = /^of:([csadDltx]):(of[0-9a-f]{10})(?::(g\d{1,20}))?(?::([hp]\d{1,3}))?$/.exec(data);
   if (!m) return ack();
   const doc = await db.getDoc('offers', m[2]);
   if (!doc || !B.mine(doc.data.project)) { await ack('Этого документа уже нет'); return undefined; }
   const o = doc.data;
   if (m[1] === 'c') { await ack(); return card(chat, doc); }
   if (m[1] === 'a') { await ack(); return B.say(chat, '<b>«' + esc(o.title) + '»</b>\n\n' + answersText(o)); }
-  if (m[1] === 'd') { await ack(); return B.say(chat, (isInv(o) ? 'Удалить счёт «' : 'Удалить документ «') + esc(o.title) + '» вместе с ответами? Ссылка на него перестанет открываться.' + (isInv(o) ? ' Плановый доход по счёту уйдёт из бюджета.' : ''), B.kb([[{ text: 'Да, удалить', callback_data: 'of:D:' + doc.id }], [{ text: 'Отмена', callback_data: 'x' }]])); }
+  if (m[1] === 'd') { await ack(); return B.say(chat, (isInv(o) ? 'Удалить счёт «' : 'Удалить документ «') + esc(o.title) + '» вместе с ответами? Ссылка на него перестанет открываться.' + (isInv(o) ? ' Плановый доход по счёту уйдёт из бюджета.' : '') + (planned(o).length ? ' Отложенная отправка в чат отменится.' : ''), B.kb([[{ text: 'Да, удалить', callback_data: 'of:D:' + doc.id }], [{ text: 'Отмена', callback_data: 'x' }]])); }
   if (m[1] === 'D') {
     await db.deleteDoc('offers', doc.id);
     if (isInv(o)) await dropIncome(o);
@@ -277,21 +425,50 @@ async function onCallback(cq, data, chat, ack, edit) {
     await ack('Удалил');
     return edit(chat, (isInv(o) ? 'Счёт «' : 'Документ «') + esc(o.title) + '» удалён. Сообщения в переписке проекта остались.');
   }
-  // send: the work chat of this very project, the bot still in it
+  // the rest is about one work chat of this very project, the bot still in it
   const ch = m[3] ? (await chatsOf(o.project)).find((c) => c.id === m[3]) : null;
+  if (m[1] === 'x') {
+    const had = await unschedule(doc.id, m[3] || '');
+    await db.setState(cq.from.id, {});
+    await ack(had ? 'Отменил' : 'Отправка уже не назначена');
+    return had ? B.say(chat, 'Отложенную отправку «' + esc(o.title) + '»' + (ch ? ' в чат «' + esc(ch.data.title || '') + '»' : '') + ' отменил. Сам документ остался: отправить его или назначить новое время можно из карточки, /offer.') : undefined;
+  }
   if (!ch) return ack('Этот чат больше не привязан к проекту');
   if (!B.botName()) return ack('Бот ещё не готов, попробуй через минуту');
-  try {
-    await T.tg('sendMessage', { chat_id: ch.data.tg, text: chatText(o), parse_mode: 'HTML', link_preview_options: { is_disabled: true }, reply_markup: { inline_keyboard: [[{ text: W(o).open, url: url(o) }]] } });
-  } catch (e) {
+  if (m[1] === 'l') {
+    const tz = await clock.appTz(), now = Date.now(), old = planned(o).find((x) => x.chat === ch.id);
+    const btn = (h) => ({ text: (clock.parts(nextAt(pad(h) + ':00', tz, now), tz).d === clock.parts(now, tz).d ? 'Сегодня в ' : 'Завтра в ') + pad(h) + ':00', callback_data: 'of:t:' + doc.id + ':' + ch.id + ':h' + h });
+    await db.setState(cq.from.id, { ofLater: { doc: doc.id, chat: ch.id, until: now + ASK_FOR } });
+    await ack();
+    return B.say(chat, 'Когда отправить «' + esc(o.title) + '» в чат «' + esc(ch.data.title || '') + '»?' + (old ? ' Сейчас назначено: ' + whenLabel(Date.parse(old.at), tz) + '.' : '') +
+      '\n\nВыбери кнопкой или ' + HOW_WHEN[0].toLowerCase() + HOW_WHEN.slice(1) + '\nВремя идёт по часам дэшборда: сейчас ' + clock.parts(now, tz).t + ' (' + clock.offsetLabel(now, tz) + ').',
+    B.kb([HOURS.slice(0, 2).map(btn), HOURS.slice(2).map(btn), [{ text: 'Через час', callback_data: 'of:t:' + doc.id + ':' + ch.id + ':p60' }], [{ text: 'Отмена', callback_data: 'x' }]]));
+  }
+  if (m[1] === 't') {
+    const code = m[4] || '', n = +code.slice(1), tz = await clock.appTz(), now = Date.now();
+    const ms = code[0] === 'h' && n <= 23 ? nextAt(pad(n) + ':00', tz, now) : code[0] === 'p' && n >= 1 ? now + n * 60000 : 0;
+    if (!ms) return ack();
+    await db.setState(cq.from.id, {});
+    await ack('Назначил');
+    return scheduled(chat, doc, ch, ms);
+  }
+  if (m[1] !== 's') return ack();
+  try { await deliver(o, ch); } catch (e) {
     await ack('Не отправилось');
     return B.say(chat, 'Не получилось написать в чат «' + esc(ch.data.title || '') + '»: ' + esc(e.message) + '. Проверь, что я всё ещё в этом чате и могу там писать.');
   }
-  const kept = await db.mutateDoc('offers', doc.id, (cur) => { if (cur.token) cur.sent = (Array.isArray(cur.sent) ? cur.sent : []).concat([{ chat: ch.id, at: new Date().toISOString(), by: B.me().name || '' }]).slice(-20); return cur; });
+  // sent by hand: the hour set for this chat is not needed any more
+  let dropped = false;
+  const kept = await db.mutateDoc('offers', doc.id, (cur) => {
+    if (!cur.token) return cur;
+    cur.sent = (Array.isArray(cur.sent) ? cur.sent : []).concat([{ chat: ch.id, at: new Date().toISOString(), by: B.me().name || '' }]).slice(-20);
+    if (Array.isArray(cur.later) && cur.later.some((x) => x && x.chat === ch.id)) { dropped = true; cur.later = cur.later.filter((x) => x && x.chat !== ch.id); }
+    return cur;
+  });
   if (!kept.data.token) await db.deleteDoc('offers', doc.id); // deleted while the message was on its way
   journal.event('bulk', 'Документ «' + o.title + '» отправлен в чат «' + one(ch.data.title, 50) + '»', B.me().name || 'бот');
   await ack('Отправил');
-  return B.say(chat, 'Отправил «' + esc(o.title) + '» в чат «' + esc(ch.data.title || '') + '». Ответы буду присылать сюда; все сразу: /offer.');
+  return B.say(chat, 'Отправил «' + esc(o.title) + '» в чат «' + esc(ch.data.title || '') + '».' + (dropped ? ' Отложенную отправку в этот чат снял, второй раз сообщение не уйдёт.' : '') + ' Ответы буду присылать сюда; все сразу: /offer.');
 }
 
 /* ---------- the bot: anybody with the link ---------- */
@@ -572,4 +749,4 @@ function router(botName) {
   return r;
 }
 
-module.exports = { init, router, hostRouter, hostStart, payers, start, fromFile, list, onCallback, create, byToken, outline, tally, due, stars, after, shown, split, flow, preCheckout, paidStars, ID_RE };
+module.exports = { init, onText, sendDue, parseWhen, router, hostRouter, hostStart, payers, start, fromFile, list, onCallback, create, byToken, outline, tally, due, stars, after, shown, split, flow, preCheckout, paidStars, ID_RE };
