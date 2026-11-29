@@ -42,6 +42,7 @@ test.before(async () => {
     }
     if (method === 'getChatAdministrators') result = tgAdmins[String(params.chat_id)] || [];
     if (method === 'sendMessage' || method === 'editMessageText' || method === 'sendDocument' || method === 'sendPhoto') result = { message_id: 1000 + tgCalls.length };
+    if (method === 'createInvoiceLink') result = 'https://t.me/$fake' + tgCalls.length;
     if (method === 'getUserProfilePhotos') { const ph = tgPhotos[String(params.user_id)]; result = { total_count: ph ? 1 : 0, photos: ph ? [ph] : [] }; }
     if (method === 'getFile') result = { file_id: params.file_id, file_path: 'files/' + params.file_id, file_size: (tgFiles['files/' + params.file_id] || Buffer.alloc(0)).length };
     res.setHeader('content-type', 'application/json');
@@ -3119,6 +3120,78 @@ test('an invoice for a client: «/invoice проект», a link to forward, «�
   await update(tap(OWNER, 'of:D:' + doc.id));
   assert.equal(await db.getDoc('offers', doc.id), null);
   assert.equal(await db.getDoc('money', doc.data.money), null);
+});
+
+test('an invoice paid in Telegram Stars: the button, the check before payment, the text «После оплаты», a refund when the invoice is gone', async () => {
+  const db = require('../src/db'), offer = require('../src/offer');
+  const md = '# Билет на эфир\n\nИнтервью в Zoom.\n\n**К оплате: 12 USD**\n\nОплата звёздами: 1 000 ⭐\n\n## После оплаты\n\nСсылка на эфир: [Zoom](https://zoom.us/j/123)\nНачало в 10:00.\n';
+  assert.deepEqual([offer.stars(md), offer.stars('# Счёт\n\nК оплате: 5 USD'), offer.stars('Оплата звёздами: 0')], [1000, 0, 0]);
+  assert.equal(offer.after(md), 'Ссылка на эфир: [Zoom](https://zoom.us/j/123)\nНачало в 10:00.');
+  assert.doesNotMatch(offer.shown(md), /После оплаты|zoom\.us/);
+  tgFiles['files/STARFILE1'] = Buffer.from(md);
+  const to = (id, n) => sinceMark(n, 'sendMessage').map((c) => c.params).filter((p) => String(p.chat_id) === String(id));
+  let n = tgCalls.length;
+  await update(msg(OWNER, { document: { file_id: 'STARFILE1', file_name: 'bilet.md', mime_type: 'text/markdown', file_size: Buffer.byteLength(md) }, caption: '/invoice блог' }));
+  assert.ok(to(OWNER.id, n).some((p) => /Оплата звёздами включена: 1000 ⭐\. После такой оплаты я сам отправлю человеку раздел «После оплаты»/.test(p.text)), 'the card says Stars are on');
+  const doc = (await db.listDocs('offers')).find((d) => d.data.title === 'Билет на эфир'), token = doc.data.token;
+
+  // the page: the price in Stars, and nothing of what is sent after the payment
+  const VERA = { id: 777412, first_name: 'Вера', username: 'vera_guest' };
+  n = tgCalls.length;
+  await update(msg(VERA, { text: '/start of_' + token }));
+  assert.match(to(VERA.id, n).pop().text, /Оплатить можно и звёздами Telegram: кнопка в конце счёта\./);
+  const me = await call('POST', '/api/offer/' + token + '/me', { json: { initData: initData(VERA) } });
+  assert.equal(me.json.stars, 1000);
+  assert.doesNotMatch(me.json.md, /После оплаты|zoom\.us/);
+
+  // «Оплатить звёздами»: a Stars invoice for this person
+  n = tgCalls.length;
+  const link = await call('POST', '/api/offer/' + token + '/stars', { json: { initData: initData(VERA) } });
+  assert.equal(link.status, 200);
+  assert.match(link.json.link, /^https:\/\/t\.me\/\$fake/);
+  const made = sinceMark(n, 'createInvoiceLink')[0].params, payload = 'of:' + doc.id + ':' + VERA.id;
+  assert.deepEqual([made.currency, made.provider_token, made.prices, made.payload, made.title], ['XTR', '', [{ label: 'Билет на эфир', amount: 1000 }], payload, 'Билет на эфир']);
+  assert.equal((await call('POST', '/api/offer/' + token + '/stars', { json: {} })).status, 401);
+
+  // Telegram asks before taking the Stars: the same price and the same person pass, anything else does not
+  const pre = (extra) => update({ update_id: ++mid, pre_checkout_query: Object.assign({ id: 'pcq' + (++mid), from: VERA, currency: 'XTR', total_amount: 1000, invoice_payload: payload }, extra) });
+  const answered = async (extra) => { const k = tgCalls.length; await pre(extra); return sinceMark(k, 'answerPreCheckoutQuery')[0].params.ok; };
+  assert.equal(await answered({}), true);
+  assert.equal(await answered({ total_amount: 1 }), false);
+  assert.equal(await answered({ from: OWNER }), false);
+  assert.equal(await answered({ invoice_payload: 'of:of0000000000:' + VERA.id }), false);
+
+  // the Stars arrive: the person gets the section «После оплаты», those who run the project hear of it, the page shows it
+  const pay = (from, load) => msg(from, { successful_payment: { currency: 'XTR', total_amount: 1000, invoice_payload: load, telegram_payment_charge_id: 'CHARGE-1', provider_payment_charge_id: '' } });
+  n = tgCalls.length;
+  await update(pay(VERA, payload));
+  const got = to(VERA.id, n).pop().text;
+  assert.match(got, /^Оплата получена: 1000 ⭐\. Спасибо!\n\n<b>Билет на эфир<\/b>\n\nСсылка на эфир: Zoom: https:\/\/zoom\.us\/j\/123\nНачало в 10:00\.$/);
+  assert.match(to(OWNER.id, n).pop().text, /<b>Вера<\/b> \(@vera_guest\) оплатил\(а\) счёт «Билет на эфир» звёздами Telegram: 1000 ⭐\. Раздел «После оплаты» из счёта я уже отправил\./);
+  const after = await call('POST', '/api/offer/' + token + '/me', { json: { initData: initData(VERA) } });
+  assert.deepEqual(after.json.mine.paid.map((p) => [p.text, p.stars]), [['Звёздами Telegram: 1000 ⭐, платёж CHARGE-1', 1000]]);
+  assert.equal((await db.listDocs('messages')).filter((d) => d.data.src === 'offer' && /Оплатил\(а\) счёт «Билет на эфир»: Звёздами Telegram/.test(d.data.text)).length, 1);
+  // the same payment delivered twice is kept once
+  await update(pay(VERA, payload));
+  assert.equal((await db.getDoc('offers', doc.id)).data.answers.length, 1);
+
+  // an invoice without «Оплата звёздами» takes no Stars
+  const plainInv = await db.setDoc('offers', 'of00000000ab', { project: 'p-blog', title: 'Счёт', md: '# Счёт\n\nК оплате: 5 USD', token: 'CCCCCCCCCCCCCCCC', kind: 'invoice', at: new Date().toISOString(), sent: [], answers: [] });
+  assert.equal((await call('POST', '/api/offer/CCCCCCCCCCCCCCCC/stars', { json: { initData: initData(VERA) } })).status, 400);
+  assert.equal((await call('POST', '/api/offer/CCCCCCCCCCCCCCCC/me', { json: { initData: initData(VERA) } })).json.stars, undefined);
+  await db.deleteDoc('offers', plainInv.id);
+
+  // /paysupport is answered to anybody; a payment for an invoice that is gone goes back
+  n = tgCalls.length;
+  await update(msg(VERA, { text: '/paysupport' }));
+  assert.match(to(VERA.id, n).pop().text, /Вопросы по оплате звёздами решает организатор/);
+  const money = doc.data.money || (await db.getDoc('offers', doc.id)).data.money;
+  await db.deleteDoc('offers', doc.id);
+  if (money) await db.deleteDoc('money', money);
+  n = tgCalls.length;
+  await update(pay(VERA, payload));
+  assert.deepEqual(sinceMark(n, 'refundStarPayment').map((c) => [c.params.user_id, c.params.telegram_payment_charge_id]), [[VERA.id, 'CHARGE-1']]);
+  assert.match(to(VERA.id, n).pop().text, /Этот счёт больше не доступен, поэтому звёзды я вернул: 1000 ⭐\./);
 });
 
 test('the map of a project: a .json file to the bot, a link for the work chat, the poll with names, a new file keeps the link and the answers', async () => {

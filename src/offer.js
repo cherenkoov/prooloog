@@ -10,6 +10,11 @@
 //
 // An invoice is the same document with `kind: 'invoice'` (caption «/invoice проект»): a client gets it as a link,
 // and the page ends with «Я оплатил(а)» (with a field for the number of the transfer) and «Есть вопрос».
+//
+// An invoice can also be paid in Telegram Stars. The line «Оплата звёздами: 900» in its text adds the button
+// «Оплатить звёздами» to the page: the bot draws up a Stars invoice, Telegram takes the payment, and the bot writes
+// to whoever paid at once. The section «## После оплаты» of the text is never shown on the page: it is what the
+// bot sends after a payment in Stars (the link to the call, say).
 const crypto = require('crypto');
 const express = require('express');
 const cfg = require('./config');
@@ -83,6 +88,19 @@ function due(md) {
   const amount = +m[1].replace(/[  ]/g, '').replace(/,(\d{1,2})$/, '.$1').replace(/,/g, '');
   return amount > 0 ? { amount, cur: SIGNS[m[2]] || m[2].toUpperCase() } : null;
 }
+// «Оплата звёздами: 900»: the price of the invoice in Telegram Stars; 0 when the invoice takes no Stars
+function stars(md) {
+  const m = /оплата\s+зв[её]здами[^0-9\n]{0,12}([0-9][0-9 \u00a0]*)/i.exec(plain(md));
+  const n = m ? +m[1].replace(/[ \u00a0]/g, '') : 0;
+  return Number.isInteger(n) && n >= 1 && n <= 100000 ? n : 0;
+}
+// «## После оплаты» and everything under it, up to the next heading: kept off the page, sent after a payment in Stars
+const AFTER_RE = /(^|\n)#{1,3}[ \t]+после[ \t]+оплаты[ \t]*(?:\n([\s\S]*?))?(?=\n#{1,3}[ \t]|$)/i;
+const after = (md) => { const m = AFTER_RE.exec(String(md || '')); return m ? String(m[2] || '').trim().slice(0, 3000) : ''; };
+const shown = (md) => String(md || '').replace(AFTER_RE, '$1').trim();
+// a message of the bot has no Markdown: a link keeps its address
+const flat = (s) => String(s || '').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1: $2').replace(/`([^`]+)`/g, '$1');
+const PAYLOAD_RE = /^of:(of[0-9a-f]{10}):(\d+)$/;
 async function planIncome(doc) {
   const o = doc.data, sum = due(o.md);
   if (!sum) return null;
@@ -138,6 +156,8 @@ async function card(chat, doc) {
     return B.say(chat, 'Счёт <b>«' + esc(o.title) + '»</b> сохранён в проекте <b>' + esc(p ? B.pname(p) : '') + '</b>.\n\n' +
       'Перешли клиенту эту ссылку, она откроет счёт у меня в Telegram:\n' + esc(url(o)) + '\n\n' +
       'В конце счёта две кнопки: «Я оплатил(а)» с полем для номера перевода и «Есть вопрос». Каждую отметку я пришлю сюда и сохраню в переписке проекта.' +
+      (stars(o.md) ? '\n\nОплата звёздами включена: ' + stars(o.md) + ' ⭐. ' + (after(o.md) ? 'После такой оплаты я сам отправлю человеку раздел «После оплаты» из счёта; на странице счёта этого раздела нет.' : 'Раздела «После оплаты» в счёте нет: после оплаты звёздами я только поблагодарю человека, остальное нужно написать самому.')
+        : '\n\nЧтобы счёт можно было оплатить звёздами Telegram, добавь в файл строку «Оплата звёздами: 900», а то, что прислать после оплаты, — в раздел «## После оплаты».') +
       (chats.length ? '\n\nМожно отправить и в рабочий чат, сообщение будет таким:\n<blockquote>' + chatText(o) + '</blockquote>' : ''), B.kb(rows));
   }
   return B.say(chat, 'Документ <b>«' + esc(o.title) + '»</b> сохранён в проекте <b>' + esc(p ? B.pname(p) : '') + '</b>.\n\n' +
@@ -223,7 +243,7 @@ async function start(m, token) {
   const inv = isInv(doc.data);
   return B.say(m.chat.id, '<b>' + esc(doc.data.title) + '</b>' + (doc.data.lead ? '\n\n' + esc(doc.data.lead) : '') +
     (!https() ? '\n\nУ сервера пока нет публичного адреса, ' + W(doc.data).what + ' открыть нельзя.'
-      : inv ? '\n\nСчёт открывается прямо здесь, в Telegram. После оплаты отметьте её в конце счёта и укажите номер перевода.'
+      : inv ? '\n\nСчёт открывается прямо здесь, в Telegram. После оплаты отметьте её в конце счёта и укажите номер перевода.' + (stars(doc.data.md) ? ' Оплатить можно и звёздами Telegram: кнопка в конце счёта.' : '')
         : '\n\nДокумент открывается прямо здесь, в Telegram. В конце можно согласиться с условиями или задать вопрос.'),
   https() ? { inline_keyboard: [[{ text: W(doc.data).open, web_app: { url: cfg.baseUrl + '/o/' + doc.data.token } }]] } : undefined);
 }
@@ -233,17 +253,21 @@ function stateFor(doc, user, p) {
   const o = doc.data, tg = String(user.id), mine = (Array.isArray(o.answers) ? o.answers : []).filter((a) => a.tg === tg);
   const yes = mine.filter((a) => a.kind === 'yes').pop();
   const st = {
-    title: o.title, md: o.md, project: p ? String(p.data.name || '') : '', app: cfg.appName, by: o.by || '', at: o.at,
+    title: o.title, md: shown(o.md), project: p ? String(p.data.name || '') : '', app: cfg.appName, by: o.by || '', at: o.at,
     user: { name: person(user) },
     mine: { yes: yes ? yes.at : '', asks: mine.filter((a) => a.kind === 'ask').map((a) => ({ text: a.text, at: a.at })) },
   };
-  if (isInv(o)) { st.kind = 'invoice'; st.mine.paid = mine.filter((a) => a.kind === 'paid').map((a) => ({ text: a.text, at: a.at })); }
+  if (isInv(o)) {
+    st.kind = 'invoice'; st.mine.paid = mine.filter((a) => a.kind === 'paid').map((a) => ({ text: a.text, at: a.at, ...(a.stars ? { stars: a.stars } : {}) }));
+    if (stars(o.md) && cfg.botToken) st.stars = stars(o.md);
+  }
   return st;
 }
-async function answer(doc, user, kind, text) {
+async function answer(doc, user, kind, text, extra) {
   const tg = String(user.id), at = new Date().toISOString(), o = doc.data;
   const entry = { tg, name: person(user), username: String(user.username || '').slice(0, 40), kind, at };
   if (kind === 'ask' || kind === 'paid') entry.text = text;
+  if (kind === 'paid' && extra && extra.stars) entry.stars = extra.stars;
   let added = false;
   const next = await db.mutateDoc('offers', doc.id, (cur) => {
     if (!cur.token) return cur; // deleted meanwhile
@@ -271,11 +295,38 @@ async function answer(doc, user, kind, text) {
   const link = entry.username ? '@' + esc(entry.username) : '<a href="tg://user?id=' + tg + '">' + esc(entry.name) + '</a>';
   const nm = '<b>' + esc(entry.name) + '</b>' + (entry.username ? ' (@' + esc(entry.username) + ')' : '');
   const news = kind === 'yes' ? nm + ': согласен с условиями документа «' + esc(o.title) + '».'
+    : kind === 'paid' && extra && extra.stars ? nm + ' оплатил(а) счёт «' + esc(o.title) + '» звёздами Telegram: ' + extra.stars + ' ⭐. ' +
+      (extra.sent ? 'Раздел «После оплаты» из счёта я уже отправил.' : 'В счёте нет раздела «После оплаты»: что делать дальше, человеку нужно написать самому.') + ' Написать: ' + link
     : kind === 'paid' ? nm + ' отметил(а) оплату счёта «' + esc(o.title) + '»:\n<blockquote>' + esc(text) + '</blockquote>\nПроверь поступление. Написать: ' + link
       : nm + ' хочет уточнить по ' + (isInv(o) ? 'счёту' : 'документу') + ' «' + esc(o.title) + '»:\n<blockquote>' + esc(text) + '</blockquote>\nОтветить: ' + link;
   if (cfg.botToken) await join.tell(o.project, tg, news).catch((e) => console.error('[offer] not told:', e.message));
   return next;
 }
+/* ---------- Telegram Stars ---------- */
+// Telegram asks before it takes the Stars: the invoice must still be there, with the same price, for the same person
+async function preCheckout(q) {
+  const m = PAYLOAD_RE.exec(String(q.invoice_payload || '')), doc = m ? await db.getDoc('offers', m[1]) : null, o = doc && doc.data;
+  const ok = !!o && !!o.token && isInv(o) && q.currency === 'XTR' && stars(o.md) === +q.total_amount && String((q.from && q.from.id) || '') === m[2];
+  return T.tg('answerPreCheckoutQuery', ok ? { pre_checkout_query_id: q.id, ok: true }
+    : { pre_checkout_query_id: q.id, ok: false, error_message: 'Этот счёт изменился или больше не доступен. Откройте его заново.' });
+}
+// The Stars have arrived: the payment is kept on the invoice like any «Я оплатил(а)», those who run the project
+// hear about it, and the person gets the section «После оплаты». An invoice that is gone gives the Stars back.
+async function paidStars(m) {
+  const sp = m.successful_payment || {}, hit = PAYLOAD_RE.exec(String(sp.invoice_payload || ''));
+  if (!hit || sp.currency !== 'XTR') return;
+  const chat = m.chat.id, n = +sp.total_amount || 0, charge = one(sp.telegram_payment_charge_id, 120);
+  const doc = await db.getDoc('offers', hit[1]);
+  const kept = doc && doc.data.token && isInv(doc.data) ? await answer(doc, m.from, 'paid', 'Звёздами Telegram: ' + n + ' ⭐, платёж ' + charge, { stars: n, sent: !!after(doc.data.md) }) : null;
+  if (!kept) {
+    const back = await T.tg('refundStarPayment', { user_id: m.from.id, telegram_payment_charge_id: sp.telegram_payment_charge_id }).then(() => true, (e) => { console.error('[offer] Stars not refunded:', e.message); return false; });
+    return B.say(chat, back ? 'Этот счёт больше не доступен, поэтому звёзды я вернул: ' + n + ' ⭐.'
+      : 'Этот счёт больше не доступен, а вернуть звёзды сам я не смог. Напишите организатору, от которого получили ссылку, и назовите номер платежа: <code>' + esc(charge) + '</code>');
+  }
+  const note = after(doc.data.md);
+  return B.say(chat, 'Оплата получена: ' + n + ' ⭐. Спасибо!\n\n<b>' + esc(doc.data.title) + '</b>\n\n' + (note ? esc(flat(note)) : 'Всё, что нужно дальше, вам напишут сюда, в Telegram.'));
+}
+
 function router(botName) {
   const r = express.Router();
   const ctx = async (req, res) => {
@@ -297,6 +348,16 @@ function router(botName) {
     res.setHeader('Cache-Control', 'no-store');
     res.json(stateFor(c.doc, c.user, c.p));
   });
+  // «Оплатить звёздами»: the bot draws up a Stars invoice for this very person; the page opens it inside Telegram
+  r.post('/:token/stars', async (req, res) => {
+    const c = await ctx(req, res); if (!c) return;
+    const o = c.doc.data, n = isInv(o) ? stars(o.md) : 0;
+    if (!n || !cfg.botToken) return res.status(400).json({ error: 'bad_request' });
+    try {
+      const link = await T.tg('createInvoiceLink', { title: one(o.title, 32), description: one(o.lead || o.title, 255), payload: 'of:' + c.doc.id + ':' + c.user.id, provider_token: '', currency: 'XTR', prices: [{ label: one(o.title, 32), amount: n }] });
+      res.json({ link, stars: n });
+    } catch (e) { console.error('[offer] no Stars invoice:', e.message); res.status(502).json({ error: 'telegram' }); }
+  });
   r.post('/:token/answer', async (req, res) => {
     const c = await ctx(req, res); if (!c) return;
     // an offer is agreed with, an invoice is paid: each takes only its own answer
@@ -312,4 +373,4 @@ function router(botName) {
   return r;
 }
 
-module.exports = { init, router, start, fromFile, list, onCallback, create, byToken, outline, tally, due, ID_RE };
+module.exports = { init, router, start, fromFile, list, onCallback, create, byToken, outline, tally, due, stars, after, shown, preCheckout, paidStars, ID_RE };
