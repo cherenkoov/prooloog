@@ -6,136 +6,124 @@
 <title>Буковы: прототип школы</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Ruslan+Display&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@500;600;700&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Layout idea: a manuscript leaf as a phone-first app. Role switch on top, the role's sections under it,
-   one column that widens on a laptop. Cinnabar marks only what matters: initials, the main action, the streak. */
+/* Layout idea: a plain phone-first app shell, as in the EcoChakra demo. Role switch on top, the role's sections
+   under it, one column of cards. The look is technical on purpose: the real design comes with version 1. */
 :root{
-  --vellum:#EDE4CF; --leaf:#F7F1E3; --ink:#1F1A17; --soft:#5E5345; --rule:#CDBF9F;
-  --cinnabar:#A8321F; --on-cinnabar:#F7F1E3; --gold:#A57F2C; --azure:#24476B; --ruling:#BFD3E6;
-  --ok:#2F6B3F; --ok-bg:#E3EBD9; --wait:#8A5A00; --wait-bg:#F5E6C4;
-  --display:"Ruslan Display","Old Standard TT",Georgia,serif;
-  --text:"Old Standard TT",Georgia,"Times New Roman",serif;
-  --ui:"PT Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --bg:#f1f3f6; --surface:#ffffff; --surface2:#f6f7f9; --ink:#171c26; --mute:#5b6473; --line:#d9dee6;
+  --accent:#2f5bd0; --on-accent:#ffffff;
+  --ok:#1f7a4d; --ok-bg:#e0f1e7; --wait:#8a5a00; --wait-bg:#fbefd2;
+  --display:"Geologica","Onest",system-ui,sans-serif;
+  --body:"Onest",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --r:16px;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --vellum:#16130F; --leaf:#211C16; --ink:#EDE4CF; --soft:#B3A68C; --rule:#3A3229;
-    --cinnabar:#E0644B; --on-cinnabar:#16130F; --gold:#D2AE5A; --azure:#86A9CF; --ruling:#2C3A48;
-    --ok:#8FC79C; --ok-bg:#1F2E22; --wait:#E3B659; --wait-bg:#332A14; color-scheme:dark;
+    --bg:#0f1218; --surface:#181c24; --surface2:#1f242e; --ink:#e8ebf1; --mute:#98a1b0; --line:#2c3340;
+    --accent:#7fa2ff; --on-accent:#0f1218;
+    --ok:#7fd0a0; --ok-bg:#16301f; --wait:#e3b659; --wait-bg:#33290f; color-scheme:dark;
   }
 }
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--vellum);color:var(--ink);font:400 16px/1.5 var(--ui);padding:0 16px calc(96px + env(safe-area-inset-bottom,0px))}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--body);padding:16px 16px calc(88px + env(safe-area-inset-bottom,0px))}
 .wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
 h1,h2,h3,p{margin:0}
-h1,h2,h3{text-wrap:balance;font-weight:400}
+h1,h2,h3{text-wrap:balance}
 button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--cinnabar);outline-offset:2px}
-.headband{height:18px;margin-top:14px;color:var(--cinnabar);
-  background:radial-gradient(circle at 9px 9px,transparent 4px,currentColor 4px 5.5px,transparent 5.5px) 0 0/18px 18px repeat-x,
-  linear-gradient(currentColor,currentColor) 0 1px/100% 1px no-repeat,linear-gradient(currentColor,currentColor) 0 16px/100% 1px no-repeat}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 header.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
-.brand{font:400 26px/1 var(--display)}
-.brand i{font-style:normal;color:var(--cinnabar)}
-.brand small{display:block;font:400 12px/1.3 var(--ui);color:var(--soft);letter-spacing:.06em;text-transform:uppercase;margin-top:4px}
-.seg{display:inline-flex;border:1px solid var(--gold);border-radius:999px;overflow:hidden}
-.seg button{border:0;background:none;padding:8px 14px;font-weight:700;font-size:14px;color:var(--soft)}
-.seg button[aria-pressed="true"]{background:var(--cinnabar);color:var(--on-cinnabar)}
-.note{font-size:13px;color:var(--soft);border-left:3px solid var(--gold);padding:6px 10px;background:color-mix(in srgb,var(--leaf) 70%,transparent)}
-.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
-.tabs button{flex:none;border:1px solid var(--rule);background:none;border-radius:999px;padding:7px 13px;font-size:14px;color:var(--soft)}
-.tabs button[aria-selected="true"]{border-color:var(--cinnabar);color:var(--cinnabar);font-weight:700}
-.card{background:var(--leaf);border:1px solid var(--gold);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
-.card.frame{box-shadow:0 0 0 3px var(--leaf),0 0 0 4px var(--gold)}
-.card h2{font:400 30px/1.05 var(--display)}
-.card h2::first-letter,.initial::first-letter{color:var(--cinnabar)}
-.card h3{font:400 19px/1.2 var(--display);color:var(--cinnabar)}
-.lesson p{font:400 17px/1.55 var(--text);max-width:62ch}
-.muted{color:var(--soft);font-size:14px}
+.brand{font:700 22px/1.1 var(--display)}
+.brand small{display:block;font:400 13px/1.3 var(--body);color:var(--mute);margin-top:2px}
+.seg{display:inline-flex;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:7px 14px;font-weight:600;font-size:14px;color:var(--mute);border-radius:999px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.note{font-size:13.5px;color:var(--mute);border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface2)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card h2{font:700 26px/1.15 var(--display)}
+.card h3{font:600 17px/1.25 var(--display)}
+.lesson p{font-size:16.5px;line-height:1.55;max-width:62ch}
+.muted{color:var(--mute);font-size:14px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .glyph{display:grid;place-items:center}
-.glyph svg{width:min(190px,56vw);height:min(190px,56vw);fill:var(--ink)}
-.glyph.draw svg path{fill:transparent;stroke:var(--cinnabar);stroke-width:14;stroke-dasharray:9000;stroke-dashoffset:9000;animation:draw 2.2s ease forwards,fillin .5s ease 2s forwards}
+.glyph svg{width:min(180px,54vw);height:min(180px,54vw);fill:var(--ink)}
+.glyph.draw svg path{fill:transparent;stroke:var(--accent);stroke-width:14;stroke-dasharray:9000;stroke-dashoffset:9000;animation:draw 2.2s ease forwards,fillin .5s ease 2s forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
 @keyframes fillin{to{fill:var(--ink);stroke-width:0}}
 @media (prefers-reduced-motion:reduce){.glyph.draw svg path{animation:none;fill:var(--ink)}}
-.btn{border:0;border-radius:10px;padding:12px 16px;font-weight:700;background:var(--cinnabar);color:var(--on-cinnabar);text-align:center}
-.btn.ghost{background:none;border:1px solid var(--gold);color:var(--ink)}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:600;background:var(--accent);color:var(--on-accent);text-align:center}
+.btn.ghost{background:var(--surface2);border:1px solid var(--line);color:var(--ink)}
 .btn.small{padding:7px 12px;font-size:14px}
 .btn[disabled]{opacity:.45;cursor:default}
-.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:600;white-space:nowrap}
 .pill.ok{background:var(--ok-bg);color:var(--ok)}
 .pill.wait{background:var(--wait-bg);color:var(--wait)}
-.pill.lock{background:color-mix(in srgb,var(--rule) 50%,transparent);color:var(--soft)}
+.pill.lock{background:var(--surface2);color:var(--mute);border:1px solid var(--line)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:8px}
-.cell{aspect-ratio:1;border:1px solid var(--rule);border-radius:10px;background:none;position:relative;display:grid;place-items:center;padding:8px;max-width:100%}
+.cell{aspect-ratio:1;border:1px solid var(--line);border-radius:12px;background:var(--surface2);position:relative;display:grid;place-items:center;padding:8px;max-width:100%}
 .cell svg{width:100%;height:100%;fill:var(--ink)}
-.cell small{position:absolute;top:2px;left:5px;font-size:10px;color:var(--soft)}
-.cell.done{background:var(--leaf);border-color:var(--gold)}
-.cell.now{border:2px solid var(--cinnabar)}
-.cell.locked{opacity:.4}
-.copybook{position:relative;width:100%;max-width:320px;aspect-ratio:1;align-self:center;border-radius:8px;border-left:2px solid #E2A6A0;
-  background:repeating-linear-gradient(var(--leaf) 0 39px,var(--ruling) 39px 40px);touch-action:none}
-.copybook svg,.copybook canvas{position:absolute;inset:0;width:100%;height:100%}
-.copybook svg path{fill:color-mix(in srgb,var(--ink) 14%,transparent);stroke:color-mix(in srgb,var(--ink) 35%,transparent);stroke-width:6}
-.brush{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--soft)}
-.brush input{flex:1;accent-color:var(--cinnabar)}
-.dot{border-radius:50%;background:var(--cinnabar);flex:none}
+.cell small{position:absolute;top:2px;left:6px;font-size:10px;color:var(--mute)}
+.cell.done{background:var(--surface)}
+.cell.now{border:2px solid var(--accent);background:var(--surface)}
+.cell.locked{opacity:.45}
+.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;font-size:16.5px;line-height:1.5}
+.steps li::marker{color:var(--accent);font-weight:600}
+.attach{display:flex;flex-direction:column;align-items:center;gap:6px;border:1.5px dashed var(--line);border-radius:12px;padding:18px;text-align:center;cursor:pointer;background:var(--surface2)}
+.attach:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.attach b{color:var(--accent)}
+.preview{display:block;width:100%;max-height:340px;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:var(--surface2)}
+.thumb{display:block;width:100%;max-width:240px;max-height:180px;object-fit:cover;border-radius:8px;border:1px solid var(--line);margin-top:8px}
 .list{display:flex;flex-direction:column}
-.item{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px dotted var(--rule);min-width:0}
+.item{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);min-width:0}
 .item:last-child{border-bottom:0}
 .item > div{min-width:0}
 .item b{display:block}
 .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
-.plan{border:1px solid var(--rule);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--leaf)}
-.plan.sel{border:2px solid var(--cinnabar)}
-.plan h3{font:400 22px/1.1 var(--display)}
-.plan .price{font:700 20px/1 var(--ui);font-variant-numeric:tabular-nums}
+.plan{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--surface2)}
+.plan.sel{border:2px solid var(--accent);background:var(--surface)}
+.plan h3{font:700 19px/1.15 var(--display)}
+.plan .price{font-weight:700;font-size:19px;font-variant-numeric:tabular-nums}
 .plan ul{margin:0;padding-left:18px;font-size:14.5px;display:flex;flex-direction:column;gap:4px}
-.bar{height:8px;border-radius:99px;background:var(--rule);overflow:hidden}
-.bar i{display:block;height:100%;background:var(--cinnabar)}
-.cert{text-align:center;padding:26px 18px;border:2px solid var(--gold);box-shadow:inset 0 0 0 5px var(--leaf),inset 0 0 0 6px var(--gold);background:var(--leaf);border-radius:4px;display:flex;flex-direction:column;gap:10px;align-items:center}
-.cert h2{font:400 clamp(26px,7vw,38px)/1.05 var(--display)}
-.cert .who{font:400 24px/1.2 var(--text);font-style:italic}
-.cert .signs{display:flex;flex-wrap:wrap;gap:22px;justify-content:center;font-size:13.5px;color:var(--soft)}
-.cert .signs b{display:block;font:400 17px/1.2 var(--text);color:var(--ink)}
-.stops{color:var(--cinnabar);letter-spacing:.4em}
-textarea,input[type=text]{width:100%;font:400 16px/1.45 var(--text);padding:10px;border:1px solid var(--rule);border-radius:8px;background:var(--vellum);color:var(--ink)}
-label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--soft);text-transform:uppercase;letter-spacing:.05em}
-nav.bottom{position:fixed;left:0;right:0;bottom:0;background:var(--leaf);border-top:1px solid var(--gold);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center}
-nav.bottom div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%;max-width:760px}
-nav.bottom button{border:0;background:none;font-size:12px;color:var(--soft);padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px}
-nav.bottom button span{font:400 20px/1 var(--display)}
-nav.bottom button[aria-current="page"]{color:var(--cinnabar);font-weight:700}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.cert{text-align:center;padding:26px 18px;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);display:flex;flex-direction:column;gap:10px;align-items:center}
+.cert h2{font:700 clamp(24px,6.5vw,32px)/1.1 var(--display)}
+.cert .who{font-size:20px;font-weight:600}
+.cert .signs{display:flex;flex-wrap:wrap;gap:22px;justify-content:center;font-size:13.5px;color:var(--mute)}
+.cert .signs b{display:block;font-size:15.5px;color:var(--ink)}
+textarea,input[type=text]{width:100%;font:400 16px/1.45 var(--body);padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);color:var(--ink)}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center}
+nav.bottom div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%;max-width:760px;gap:4px}
+nav.bottom button{border:0;background:none;font-size:12.5px;font-weight:600;color:var(--mute);padding:10px 2px;border-radius:10px}
+nav.bottom button[aria-current="page"]{color:var(--accent);background:var(--surface2)}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="headband" aria-hidden="true"></div>
   <header class="top">
-    <div class="brand"><i>Б</i>уковы<small>Школа Всеясветной грамоты · прототип</small></div>
+    <div class="brand">Буковы<small>Школа Всеясветной грамоты · прототип</small></div>
     <div class="seg" role="group" aria-label="Роль">
       <button type="button" id="roleStudent" aria-pressed="true">Ученик</button>
       <button type="button" id="roleTeacher" aria-pressed="false">Ведущий</button>
     </div>
   </header>
-  <p class="note">Это кликабельный прототип. Ученики, занятия и цены в нём примерные, ничего не сохраняется на сервере. Нажимайте всё подряд.</p>
+  <p class="note">Это кликабельный прототип с техническим дизайном: он показывает, как работает школа, а не как она будет выглядеть. Ученики, занятия и цены примерные, на сервере ничего не сохраняется.</p>
   <main id="view"></main>
 </div>
 <nav class="bottom" aria-label="Разделы"><div id="nav"></div></nav>
 
 <script>
-const L = [{"n":1,"name":"Та","sound":"та","vb":"-68 -1203 1044 1404","d":"M360-307L242-307L242-151L360-151L360 84L548 84L548-895L696-895L696-551L859-551L859-1086L49-1086L50-550L212-551L212-895L360-895L360-307ZM549-151L549-305L665-305L665-151L549-151Z","meaning":"В традиции Всеясветной грамоты Букова «Та» — знак стремления к Высшему: «та самая» Букова, что ведёт к восхождению и стоит стражем гармоничного пути. По Буковнику, она предваряет Аз — начало Азбуки.","words":["та","тайна","тепло"],"task":"Напиши Букову «Та» 10 раз. Обрати внимание, как поперечная черта делает знак устойчивым."},{"n":2,"name":"А глубинное","sound":"а","vb":"8.3 -636.2 567.3 567.8","d":"M333.5-115.7L250.5-115.7L250.5-312.0L55.7-312.0L55.7-394.0L250.5-394.0L250.5-588.9L333.5-588.9L333.5-394.0L528.3-394.0L528.3-312.0L333.5-312.0L333.5-115.7Z","meaning":"Букова «А глубинное» передаёт звук [а], идущий из глубины. В традиции Грамоты одна и та же гласная может звучать по-разному — глубинно, возвышенно или нежно, и у каждого оттенка свой знак.","words":["ах","аромат","начало"],"task":"Произнеси протяжное глубинное «а-а-а» и прислушайся, где рождается звук. Напиши знак 10 раз."},{"n":3,"name":"Аз","sound":"а","vb":"-35.8 -813.3 646.7 886.1","d":"M163.1-1.0L38.1-1.0L38.1-423.8Q38.1-552.7 89.8-636.7L89.8-636.7Q156.3-743.7 293.0-739.3L293.0-739.3Q423.3-734.9 486.8-647.9L486.8-647.9Q537.1-578.6 537.1-470.2L537.1-470.2Q537.1-364.3 466.3-286.4Q395.5-208.5 295.4-202.6L295.4-202.6Q246.1-200.2 209.0-229.0L209.0-229.0Q182.1-249.5 180.7-260.7L180.7-260.7L180.7-395.5Q195.8-364.7 206.5-354.0L206.5-354.0Q234.9-325.2 284.7-325.7L284.7-325.7Q399.9-326.7 416.5-465.3L416.5-465.3Q418.5-479.5 418.5-493.2L418.5-493.2Q418.5-550.3 391.1-585.0L391.1-585.0Q358.4-627.4 292.0-627.4L292.0-627.4Q224.1-627.4 191.4-564.0L191.4-564.0Q165.5-514.6 165.5-440.4L165.5-440.4Q165.5-431.2 166.0-421.9L166.0-421.9Q165.5-271.0 163.1-1.0L163.1-1.0ZM529.8-1.0L412.6-1.0L412.6-221.7L411.1-221.2L411.1-221.2Q438.5-240.2 460.0-260.7L460.0-260.7Q512.2-310.1 529.8-360.8L529.8-360.8L529.8-1.0Z","meaning":"«Аз» — начало Азбуки, возвышенное [а]. В Всеясветной грамоте путь знаний описан «от Аз до От»: от начала Азбуки до зоны восхода нового. Аз — первый шаг и первое «Я».","words":["азбука","азот","аз"],"task":"Напиши «Аз» двумя руками одновременно на двух листках — 10 раз."},{"n":5,"name":"Буки","sound":"бэ","vb":"-32.7 -807.1 692.3 878.3","d":"M127.0-215.3L125-321.8L246.1-321.8L246.1-214.8Q254.4-162.6 288.6-140.6L288.6-140.6Q312.0-125.5 357.4-121.1L357.4-121.1Q397.9-122.6 426.8-141.6L426.8-141.6Q474.6-172.4 474.6-240.7L474.6-240.7Q469.7-285.2 435.5-310.1L435.5-310.1Q403.3-333.5 356.9-333.5L356.9-333.5L40.5-333.5L40.5-449.7L361.3-449.7Q456.5-449.7 521.5-386.0Q586.4-322.3 586.4-227.1L586.4-227.1Q586.4-142.1 520.0-73.7L520.0-73.7Q450.7-2.4 357.4-2.0L357.4-2.0Q265.1-1.5 194.8-69.3L194.8-69.3Q127.9-134.8 127.0-215.3L127.0-215.3ZM125-459.0L125.5-732.9L546.9-733.9L546.9-617.2L247.6-617.2L247.6-459.0Q168.0-460.0 125-459.0L125-459.0Z","meaning":"«Буки» — в традиции Грамоты знак людей, которые опираются на родовую память: мужество, знания и небесную человечность. Буки соединяет прошлое и будущее рода.","words":["Бог","буква","бук"],"task":"Вспомни трёх людей из своего рода и напиши рядом с каждым именем Букову «Буки»."},{"n":6,"name":"Го","sound":"г-в, ё","vb":"-29.5 -795.1 590.2 869.5","d":"M382.3-555.7L382.3-555.7L476.6-551.3Q481.4-556.2 461.4-593.8L461.4-593.8Q437.0-639.2 395.5-670.9L395.5-670.9Q338.4-714.4 258.8-721.7L258.8-721.7Q250.5-722.7 242.2-722.7L242.2-722.7Q151.9-722.7 97.4-630.6Q43.0-538.6 43.0-378.4L43.0-378.4Q43.0 6.3 258.8 2.0L258.8 2.0Q410.2-0.5 463.4-100.1L463.4-100.1Q488.3-146.0 488.3-214.4L488.3-214.4Q488.3-268.6 454.6-323.7L454.6-323.7Q397.0-417.5 267.6-417.5L267.6-417.5Q208.0-417.5 164.1-380.9L164.1-380.9Q131.3-353.0 131.3-340.8L131.3-340.8Q131.3-442.4 153.8-520.5L153.8-520.5Q187.0-635.7 258.8-634.8L258.8-634.8Q345.7-633.3 382.3-555.7ZM277.8-330.6L277.8-330.6Q330.1-330.6 366.9-294.7Q403.8-258.8 403.8-208.0L403.8-208.0Q403.8-157.2 366.9-121.3Q330.1-85.4 277.8-85.4L277.8-85.4Q226.1-85.4 189.2-121.3Q152.3-157.2 152.3-208.0L152.3-208.0Q152.3-258.8 189.2-294.7Q226.1-330.6 277.8-330.6Z","meaning":"«Го» — по Буковнику, знак глубины: Глаголь, соединённый с Коло. Он связан с целомудрием и рождением новой жизни.","words":["год","гора","глубь"],"task":"Напиши «Го» 10 раз, ведя линию плавно, без отрыва."},{"n":7,"name":"Веде","sound":"въ","vb":"-10.6 -582.9 437.3 637.5","d":"M287.6-155.8L287.6-155.8Q287.6-192.4 263.2-212.9L263.2-212.9Q241.2-231.0 208.0-231.0L208.0-231.0Q180.2-231.0 156.7-213.4L156.7-213.4Q128.4-192.4 128.4-155.8L128.4-155.8Q128.4-124.5 148.9-103.5L148.9-103.5Q170.9-80.6 208.0-80.6L208.0-80.6Q243.7-80.6 265.6-100.6Q287.6-120.6 287.6-155.8ZM42.5-155.8L42.5-155.8Q42.5-219.2 91.8-266.1Q141.1-313.0 208.0-313.0L208.0-313.0Q274.9-313.0 324.2-266.1Q373.5-219.2 373.5-155.8L373.5-155.8Q373.5-92.3 324.2-45.4Q274.9 1.5 208.0 1.5L208.0 1.5Q141.1 1.5 91.8-45.4Q42.5-92.3 42.5-155.8ZM287.6-372.6L287.6-372.6Q287.6-399.9 272.9-419.9L272.9-419.9Q252.0-447.8 208.0-447.8L208.0-447.8Q176.3-447.8 153.3-427.7L153.3-427.7Q128.4-406.3 128.4-372.6L128.4-372.6Q128.4-297.4 208.0-297.4L208.0-297.4Q287.6-297.4 287.6-372.6ZM42.5-372.6L42.5-372.6Q42.5-436.0 91.8-482.9Q141.1-529.8 208.0-529.8L208.0-529.8Q274.9-529.8 324.2-482.9Q373.5-436.0 373.5-372.6L373.5-372.6Q373.5-309.1 324.2-262.2Q274.9-215.3 208.0-215.3L208.0-215.3Q141.1-215.3 91.8-262.2Q42.5-309.1 42.5-372.6Z","meaning":"«Веде» — знак ведания: «Тот, кто ведает, тот и защищён». По Буковнику, её форма — четырёхвитие, связь, которую нельзя обрывать.","words":["ведать","весть","вера"],"task":"Подумай, что ты узнал(а) нового за эту неделю, и запиши это под Буковой «Веде»."},{"n":9,"name":"Вэть","sound":"вэ","vb":"-23.1 -791.2 835.3 863.1","d":"M442.9 0L340.8 0L48.8-719.2L172.4-719.2L346.7-272.9Q370.1-213.9 392.6-157.2L392.6-157.2Q419.9-213.9 432.1-256.8L432.1-256.8L614.3-719.2L740.2-719.2L442.9 0Z","meaning":"«Вэть» — протяжный звук [вэ…]. Простая форма знака напоминает раскрытые ладони или устремлённый вверх клин.","words":["ветер","вэть","весна"],"task":"Протяни звук «вэ-э-э» на выдохе и одновременно нарисуй знак в воздухе."},{"n":10,"name":"Вита","sound":"ви","vb":"-97.3 -1558.3 1168.6 1671.6","d":"M347-1202L347-1202L352-1202L482-1087L482-1079Q398-997 352-916L352-916Q352-910 308-850L308-850Q214-654 214-554L214-554L211-531L214-528L214-526L211-495Q211-418 247-319L247-319Q293-216 367-189L367-189L395-179L398-179Q448-179 464-194L464-194L474-194Q483-194 523-166L523-166Q572-146 607-146L607-146L619-148Q645-145 645-138L645-138L645-136Q627-126 604-92L604-92Q598-92 556-62L556-62L451-26L426-31L423-29L382-34L364-31Q274-56 237-100L237-100Q141-186 127-225L127-225Q66-360 66-460L66-460L64-467L66-470L64-482L64-513L61-523L64-533L64-544Q74-686 104-778L104-778L150-893Q186-977 273-1102L273-1102Q273-1109 347-1202ZM558-689L576-692Q659-692 711-602L711-602Q760-534 760-467L760-467L757-460L760-442Q760-361 734-350L734-350Q720-338 686-327L686-327L648-327Q642-332 614-335L614-335Q597-343 597-347L597-347L602-355L599-373L609-447Q605-531 568-531L568-531L561-531Q535-505 535-467L535-467L535-426Q535-333 627-301L627-301L673-301Q749-327 780-373L780-373L813-403L818-403L908-307L905-304L905-301L908-299Q816-194 721-174L721-174L663-164Q546-164 482-220L482-220L456-245Q395-330 395-434L395-434L395-447Q395-566 477-651L477-651Q519-689 558-689L558-689ZM42-1419L42-1304L932-1304L932-1419L42-1419Z","meaning":"«Вита» — звук [ви], знак закрученного движения. В Буковнике её «хвостик» связан с началом творческого ряда и приглашением к продолжению.","words":["вита","вить","виток"],"task":"Нарисуй спираль, а затем Букову «Вита» — 10 раз."},{"n":11,"name":"Глаголь","sound":"гъ","vb":"-13 -586.8 428.4 642.8","d":"M40.5 2.4L40.5-533.2L361.8-533.2L361.8-443.8L134.8-443.8L134.8 2.4L40.5 2.4Z","meaning":"«Глаголь» — «глаголить», говорить Словом. По Буковнику, Глаголь — Господний Лаг, опора: как лаги держат пол и крышу дома, так и слово держит человека.","words":["глагол","голос","говор"],"task":"Скажи сегодня одно доброе слово человеку, которому давно хотел(а) его сказать."},{"n":13,"name":"Га","sound":"га","vb":"-28.2 -1297.2 947.4 1418.4","d":"M230-477L230 3L90 3L90-1053L801-1053L801-927L230-927L230-602L231-602L231-468L230-477ZM644-788L519-788L519-1179L644-1179L644-788Z","meaning":"«Га» — звук [га]. Знак Глаголя с крестиком: слово, которое утверждается.","words":["гам","гарь","нога"],"task":"Произнеси «га» коротко и твёрдо, затем напиши знак 10 раз."},{"n":14,"name":"Гари","sound":"га-ха","vb":"-52 -947.2 874.1 1082.8","d":"M39.1-562.0L39.1-562.0Q34.7-562.0 54.2-626.0L54.2-626.0Q76.7-699.7 118.2-744.1L118.2-744.1Q176.3-806.6 266.1-803.7L266.1-803.7Q351.1-801.3 409.2-792.5L409.2-792.5Q461.4-784.2 487.8-784.2L487.8-784.2Q501.5-784.2 518.1-785.2L518.1-785.2Q560.5-787.6 619.1-806.2L619.1-806.2Q683.1-826.7 731.9-856.9L731.9-856.9Q690.4-800.3 627.0-750.5L627.0-750.5Q534.7-677.7 458.0-681.6L458.0-681.6Q387.7-684.6 344.2-692.4L344.2-692.4Q311.5-698.7 285.6-697.3L285.6-697.3Q213.4-693.8 178.7-680.7L178.7-680.7Q105.0-651.9 39.1-562.0ZM496.1-650.9L496.1-650.9Q496.1-660.2 421.9-637.7L421.9-637.7Q336.4-611.8 281.3-553.7L281.3-553.7Q203.6-472.2 197.3-339.8L197.3-339.8Q190.4-183.1 172.9-100.6L172.9-100.6Q157.7-29.8 129.9 2.9L129.9 2.9Q114.7 21.0 71.8 45.4L71.8 45.4Q164.6 36.1 233.4-22.9L233.4-22.9Q341.8-116.2 334.5-305.7L334.5-305.7Q330.1-418.9 372.6-509.3L372.6-509.3Q403.3-573.2 453.1-619.1L453.1-619.1Q474.6-635.3 496.1-650.9Z","meaning":"«Гари» — звук между [г] и [х] с [а]. В Буковнике упомянут как знак яркого, «чаризменного» отображения.","words":["гарь","гарант","огарок"],"task":"Попробуй произнести мягкое «ха-га» на выдохе и напиши знак 10 раз."},{"n":20,"name":"ОсНода","sound":"дъ","vb":"-17.5 -583 602.9 637.6","d":"M127.0 0.5L35.6 0.5L35.6-166.5Q41.0-166.5 90.3-165.3Q139.6-164.1 153.8-164.1L153.8-164.1Q166.5-164.1 164.1-163.6L164.1-163.6Q162.6-163.6 159.7-163.6L159.7-163.6Q160.2-163.6 163.1-164.1L163.1-164.1Q172.9-152.8 209.0-132.3L209.0-132.3Q234.9-117.7 265.6-100.6L265.6-100.6Q240.2-94.7 193.8-87.4L193.8-87.4Q169.9-85.9 127.0-83.5L127.0-83.5L127.0 0.5ZM146.0-77.1L146.0-77.1Q161.6-76.2 217.3-81.1L217.3-81.1Q257.3-86.4 285.2-95.7L285.2-95.7Q305.2-89.4 361.3-79.6L361.3-79.6Q409.7-74.2 421.4-74.2L421.4-74.2Q307.1-62.5 288.1-62.5L288.1-62.5Q276.4-62.5 146.0-77.1ZM532.2-160.2L530.8 1.5L438.5 1.5L438.5-80.6Q107.4-93.3 92.8-351.6L92.8-351.6Q87.9-428.2 146.5-480.2Q205.1-532.2 288.1-529.8L288.1-529.8Q378.4-527.3 433.1-474.1L433.1-474.1Q486.3-422.9 484.9-347.7L484.9-347.7Q483.9-274.4 448.7-227.5L448.7-227.5Q433.1-206.1 393.6-177.2L393.6-177.2L307.6-206.1Q383.8-276.4 383.8-346.2L383.8-346.2Q383.8-395.0 347.2-421.4L347.2-421.4Q320.3-441.4 291.0-441.4L291.0-441.4Q267.6-441.4 240.2-429.2L240.2-429.2Q191.9-406.7 191.9-356.9L191.9-356.9Q192.9-229.5 333.5-185.1L333.5-185.1Q390.1-167.0 532.2-160.2L532.2-160.2Z","meaning":"«ОсНода» — звук [дъ], основа «Добра». Форма знака — опора, на которой стоит здание.","words":["дом","дар","добро"],"task":"Сделай сегодня одно доброе дело и отметь его знаком «ОсНода»."}];
+const L = [{"n":1,"name":"Та","sound":"та","vb":"-68 -1203 1044 1404","d":"M360-307L242-307L242-151L360-151L360 84L548 84L548-895L696-895L696-551L859-551L859-1086L49-1086L50-550L212-551L212-895L360-895L360-307ZM549-151L549-305L665-305L665-151L549-151Z","meaning":"В традиции Всеясветной грамоты Букова «Та» — знак стремления к Высшему: «та самая» Букова, что ведёт к восхождению и стоит стражем гармоничного пути. По Буковнику, она предваряет Аз — начало Азбуки.","words":["та","тайна","тепло"],"task":"Напиши Букову «Та» 10 раз. Обрати внимание, как поперечная черта делает знак устойчивым."},{"n":2,"name":"А глубинное","sound":"а","vb":"8.3 -636.2 567.3 567.8","d":"M333.5-115.7L250.5-115.7L250.5-312.0L55.7-312.0L55.7-394.0L250.5-394.0L250.5-588.9L333.5-588.9L333.5-394.0L528.3-394.0L528.3-312.0L333.5-312.0L333.5-115.7Z","meaning":"Букова «А глубинное» передаёт звук [а], идущий из глубины. В традиции Грамоты одна и та же гласная может звучать по-разному — глубинно, возвышенно или нежно, и у каждого оттенка свой знак.","words":["ах","аромат","начало"],"task":"Произнеси протяжное глубинное «а-а-а» и прислушайся, где рождается звук. Напиши знак 10 раз."},{"n":3,"name":"Аз","sound":"а","vb":"-35.8 -813.3 646.7 886.1","d":"M163.1-1.0L38.1-1.0L38.1-423.8Q38.1-552.7 89.8-636.7L89.8-636.7Q156.3-743.7 293.0-739.3L293.0-739.3Q423.3-734.9 486.8-647.9L486.8-647.9Q537.1-578.6 537.1-470.2L537.1-470.2Q537.1-364.3 466.3-286.4Q395.5-208.5 295.4-202.6L295.4-202.6Q246.1-200.2 209.0-229.0L209.0-229.0Q182.1-249.5 180.7-260.7L180.7-260.7L180.7-395.5Q195.8-364.7 206.5-354.0L206.5-354.0Q234.9-325.2 284.7-325.7L284.7-325.7Q399.9-326.7 416.5-465.3L416.5-465.3Q418.5-479.5 418.5-493.2L418.5-493.2Q418.5-550.3 391.1-585.0L391.1-585.0Q358.4-627.4 292.0-627.4L292.0-627.4Q224.1-627.4 191.4-564.0L191.4-564.0Q165.5-514.6 165.5-440.4L165.5-440.4Q165.5-431.2 166.0-421.9L166.0-421.9Q165.5-271.0 163.1-1.0L163.1-1.0ZM529.8-1.0L412.6-1.0L412.6-221.7L411.1-221.2L411.1-221.2Q438.5-240.2 460.0-260.7L460.0-260.7Q512.2-310.1 529.8-360.8L529.8-360.8L529.8-1.0Z","meaning":"«Аз» — начало Азбуки, возвышенное [а]. Во Всеясветной грамоте путь знаний описан «от Аз до От»: от начала Азбуки до зоны восхода нового. Аз — первый шаг и первое «Я».","words":["азбука","азот","аз"],"task":"Напиши «Аз» двумя руками одновременно на двух листках — 10 раз."},{"n":5,"name":"Буки","sound":"бэ","vb":"-32.7 -807.1 692.3 878.3","d":"M127.0-215.3L125-321.8L246.1-321.8L246.1-214.8Q254.4-162.6 288.6-140.6L288.6-140.6Q312.0-125.5 357.4-121.1L357.4-121.1Q397.9-122.6 426.8-141.6L426.8-141.6Q474.6-172.4 474.6-240.7L474.6-240.7Q469.7-285.2 435.5-310.1L435.5-310.1Q403.3-333.5 356.9-333.5L356.9-333.5L40.5-333.5L40.5-449.7L361.3-449.7Q456.5-449.7 521.5-386.0Q586.4-322.3 586.4-227.1L586.4-227.1Q586.4-142.1 520.0-73.7L520.0-73.7Q450.7-2.4 357.4-2.0L357.4-2.0Q265.1-1.5 194.8-69.3L194.8-69.3Q127.9-134.8 127.0-215.3L127.0-215.3ZM125-459.0L125.5-732.9L546.9-733.9L546.9-617.2L247.6-617.2L247.6-459.0Q168.0-460.0 125-459.0L125-459.0Z","meaning":"«Буки» — в традиции Грамоты знак людей, которые опираются на родовую память: мужество, знания и небесную человечность. Буки соединяет прошлое и будущее рода.","words":["Бог","буква","бук"],"task":"Вспомни трёх людей из своего рода и напиши рядом с каждым именем Букову «Буки»."},{"n":6,"name":"Го","sound":"г-в, ё","vb":"-29.5 -795.1 590.2 869.5","d":"M382.3-555.7L382.3-555.7L476.6-551.3Q481.4-556.2 461.4-593.8L461.4-593.8Q437.0-639.2 395.5-670.9L395.5-670.9Q338.4-714.4 258.8-721.7L258.8-721.7Q250.5-722.7 242.2-722.7L242.2-722.7Q151.9-722.7 97.4-630.6Q43.0-538.6 43.0-378.4L43.0-378.4Q43.0 6.3 258.8 2.0L258.8 2.0Q410.2-0.5 463.4-100.1L463.4-100.1Q488.3-146.0 488.3-214.4L488.3-214.4Q488.3-268.6 454.6-323.7L454.6-323.7Q397.0-417.5 267.6-417.5L267.6-417.5Q208.0-417.5 164.1-380.9L164.1-380.9Q131.3-353.0 131.3-340.8L131.3-340.8Q131.3-442.4 153.8-520.5L153.8-520.5Q187.0-635.7 258.8-634.8L258.8-634.8Q345.7-633.3 382.3-555.7ZM277.8-330.6L277.8-330.6Q330.1-330.6 366.9-294.7Q403.8-258.8 403.8-208.0L403.8-208.0Q403.8-157.2 366.9-121.3Q330.1-85.4 277.8-85.4L277.8-85.4Q226.1-85.4 189.2-121.3Q152.3-157.2 152.3-208.0L152.3-208.0Q152.3-258.8 189.2-294.7Q226.1-330.6 277.8-330.6Z","meaning":"«Го» — по Буковнику, знак глубины: Глаголь, соединённый с Коло. Он связан с целомудрием и рождением новой жизни.","words":["год","гора","глубь"],"task":"Напиши «Го» 10 раз, ведя линию плавно, без отрыва."},{"n":7,"name":"Веде","sound":"въ","vb":"-10.6 -582.9 437.3 637.5","d":"M287.6-155.8L287.6-155.8Q287.6-192.4 263.2-212.9L263.2-212.9Q241.2-231.0 208.0-231.0L208.0-231.0Q180.2-231.0 156.7-213.4L156.7-213.4Q128.4-192.4 128.4-155.8L128.4-155.8Q128.4-124.5 148.9-103.5L148.9-103.5Q170.9-80.6 208.0-80.6L208.0-80.6Q243.7-80.6 265.6-100.6Q287.6-120.6 287.6-155.8ZM42.5-155.8L42.5-155.8Q42.5-219.2 91.8-266.1Q141.1-313.0 208.0-313.0L208.0-313.0Q274.9-313.0 324.2-266.1Q373.5-219.2 373.5-155.8L373.5-155.8Q373.5-92.3 324.2-45.4Q274.9 1.5 208.0 1.5L208.0 1.5Q141.1 1.5 91.8-45.4Q42.5-92.3 42.5-155.8ZM287.6-372.6L287.6-372.6Q287.6-399.9 272.9-419.9L272.9-419.9Q252.0-447.8 208.0-447.8L208.0-447.8Q176.3-447.8 153.3-427.7L153.3-427.7Q128.4-406.3 128.4-372.6L128.4-372.6Q128.4-297.4 208.0-297.4L208.0-297.4Q287.6-297.4 287.6-372.6ZM42.5-372.6L42.5-372.6Q42.5-436.0 91.8-482.9Q141.1-529.8 208.0-529.8L208.0-529.8Q274.9-529.8 324.2-482.9Q373.5-436.0 373.5-372.6L373.5-372.6Q373.5-309.1 324.2-262.2Q274.9-215.3 208.0-215.3L208.0-215.3Q141.1-215.3 91.8-262.2Q42.5-309.1 42.5-372.6Z","meaning":"«Веде» — знак ведания: «Тот, кто ведает, тот и защищён». По Буковнику, её форма — четырёхвитие, связь, которую нельзя обрывать.","words":["ведать","весть","вера"],"task":"Подумай, что ты узнал(а) нового за эту неделю, и запиши это под Буковой «Веде»."},{"n":9,"name":"Вэть","sound":"вэ","vb":"-23.1 -791.2 835.3 863.1","d":"M442.9 0L340.8 0L48.8-719.2L172.4-719.2L346.7-272.9Q370.1-213.9 392.6-157.2L392.6-157.2Q419.9-213.9 432.1-256.8L432.1-256.8L614.3-719.2L740.2-719.2L442.9 0Z","meaning":"«Вэть» — протяжный звук [вэ…]. Простая форма знака напоминает раскрытые ладони или устремлённый вверх клин.","words":["ветер","вэть","весна"],"task":"Протяни звук «вэ-э-э» на выдохе и одновременно нарисуй знак в воздухе."},{"n":10,"name":"Вита","sound":"ви","vb":"-97.3 -1558.3 1168.6 1671.6","d":"M347-1202L347-1202L352-1202L482-1087L482-1079Q398-997 352-916L352-916Q352-910 308-850L308-850Q214-654 214-554L214-554L211-531L214-528L214-526L211-495Q211-418 247-319L247-319Q293-216 367-189L367-189L395-179L398-179Q448-179 464-194L464-194L474-194Q483-194 523-166L523-166Q572-146 607-146L607-146L619-148Q645-145 645-138L645-138L645-136Q627-126 604-92L604-92Q598-92 556-62L556-62L451-26L426-31L423-29L382-34L364-31Q274-56 237-100L237-100Q141-186 127-225L127-225Q66-360 66-460L66-460L64-467L66-470L64-482L64-513L61-523L64-533L64-544Q74-686 104-778L104-778L150-893Q186-977 273-1102L273-1102Q273-1109 347-1202ZM558-689L576-692Q659-692 711-602L711-602Q760-534 760-467L760-467L757-460L760-442Q760-361 734-350L734-350Q720-338 686-327L686-327L648-327Q642-332 614-335L614-335Q597-343 597-347L597-347L602-355L599-373L609-447Q605-531 568-531L568-531L561-531Q535-505 535-467L535-467L535-426Q535-333 627-301L627-301L673-301Q749-327 780-373L780-373L813-403L818-403L908-307L905-304L905-301L908-299Q816-194 721-174L721-174L663-164Q546-164 482-220L482-220L456-245Q395-330 395-434L395-434L395-447Q395-566 477-651L477-651Q519-689 558-689L558-689ZM42-1419L42-1304L932-1304L932-1419L42-1419Z","meaning":"«Вита» — звук [ви], знак закрученного движения. В Буковнике её «хвостик» связан с началом творческого ряда и приглашением к продолжению.","words":["вита","вить","виток"],"task":"Нарисуй спираль, а затем Букову «Вита» — 10 раз."},{"n":11,"name":"Глаголь","sound":"гъ","vb":"-13 -586.8 428.4 642.8","d":"M40.5 2.4L40.5-533.2L361.8-533.2L361.8-443.8L134.8-443.8L134.8 2.4L40.5 2.4Z","meaning":"«Глаголь» — «глаголить», говорить Словом. По Буковнику, Глаголь — Господний Лаг, опора: как лаги держат пол и крышу дома, так и слово держит человека.","words":["глагол","голос","говор"],"task":"Скажи сегодня одно доброе слово человеку, которому давно хотел(а) его сказать."},{"n":13,"name":"Га","sound":"га","vb":"-28.2 -1297.2 947.4 1418.4","d":"M230-477L230 3L90 3L90-1053L801-1053L801-927L230-927L230-602L231-602L231-468L230-477ZM644-788L519-788L519-1179L644-1179L644-788Z","meaning":"«Га» — звук [га]. Знак Глаголя с крестиком: слово, которое утверждается.","words":["гам","гарь","нога"],"task":"Произнеси «га» коротко и твёрдо, затем напиши знак 10 раз."},{"n":14,"name":"Гари","sound":"га-ха","vb":"-52 -947.2 874.1 1082.8","d":"M39.1-562.0L39.1-562.0Q34.7-562.0 54.2-626.0L54.2-626.0Q76.7-699.7 118.2-744.1L118.2-744.1Q176.3-806.6 266.1-803.7L266.1-803.7Q351.1-801.3 409.2-792.5L409.2-792.5Q461.4-784.2 487.8-784.2L487.8-784.2Q501.5-784.2 518.1-785.2L518.1-785.2Q560.5-787.6 619.1-806.2L619.1-806.2Q683.1-826.7 731.9-856.9L731.9-856.9Q690.4-800.3 627.0-750.5L627.0-750.5Q534.7-677.7 458.0-681.6L458.0-681.6Q387.7-684.6 344.2-692.4L344.2-692.4Q311.5-698.7 285.6-697.3L285.6-697.3Q213.4-693.8 178.7-680.7L178.7-680.7Q105.0-651.9 39.1-562.0ZM496.1-650.9L496.1-650.9Q496.1-660.2 421.9-637.7L421.9-637.7Q336.4-611.8 281.3-553.7L281.3-553.7Q203.6-472.2 197.3-339.8L197.3-339.8Q190.4-183.1 172.9-100.6L172.9-100.6Q157.7-29.8 129.9 2.9L129.9 2.9Q114.7 21.0 71.8 45.4L71.8 45.4Q164.6 36.1 233.4-22.9L233.4-22.9Q341.8-116.2 334.5-305.7L334.5-305.7Q330.1-418.9 372.6-509.3L372.6-509.3Q403.3-573.2 453.1-619.1L453.1-619.1Q474.6-635.3 496.1-650.9Z","meaning":"«Гари» — звук между [г] и [х] с [а]. В Буковнике упомянут как знак яркого, «чаризменного» отображения.","words":["гарь","гарант","огарок"],"task":"Попробуй произнести мягкое «ха-га» на выдохе и напиши знак 10 раз."},{"n":20,"name":"ОсНода","sound":"дъ","vb":"-17.5 -583 602.9 637.6","d":"M127.0 0.5L35.6 0.5L35.6-166.5Q41.0-166.5 90.3-165.3Q139.6-164.1 153.8-164.1L153.8-164.1Q166.5-164.1 164.1-163.6L164.1-163.6Q162.6-163.6 159.7-163.6L159.7-163.6Q160.2-163.6 163.1-164.1L163.1-164.1Q172.9-152.8 209.0-132.3L209.0-132.3Q234.9-117.7 265.6-100.6L265.6-100.6Q240.2-94.7 193.8-87.4L193.8-87.4Q169.9-85.9 127.0-83.5L127.0-83.5L127.0 0.5ZM146.0-77.1L146.0-77.1Q161.6-76.2 217.3-81.1L217.3-81.1Q257.3-86.4 285.2-95.7L285.2-95.7Q305.2-89.4 361.3-79.6L361.3-79.6Q409.7-74.2 421.4-74.2L421.4-74.2Q307.1-62.5 288.1-62.5L288.1-62.5Q276.4-62.5 146.0-77.1ZM532.2-160.2L530.8 1.5L438.5 1.5L438.5-80.6Q107.4-93.3 92.8-351.6L92.8-351.6Q87.9-428.2 146.5-480.2Q205.1-532.2 288.1-529.8L288.1-529.8Q378.4-527.3 433.1-474.1L433.1-474.1Q486.3-422.9 484.9-347.7L484.9-347.7Q483.9-274.4 448.7-227.5L448.7-227.5Q433.1-206.1 393.6-177.2L393.6-177.2L307.6-206.1Q383.8-276.4 383.8-346.2L383.8-346.2Q383.8-395.0 347.2-421.4L347.2-421.4Q320.3-441.4 291.0-441.4L291.0-441.4Q267.6-441.4 240.2-429.2L240.2-429.2Q191.9-406.7 191.9-356.9L191.9-356.9Q192.9-229.5 333.5-185.1L333.5-185.1Q390.1-167.0 532.2-160.2L532.2-160.2Z","meaning":"«ОсНода» — звук [дъ], основа «Добра». Форма знака — опора, на которой стоит здание.","words":["дом","дар","добро"],"task":"Сделай сегодня одно доброе дело и отметь его знаком «ОсНода»."}];
 const TOTAL = 174;
 
 // Примерные данные прототипа: вымышленные ученики и расписание.
 const S = {
-  role: 'student', tab: 'today', cur: 3, studiedNow: false, streak: 4, plan: 'self', brush: 10,
-  practiceLeft: 1, booked: {}, hwSent: false, intern: 'none', certDemo: false, lessonOpen: null, teachTab: 'group',
+  role: 'student', tab: 'today', cur: 3, studiedNow: false, streak: 4, plan: 'self',
+  kind: 'photo', media: null, booked: {}, hwSent: false, intern: 'none', certDemo: false, lessonOpen: null, teachTab: 'group',
   sessions: [
     { id: 1, when: 'Вт, 19:00', title: 'Разбор Буков недели: Аз, Буки, Веде', host: 'Анастасия Озерова', kind: 'group', seats: 7 },
     { id: 2, when: 'Чт, 20:00', title: 'Практика письма двумя руками', host: 'Анастасия Озерова', kind: 'group', seats: 3 },
@@ -149,13 +137,13 @@ const S = {
     { name: 'Ирина П.', plan: 'group', done: 11, streak: 0 },
   ],
   homework: [
-    { id: 1, who: 'Мария К.', lesson: 'Веде', text: 'На этой неделе узнала, как пишется моё имя Буковами, и написала его 10 раз двумя руками.', state: 'new' },
-    { id: 2, who: 'Ирина П.', lesson: 'Буки', text: 'Вспомнила бабушку, прадеда и тётю. Рядом с именами написала Буки.', state: 'new' },
+    { id: 1, who: 'Мария К.', lesson: 'Веде', text: 'Фото листа: имя Буковами, 10 строк.', sample: 'Фото', state: 'new' },
+    { id: 2, who: 'Ирина П.', lesson: 'Буки', text: 'Видео: письмо двумя руками, 40 секунд.', sample: 'Видео', state: 'new' },
   ],
   interns: [{ id: 1, who: 'Дарья В.', note: 'Прошла курс, серия 21 день', state: 'new' }],
 };
 const PLANS = {
-  self: { name: 'Сам', price: '8 000 ₽', pts: ['Все уроки и практика письма', 'Задания проверяет куратор', 'Сертификат о прохождении'] },
+  self: { name: 'Сам', price: '8 000 ₽', pts: ['Все уроки и инструкции к письму', 'Фото и видео практики проверяет куратор', 'Сертификат о прохождении'] },
   group: { name: 'В группе', price: '14 000 ₽', pts: ['Всё из тарифа «Сам»', 'Групповые занятия с ведущей', 'Чат потока'] },
   personal: { name: 'Лично', price: '19 000 ₽', pts: ['Всё из тарифа «В группе»', 'Личные встречи с Михаилом', 'Обратная связь по каждому заданию'] },
 };
@@ -172,7 +160,7 @@ const TEACH_NAV = [['group', 'Г', 'Группа'], ['hw', 'З', 'Задания
 
 function nav() {
   const items = S.role === 'student' ? STUDENT_NAV : TEACH_NAV, cur = S.role === 'student' ? S.tab : S.teachTab;
-  $('nav').innerHTML = items.map(([k, g, t]) => `<button type="button" data-go="${k}" ${k === cur ? 'aria-current="page"' : ''}><span>${g}</span>${t}</button>`).join('');
+  $('nav').innerHTML = items.map(([k, g, t]) => `<button type="button" data-go="${k}" ${k === cur ? 'aria-current="page"' : ''}>${t}</button>`).join('');
 }
 
 /* ---------- ученик ---------- */
@@ -180,13 +168,13 @@ function today() {
   const l = lesson();
   if (S.tab === 'practice') return practice(l);
   const finished = S.cur > L.length;
-  if (finished) return `<section class="card frame"><h2>Двенадцать Буков пройдены</h2><p class="muted">В прототипе открыто 12 уроков из ${TOTAL}. Загляните в «Сертификат».</p><button class="btn" data-go="cert">К сертификату</button></section>`;
+  if (finished) return `<section class="card"><h2>Двенадцать Буков пройдены</h2><p class="muted">В прототипе открыто 12 уроков из ${TOTAL}. Загляните в «Сертификат».</p><button class="btn" data-go="cert">К сертификату</button></section>`;
   return `
   <div class="row"><span>Серия: <b>${S.streak}</b> дн.</span><span class="muted">${doneCount()} из ${TOTAL}</span></div>
-  <section class="card frame lesson">
+  <section class="card lesson">
     <span class="muted">Букова ${l.n} из ${TOTAL}</span>
     <button type="button" class="glyph draw" id="replay" style="border:0;background:none" aria-label="Повторить написание">${svg(l)}</button>
-    <span class="muted" style="text-align:center">Нажмите на Букову, чтобы повторить написание</span>
+    <span class="muted" style="text-align:center">Нажми на Букову, чтобы повторить написание</span>
     <h2>${esc(l.name)}</h2><span>Звучание: ${esc(l.sound)}</span>
     <h3>Образ и смысл</h3><p>${esc(l.meaning)}</p>
     <h3>Слова</h3><p>${esc(l.words.join(', '))}</p>
@@ -195,22 +183,44 @@ function today() {
       ? `<span class="pill ok" style="align-self:flex-start">Изучено. Следующая Букова завтра в 9:00</span>
          <button class="btn ghost" id="nextDay">Перемотать на завтра (только в прототипе)</button>`
       : `<button class="btn" id="study">Изучил</button>`}
-    <button class="btn ghost" data-go="practice">Практика письма ${S.plan === 'self' ? `· осталось сегодня: ${S.practiceLeft}` : '· без ограничений'}</button>
-    <button class="btn ghost" id="hw" ${S.hwSent ? 'disabled' : ''}>${S.hwSent ? 'Задание отправлено на проверку' : 'Отправить задание на проверку'}</button>
+    ${S.hwSent
+      ? `<span class="pill ${S.hwState === 'ok' ? 'ok' : 'wait'}" style="align-self:flex-start">${S.hwState === 'ok' ? 'Работа принята ведущим' : S.hwState === 'back' ? 'Ведущий вернул работу: попробуй ещё раз' : 'Работа на проверке у ведущего'}</span>`
+      : ''}
+    <button class="btn ghost" data-go="practice">${S.hwSent && S.hwState !== 'back' ? 'Посмотреть практику' : 'Практика: как писать и отправить работу'}</button>
   </section>`;
 }
 
 function practice(l) {
-  const locked = S.plan === 'self' && S.practiceLeft < 1;
-  if (locked) return `<section class="card"><h2>Практика на сегодня пройдена</h2><p class="muted">На тарифе «Сам» одна практика в день. В тарифах «В группе» и «Лично» практика без ограничений.</p><button class="btn" data-go="plans">Посмотреть тарифы</button><button class="btn ghost" data-go="today">К уроку</button></section>`;
+  const video = S.kind === 'video', m = S.media;
+  const steps = video
+    ? ['Прочитай задание дня и найди спокойное место.', 'Поставь телефон так, чтобы тебя было видно целиком.', 'Выполни практику: движение по форме Буковы или письмо двумя руками.', 'Сними видео до одной минуты и прикрепи его ниже.']
+    : ['Посмотри, как пишется Букова: нажми на неё, чтобы повторить.', 'Возьми лист в линейку и ручку, карандаш или кисть.', 'Напиши Букову 10 раз в том же порядке, что на образце. Не торопись.', 'Сфотографируй лист при хорошем свете и прикрепи фото ниже.'];
+  const sent = S.hwSent && S.hwState !== 'back';
   return `<section class="card">
+    <span class="muted">Практика · Букова ${l.n}</span>
+    <button type="button" class="glyph draw" id="replay" style="border:0;background:none" aria-label="Повторить написание">${svg(l)}</button>
     <h2>${esc(l.name)}</h2>
-    <label class="brush" for="brush"><span>Толщина кисти</span><input id="brush" type="range" min="3" max="30" value="${S.brush}"><span class="dot" id="dot" style="width:${S.brush}px;height:${S.brush}px"></span></label>
-    <div class="copybook">${svg(l)}<canvas id="pad" width="320" height="320"></canvas></div>
-    <p class="muted" id="score" style="text-align:center">Обведите Букову пальцем или мышью</p>
-    <button class="btn" id="check">Готово</button>
-    <div class="row"><button class="btn ghost small" id="clear">Стереть</button><button class="btn ghost small" data-go="today">К уроку</button></div>
+    <div class="seg" role="group" aria-label="Вид практики" style="align-self:flex-start">
+      <button type="button" data-kind="photo" aria-pressed="${!video}">Письмо на листе</button>
+      <button type="button" data-kind="video" aria-pressed="${video}">Практика на видео</button>
+    </div>
+    <h3>Как выполнять</h3>
+    <ol class="steps">${steps.map((x) => `<li>${x}</li>`).join('')}</ol>
+    <h3>Задание дня</h3><p style="font-size:16.5px;line-height:1.55">${esc(l.task)}</p>
+    ${sent
+      ? `${mediaTag(m, 'preview')}<span class="pill ${S.hwState === 'ok' ? 'ok' : 'wait'}" style="align-self:flex-start">${S.hwState === 'ok' ? 'Работа принята ведущим' : 'Работа на проверке у ведущего'}</span>
+         <p class="muted">В прототипе: переключитесь на роль «Ведущий» → «Задания», чтобы увидеть работу глазами проверяющего.</p>`
+      : `${S.hwState === 'back' ? '<span class="pill wait" style="align-self:flex-start">Ведущий вернул работу: пришли новую</span>' : ''}${m ? mediaTag(m, 'preview') : ''}
+         <label class="attach"><input type="file" id="file" accept="${video ? 'video/*' : 'image/*'}" hidden>
+           <b>${m ? 'Заменить файл' : video ? 'Прикрепить видео' : 'Прикрепить фото листа'}</b>
+           <span class="muted">${m ? esc(m.name) : video ? 'Видео до одной минуты' : 'Снимок с камеры или из галереи'}</span></label>
+         <button class="btn" id="send" ${m ? '' : 'disabled'}>Отправить на проверку</button>`}
+    <button class="btn ghost" data-go="today">К уроку</button>
   </section>`;
+}
+function mediaTag(m, cls) {
+  if (!m) return '';
+  return m.kind === 'video' ? `<video class="${cls}" src="${m.url}" controls playsinline muted></video>` : `<img class="${cls}" src="${m.url}" alt="Прикреплённая работа">`;
 }
 
 function path() {
@@ -249,9 +259,9 @@ function cert() {
     sent: '<span class="pill wait" style="align-self:flex-start">Заявка у ведущего</span><p class="muted">Переключитесь на роль «Ведущий» → «Стажёры», чтобы принять её.</p>',
     ok: '<span class="pill ok" style="align-self:flex-start">Вы куратор-стажёр следующего потока</span><p class="muted">Вы проверяете задания новичков под присмотром ведущей.</p>' }[S.intern];
   return prog + `
-  <section class="cert"><span class="muted">Образец</span><h2 class="initial">Сертификат</h2>
+  <section class="cert"><span class="muted">Образец</span><h2>Сертификат</h2>
     <p>школы Всеясветной грамоты о прохождении курса</p><p class="who">Имя ученика</p>
-    <p class="muted">${TOTAL} Буков · итоговая работа принята</p><p class="stops" aria-hidden="true">⁘ ⁘ ⁘</p>
+    <p class="muted">${TOTAL} Буков · итоговая работа принята</p>
     <div class="signs"><span><b>Михаил Корбашов</b>от имени школы</span><span><b>Анастасия Озерова</b>ведущая потока</span></div></section>
   <section class="card"><h3>Стажировка</h3><p class="muted">Выпускник может стать куратором следующего потока: проверять задания и помогать новичкам.</p>${intern}</section>`;
 }
@@ -262,9 +272,10 @@ function group() {
   <p class="muted">Жёлтая метка: ученик пропустил больше дня, ему стоит написать.</p></section>`;
 }
 function hw() {
-  const mine = S.hwSent ? [{ id: 9, who: 'Вы (ученик прототипа)', lesson: lesson() ? lesson().name : 'Буки', text: 'Задание отправлено из роли «Ученик».', state: S.hwState || 'new' }] : [];
+  const mine = S.hwSent ? [{ id: 9, who: 'Вы (ученик прототипа)', lesson: lesson() ? lesson().name : 'Буки', text: S.media && S.media.kind === 'video' ? 'Видео практики' : 'Фото листа', media: S.media, state: S.hwState || 'new' }] : [];
   const all = mine.concat(S.homework);
-  return `<section class="card"><h3>Задания на проверке</h3><div class="list">${all.map((h) => `<div class="item" style="align-items:flex-start"><div><b>${esc(h.who)} · ${esc(h.lesson)}</b><span class="muted">${esc(h.text)}</span></div>
+  return `<section class="card"><h3>Работы на проверке</h3><p class="muted">Ученик присылает фото листа или видео практики. Примите работу или верните её с просьбой переделать.</p><div class="list">${all.map((h) => `<div class="item" style="align-items:flex-start"><div><b>${esc(h.who)} · ${esc(h.lesson)}</b><span class="muted">${esc(h.text)}</span>
+      ${h.media ? mediaTag(h.media, 'thumb') : `<span class="pill lock" style="margin-top:8px">${h.sample} в примере не приложено</span>`}</div>
     ${h.state === 'new' ? `<div style="display:flex;flex-direction:column;gap:6px"><button class="btn small" data-hw="${h.id}:ok">Принять</button><button class="btn ghost small" data-hw="${h.id}:back">Вернуть</button></div>`
       : `<span class="pill ${h.state === 'ok' ? 'ok' : 'wait'}">${h.state === 'ok' ? 'Принято' : 'Возвращено'}</span>`}</div>`).join('')}</div></section>`;
 }
@@ -283,29 +294,14 @@ function interns() {
   <p class="muted">Куратор-стажёр проверяет задания тарифа «Сам». Итоговые работы и сертификаты остаются за ведущими.</p></section>`;
 }
 
-/* ---------- рисование и оценка ---------- */
-let pts = [];
-function bindPad() {
-  const c = $('pad'); if (!c) return;
-  const l = lesson(), ctx = c.getContext('2d'); pts = [];
-  const [vx, vy, vw, vh] = l.vb.split(' ').map(Number), glyph = new Path2D(l.d);
-  const at = (e) => { const r = c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * 320, y: (e.clientY - r.top) / r.height * 320 }; };
-  const stroke = (p, start) => {
-    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--cinnabar'); ctx.lineWidth = S.brush; ctx.lineCap = ctx.lineJoin = 'round';
-    if (start) { ctx.beginPath(); ctx.moveTo(p.x, p.y); } else { ctx.lineTo(p.x, p.y); ctx.stroke(); }
-  };
-  c.onpointerdown = (e) => { c.setPointerCapture(e.pointerId); const p = at(e); pts.push(p); stroke(p, true); };
-  c.onpointermove = (e) => { if (!e.buttons) return; const p = at(e); pts.push(p); stroke(p, false); };
-  $('brush').oninput = (e) => { S.brush = +e.target.value; $('dot').style.width = $('dot').style.height = S.brush + 'px'; };
-  $('clear').onclick = () => { pts = []; ctx.clearRect(0, 0, 320, 320); $('score').textContent = 'Обведите Букову пальцем или мышью'; };
-  $('check').onclick = () => {
-    if (pts.length < 8) { $('score').textContent = 'Сначала обведите Букову'; return; }
-    // точность: доля точек линии, попавших на начертание (с допуском), по тем же координатам, что и контур под холстом
-    const probe = document.createElement('canvas').getContext('2d'); probe.lineWidth = Math.max(vw, vh) * 0.06;
-    const hit = pts.filter((p) => { const x = vx + p.x / 320 * vw, y = vy + p.y / 320 * vh; return probe.isPointInPath(glyph, x, y) || probe.isPointInStroke(glyph, x, y); }).length;
-    const score = Math.round(100 * hit / pts.length);
-    $('score').textContent = score >= 70 ? `Отлично, точность ${score}%` : `Точность ${score}%. Попробуйте ещё раз по контуру`;
-    if (S.plan === 'self') S.practiceLeft = 0;
+/* ---------- файл работы: остаётся в браузере зрителя, на сервер не уходит ---------- */
+function bindAttach() {
+  const f = $('file'); if (!f) return;
+  f.onchange = () => {
+    const file = f.files && f.files[0]; if (!file) return;
+    if (S.media) URL.revokeObjectURL(S.media.url);
+    S.media = { url: URL.createObjectURL(file), kind: file.type.startsWith('video') ? 'video' : 'photo', name: file.name };
+    render();
   };
 }
 
@@ -317,23 +313,24 @@ function render() {
     ? { today, practice: today, path, classes, plans, cert }[S.tab]()
     : { group, hw, edit, interns }[S.teachTab]();
   $('view').innerHTML = `<div style="display:flex;flex-direction:column;gap:16px">${v}</div>`;
-  nav(); bindPad();
+  nav(); bindAttach();
   const on = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
   on('study', () => { S.studiedNow = true; S.streak++; render(); });
-  on('nextDay', () => { S.cur++; S.studiedNow = false; S.practiceLeft = 1; S.hwSent = false; S.hwState = null; render(); scrollTo(0, 0); });
+  on('nextDay', () => { S.cur++; S.studiedNow = false; S.hwSent = false; S.hwState = null; S.media = null; render(); scrollTo(0, 0); });
   on('replay', () => { const g = $('replay'); g.classList.remove('draw'); void g.offsetWidth; g.classList.add('draw'); });
-  on('hw', () => { S.hwSent = true; render(); });
+  on('send', () => { S.hwSent = true; S.hwState = null; render(); });
   on('certDemo', () => { S.certDemo = true; render(); });
   on('internApply', () => { S.intern = 'sent'; render(); });
   on('eSave', () => { const l = L[S.lessonOpen]; l.meaning = $('eMeaning').value.trim(); l.words = $('eWords').value.split(',').map((w) => w.trim()).filter(Boolean); l.task = $('eTask').value.trim(); S.lessonOpen = null; render(); });
 }
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-go],[data-open],[data-book],[data-plan],[data-hw],[data-edit],[data-intern]'); if (!t) return;
+  const t = e.target.closest('[data-go],[data-kind],[data-open],[data-book],[data-plan],[data-hw],[data-edit],[data-intern]'); if (!t) return;
   const d = t.dataset;
   if (d.go) { if (S.role === 'student') S.tab = d.go; else S.teachTab = d.go; S.lessonOpen = null; }
+  if (d.kind) { S.kind = d.kind; if (S.media && S.media.kind !== d.kind) S.media = null; }
   if (d.open) { S.tab = 'today'; }
   if (d.book) S.booked[d.book] = !S.booked[d.book];
-  if (d.plan) { S.plan = d.plan; S.practiceLeft = 1; }
+  if (d.plan) S.plan = d.plan;
   if (d.hw) { const [id, st] = d.hw.split(':'); if (id === '9') S.hwState = st; else S.homework.find((h) => h.id == id).state = st; }
   if (d.edit) S.lessonOpen = +d.edit < 0 ? null : +d.edit;
   if (d.intern) { if (d.intern === '9') S.intern = 'ok'; else S.interns.find((x) => x.id == d.intern).state = 'ok'; }
