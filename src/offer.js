@@ -202,6 +202,12 @@ function answersText(o) {
 
 /* ---------- the bot: those who run the project ---------- */
 const chatsOf = async (project) => (await db.listDocs('chats')).filter((d) => d.data.project === project && d.data.on !== false && d.data.tg);
+// «Страница ведущего» belongs to an invoice that sells something people run together: it shares its budget, is tied
+// to a meeting, already has hosts, or its project has a meeting to tie it to. An invoice for a service has none of these.
+async function hosted(o) {
+  if (split(o.md).length || o.event || o.host || (Array.isArray(o.hosts) && o.hosts.length)) return true;
+  return (await db.listDocs('events')).some((e) => e.data.project === o.project);
+}
 async function card(chat, doc) {
   const o = doc.data, p = await db.getDoc('projects', o.project), chats = await chatsOf(o.project), rows = [];
   if (https()) rows.push([{ text: W(o).open, web_app: { url: cfg.baseUrl + '/o/' + o.token } }]);
@@ -213,7 +219,7 @@ async function card(chat, doc) {
       : [{ text: (chats.length > 1 ? 'Позже в чат «' + one(c.data.title, 30) + '»' : 'Отправить позже').slice(0, 60), callback_data: 'of:l:' + doc.id + ':' + c.id }]);
   });
   const plan = plans.length ? '\n\n⏳ Отложенная отправка: ' + plans.map((x) => 'чат «' + esc(titleOf(x.chat)) + '» — ' + whenLabel(Date.parse(x.at), tz)).join('; ') + '.' : '';
-  if (isInv(o)) rows.push([{ text: 'Страница ведущего', callback_data: 'of:h:' + doc.id }]);
+  if (isInv(o) && await hosted(o)) rows.push([{ text: 'Страница ведущего', callback_data: 'of:h:' + doc.id }]);
   rows.push([{ text: 'Ответы', callback_data: 'of:a:' + doc.id }, { text: isInv(o) ? 'Удалить счёт' : 'Удалить документ', callback_data: 'of:d:' + doc.id }]);
   // an invoice goes to a client as a link; a work chat is the second way
   if (isInv(o)) {

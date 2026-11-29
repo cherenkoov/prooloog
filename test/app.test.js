@@ -3215,6 +3215,8 @@ test('an invoice for a client: «/invoice проект», a link to forward, «�
   assert.match(card.text, /Счёт <b>«Счёт INV-1»<\/b> сохранён в проекте <b>Личный блог<\/b>/);
   assert.ok(card.text.includes('https://t.me/prooloog_test_bot?start=of_' + token), 'the card gives the link to forward');
   assert.equal(buttons(card).find((b) => b.web_app).text, 'Открыть счёт');
+  // an invoice for a service shares no budget and has no hosts: «Страница ведущего» is there only when its project has a meeting to tie it to
+  assert.equal(buttons(card).some((b) => b.text === 'Страница ведущего'), (await db.listDocs('events')).some((e) => e.data.project === doc.data.project));
   // the money it waits for is planned income of the project
   assert.match(lastSay().params.text, /В бюджет проекта добавил плановый доход: <b>100 USD<\/b>/);
   const planned = await db.getDoc('money', doc.data.money);
