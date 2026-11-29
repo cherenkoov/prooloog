@@ -15,6 +15,11 @@
 // «Оплатить звёздами» to the page: the bot draws up a Stars invoice, Telegram takes the payment, and the bot writes
 // to whoever paid at once. The section «## После оплаты» of the text is never shown on the page: it is what the
 // bot sends after a payment in Stars (the link to the call, say).
+//
+// An invoice can have hosts: the people who run what it sells (a paid call, say). Those who run the project take
+// the host's link from the invoice («Страница ведущего») and may tie the invoice to a meeting of the project.
+// Whoever opens the link is bound to this invoice alone: the page shows when the meeting is, the link to the
+// call, who has paid and how many they are; the bot tells the host of every new payment and reminds of the meeting.
 const crypto = require('crypto');
 const express = require('express');
 const cfg = require('./config');
@@ -23,6 +28,7 @@ const auth = require('./auth');
 const hub = require('./realtime');
 const T = require('./telegram');
 const clock = require('./clock');
+const remind = require('./remind');
 const journal = require('./journal');
 const join = require('./join');
 
@@ -185,6 +191,7 @@ async function card(chat, doc) {
   const o = doc.data, p = await db.getDoc('projects', o.project), chats = await chatsOf(o.project), rows = [];
   if (https()) rows.push([{ text: W(o).open, web_app: { url: cfg.baseUrl + '/o/' + o.token } }]);
   chats.slice(0, 6).forEach((c) => rows.push([{ text: ('Отправить в чат «' + one(c.data.title, 30) + '»').slice(0, 60), callback_data: 'of:s:' + doc.id + ':' + c.id }]));
+  if (isInv(o)) rows.push([{ text: 'Страница ведущего', callback_data: 'of:h:' + doc.id }]);
   rows.push([{ text: 'Ответы', callback_data: 'of:a:' + doc.id }, { text: isInv(o) ? 'Удалить счёт' : 'Удалить документ', callback_data: 'of:d:' + doc.id }]);
   // an invoice goes to a client as a link; a work chat is the second way
   if (isInv(o)) {
@@ -239,6 +246,8 @@ async function list(chat) {
 }
 // of:c:<id> the card, of:s:<id>:<chat> send to a work chat, of:a:<id> the answers, of:d:<id> / of:D:<id> delete
 async function onCallback(cq, data, chat, ack, edit) {
+  const hm = /^of:([heE]):(of[0-9a-f]{10})(?::([A-Za-z0-9_-]{1,40}))?$/.exec(data);
+  if (hm) return hostCallback(hm, chat, ack);
   const m = /^of:([csadD]):(of[0-9a-f]{10})(?::(g\d{1,20}))?$/.exec(data);
   if (!m) return ack();
   const doc = await db.getDoc('offers', m[2]);
@@ -338,8 +347,143 @@ async function answer(doc, user, kind, text, extra) {
     : kind === 'paid' ? nm + ' отметил(а) оплату счёта «' + esc(o.title) + '»:\n<blockquote>' + esc(text) + '</blockquote>\nПроверь поступление. Написать: ' + link
       : nm + ' хочет уточнить по ' + (isInv(o) ? 'счёту' : 'документу') + ' «' + esc(o.title) + '»:\n<blockquote>' + esc(text) + '</blockquote>\nОтветить: ' + link;
   if (cfg.botToken) await join.tell(o.project, tg, news).catch((e) => console.error('[offer] not told:', e.message));
+  // the hosts of the invoice hear of a payment too: the name and the count, never what was written about the transfer
+  if (kind === 'paid' && cfg.botToken && hostsOf(next.data).length) {
+    const list = payers(next.data), mine = list.find((x) => x.at === at), first = !!mine;
+    if (first) for (const h of hostsOf(next.data)) {
+      if (h.tg === tg) continue;
+      await B.say(h.tg, 'Новый участник эфира «' + esc(o.title) + '»: ' + nm + (mine.way ? ', ' + esc(mine.way) : '') + (mine.sure ? '' : ' — оплата отмечена, поступление проверяет организатор') + '.\nВсего участников: ' + list.length + '.',
+        https() && next.data.host ? { inline_keyboard: [[{ text: 'Открыть страницу эфира', web_app: { url: cfg.baseUrl + '/oh/' + next.data.host } }]] } : undefined).catch((e) => console.error('[offer] the host is not told:', e.message));
+    }
+  }
   return next;
 }
+/* ---------- the hosts of what an invoice sells ---------- */
+const hostUrl = (o) => 'https://t.me/' + B.botName() + '?start=oh_' + o.host;
+const byHost = async (token) => (TOKEN_RE.test(String(token || '')) ? (await all()).find((d) => d.data.host === token && isInv(d.data)) || null : null);
+const hostsOf = (o) => (Array.isArray(o.hosts) ? o.hosts : []);
+// the meeting an invoice is tied to: the moment it starts and how to tell people when it is
+async function meeting(o) {
+  const e = o.event ? await db.getDoc('events', o.event) : null;
+  if (!e || !e.data.date) return null;
+  const tz = await clock.appTz(), ms = clock.wallToMs(e.data.date, e.data.time || '00:00', tz);
+  if (!isFinite(ms)) return null;
+  const w = clock.shown(e.data, ms, tz, 'ru');
+  return { id: e.id, title: String(e.data.title || ''), ms, timed: !!e.data.time, d: w.d, t: e.data.time ? w.t : '', label: w.label, link: remind.okLink(e.data.link) ? e.data.link : '' };
+}
+const DAY = (d) => { const x = new Date(d + 'T00:00:00Z'); return x.getUTCDate() + ' ' + ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'][x.getUTCMonth()]; };
+const whenText = (mt) => (mt ? DAY(mt.d) + (mt.t ? ', ' + mt.t + ' (' + mt.label + ')' : '') : 'дата ещё не назначена');
+// who has paid, without what they wrote about the transfer: the name, the way and the time
+function payers(o) {
+  const f = flow(o.md), labels = f ? f.methods.map((m) => m.label) : [], seen = new Set(), out = [];
+  for (const a of (Array.isArray(o.answers) ? o.answers : []).filter((x) => x.kind === 'paid')) {
+    if (seen.has(a.tg)) continue; // a person is counted once, by the first payment
+    seen.add(a.tg);
+    const way = a.stars ? 'Звёзды Telegram' : labels.find((l) => String(a.text || '').startsWith(l + ': ')) || '';
+    out.push({ name: a.name || 'Без имени', username: a.username || '', way, sure: !!a.stars, at: a.at });
+  }
+  return out;
+}
+// reminders of the meeting for a host: a day and an hour before, by the same rules as for a participant
+async function remindHost(evId, h) {
+  const id = (evId + '-' + h.tg).slice(0, 64), cur = await db.getDoc('evsubs', id);
+  if (cur) return;
+  const d = await db.setDoc('evsubs', id, { event: evId, tg: String(h.tg), name: h.name || '', username: h.username || '', rem: [1440, 60], lang: 'ru', asked: true, u: new Date().toISOString() });
+  hub.publish('evsubs', d.id, d.data, d.version);
+}
+// Whoever comes by the host's link becomes a host of this invoice, once. Those who run the project only look.
+async function bindHost(doc, user) {
+  const tg = String(user.id), o = doc.data;
+  if (hostsOf(o).some((h) => h.tg === tg)) return { doc, added: false, lead: false };
+  const owner = await auth.ownerId();
+  if (String(owner || '') === tg || (await auth.managersOf(o.project)).includes(tg)) return { doc, added: false, lead: true };
+  const h = { tg, name: person(user), username: String(user.username || '').slice(0, 40), at: new Date().toISOString() };
+  let added = false;
+  const next = await db.mutateDoc('offers', doc.id, (cur) => {
+    if (!cur.token) return cur;
+    const list = Array.isArray(cur.hosts) ? cur.hosts : [];
+    if (list.some((x) => x.tg === tg) || list.length >= 20) return cur;
+    cur.hosts = list.concat([h]); added = true;
+    return cur;
+  });
+  if (!next.data.token) { await db.deleteDoc('offers', doc.id); return null; }
+  if (added) {
+    if (next.data.event) await remindHost(next.data.event, h).catch((e) => console.error('[offer] no reminders for the host:', e.message));
+    const nm = '<b>' + esc(h.name) + '</b>' + (h.username ? ' (@' + esc(h.username) + ')' : '');
+    if (cfg.botToken) await join.tell(o.project, tg, nm + ' открыл(а) страницу ведущего по счёту «' + esc(o.title) + '»: видит дату, ссылку на созвон и список оплативших, получает сообщения о новых оплатах.').catch((e) => console.error('[offer] not told:', e.message));
+  }
+  return { doc: next, added, lead: false };
+}
+// «/start oh_<token>»: the host's link
+async function hostStart(m, token) {
+  const found = await byHost(token);
+  const b = found ? await bindHost(found, m.from) : null;
+  if (!b) return B.say(m.chat.id, 'Эта ссылка ведущего больше не действует. Попросите у организатора новую.');
+  const o = b.doc.data, mt = await meeting(o), n = payers(o).length;
+  return B.say(m.chat.id, '<b>' + esc(o.title) + '</b>\n\nКогда: ' + esc(whenText(mt)) + '.\nОплатили: ' + n + '.\n\n' +
+    (b.lead ? 'Так страницу видит ведущий. Вы ведёте проект, поэтому в список ведущих я вас не добавил.'
+      : 'Вы ведущий этого эфира. О каждой новой оплате я напишу сюда' + (mt ? ', а об эфире напомню за день и за час.' : '.')) +
+    (https() ? '' : '\n\nУ сервера пока нет публичного адреса, страницу открыть нельзя.'),
+  https() ? { inline_keyboard: [[{ text: 'Открыть страницу эфира', web_app: { url: cfg.baseUrl + '/oh/' + o.host } }]] } : undefined);
+}
+// those who run the project: the host's link of an invoice and the meeting it is tied to
+async function hostCallback(hm, chat, ack) {
+  let doc = await db.getDoc('offers', hm[2]);
+  if (!doc || !B.mine(doc.data.project) || !isInv(doc.data)) { await ack('Этого счёта уже нет'); return undefined; }
+  if (!B.botName()) return ack('Бот ещё не готов, попробуй через минуту');
+  if (hm[1] === 'E') {
+    const ev = hm[3] && hm[3] !== '-' ? await db.getDoc('events', hm[3]) : null;
+    if (hm[3] !== '-' && (!ev || ev.data.project !== doc.data.project)) return ack('Этой встречи уже нет');
+    doc = await db.mutateDoc('offers', doc.id, (cur) => { if (cur.token) { if (ev) cur.event = ev.id; else delete cur.event; } return cur; });
+    if (ev) for (const h of hostsOf(doc.data)) await remindHost(ev.id, h).catch(() => {});
+    await ack(ev ? 'Привязал' : 'Отвязал');
+  } else if (hm[1] === 'e') {
+    await ack();
+    const tz = await clock.appTz(), today = clock.parts(Date.now(), tz).d;
+    const evs = (await db.listDocs('events')).filter((e) => e.data.project === doc.data.project && e.data.date && (e.data.date >= today || e.data.repeat) && Buffer.byteLength('of:E:' + doc.id + ':' + e.id) <= 64)
+      .sort((a, b) => String(a.data.date).localeCompare(String(b.data.date))).slice(0, 8);
+    if (!evs.length) return B.say(chat, 'У проекта нет будущих встреч. Добавь встречу в календаре проекта и нажми «Привязать встречу» ещё раз.');
+    return B.say(chat, 'К какой встрече относится счёт «' + esc(doc.data.title) + '»? Её дату и ссылку на созвон увидит ведущий.',
+      B.kb(evs.map((e) => [{ text: (DAY(e.data.date) + (e.data.time ? ' ' + e.data.time : '') + ' · ' + one(e.data.title, 36)).slice(0, 60), callback_data: 'of:E:' + doc.id + ':' + e.id }]).concat(doc.data.event ? [[{ text: 'Без встречи', callback_data: 'of:E:' + doc.id + ':-' }]] : [])));
+  } else {
+    await ack();
+    if (!doc.data.host) doc = await db.mutateDoc('offers', doc.id, (cur) => { if (cur.token && !cur.host) cur.host = crypto.randomBytes(12).toString('base64url'); return cur; });
+  }
+  const o = doc.data;
+  if (!o.token) return undefined;
+  if (!o.host) return B.say(chat, 'Встреча привязана. Ссылку для ведущего даёт кнопка «Страница ведущего» у счёта.', B.kb([[{ text: 'Страница ведущего', callback_data: 'of:h:' + doc.id }]]));
+  const mt = await meeting(o), hs = hostsOf(o);
+  return B.say(chat, 'Страница ведущего по счёту <b>«' + esc(o.title) + '»</b>.\n\nПерешли ведущему эту ссылку:\n' + esc(hostUrl(o)) + '\n\n' +
+    'Кто откроет её, станет ведущим только этого счёта: увидит дату, ссылку на созвон, кто оплатил и сколько участников собралось, и будет получать от меня сообщение о каждой новой оплате. Реквизиты и то, что люди пишут о переводе, ведущий не видит.\n\n' +
+    'Встреча: ' + (mt ? esc(whenText(mt)) + (mt.link ? '' : ' — ссылки на созвон у встречи пока нет') + '. Ведущим я напомню о ней за день и за час.' : 'не привязана, поэтому даты на странице нет и напоминаний не будет.') + '\n' +
+    'Ведущие: ' + (hs.length ? hs.map((h) => esc(h.name) + (h.username ? ' (@' + esc(h.username) + ')' : '')).join(', ') : 'пока никто не открыл ссылку') + '.',
+  B.kb([[{ text: mt ? 'Другая встреча' : 'Привязать встречу', callback_data: 'of:e:' + doc.id }]].concat(https() ? [[{ text: 'Открыть страницу ведущего', web_app: { url: cfg.baseUrl + '/oh/' + o.host } }]] : [])));
+}
+// the page of a host: this invoice alone
+function hostRouter() {
+  const r = express.Router();
+  r.get('/:token', async (req, res) => {
+    const doc = await byHost(req.params.token);
+    if (!doc) return res.status(404).json({ error: 'link_closed' });
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ title: doc.data.title, app: cfg.appName, bot: B.botName(), start: 'oh_' + doc.data.host });
+  });
+  r.post('/:token/me', async (req, res) => {
+    const found = await byHost(req.params.token), p = found && await db.getDoc('projects', found.data.project);
+    if (!found || !p) return res.status(404).json({ error: 'link_closed' });
+    const user = auth.checkInitData(req.body && req.body.initData);
+    if (!user) return res.status(401).json({ error: 'unauthorized' });
+    const b = await bindHost(found, user);
+    if (!b) return res.status(404).json({ error: 'link_closed' });
+    const o = b.doc.data, mt = await meeting(o), list = payers(o);
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ title: o.title, project: String(p.data.name || ''), app: cfg.appName, user: { name: person(user) }, lead: b.lead, due: due(o.md), stars: stars(o.md) || 0,
+      when: mt ? { ms: mt.ms, timed: mt.timed, d: mt.d, t: mt.t, label: mt.label, title: mt.title } : null, link: mt ? mt.link : '',
+      count: list.length, sure: list.filter((x) => x.sure).length, people: list.slice(-300).reverse() });
+  });
+  return r;
+}
+
 /* ---------- Telegram Stars ---------- */
 // Telegram asks before it takes the Stars: the invoice must still be there, with the same price, for the same person
 async function preCheckout(q) {
@@ -411,4 +555,4 @@ function router(botName) {
   return r;
 }
 
-module.exports = { init, router, start, fromFile, list, onCallback, create, byToken, outline, tally, due, stars, after, shown, flow, preCheckout, paidStars, ID_RE };
+module.exports = { init, router, hostRouter, hostStart, payers, start, fromFile, list, onCallback, create, byToken, outline, tally, due, stars, after, shown, flow, preCheckout, paidStars, ID_RE };

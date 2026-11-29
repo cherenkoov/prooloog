@@ -86,6 +86,8 @@ function build() {
   app.get('/preview/:project', (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.sendFile(path.join(PUBLIC, 'join.html')); });
   // A document the team answers: «Согласен с условиями» or «Хочу уточнить» at its end (src/offer.js).
   app.get('/o/:token', (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.sendFile(path.join(PUBLIC, 'offer.html')); });
+  // The page of a host: one invoice, when its meeting is and who has paid (src/offer.js).
+  app.get('/oh/:token', (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.sendFile(path.join(PUBLIC, 'host.html')); });
   // The map of a project: the overview, a poll and a lesson on one page for the whole team (src/map.js).
   app.get('/m/:token', (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.sendFile(path.join(PUBLIC, 'map.html')); });
   // A person of the team opens a call by a link of their own: the server notes that they came and sends them on.
@@ -431,6 +433,7 @@ function build() {
 
   api.use('/join', limiter(120, 60000), json, join.router(() => bot.name()));
   api.use('/offer', limiter(120, 60000), json, offer.router(() => bot.name()));
+  api.use('/host', limiter(120, 60000), json, offer.hostRouter());
   api.use('/map', limiter(120, 60000), json, pmap.router(() => bot.name()));
 
   // Google sends the owner back here after the sign-in that /google started. The one-time state in the link

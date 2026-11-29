@@ -729,6 +729,9 @@ async function onMessage(m) {
   if (jn) return join.start(m, jn[1]);
   // «Открыть документ» under a message in a work chat: a document the team answers (src/offer.js)
   const of = cmd && cmd[1].toLowerCase() === 'start' ? /^of_([A-Za-z0-9_-]{16})$/.exec((cmd[2] || '').trim()) : null;
+  // the host's link of an invoice: the page of one paid call for whoever runs it (src/offer.js)
+  const oh = cmd && cmd[1].toLowerCase() === 'start' ? /^oh_([A-Za-z0-9_-]{16})$/.exec((cmd[2] || '').trim()) : null;
+  if (oh) return offer.hostStart(m, oh[1]);
   if (of) return offer.start(m, of[1]);
   // «Открыть карту проекта» under a message in a work chat (src/map.js)
   const mp = cmd && cmd[1].toLowerCase() === 'start' ? /^mp_([A-Za-z0-9_-]{16})$/.exec((cmd[2] || '').trim()) : null;

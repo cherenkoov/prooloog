@@ -3232,6 +3232,99 @@ test('an invoice with several ways to pay opens as short screens: the ways, thei
   for (const d of (await db.listDocs('messages')).filter((x) => x.data.src === 'offer' && /счёт «Билет»/.test(x.data.text))) await db.deleteDoc('messages', d.id);
 });
 
+test('the host of a paid call: a link bound to one invoice, the meeting, who has paid, a message about every payment', async () => {
+  const db = require('../src/db'), clock = require('../src/clock');
+  const to = (id, n) => sinceMark(n, 'sendMessage').map((c) => c.params).filter((p) => String(p.chat_id) === String(id));
+  const buttons = (p) => ((p.reply_markup && p.reply_markup.inline_keyboard) || []).flat();
+  const day = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
+  const md = '# Эфир с гостем\n\nОписание.\n\n## Как оплатить\n\n**К оплате: 12 USD**\n\n- **Россия**\n  - Карта: `2200 0000 0000 0001`\n- **Грузия**\n  - Счёт: `GE00`\n\nОплата звёздами: 5\n\n## После оплаты\n\nСсылка: https://zoom.us/j/77\n';
+  const ID = 'of00000000ad', TOKEN = 'EEEEEEEEEEEEEEEE';
+  await db.setDoc('offers', ID, { project: 'p-blog', title: 'Эфир с гостем', md, token: TOKEN, kind: 'invoice', at: new Date().toISOString(), sent: [], answers: [] });
+  await db.setDoc('events', 'ev-host-1', { project: 'p-blog', title: 'Эфир', date: day, time: '12:30', link: 'https://zoom.us/j/77', repeat: '', until: '', rem: [] });
+  await db.setDoc('events', 'ev-host-2', { project: 'p-other', title: 'Чужая встреча', date: day, time: '10:00', link: '', repeat: '', until: '', rem: [] });
+
+  // those who run the project take the host's link from the invoice and tie the invoice to a meeting
+  let n = tgCalls.length;
+  await update(tap(OWNER, 'of:h:' + ID));
+  const host = (await db.getDoc('offers', ID)).data.host;
+  assert.match(host, /^[A-Za-z0-9_-]{16}$/);
+  let card = to(OWNER.id, n).pop();
+  assert.ok(card.text.includes('https://t.me/prooloog_test_bot?start=oh_' + host));
+  assert.match(card.text, /Встреча: не привязана, поэтому даты на странице нет и напоминаний не будет\.\nВедущие: пока никто не открыл ссылку\./);
+  assert.deepEqual(buttons(card).map((b) => b.text), ['Привязать встречу', 'Открыть страницу ведущего']);
+  n = tgCalls.length;
+  await update(tap(OWNER, 'of:e:' + ID));
+  assert.deepEqual(buttons(to(OWNER.id, n).pop()).map((b) => b.callback_data), ['of:E:' + ID + ':ev-host-1'], 'only this project\'s meetings');
+  await update(tap(OWNER, 'of:E:' + ID + ':ev-host-2'));
+  assert.equal((await db.getDoc('offers', ID)).data.event, undefined, 'a meeting of another project is not taken');
+  n = tgCalls.length;
+  await update(tap(OWNER, 'of:E:' + ID + ':ev-host-1'));
+  assert.equal((await db.getDoc('offers', ID)).data.event, 'ev-host-1');
+  assert.match(to(OWNER.id, n).pop().text, /Встреча: \d+ [а-я]+, 12:30 \(UTC[^)]*\)\. Ведущим я напомню о ней за день и за час\./);
+
+  // the one who runs the project only looks; the host comes by the link and is bound to this invoice
+  n = tgCalls.length;
+  await update(msg(OWNER, { text: '/start oh_' + host }));
+  assert.match(to(OWNER.id, n).pop().text, /Так страницу видит ведущий\. Вы ведёте проект, поэтому в список ведущих я вас не добавил\./);
+  assert.equal(((await db.getDoc('offers', ID)).data.hosts || []).length, 0);
+  const NATA = { id: 777614, first_name: 'Наталья', username: 'nata_host' };
+  n = tgCalls.length;
+  await update(msg(NATA, { text: '/start oh_' + host }));
+  const hello = to(NATA.id, n).pop();
+  assert.match(hello.text, /^<b>Эфир с гостем<\/b>\n\nКогда: \d+ [а-я]+, 12:30 \(UTC[^)]*\)\.\nОплатили: 0\.\n\nВы ведущий этого эфира\. О каждой новой оплате я напишу сюда, а об эфире напомню за день и за час\.$/);
+  assert.equal(buttons(hello)[0].web_app.url, 'https://prooloog.test/oh/' + host);
+  assert.match(to(OWNER.id, n).pop().text, /<b>Наталья<\/b> \(@nata_host\) открыл\(а\) страницу ведущего по счёту «Эфир с гостем»/);
+  assert.deepEqual((await db.getDoc('offers', ID)).data.hosts.map((h) => [h.tg, h.name]), [[String(NATA.id), 'Наталья']]);
+  assert.deepEqual((await db.getDoc('evsubs', 'ev-host-1-' + NATA.id)).data.rem, [1440, 60]);
+  await update(msg(NATA, { text: '/start oh_' + host })); // a second time changes nothing
+  assert.equal((await db.getDoc('offers', ID)).data.hosts.length, 1);
+  n = tgCalls.length;
+  await update(msg(NATA, { text: '/start oh_AAAAAAAAAAAAAAAA' }));
+  assert.match(to(NATA.id, n).pop().text, /Эта ссылка ведущего больше не действует/);
+
+  // the page: when the meeting is, the link to the call, nobody yet
+  assert.deepEqual((await call('GET', '/api/host/' + host)).json, { title: 'Эфир с гостем', app: cfg().appName, bot: 'prooloog_test_bot', start: 'oh_' + host });
+  assert.equal((await call('GET', '/api/host/' + TOKEN)).status, 404, 'the link of the invoice is not the link of its host');
+  assert.equal((await call('POST', '/api/host/' + host + '/me', { json: {} })).status, 401);
+  const page = () => call('POST', '/api/host/' + host + '/me', { json: { initData: initData(NATA) } });
+  let me = (await page()).json;
+  assert.deepEqual([me.title, me.project, me.lead, me.count, me.people, me.link, me.stars], ['Эфир с гостем', 'Личный блог', false, 0, [], 'https://zoom.us/j/77', 5]);
+  assert.equal(me.when.ms, clock.wallToMs(day, '12:30', await clock.appTz()));
+  assert.deepEqual([me.when.t, me.when.timed, me.when.d], ['12:30', true, day]);
+
+  // a transfer is marked: the host hears the name and the count, not what was written about the transfer
+  const PAVEL = { id: 777615, first_name: 'Павел' }, ZOYA = { id: 777616, first_name: 'Зоя', username: 'zoya_p' };
+  n = tgCalls.length;
+  await call('POST', '/api/offer/' + TOKEN + '/answer', { json: { initData: initData(PAVEL), kind: 'paid', text: 'Россия: 0001, сегодня в 12:30' } });
+  const told = to(NATA.id, n).pop();
+  assert.equal(told.text, 'Новый участник эфира «Эфир с гостем»: <b>Павел</b>, Россия — оплата отмечена, поступление проверяет организатор.\nВсего участников: 1.');
+  assert.equal(buttons(told)[0].web_app.url, 'https://prooloog.test/oh/' + host);
+  // Stars are a payment that needs no check
+  n = tgCalls.length;
+  await update(msg(ZOYA, { successful_payment: { currency: 'XTR', total_amount: 5, invoice_payload: 'of:' + ID + ':' + ZOYA.id, telegram_payment_charge_id: 'CH-HOST-1' } }));
+  assert.equal(to(NATA.id, n).pop().text, 'Новый участник эфира «Эфир с гостем»: <b>Зоя</b> (@zoya_p), Звёзды Telegram.\nВсего участников: 2.');
+  // the same person marking a payment again is not a new participant
+  n = tgCalls.length;
+  await call('POST', '/api/offer/' + TOKEN + '/answer', { json: { initData: initData(PAVEL), kind: 'paid', text: 'Россия: ещё раз' } });
+  assert.equal(to(NATA.id, n).length, 0);
+  me = (await page()).json;
+  assert.deepEqual([me.count, me.sure], [2, 1]);
+  assert.deepEqual(me.people.map((p) => [p.name, p.username, p.way, p.sure]), [['Зоя', 'zoya_p', 'Звёзды Telegram', true], ['Павел', '', 'Россия', false]]);
+  assert.doesNotMatch(JSON.stringify(me), /0001|CH-HOST-1|2200|GE00|zoom\.us\/j\/77.*zoom/);
+  // the one who runs the project sees the same page and is not added to the hosts
+  const lead = (await call('POST', '/api/host/' + host + '/me', { json: { initData: initData(OWNER) } })).json;
+  assert.deepEqual([lead.lead, lead.count], [true, 2]);
+  assert.equal((await db.getDoc('offers', ID)).data.hosts.length, 1);
+  // a stranger with the link becomes a host too: the link is the key, so it is given only to hosts
+  // the card of the invoice names the hosts
+  n = tgCalls.length;
+  await update(tap(OWNER, 'of:h:' + ID));
+  assert.match(to(OWNER.id, n).pop().text, /Ведущие: Наталья \(@nata_host\)\./);
+
+  await db.deleteDoc('offers', ID); await db.deleteDoc('events', 'ev-host-1'); await db.deleteDoc('events', 'ev-host-2'); await db.deleteDoc('evsubs', 'ev-host-1-' + NATA.id);
+  for (const d of (await db.listDocs('messages')).filter((x) => x.data.src === 'offer' && /«Эфир с гостем»/.test(x.data.text))) await db.deleteDoc('messages', d.id);
+});
+
 test('the map of a project: a .json file to the bot, a link for the work chat, the poll with names, a new file keeps the link and the answers', async () => {
   const db = require('../src/db');
   const GID = -1001234500777, CH = 'g1001234500777';
