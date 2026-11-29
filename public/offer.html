@@ -102,6 +102,28 @@ a.btn.pri{color:var(--on-accent)}
 .asked{display:flex;flex-direction:column;gap:8px}
 .asked div{padding:10px 14px;border-radius:14px;background:var(--surface2);white-space:pre-wrap;overflow-wrap:anywhere}
 .asked span{display:block;font-size:12px;color:var(--mute);margin-top:4px}
+/* an invoice with several ways to pay: a few short screens */
+.steps{display:flex;gap:6px}
+.steps i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.steps i.on{background:var(--accent)}
+.scr{display:flex;flex-direction:column;gap:16px}
+.scr h1{font:600 26px/1.15 var(--display);letter-spacing:-.02em;text-wrap:balance}
+.ways{display:flex;flex-direction:column;gap:10px}
+.way{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:58px;padding:12px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:17px}
+.way:active{border-color:var(--accent)}
+.way svg{flex:none;color:var(--mute)}
+.rows{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}
+.rw{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.rw:last-child{border-bottom:0}
+.rw span{grid-column:1;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.rw b{grid-column:1;font-weight:500;font-size:17px;overflow-wrap:anywhere}
+.rw b code{font:600 16px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:none;padding:0}
+.rw .cp{grid-column:2;grid-row:1 / span 2;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);font-size:14px;font-weight:600;white-space:nowrap}
+.rw .cp.done{border-color:var(--accent);color:var(--accent)}
+.note{display:flex;flex-direction:column;gap:8px;color:var(--mute);font-size:15px}
+.col{display:flex;flex-direction:column;gap:10px}
+.col .btn{width:100%}
+.link{align-self:flex-start;color:var(--accent);font-weight:600;min-height:44px;display:inline-flex;align-items:center}
 .gate{min-height:70vh;display:flex;flex-direction:column;justify-content:center;gap:14px}
 .gate h1{font:600 26px/1.15 var(--display);letter-spacing:-.02em}
 </style>
@@ -115,7 +137,8 @@ a.btn.pri{color:var(--on-accent)}
 var tg=window.Telegram&&window.Telegram.WebApp, initData=(tg&&tg.initData)||'';
 var token=(/\/o\/([A-Za-z0-9_-]{16})(?:$|[/?#])/.exec(location.pathname)||[])[1]||'';
 var app=document.getElementById('app'), KEY='prooloog.offer.'+token;
-var S=null, info=null, mode='', busy=false, err='', draft='';
+var S=null, info=null, mode='', busy=false, err='', draft='', scr='', way=-1;
+var ARROW='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 var CHECK='<svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 6.5l2.6 2.6L10 3.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 var MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 
@@ -200,6 +223,81 @@ function payBox(){
   }
   return h+'</section>';
 }
+/* ---------- an invoice with several ways to pay: what it is for → the choice of a way → that way alone → done ---------- */
+function dots(n){var h='<div class="steps" role="img" aria-label="Шаг '+n+' из 3">';for(var k=1;k<=3;k++)h+='<i'+(k<=n?' class="on"':'')+'></i>';return h+'</div>'}
+function paidCards(){
+  var paid=S.mine.paid||[];
+  return paid.map(function(p){return '<div class="ok"><i>'+CHECK+'</i><div><b>'+(p.stars?'Оплата получена':'Вы отметили оплату')+'</b><span class="small">'+esc(p.text)+' · '+esc(when(p.at))+'</span></div></div>'}).join('');
+}
+function askedBox(){var a=S.mine.asks;return a.length?'<div class="asked"><p class="small">Ваши вопросы переданы. Ответ придёт в Telegram.</p>'+a.map(function(x){return '<div>'+esc(x.text)+'<span>'+esc(when(x.at))+'</span></div>'}).join('')+'</div>':''}
+function field(pay){
+  var max=pay?300:2000;
+  return '<div class="ask"><label for="q">'+(pay?'Последние 4 цифры карты или номер перевода':'Ваш вопрос по счёту')+'</label>'+
+    '<textarea id="q" maxlength="'+max+'"'+(pay?' class="short"':'')+' placeholder="'+(pay?'Например: 4417, перевёл сегодня в 12:30':'Напишите, что хотите уточнить')+'">'+esc(draft)+'</textarea>'+
+    '<span class="cnt" id="cnt">'+draft.length+' / '+max+'</span>'+(err?'<p class="err">'+esc(err)+'</p>':'')+
+    '<div class="col"><button class="btn pri" data-a="send"'+(busy?' disabled':'')+'>'+(busy?'Отправляю…':pay?'Отметить оплату':'Отправить вопрос')+'</button><button class="btn" data-a="back"'+(busy?' disabled':'')+'>Отмена</button></div></div>';
+}
+function rowsOf(m){
+  if(!m.rows.length)return '';
+  return '<div class="rows">'+m.rows.map(function(r,k){
+    var c=/`([^`]+)`/.exec(r.text);
+    return '<div class="rw">'+(r.name?'<span>'+esc(r.name)+'</span>':'')+'<b>'+inline(r.text)+'</b>'+(c?'<button class="cp" data-a="copy" data-k="'+k+'" aria-label="Скопировать: '+esc(r.name||c[1])+'">Скопировать</button>':'')+'</div>';
+  }).join('')+'</div>';
+}
+function flowView(){
+  var F=S.flow, paid=S.mine.paid||[], h='';
+  if(mode==='ask')return '<section class="scr"><h1>Вопрос по счёту</h1>'+askedBox()+field(false)+'</section>';
+  if(scr==='done'){
+    var st=paid.some(function(p){return p.stars});
+    return '<section class="scr"><h1>'+(st?'Оплата получена':'Оплата отмечена')+'</h1>'+paidCards()+
+      '<p class="lead">'+(st?'Что дальше, написано в чате с ботом: откройте его.':'Мы проверим поступление и напишем вам в Telegram.')+'</p>'+askedBox()+(err?'<p class="err">'+esc(err)+'</p>':'')+
+      '<div class="col"><button class="btn" data-a="go" data-to="about">Открыть описание</button><button class="btn" data-a="ask">'+(S.mine.asks.length?'Ещё вопрос':'Есть вопрос')+'</button></div></section>';
+  }
+  if(scr==='pick'){
+    h='<section class="scr">'+dots(2)+'<h1>Как вам удобнее оплатить?</h1>'+(F.lead?'<div class="doc">'+md(F.lead)+'</div>':'')+'<div class="ways">'+
+      F.methods.map(function(m,k){return '<button class="way" data-a="way" data-k="'+k+'"><span>'+esc(m.label)+'</span>'+ARROW+'</button>'}).join('')+'</div>'+
+      '<button class="link" data-a="ask">Есть вопрос</button></section>';
+    return h;
+  }
+  if(scr==='way'&&F.methods[way]){
+    var m=F.methods[way], stars=m.kind==='stars';
+    h='<section class="scr">'+dots(3)+'<h1>'+esc(m.label)+'</h1>';
+    if(stars){
+      h+=rowsOf(m)+'<p class="lead">'+S.stars+' ⭐ спишутся с вашего баланса звёзд в Telegram. Подтверждение придёт в чат с ботом сразу.</p>'+(err?'<p class="err">'+esc(err)+'</p>':'')+
+        '<div class="col"><button class="btn pri" data-a="stars"'+(busy?' disabled':'')+'>'+(busy?'Открываю оплату…':'Оплатить звёздами · '+S.stars+' ⭐')+'</button><button class="btn" data-a="go" data-to="pick">Другой способ</button></div>';
+    }else if(mode==='paid'){
+      h+=field(true);
+    }else{
+      h+=rowsOf(m)+(F.note?'<div class="note">'+md(F.note)+'</div>':'')+(err?'<p class="err">'+esc(err)+'</p>':'')+
+        '<div class="col"><button class="btn pri" data-a="paid">Я оплатил(а)</button><button class="btn" data-a="go" data-to="pick">Другой способ</button></div>';
+    }
+    return h+'</section>';
+  }
+  // what the invoice is for
+  return '<section class="scr">'+dots(1)+'<article class="doc">'+md(F.about)+'</article>'+
+    (paid.length?paidCards()+'<div class="col"><button class="btn pri" data-a="go" data-to="done">К оплате: что дальше</button></div>'
+      :'<div class="col"><button class="btn pri" data-a="go" data-to="pick">Перейти к оплате</button><button class="btn" data-a="ask">'+(S.mine.asks.length?'Ещё вопрос':'Есть вопрос')+'</button></div>')+'</section>';
+}
+function go(to,k){scr=to;if(k!==undefined)way=k;mode='';err='';render();window.scrollTo(0,0)}
+function backBtn(){
+  try{
+    if(!tg||!tg.BackButton)return;
+    var deep=S&&S.flow&&(mode||scr==='pick'||scr==='way'||(scr==='about'&&(S.mine.paid||[]).length));
+    if(deep)tg.BackButton.show();else tg.BackButton.hide();
+  }catch(e){}
+}
+function stepBack(){
+  if(busy)return;
+  if(mode){mode='';err='';return render(true)}
+  if(scr==='way')return go('pick');
+  if(scr==='pick')return go('about');
+  if(scr==='about'&&(S.mine.paid||[]).length)return go('done');
+}
+function copy(text,btn){
+  var done=function(){haptic('ok');btn.textContent='Скопировано';btn.classList.add('done');setTimeout(function(){btn.textContent='Скопировать';btn.classList.remove('done')},1600)};
+  var old=function(){var t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}document.body.removeChild(t);if(ok)done();else{btn.textContent='Выделите и скопируйте'}};
+  try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,old);else old()}catch(e){old()}
+}
 function answerBox(){
   if(S.kind==='invoice')return payBox();
   var m=S.mine, h='<section class="ans"><h2>Ваш ответ</h2>';
@@ -222,7 +320,9 @@ function render(keepScroll){
   if(S){
     document.title=S.title;
     var kick=S.kind==='invoice'?'Счёт'+(S.project?' · '+S.project:''):S.project;
-    app.innerHTML=(kick?'<p class="kick">'+esc(kick)+'</p>':'')+'<article class="doc">'+md(S.md)+'</article>'+answerBox();
+    if(S.flow){if(!scr)scr=(S.mine.paid||[]).length?'done':'about';app.innerHTML=(kick?'<p class="kick">'+esc(kick)+'</p>':'')+flowView()}
+    else app.innerHTML=(kick?'<p class="kick">'+esc(kick)+'</p>':'')+'<article class="doc">'+md(S.md)+'</article>'+answerBox();
+    backBtn();
     if(mode==='ask'||mode==='paid'){var t=document.getElementById('q');if(t&&!busy){t.focus();t.setSelectionRange(t.value.length,t.value.length)}}
     if(keepScroll)window.scrollTo(0,y);
     arrow();
@@ -252,7 +352,7 @@ function gate(text,link){
 function words(e){return e.code==='network'?'Нет связи. Проверьте интернет и попробуйте ещё раз.':e.code==='link_closed'?'Этот документ больше не доступен.':e.code==='unauthorized'?'Сессия Telegram устарела. Закройте документ и откройте его заново.':e.code==='rate_limited'?'Слишком много запросов. Попробуйте через минуту.':'Не получилось отправить. Попробуйте ещё раз.'}
 /* Telegram Stars: the bot draws up the invoice, Telegram shows it over the page; the payment itself reaches the server from Telegram */
 function fresh(left){
-  api('POST','/me',{initData:initData}).then(function(j){S=j;var p=(j.mine&&j.mine.paid)||[];if(p.some(function(x){return x.stars})){haptic('ok');render(true)}else if(left>0)setTimeout(function(){fresh(left-1)},1500);else render(true)},function(){if(left>0)setTimeout(function(){fresh(left-1)},1500)});
+  api('POST','/me',{initData:initData}).then(function(j){S=j;var p=(j.mine&&j.mine.paid)||[];if(p.some(function(x){return x.stars})){haptic('ok');if(S.flow){scr='done';mode='';err=''}render(true);if(S.flow)window.scrollTo(0,0)}else if(left>0)setTimeout(function(){fresh(left-1)},1500);else render(true)},function(){if(left>0)setTimeout(function(){fresh(left-1)},1500)});
 }
 function payStars(){
   if(busy)return;busy=true;err='';render(true);
@@ -268,7 +368,7 @@ function payStars(){
 function send(kind,text){
   if(busy)return;busy=true;err='';render(true);
   api('POST','/answer',{initData:initData,kind:kind,text:text}).then(function(j){
-    busy=false;S=j;if(kind==='ask'||kind==='paid'){mode='';draft='';try{localStorage.removeItem(KEY)}catch(e){}}haptic('ok');render(true);
+    busy=false;S=j;if(kind==='ask'||kind==='paid'){mode='';draft='';try{localStorage.removeItem(KEY)}catch(e){}}if(S.flow&&kind==='paid')scr='done';haptic('ok');render(true);if(S.flow)window.scrollTo(0,0);
   },function(e){busy=false;err=words(e);haptic('error');render(true)});
 }
 app.addEventListener('click',function(ev){
@@ -276,11 +376,15 @@ app.addEventListener('click',function(ev){
   var a=b.getAttribute('data-a');
   if(a==='yes')return send('yes','');
   if(a==='stars')return payStars();
+  if(a==='go')return go(b.getAttribute('data-to'));
+  if(a==='way')return go('way',+b.getAttribute('data-k'));
+  if(a==='copy'){var mm=S.flow&&S.flow.methods[way], rr=mm&&mm.rows[+b.getAttribute('data-k')], cc=rr&&/`([^`]+)`/.exec(rr.text);if(cc)copy(/^[\d\s]+$/.test(cc[1])?cc[1].replace(/\s+/g,''):cc[1],b);return}
   if(a==='ask'||a==='paid'){if(mode!==a)draft='';mode=a;err='';return render(true)}
   if(a==='back'){mode='';err='';return render(true)}
   if(a==='send'){
     var t=(document.getElementById('q').value||'').trim();draft=t;
     if(t.length<2){err=mode==='paid'?'Укажите номер перевода.':'Напишите, что хотите уточнить.';return render(true)}
+    if(mode==='paid'&&S.flow&&S.flow.methods[way])t=(S.flow.methods[way].label+': '+t).slice(0,300);
     return send(mode==='paid'?'paid':'ask',t);
   }
 });
@@ -293,7 +397,7 @@ app.addEventListener('input',function(ev){
 
 /* ---------- start ---------- */
 theme();
-try{if(tg){tg.ready();tg.expand();if(tg.onEvent)tg.onEvent('themeChanged',theme)}}catch(e){}
+try{if(tg){tg.ready();tg.expand();if(tg.onEvent)tg.onEvent('themeChanged',theme);if(tg.BackButton&&tg.BackButton.onClick)tg.BackButton.onClick(stepBack)}}catch(e){}
 try{draft=localStorage.getItem(KEY)||''}catch(e){}
 if(!token)gate('В ссылке нет кода документа.');
 else if(!initData)api('GET','').then(function(j){info=j;document.title=j.title;gate(j.kind==='invoice'?'Счёт открывается в Telegram: так отметка об оплате дойдёт с вашим именем.':'Документ открывается в Telegram: так координаторы проекта видят, кто ответил.',j.bot?'https://t.me/'+j.bot+'?start='+j.start:'')},function(e){gate(words(e))});

@@ -3194,6 +3194,44 @@ test('an invoice paid in Telegram Stars: the button, the check before payment, t
   assert.match(to(VERA.id, n).pop().text, /Этот счёт больше не доступен, поэтому звёзды я вернул: 1000 ⭐\./);
 });
 
+test('an invoice with several ways to pay opens as short screens: the ways, their rows, Stars as a way of their own', async () => {
+  const db = require('../src/db'), offer = require('../src/offer');
+  const md = ['# Билет', '', 'Описание эфира.', '', '## Как оплатить', '', '**К оплате: 12 USD**', '', 'Выберите способ.', '',
+    '- **Россия**', '  - Банк: Т-Банк', '  - Карта: `2200 0000 0000 0001`', '  - Сумма: `1108` рублей',
+    '- **Грузия:** перевод в любом банке', '  - Счёт: `GE00XX0000000000000001`',
+    '- **Звёзды Telegram**', '  - Оплата прямо здесь.', '', 'Оплата звёздами: 500', '', 'После перевода нажмите «Я оплатил(а)».', '',
+    '## Условия', '', 'Возврата нет.', '', '## После оплаты', '', 'Ссылка: https://zoom.us/j/9'].join('\n');
+  const f = offer.flow(md);
+  assert.equal(f.about, '# Билет\n\nОписание эфира.\n\n## Условия\n\nВозврата нет.');
+  assert.equal(f.lead, '**К оплате: 12 USD**\n\nВыберите способ.');
+  assert.equal(f.note, 'После перевода нажмите «Я оплатил(а)».');
+  assert.deepEqual(f.methods, [
+    { label: 'Россия', rows: [{ name: 'Банк', text: 'Т-Банк' }, { name: 'Карта', text: '`2200 0000 0000 0001`' }, { name: 'Сумма', text: '`1108` рублей' }] },
+    { label: 'Грузия', rows: [{ name: '', text: 'перевод в любом банке' }, { name: 'Счёт', text: '`GE00XX0000000000000001`' }] },
+    { label: 'Звёзды Telegram', rows: [{ name: '', text: 'Оплата прямо здесь.' }], kind: 'stars' },
+  ]);
+  assert.doesNotMatch(JSON.stringify(f), /zoom\.us|После оплаты/);
+  // Stars priced but not listed become a way of their own; a way named Stars without a price is dropped
+  const two = '# С\n\n## Как оплатить\n\n- **Карта**\n  - Номер: `1`\n- **USDT**\n  - Адрес: `T1`\n';
+  assert.deepEqual(offer.flow(two + '\nОплата звёздами: 10').methods.map((m) => [m.label, m.kind || '']), [['Карта', ''], ['USDT', ''], ['Звёзды Telegram', 'stars']]);
+  assert.deepEqual(offer.flow(two + '- **Звёзды**\n').methods.map((m) => m.label), ['Карта', 'USDT']);
+  // one way, or no section at all: the invoice stays one page
+  assert.equal(offer.flow('# С\n\n## Как оплатить\n\n- **Карта**\n  - Номер: `1`\n'), null);
+  assert.equal(offer.flow('# Счёт\n\n**К оплате: 100 USD**, через MoneyGram.'), null);
+
+  // the page gets the screens next to the whole text
+  const doc = await db.setDoc('offers', 'of00000000ac', { project: 'p-blog', title: 'Билет', md, token: 'DDDDDDDDDDDDDDDD', kind: 'invoice', at: new Date().toISOString(), sent: [], answers: [] });
+  const KIRA = { id: 777513, first_name: 'Кира' };
+  const me = await call('POST', '/api/offer/DDDDDDDDDDDDDDDD/me', { json: { initData: initData(KIRA) } });
+  assert.deepEqual([me.json.stars, me.json.flow.methods.length, me.json.flow.methods[2].kind], [500, 3, 'stars']);
+  assert.match(me.json.md, /Как оплатить/);
+  // the way a person paid by comes with the mark
+  const paid = await call('POST', '/api/offer/DDDDDDDDDDDDDDDD/answer', { json: { initData: initData(KIRA), kind: 'paid', text: 'Россия: 0001, сегодня' } });
+  assert.deepEqual(paid.json.mine.paid.map((x) => x.text), ['Россия: 0001, сегодня']);
+  await db.deleteDoc('offers', doc.id);
+  for (const d of (await db.listDocs('messages')).filter((x) => x.data.src === 'offer' && /счёт «Билет»/.test(x.data.text))) await db.deleteDoc('messages', d.id);
+});
+
 test('the map of a project: a .json file to the bot, a link for the work chat, the poll with names, a new file keeps the link and the answers', async () => {
   const db = require('../src/db');
   const GID = -1001234500777, CH = 'g1001234500777';
