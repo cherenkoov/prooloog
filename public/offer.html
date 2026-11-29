@@ -171,7 +171,7 @@ body.flow #app{min-height:100vh;min-height:100dvh}
 var tg=window.Telegram&&window.Telegram.WebApp, initData=(tg&&tg.initData)||'';
 var token=(/\/o\/([A-Za-z0-9_-]{16})(?:$|[/?#])/.exec(location.pathname)||[])[1]||'';
 var app=document.getElementById('app'), KEY='prooloog.offer.'+token;
-var S=null, info=null, mode='', busy=false, err='', draft='', scr='', way=-1, pg=0, CARDS=false, tblN=0, tcol={};
+var S=null, info=null, mode='', busy=false, err='', draft='', scr='', way=-1, pg=0, P=null, apg=0, CARDS=false, tblN=0, tcol={};
 var BACK='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
 var ARROW='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 var CHECK='<svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 6.5l2.6 2.6L10 3.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -255,7 +255,7 @@ function tableCards(head,body){
     '<div class="tc">'+(vals?'<div class="vals">'+vals+'</div>':'')+lines+'</div>';
 }
 /* a description with two sections or more opens one section at a time: the heading of the section stands in the header */
-function pages(){
+function aboutPages(){
   var about=String((S.flow&&S.flow.about)||'').replace(/^\s*#{1,3}[ \t]+[^\n]*\n?/,''), out=[], cur={t:S.title,b:[]}, n=0;
   about.split('\n').forEach(function(l){
     var m=/^\s*##[ \t]+(.+?)[ \t]*#*[ \t]*$/.exec(l);
@@ -290,7 +290,7 @@ function payBox(){
   return h+'</section>';
 }
 /* ---------- an invoice with several ways to pay: what it is for → the choice of a way → that way alone → done ---------- */
-function dots(n){var h='<div class="steps" role="img" aria-label="Шаг '+n+' из 3">';for(var k=1;k<=3;k++)h+='<i'+(k<=n?' class="on"':'')+'></i>';return h+'</div>'}
+function dots(n,of){of=of||3;var h='<div class="steps" role="img" aria-label="Шаг '+n+' из '+of+'">';for(var k=1;k<=of;k++)h+='<i'+(k<=n?' class="on"':'')+'></i>';return h+'</div>'}
 function paidCards(){
   var paid=S.mine.paid||[];
   return paid.map(function(p){return '<div class="ok"><i>'+CHECK+'</i><div><b>'+(p.stars?'Оплата получена':'Вы отметили оплату')+'</b><span class="small">'+esc(p.text)+' · '+esc(when(p.at))+'</span></div></div>'}).join('');
@@ -310,14 +310,15 @@ function rowsOf(m){
   }).join('')+'</div>';
 }
 /* every screen: the heading and the bar of steps stay at the top, the buttons at the bottom, the rest scrolls between them */
-function shell(step,title,body,foot,nav){
-  var kick='Счёт'+(S.project?' · '+S.project:''), bar='';
+function shell(step,title,body,foot,of,nav){
+  var kick=S.kind==='invoice'?'Счёт'+(S.project?' · '+S.project:''):(S.project||'Документ'), bar='';
+  // nav: the screen is one of several of the same kind; a tap on the bar of steps opens that screen
   if(nav){
     bar='<div class="steps">';
-    for(var k=0;k<nav.of;k++)bar+='<button data-a="pg" data-k="'+k+'" aria-label="Экран '+(k+1)+' из '+nav.of+'"'+(k===nav.n?' aria-current="step"':'')+'><i'+(k<=nav.n?' class="on"':'')+'></i></button>';
-    bar='<div class="nav"><button class="bk" data-a="pg" data-k="'+(nav.n-1)+'" aria-label="Назад"'+(nav.n?'':' disabled')+'>'+BACK+'</button><p class="kick">'+esc(kick)+'</p><span class="n">'+(nav.n+1)+' из '+nav.of+'</span></div>'+bar+'</div>';
+    for(var k=0;k<nav.of;k++)bar+='<button data-a="'+nav.a+'" data-to="'+k+'" aria-label="Экран '+(k+1)+' из '+nav.of+'"'+(k===nav.n?' aria-current="step"':'')+'><i'+(k<=nav.n?' class="on"':'')+'></i></button>';
+    bar='<div class="nav"><button class="bk" data-a="'+nav.a+'" data-to="'+(nav.n-1)+'" aria-label="Назад"'+(nav.n?'':' disabled')+'>'+BACK+'</button><p class="kick">'+esc(kick)+'</p><span class="n">'+(nav.n+1)+' из '+nav.of+'</span></div>'+bar+'</div>';
   }
-  return '<header class="top">'+(nav?bar:'<p class="kick">'+esc(kick)+'</p>'+(step?dots(step):''))+'<h1>'+esc(title)+'</h1></header>'+
+  return '<header class="top">'+(nav?bar:'<p class="kick">'+esc(kick)+'</p>'+(step?dots(step,of):''))+'<h1>'+esc(title)+'</h1></header>'+
     '<section class="scr">'+body+'</section><footer class="foot">'+foot+'</footer>';
 }
 function fbtn(a,text,pri,extra){return '<button class="btn'+(pri?' pri':' sec')+'" data-a="'+a+'"'+(extra||'')+(busy?' disabled':'')+'>'+text+'</button>'}
@@ -343,34 +344,68 @@ function flowView(){
     return shell(3,m.label,rowsOf(m)+(F.note?'<div class="note">'+md(F.note)+'</div>':'')+(err?'<p class="err">'+esc(err)+'</p>':''),
       fbtn('go','Другой способ',false,' data-to="pick"')+fbtn('paid','Я оплатил(а)',true));
   }
-  var P=pages();
-  if(P){
-    pg=Math.max(0,Math.min(pg,P.length-1));
-    var p=P[pg], last=pg===P.length-1, next=fbtn('pg','Далее',true,' data-k="'+(pg+1)+'"');
+  var A=aboutPages();
+  if(A){
+    apg=Math.max(0,Math.min(apg,A.length-1));
+    var p=A[apg], last=apg===A.length-1, next=fbtn('apg','Далее',true,' data-to="'+(apg+1)+'"');
     CARDS=true;tblN=0;var text=md(p.b.join('\n'));CARDS=false;
     return shell(0,p.t,'<article class="doc">'+text+'</article>'+(last&&paid.length?paidCards():''),
       last?(paid.length?fbtn('go','Что дальше',true,' data-to="done"'):fbtn('ask',askText)+fbtn('go','Перейти к оплате',true,' data-to="pick"'))
-        :(pg?fbtn('pg','Назад',false,' data-k="'+(pg-1)+'"'):fbtn('ask',askText))+next,{n:pg,of:P.length});
+        :(apg?fbtn('apg','Назад',false,' data-to="'+(apg-1)+'"'):fbtn('ask',askText))+next,0,{n:apg,of:A.length,a:'apg'});
   }
   // what the invoice is for: its own first heading stands in the header
   var about=String(F.about||'').replace(/^\s*#{1,3}[ \t]+[^\n]*\n?/,'');
   return shell(1,S.title,'<article class="doc">'+md(about)+'</article>'+(paid.length?paidCards():''),
     paid.length?fbtn('go','Что дальше',true,' data-to="done"'):fbtn('ask',askText)+fbtn('go','Перейти к оплате',true,' data-to="pick"'));
 }
+/* ---------- a document to agree with, as a few short screens: the opening, then one screen per «## section»;
+   the last one ends with «Согласен с условиями» and «Хочу уточнить». Fewer than three sections stay one page. ---------- */
+function pages(text){
+  var L=String(text||'').replace(/\r/g,'').split('\n'), out=[{title:'',body:[]}], code=false;
+  for(var i=0;i<L.length;i++){
+    var l=L[i];
+    if(/^\s*```/.test(l))code=!code;
+    var h=!code&&/^##[ \t]+(.+?)\s*$/.exec(l);
+    if(h)out.push({title:h[1].replace(/\*\*/g,''),body:[]});else out[out.length-1].body.push(l);
+  }
+  if(out.length<4)return null;
+  // the first heading of the document stands in the header of the first screen
+  out[0].body=out[0].body.join('\n').replace(/^\s*#[ \t]+[^\n]*\n?/,'').split('\n');
+  return out.map(function(x){return {title:x.title,body:x.body.join('\n').trim()}});
+}
+function pagesView(){
+  var m=S.mine, n=P.length, last=pg===n-1, cur=P[pg];
+  var asked=m.asks.length?'<div class="asked"><p class="small">Ваши вопросы переданы координаторам проекта. Ответ придёт в Telegram.</p>'+m.asks.map(function(a){return '<div>'+esc(a.text)+'<span>'+esc(when(a.at))+'</span></div>'}).join('')+'</div>':'';
+  if(mode==='ask')return shell(0,'Что хотите уточнить?',asked+
+    '<div class="ask"><label for="q">Вопрос или что стоит изменить в условиях</label><textarea id="q" maxlength="2000" placeholder="Напишите вопрос или что стоит изменить в условиях">'+esc(draft)+'</textarea>'+
+    '<span class="cnt" id="cnt">'+draft.length+' / 2000</span>'+(err?'<p class="err">'+esc(err)+'</p>':'')+'</div>',
+    fbtn('back','Отмена')+fbtn('send',busy?'Отправляю…':'Отправить вопрос',true));
+  var yes=m.yes?'<div class="ok"><i>'+CHECK+'</i><div><b>Вы согласились с условиями</b><span class="small">'+esc(when(m.yes))+' · '+esc(S.user.name)+'</span></div></div>':'';
+  CARDS=true;tblN=0;var body='<article class="doc">'+md(cur.body)+'</article>';CARDS=false;
+  if(last)body+=yes+asked+(!m.yes&&!m.asks.length?'<p class="lead">Отвечаете как '+esc(S.user.name)+'. Ответ увидят координаторы проекта'+(S.project?' «'+esc(S.project)+'»':'')+'.</p>':'')+(err?'<p class="err">'+esc(err)+'</p>':'');
+  else if(pg===0&&(m.yes||m.asks.length))body+=yes+asked;
+  var back=pg>0?fbtn('pg','Назад',false,' data-to="'+(pg-1)+'"'):'';
+  var foot=last
+    ? back+fbtn('ask',m.asks.length?'Уточнить ещё':'Хочу уточнить')+(m.yes?'':fbtn('yes',busy?'Отправляю…':'Согласен',true))
+    : back+fbtn('pg','Далее',true,' data-to="'+(pg+1)+'"');
+  return shell(pg+1,cur.title||S.title,body,foot,n,{n:pg,of:n,a:'pg'});
+}
+function turn(to){pg=Math.max(0,Math.min(P.length-1,to));mode='';err='';render();window.scrollTo(0,0)}
 function go(to,k){scr=to;if(k!==undefined)way=k;mode='';err='';render();window.scrollTo(0,0)}
 function backBtn(){
   try{
     if(!tg||!tg.BackButton)return;
-    var deep=S&&S.flow&&(mode||scr==='pick'||scr==='way'||(scr==='about'&&(pg>0||(S.mine.paid||[]).length)));
+    var deep=S&&((S.flow&&(mode||scr==='pick'||scr==='way'||(scr==='about'&&(apg>0||(S.mine.paid||[]).length))))||(P&&(mode||pg>0)));
     if(deep)tg.BackButton.show();else tg.BackButton.hide();
   }catch(e){}
 }
 function stepBack(){
   if(busy)return;
   if(mode){mode='';err='';return render(true)}
+  if(P)return pg>0?turn(pg-1):undefined;
   if(scr==='way')return go('pick');
   if(scr==='pick')return go('about');
-  if(scr==='about'&&pg>0&&pages()){pg--;render();return window.scrollTo(0,0)}
+  if(scr==='about'&&apg>0&&aboutPages()){apg--;render();return window.scrollTo(0,0)}
   if(scr==='about'&&(S.mine.paid||[]).length)return go('done');
 }
 function copy(text,btn){
@@ -400,8 +435,10 @@ function render(keepScroll){
   if(S){
     document.title=S.title;
     var kick=S.kind==='invoice'?'Счёт'+(S.project?' · '+S.project:''):S.project;
-    document.body.classList.toggle('flow',!!S.flow);
+    P=!S.flow&&S.kind!=='invoice'?pages(S.md):null;
+    document.body.classList.toggle('flow',!!S.flow||!!P);
     if(S.flow){if(!scr)scr=(S.mine.paid||[]).length?'done':'about';app.innerHTML=flowView()}
+    else if(P){if(pg>=P.length)pg=P.length-1;app.innerHTML=pagesView()}
     else app.innerHTML=(kick?'<p class="kick">'+esc(kick)+'</p>':'')+'<article class="doc">'+md(S.md)+'</article>'+answerBox();
     backBtn();
     if(mode==='ask'||mode==='paid'){var t=document.getElementById('q');if(t&&!busy){t.focus();t.setSelectionRange(t.value.length,t.value.length)}}
@@ -458,8 +495,9 @@ app.addEventListener('click',function(ev){
   if(a==='yes')return send('yes','');
   if(a==='stars')return payStars();
   if(a==='go')return go(b.getAttribute('data-to'));
+  if(a==='pg')return turn(+b.getAttribute('data-to'));
   if(a==='way')return go('way',+b.getAttribute('data-k'));
-  if(a==='pg'){pg=+b.getAttribute('data-k')||0;mode='';err='';render();return window.scrollTo(0,0)}
+  if(a==='apg'){apg=+b.getAttribute('data-to')||0;mode='';err='';render();return window.scrollTo(0,0)}
   if(a==='col'){tcol[+b.getAttribute('data-t')]=+b.getAttribute('data-k');return render(true)}
   if(a==='copy'){var mm=S.flow&&S.flow.methods[way], rr=mm&&mm.rows[+b.getAttribute('data-k')], cc=rr&&/`([^`]+)`/.exec(rr.text);if(cc)copy(/^[\d\s]+$/.test(cc[1])?cc[1].replace(/\s+/g,''):cc[1],b);return}
   if(a==='ask'||a==='paid'){if(mode!==a)draft='';mode=a;err='';return render(true)}

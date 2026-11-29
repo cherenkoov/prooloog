@@ -119,13 +119,14 @@ async function tick(nowMs) {
   return sent;
 }
 let timer = null, busy = false, pruned = 0;
-let botName = () => '';
-const use = (o) => { if (o && typeof o.bot === 'function') botName = o.bot; };
+let botName = () => '', also = null; // also: one more thing to do on every pass (messages that wait for their hour)
+const use = (o) => { if (o && typeof o.bot === 'function') botName = o.bot; if (o && typeof o.also === 'function') also = o.also; };
 function start() {
   if (timer || !cfg.botToken) return;
   timer = setInterval(async () => {
     if (busy) return;
     busy = true;
+    try { if (also) await also(); } catch (e) { console.error('[remind] the extra pass failed:', e.message); }
     try {
       await tick();
       if (Date.now() - pruned > 864e5) { pruned = Date.now(); await db.q("DELETE FROM sent_reminders WHERE at < now() - interval '45 days'"); }
