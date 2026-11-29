@@ -577,7 +577,7 @@ function helpText(role) {
     '• /announce — разослать встречу команде проекта: у каждого своя кнопка входа, по ней видно, кто пришёл. /members — у кого есть доступ к твоим проектам.\n' +
     '• /digest проект — лента проекта из переписки рабочего чата, с предложениями на ревью.\n' +
     '• /offer — документ на согласование: пришли файл .md или .txt с подписью «/offer проект», я отправлю его в чат команды. В конце документа кнопки «Согласен с условиями» и «Хочу уточнить»; ответы приходят сюда.\n' +
-    '• /invoice — счёт клиенту: файл .md или .txt с подписью «/invoice проект». Я дам ссылку для клиента; в конце счёта кнопки «Я оплатил(а)» с номером перевода и «Есть вопрос».\n' +
+    '• /invoice — счёт клиенту: файл .md или .txt с подписью «/invoice проект». Я дам ссылку для клиента; в конце счёта кнопки «Я оплатил(а)» с номером перевода и «Есть вопрос». Строка «Оплата звёздами: 900» в файле добавляет оплату звёздами Telegram, раздел «## После оплаты» я отправляю оплатившему звёздами.\n' +
     '• /map — карта проекта для команды: обзор (что сейчас есть), опрос и обучение на одной странице. Пришли файл .json с подписью «/map проект», я отправлю ссылку в чат команды; новый файл обновляет карту, ссылка остаётся.\n' +
     '• /login — ссылка для входа в обычном браузере.\n\n' +
     'Ответ клиента я только сохраняю. Сам проект меняется после ревью в дэшборде: подтвердить можешь ты или другой координатор.';
@@ -596,7 +596,7 @@ function helpText(role) {
     '• /digest проект — лента проекта: что нового в переписке рабочего чата и в голосовых, сжато и по дням, с предложениями на ревью. /digest all проект — по всей переписке. В рабочем чате мне нужны права администратора: /admin в чате повторяет просьбу о них.\n' +
     '• /club проект — приглашение для личных встреч: постоянная ссылка, QR-код и тексты для участника и мастера. Человек заполняет анкету и попадает в контакты проекта.\n' +
     '• /offer — документ на согласование: пришли файл .md или .txt с подписью «/offer проект», я отправлю его в чат команды. В конце документа кнопки «Согласен с условиями» и «Хочу уточнить»; ответы приходят сюда.\n' +
-    '• /invoice — счёт клиенту: файл .md или .txt с подписью «/invoice проект». Я дам ссылку для клиента; в конце счёта кнопки «Я оплатил(а)» с номером перевода и «Есть вопрос».\n' +
+    '• /invoice — счёт клиенту: файл .md или .txt с подписью «/invoice проект». Я дам ссылку для клиента; в конце счёта кнопки «Я оплатил(а)» с номером перевода и «Есть вопрос». Строка «Оплата звёздами: 900» в файле добавляет оплату звёздами Telegram, раздел «## После оплаты» я отправляю оплатившему звёздами.\n' +
     '• /map — карта проекта для команды: обзор (что сейчас есть), опрос и обучение на одной странице. Пришли файл .json с подписью «/map проект», я отправлю ссылку в чат команды; новый файл обновляет карту, ссылка остаётся.\n' +
     '• /invite @имя editor или viewer — дать доступ ко всем проектам, /members — кто в команде. Доступ к выбранным проектам: значок «поделиться» рядом с «Данные» в дэшборде.\n\n' +
     'Ответ клиента я только сохраняю и привязываю к проекту. Сам проект меняется после ревью в дэшборде: подтвердить можешь ты или координатор проекта.';
@@ -715,6 +715,9 @@ pmap.init({ say, kb, esc, projects, pname, mine, matchProject, me, botName: () =
 async function onMessage(m) {
   if (groups.isGroup(m.chat)) return groups.onMessage(m);
   if (!m.chat || m.chat.type !== 'private' || !m.from || m.from.is_bot) return;
+  // Telegram Stars paid for an invoice (src/offer.js); /paysupport is the question about such a payment
+  if (m.successful_payment) return offer.paidStars(m);
+  if (/^\/paysupport(?:@\w+)?\s*$/i.test(String(m.text || '').trim())) return say(m.chat.id, 'Вопросы по оплате звёздами решает организатор, от которого вы получили ссылку на счёт. Напишите ему дату и сумму платежа.');
   const role = await auth.roleOf(m.from);
   const cmd = /^\/([a-z_]+)(?:@\w+)?(?:\s+([\s\S]*))?$/i.exec(String(m.text || '').trim());
   // ev_<token>: the participant chooses the language; evru_<token>, even_<token>: the organizer has fixed it
@@ -886,6 +889,7 @@ async function handleUpdate(u) {
     if (u && u.message) await onMessage(u.message);
     else if (u && u.edited_message) { if (groups.isGroup(u.edited_message.chat)) await groups.onEdited(u.edited_message); }
     else if (u && u.callback_query) await onCallback(u.callback_query);
+    else if (u && u.pre_checkout_query) await offer.preCheckout(u.pre_checkout_query);
     else if (u && u.my_chat_member) await groups.onMember(u.my_chat_member);
   } catch (e) {
     console.error('[bot] update failed:', e.message);
@@ -904,7 +908,7 @@ async function setup() {
     const me = await T.tg('getMe');
     botName = me.username || ''; botId = +me.id || 0; botReadsAll = !!me.can_read_all_group_messages;
     if (!https()) { console.warn('[bot] no public https address: the webhook is not set'); return false; }
-    await T.tg('setWebhook', { url: cfg.baseUrl + '/tg/' + cfg.webhookPath, secret_token: cfg.webhookSecret, allowed_updates: ['message', 'edited_message', 'callback_query', 'my_chat_member'] });
+    await T.tg('setWebhook', { url: cfg.baseUrl + '/tg/' + cfg.webhookPath, secret_token: cfg.webhookSecret, allowed_updates: ['message', 'edited_message', 'callback_query', 'my_chat_member', 'pre_checkout_query'] });
     // the menu everybody sees holds what everybody can do; the owner's chat gets the owner's commands on top
     const base = [{ command: 'start', description: 'Открыть ' + cfg.appName }, { command: 'login', description: 'Ссылка для входа в браузере' }, { command: 'help', description: 'Что умеет бот' }];
     await T.tg('setMyCommands', { commands: base });

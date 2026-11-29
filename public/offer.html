@@ -180,8 +180,9 @@ function md(src){
 /* an invoice ends with «Я оплатил(а)» (and the number of the transfer) and «Есть вопрос» */
 function payBox(){
   var m=S.mine, paid=m.paid||[], h='<section class="ans"><h2>Оплата</h2>';
-  paid.forEach(function(p){h+='<div class="ok"><i>'+CHECK+'</i><div><b>Вы отметили оплату</b><span class="small">'+esc(p.text)+' · '+esc(when(p.at))+'</span></div></div>'});
-  if(paid.length)h+='<p class="small">Отметка передана. Как только деньги придут, вам напишут в Telegram.</p>';
+  var byStars=paid.some(function(p){return p.stars});
+  paid.forEach(function(p){h+='<div class="ok"><i>'+CHECK+'</i><div><b>'+(p.stars?'Оплата получена':'Вы отметили оплату')+'</b><span class="small">'+esc(p.text)+' · '+esc(when(p.at))+'</span></div></div>'});
+  if(paid.length)h+='<p class="small">'+(byStars?'Оплата звёздами прошла. Что дальше, написано в чате с ботом.':'Отметка передана. Как только деньги придут, вам напишут в Telegram.')+'</p>';
   if(m.asks.length)h+='<div class="asked"><p class="small">Ваши вопросы переданы. Ответ придёт в Telegram.</p>'+m.asks.map(function(a){return '<div>'+esc(a.text)+'<span>'+esc(when(a.at))+'</span></div>'}).join('')+'</div>';
   if(mode==='paid'||mode==='ask'){
     var pay=mode==='paid', max=pay?300:2000;
@@ -192,7 +193,9 @@ function payBox(){
   }else{
     if(!paid.length&&!m.asks.length)h+='<p class="lead">После перевода нажмите «Я оплатил(а)» и укажите номер перевода: без него деньги не получить.</p>';
     if(err)h+='<p class="err">'+esc(err)+'</p>';
-    h+='<div class="acts">'+(paid.length?'':'<button class="btn pri" data-a="paid">Я оплатил(а)</button>')+
+    if(S.stars&&!paid.length)h+='<p class="lead">Можно оплатить звёздами Telegram прямо здесь: '+S.stars+' ⭐. Подтверждение придёт в чат с ботом сразу.</p>';
+    h+='<div class="acts">'+(S.stars&&!paid.length?'<button class="btn pri" data-a="stars"'+(busy?' disabled':'')+'>'+(busy?'Открываю оплату…':'Оплатить звёздами · '+S.stars+' ⭐')+'</button>':'')+
+      (paid.length?'':'<button class="btn'+(S.stars?'':' pri')+'" data-a="paid">Я оплатил(а)</button>')+
       '<button class="btn" data-a="ask">'+(m.asks.length?'Ещё вопрос':'Есть вопрос')+'</button></div>';
   }
   return h+'</section>';
@@ -247,6 +250,21 @@ function gate(text,link){
   app.innerHTML='<div class="gate">'+(info?'<p class="kick">'+esc(info.app)+'</p><h1>'+esc(info.title)+'</h1>':'')+'<p class="lead">'+esc(text)+'</p>'+(link?'<a class="btn pri" href="'+esc(link)+'">Открыть в Telegram</a>':'')+'</div>';
 }
 function words(e){return e.code==='network'?'Нет связи. Проверьте интернет и попробуйте ещё раз.':e.code==='link_closed'?'Этот документ больше не доступен.':e.code==='unauthorized'?'Сессия Telegram устарела. Закройте документ и откройте его заново.':e.code==='rate_limited'?'Слишком много запросов. Попробуйте через минуту.':'Не получилось отправить. Попробуйте ещё раз.'}
+/* Telegram Stars: the bot draws up the invoice, Telegram shows it over the page; the payment itself reaches the server from Telegram */
+function fresh(left){
+  api('POST','/me',{initData:initData}).then(function(j){S=j;var p=(j.mine&&j.mine.paid)||[];if(p.some(function(x){return x.stars})){haptic('ok');render(true)}else if(left>0)setTimeout(function(){fresh(left-1)},1500);else render(true)},function(){if(left>0)setTimeout(function(){fresh(left-1)},1500)});
+}
+function payStars(){
+  if(busy)return;busy=true;err='';render(true);
+  api('POST','/stars',{initData:initData}).then(function(j){
+    busy=false;render(true);
+    try{
+      if(tg&&tg.openInvoice)tg.openInvoice(j.link,function(st){if(st==='paid')fresh(6);else if(st==='failed'){err='Оплата не прошла. Попробуйте ещё раз.';haptic('error');render(true)}});
+      else if(tg&&tg.openTelegramLink)tg.openTelegramLink(j.link);
+      else{err='Обновите Telegram: эта версия не умеет платить звёздами.';render(true)}
+    }catch(e){err='Не получилось открыть оплату. Попробуйте ещё раз.';render(true)}
+  },function(e){busy=false;err=e.code==='telegram'||e.code==='bad_request'?'Не получилось выставить счёт в звёздах. Попробуйте чуть позже.':words(e);haptic('error');render(true)});
+}
 function send(kind,text){
   if(busy)return;busy=true;err='';render(true);
   api('POST','/answer',{initData:initData,kind:kind,text:text}).then(function(j){
@@ -257,6 +275,7 @@ app.addEventListener('click',function(ev){
   var b=ev.target.closest('[data-a]');if(!b||busy)return;
   var a=b.getAttribute('data-a');
   if(a==='yes')return send('yes','');
+  if(a==='stars')return payStars();
   if(a==='ask'||a==='paid'){if(mode!==a)draft='';mode=a;err='';return render(true)}
   if(a==='back'){mode='';err='';return render(true)}
   if(a==='send'){
