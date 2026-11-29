@@ -3383,6 +3383,52 @@ test('an invoice with several ways to pay opens as short screens: the ways, thei
   for (const d of (await db.listDocs('messages')).filter((x) => x.data.src === 'offer' && /счёт «Билет»/.test(x.data.text))) await db.deleteDoc('messages', d.id);
 });
 
+test('a referral code: 10% off the price and the Stars for the friend, a code of one\'s own after paying, the reward in the notice', async () => {
+  const db = require('../src/db'), offer = require('../src/offer');
+  const md = ['# Подключение', '', 'Описание.', '', '## Как оплатить', '', '**К оплате: 100 USD**', '',
+    '- **Грузия**', '  - Счёт: `GE00`', '  - Сумма: `100` USD', '- **USDT**', '  - Адрес: `UQ1`', '',
+    'Оплата звёздами: 1000', '', 'Реферальная скидка: 10%', '', 'Вознаграждение за друга: 20%'].join('\n');
+  assert.deepEqual(offer.refTerms(md), { off: 10, reward: 20 });
+  assert.equal(offer.refTerms('# Счёт\n\n**К оплате: 5 USD**'), null);
+  const f = offer.flow(md);
+  assert.doesNotMatch(f.lead + '\n' + f.note, /Реферальная|Вознаграждение/);
+  const ID = 'of00000000ae', T = '/api/offer/FFFFFFFFFFFFFFFF';
+  await db.setDoc('offers', ID, { project: 'p-blog', title: 'Подключение', md, token: 'FFFFFFFFFFFFFFFF', kind: 'invoice', at: new Date().toISOString(), sent: [], answers: [] });
+  const DENIS = { id: 777601, first_name: 'Денис' }, LEA = { id: 777602, first_name: 'Лея' }, ref = (u, code) => call('POST', T + '/ref', { json: { initData: initData(u), code } });
+  let me = await call('POST', T + '/me', { json: { initData: initData(DENIS) } });
+  assert.deepEqual([me.json.ref, me.json.stars, me.json.mine.ref, me.json.mine.code], [{ off: 10, reward: 20 }, 1000, undefined, undefined]);
+
+  // whoever pays gets a code of their own; once paid, a code is no longer taken
+  me = await call('POST', T + '/answer', { json: { initData: initData(DENIS), kind: 'paid', text: 'Грузия: 1234' } });
+  const code = me.json.mine.code;
+  assert.match(code, /^[A-HJ-NP-Z2-9]{6}$/);
+  assert.equal((await db.getDoc('refs', code)).data.tg, '777601');
+  assert.equal((await ref(DENIS, code)).json.error, 'already_paid');
+  // a code that is not there, and one's own code, are refused
+  assert.deepEqual([(await ref(LEA, 'ZZZZZZ')).status, (await ref(LEA, 'ZZZZZZ')).json.error], [404, 'code_unknown']);
+  await db.setDoc('refs', 'LEAAAA', { tg: '777602', name: 'Лея' });
+  assert.equal((await ref(LEA, 'leaaaa')).json.error, 'code_own');
+
+  // Lea enters Denis's code: 90 USD and 900 Stars, for her alone
+  me = await ref(LEA, ' ' + code.toLowerCase().slice(0, 3) + '-' + code.slice(3).toLowerCase());
+  assert.deepEqual(me.json.mine.ref, { code, by: 'Денис', off: 10, from: 100, to: 90, cur: 'USD' });
+  assert.equal(me.json.stars, 900);
+  const o = (await db.getDoc('offers', ID)).data;
+  assert.deepEqual([offer.starsFor(o, '777602'), offer.starsFor(o, '777603')], [900, 1000]);
+
+  // her payment carries the code, and those who run the project hear of the discount and of the reward
+  const n = tgCalls.length;
+  me = await call('POST', T + '/answer', { json: { initData: initData(LEA), kind: 'paid', text: 'USDT: abc' } });
+  const told = sinceMark(n, 'sendMessage').map((c) => c.params.text).join('\n');
+  assert.ok(told.includes('По реферальному коду <b>' + code + '</b> (привёл(а): Денис): скидка 10%, к оплате 90 USD. Вознаграждение приведшему: 20 USD.'), told);
+  assert.equal((await db.getDoc('offers', ID)).data.answers.filter((a) => a.kind === 'paid').pop().ref, code);
+  assert.match(me.json.mine.code, /^[A-HJ-NP-Z2-9]{6}$/);
+
+  await db.deleteDoc('offers', ID);
+  for (const d of await db.listDocs('refs')) await db.deleteDoc('refs', d.id);
+  for (const d of (await db.listDocs('messages')).filter((x) => x.data.src === 'offer' && /«Подключение»/.test(x.data.text))) await db.deleteDoc('messages', d.id);
+});
+
 test('the host of a paid call: a link bound to one invoice, the meeting, who has paid, a message about every payment', async () => {
   const db = require('../src/db'), clock = require('../src/clock');
   const to = (id, n) => sinceMark(n, 'sendMessage').map((c) => c.params).filter((p) => String(p.chat_id) === String(id));
