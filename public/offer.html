@@ -106,8 +106,14 @@ a.btn.pri{color:var(--on-accent)}
 .steps{display:flex;gap:6px}
 .steps i{flex:1;height:4px;border-radius:2px;background:var(--line)}
 .steps i.on{background:var(--accent)}
-.scr{display:flex;flex-direction:column;gap:16px}
-.scr h1{font:600 26px/1.15 var(--display);letter-spacing:-.02em;text-wrap:balance}
+.top{position:sticky;top:0;z-index:4;margin:calc(-20px - env(safe-area-inset-top)) -18px 0;padding:calc(14px + env(safe-area-inset-top)) 18px 12px;background:var(--bg);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.top h1{font:600 20px/1.2 var(--display);letter-spacing:-.01em;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.scr{display:flex;flex-direction:column;gap:16px;flex:1}
+.foot{position:sticky;bottom:0;z-index:4;margin:0 -18px calc(-32px - env(safe-area-inset-bottom));padding:12px 18px calc(14px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);display:flex;gap:10px}
+.foot .btn{flex:1 1 0;min-width:0;padding:0 12px}
+.foot .btn.sec{flex:0 1 auto}
+.foot .btn.sec:only-child{flex:1}
+body.flow #app{min-height:100vh;min-height:100dvh}
 .ways{display:flex;flex-direction:column;gap:10px}
 .way{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:58px;padding:12px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:17px}
 .way:active{border-color:var(--accent)}
@@ -234,8 +240,7 @@ function field(pay){
   var max=pay?300:2000;
   return '<div class="ask"><label for="q">'+(pay?'Последние 4 цифры карты или номер перевода':'Ваш вопрос по счёту')+'</label>'+
     '<textarea id="q" maxlength="'+max+'"'+(pay?' class="short"':'')+' placeholder="'+(pay?'Например: 4417, перевёл сегодня в 12:30':'Напишите, что хотите уточнить')+'">'+esc(draft)+'</textarea>'+
-    '<span class="cnt" id="cnt">'+draft.length+' / '+max+'</span>'+(err?'<p class="err">'+esc(err)+'</p>':'')+
-    '<div class="col"><button class="btn pri" data-a="send"'+(busy?' disabled':'')+'>'+(busy?'Отправляю…':pay?'Отметить оплату':'Отправить вопрос')+'</button><button class="btn" data-a="back"'+(busy?' disabled':'')+'>Отмена</button></div></div>';
+    '<span class="cnt" id="cnt">'+draft.length+' / '+max+'</span>'+(err?'<p class="err">'+esc(err)+'</p>':'')+'</div>';
 }
 function rowsOf(m){
   if(!m.rows.length)return '';
@@ -244,39 +249,39 @@ function rowsOf(m){
     return '<div class="rw">'+(r.name?'<span>'+esc(r.name)+'</span>':'')+'<b>'+inline(r.text)+'</b>'+(c?'<button class="cp" data-a="copy" data-k="'+k+'" aria-label="Скопировать: '+esc(r.name||c[1])+'">Скопировать</button>':'')+'</div>';
   }).join('')+'</div>';
 }
+/* every screen: the heading and the bar of steps stay at the top, the buttons at the bottom, the rest scrolls between them */
+function shell(step,title,body,foot){
+  var kick='Счёт'+(S.project?' · '+S.project:'');
+  return '<header class="top"><p class="kick">'+esc(kick)+'</p>'+(step?dots(step):'')+'<h1>'+esc(title)+'</h1></header>'+
+    '<section class="scr">'+body+'</section><footer class="foot">'+foot+'</footer>';
+}
+function fbtn(a,text,pri,extra){return '<button class="btn'+(pri?' pri':' sec')+'" data-a="'+a+'"'+(extra||'')+(busy?' disabled':'')+'>'+text+'</button>'}
 function flowView(){
-  var F=S.flow, paid=S.mine.paid||[], h='';
-  if(mode==='ask')return '<section class="scr"><h1>Вопрос по счёту</h1>'+askedBox()+field(false)+'</section>';
+  var F=S.flow, paid=S.mine.paid||[], askText=S.mine.asks.length?'Ещё вопрос':'Есть вопрос';
+  if(mode==='ask')return shell(0,'Вопрос по счёту',askedBox()+field(false),fbtn('back','Отмена')+fbtn('send',busy?'Отправляю…':'Отправить вопрос',true));
   if(scr==='done'){
     var st=paid.some(function(p){return p.stars});
-    return '<section class="scr"><h1>'+(st?'Оплата получена':'Оплата отмечена')+'</h1>'+paidCards()+
-      '<p class="lead">'+(st?'Что дальше, написано в чате с ботом: откройте его.':'Мы проверим поступление и напишем вам в Telegram.')+'</p>'+askedBox()+(err?'<p class="err">'+esc(err)+'</p>':'')+
-      '<div class="col"><button class="btn" data-a="go" data-to="about">Открыть описание</button><button class="btn" data-a="ask">'+(S.mine.asks.length?'Ещё вопрос':'Есть вопрос')+'</button></div></section>';
+    return shell(0,st?'Оплата получена':'Оплата отмечена',paidCards()+
+      '<p class="lead">'+(st?'Что дальше, написано в чате с ботом: откройте его.':'Мы проверим поступление и напишем вам в Telegram.')+'</p>'+askedBox()+(err?'<p class="err">'+esc(err)+'</p>':''),
+      fbtn('ask',askText)+fbtn('go','Открыть описание',false,' data-to="about"'));
   }
   if(scr==='pick'){
-    h='<section class="scr">'+dots(2)+'<h1>Как вам удобнее оплатить?</h1>'+(F.lead?'<div class="doc">'+md(F.lead)+'</div>':'')+'<div class="ways">'+
-      F.methods.map(function(m,k){return '<button class="way" data-a="way" data-k="'+k+'"><span>'+esc(m.label)+'</span>'+ARROW+'</button>'}).join('')+'</div>'+
-      '<button class="link" data-a="ask">Есть вопрос</button></section>';
-    return h;
+    return shell(2,'Как вам удобнее оплатить?',(F.lead?'<div class="doc">'+md(F.lead)+'</div>':'')+'<div class="ways">'+
+      F.methods.map(function(m,k){return '<button class="way" data-a="way" data-k="'+k+'"><span>'+esc(m.label)+'</span>'+ARROW+'</button>'}).join('')+'</div>',
+      fbtn('go','Назад',false,' data-to="about"')+fbtn('ask',askText));
   }
   if(scr==='way'&&F.methods[way]){
-    var m=F.methods[way], stars=m.kind==='stars';
-    h='<section class="scr">'+dots(3)+'<h1>'+esc(m.label)+'</h1>';
-    if(stars){
-      h+=rowsOf(m)+'<p class="lead">'+S.stars+' ⭐ спишутся с вашего баланса звёзд в Telegram. Подтверждение придёт в чат с ботом сразу.</p>'+(err?'<p class="err">'+esc(err)+'</p>':'')+
-        '<div class="col"><button class="btn pri" data-a="stars"'+(busy?' disabled':'')+'>'+(busy?'Открываю оплату…':'Оплатить звёздами · '+S.stars+' ⭐')+'</button><button class="btn" data-a="go" data-to="pick">Другой способ</button></div>';
-    }else if(mode==='paid'){
-      h+=field(true);
-    }else{
-      h+=rowsOf(m)+(F.note?'<div class="note">'+md(F.note)+'</div>':'')+(err?'<p class="err">'+esc(err)+'</p>':'')+
-        '<div class="col"><button class="btn pri" data-a="paid">Я оплатил(а)</button><button class="btn" data-a="go" data-to="pick">Другой способ</button></div>';
-    }
-    return h+'</section>';
+    var m=F.methods[way];
+    if(m.kind==='stars')return shell(3,m.label,rowsOf(m)+'<p class="lead">'+S.stars+' ⭐ спишутся с вашего баланса звёзд в Telegram. Подтверждение придёт в чат с ботом сразу.</p>'+(err?'<p class="err">'+esc(err)+'</p>':''),
+      fbtn('go','Другой способ',false,' data-to="pick"')+fbtn('stars',busy?'Открываю оплату…':'Оплатить · '+S.stars+' ⭐',true));
+    if(mode==='paid')return shell(3,m.label,field(true),fbtn('back','Отмена')+fbtn('send',busy?'Отправляю…':'Отметить оплату',true));
+    return shell(3,m.label,rowsOf(m)+(F.note?'<div class="note">'+md(F.note)+'</div>':'')+(err?'<p class="err">'+esc(err)+'</p>':''),
+      fbtn('go','Другой способ',false,' data-to="pick"')+fbtn('paid','Я оплатил(а)',true));
   }
-  // what the invoice is for
-  return '<section class="scr">'+dots(1)+'<article class="doc">'+md(F.about)+'</article>'+
-    (paid.length?paidCards()+'<div class="col"><button class="btn pri" data-a="go" data-to="done">К оплате: что дальше</button></div>'
-      :'<div class="col"><button class="btn pri" data-a="go" data-to="pick">Перейти к оплате</button><button class="btn" data-a="ask">'+(S.mine.asks.length?'Ещё вопрос':'Есть вопрос')+'</button></div>')+'</section>';
+  // what the invoice is for: its own first heading stands in the header
+  var about=String(F.about||'').replace(/^\s*#{1,3}[ \t]+[^\n]*\n?/,'');
+  return shell(1,S.title,'<article class="doc">'+md(about)+'</article>'+(paid.length?paidCards():''),
+    paid.length?fbtn('go','Что дальше',true,' data-to="done"'):fbtn('ask',askText)+fbtn('go','Перейти к оплате',true,' data-to="pick"'));
 }
 function go(to,k){scr=to;if(k!==undefined)way=k;mode='';err='';render();window.scrollTo(0,0)}
 function backBtn(){
@@ -320,7 +325,8 @@ function render(keepScroll){
   if(S){
     document.title=S.title;
     var kick=S.kind==='invoice'?'Счёт'+(S.project?' · '+S.project:''):S.project;
-    if(S.flow){if(!scr)scr=(S.mine.paid||[]).length?'done':'about';app.innerHTML=(kick?'<p class="kick">'+esc(kick)+'</p>':'')+flowView()}
+    document.body.classList.toggle('flow',!!S.flow);
+    if(S.flow){if(!scr)scr=(S.mine.paid||[]).length?'done':'about';app.innerHTML=flowView()}
     else app.innerHTML=(kick?'<p class="kick">'+esc(kick)+'</p>':'')+'<article class="doc">'+md(S.md)+'</article>'+answerBox();
     backBtn();
     if(mode==='ask'||mode==='paid'){var t=document.getElementById('q');if(t&&!busy){t.focus();t.setSelectionRange(t.value.length,t.value.length)}}
