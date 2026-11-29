@@ -3094,7 +3094,7 @@ test('a document waits for its hour: «Отправить позже», the hour
   assert.equal(plan.length, 1);
   assert.deepEqual([plan[0].chat, plan[0].tg], [CH, String(OWNER.id)]);
   const due = Date.parse(plan[0].at);
-  assert.ok(due >= before + 2 * 3600000 && due <= Date.now() + 2 * 3600000);
+  assert.ok(due > before + 2 * 3600000 - 60000 && due <= Date.now() + 2 * 3600000 && due % 60000 === 0, 'two hours ahead, by the whole minute');
   const set = to(OWNER.id, n).pop();
   assert.match(set.text, /⏳ Отправлю «Оффер на утро» в чат «Утренний чат» <b>(сегодня|завтра), \d+ [а-я]+ в \d\d:\d\d \(UTC[+−]\d+(:\d\d)?\)<\/b>/);
   assert.deepEqual(buttons(set).map((b) => b.callback_data), ['of:x:' + doc.id + ':' + CH, 'of:l:' + doc.id + ':' + CH]);
@@ -3612,4 +3612,40 @@ test('the map of a project: a .json file to the bot, a link for the work chat, t
   assert.equal(await db.getDoc('maps', doc.id), null);
   assert.equal((await call('POST', '/api/map/' + token + '/me', { json: { initData: initData(NINA) } })).status, 404);
   assert.equal((await db.listDocs('messages')).filter((d) => d.data.src === 'map').length, 3);
+});
+
+test('an invoice waits for its hour too: «Отправить позже» under its card, the chat gets «Открыть счёт»', async () => {
+  const db = require('../src/db'), offer = require('../src/offer'), clock = require('../src/clock');
+  // a moment inside a minute still gives the whole offset
+  assert.equal(clock.offsetLabel(Date.parse('2026-11-30T05:08:40Z'), 'Asia/Tbilisi'), 'UTC+4');
+  assert.equal(clock.offsetLabel(Date.parse('2026-11-30T05:08:40Z'), 'Asia/Kolkata'), 'UTC+5:30');
+  const GID = -1001234500666, CH = 'g1001234500666';
+  await db.setDoc('chats', CH, { tg: GID, title: 'Клиентский чат', kind: 'supergroup', project: 'p-india', on: true, collect: 'ask' });
+  tgFiles['files/LATERINV'] = Buffer.from('# Счёт за эфир\n\nБилет на эфир.\n\nК оплате: 100 USD\n');
+  const to = (id, n) => sinceMark(n, 'sendMessage').map((c) => c.params).filter((p) => String(p.chat_id) === String(id));
+  const buttons = (p) => ((p.reply_markup && p.reply_markup.inline_keyboard) || []).flat();
+  let n = tgCalls.length;
+  await update(msg(OWNER, { document: { file_id: 'LATERINV', file_name: 'inv.md', mime_type: 'text/markdown', file_size: 60 }, caption: '/invoice india' }));
+  const doc = (await db.listDocs('offers')).find((d) => d.data.title === 'Счёт за эфир');
+  assert.equal(doc.data.kind, 'invoice');
+  const card = to(OWNER.id, n).find((p) => /Счёт <b>«Счёт за эфир»/.test(p.text));
+  assert.match(card.text, /Можно отправить и в рабочий чат, сразу или в назначенное время/);
+  const btn = buttons(card).find((b) => b.callback_data === 'of:l:' + doc.id + ':' + CH);
+  assert.ok(btn, 'the invoice has «Отправить позже» for its chat');
+  await update(tap(OWNER, btn.callback_data));
+  assert.match(lastSay().params.text, /Когда отправить «Счёт за эфир» в чат «Клиентский чат»\?/);
+  await update(msg(OWNER, { text: 'через час' }));
+  assert.match(lastSay().params.text, /⏳ Отправлю «Счёт за эфир» в чат «Клиентский чат» <b>[^<]+ в \d\d:\d\d \(UTC[+−]\d+(:30|:45)?\)<\/b>[\s\S]*Если счёт до этого удалить/);
+  const plan = (await db.getDoc('offers', doc.id)).data.later;
+  assert.equal(plan.length, 1);
+  assert.equal(Date.parse(plan[0].at) % 60000, 0, 'the hour is kept by the whole minute');
+  n = tgCalls.length;
+  assert.equal(await offer.sendDue(Date.parse(plan[0].at) + 1000), 1);
+  const inChat = to(GID, n);
+  assert.equal(inChat.length, 1);
+  assert.match(inChat[0].text, /^<b>Счёт за эфир<\/b>[\s\S]*Откройте счёт кнопкой ниже/);
+  assert.deepEqual(buttons(inChat[0]), [{ text: 'Открыть счёт', url: 'https://t.me/prooloog_test_bot?start=of_' + doc.data.token }]);
+  assert.match(to(OWNER.id, n).pop().text, /^Отправил «Счёт за эфир» в чат «Клиентский чат», как было назначено\./);
+  await update(tap(OWNER, 'of:D:' + doc.id));
+  await db.deleteDoc('chats', CH);
 });

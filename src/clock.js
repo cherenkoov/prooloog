@@ -34,7 +34,9 @@ function wallToMs(date, time, tz) {
   return ms;
 }
 // 'UTC+5:30' for a moment in a zone
-function offsetLabel(ms, tz) {
+function offsetLabel(at, tz) {
+  // by the whole minute: the clock is read without seconds, so a moment inside a minute would give «UTC+3:59»
+  const ms = Math.floor(at / 60000) * 60000;
   const p = parts(ms, tz), min = Math.round((Date.parse(p.d + 'T' + p.t + ':00Z') - ms) / 60000), a = Math.abs(min);
   return 'UTC' + (min < 0 ? '−' : '+') + Math.floor(a / 60) + (a % 60 ? ':' + String(a % 60).padStart(2, '0') : '');
 }

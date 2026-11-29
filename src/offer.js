@@ -325,13 +325,13 @@ async function deliver(o, ch) {
 }
 // the plan of one chat: a new hour replaces the old one
 async function schedule(doc, ch, ms) {
-  const a = B.me(), entry = { chat: ch.id, at: new Date(ms).toISOString(), by: a.name || '', tg: String(a.id || ''), set: new Date().toISOString() };
+  const a = B.me(), entry = { chat: ch.id, at: new Date(Math.floor(ms / 60000) * 60000).toISOString(), by: a.name || '', tg: String(a.id || ''), set: new Date().toISOString() };
   const kept = await db.mutateDoc('offers', doc.id, (cur) => {
     if (cur.token) cur.later = (Array.isArray(cur.later) ? cur.later : []).filter((x) => x && x.chat !== ch.id).concat([entry]).slice(-MAX_LATER);
     return cur;
   });
   if (!kept.data.token) { await db.deleteDoc('offers', doc.id); return null; }
-  journal.event('bulk', 'Документ «' + doc.data.title + '»: отправка в чат «' + one(ch.data.title, 50) + '» назначена на ' + whenLabel(ms, await clock.appTz()), a.name || 'бот');
+  journal.event('bulk', (isInv(doc.data) ? 'Счёт «' : 'Документ «') + doc.data.title + '»: отправка в чат «' + one(ch.data.title, 50) + '» назначена на ' + whenLabel(ms, await clock.appTz()), a.name || 'бот');
   return entry;
 }
 async function unschedule(id, chatId) {
@@ -348,7 +348,7 @@ async function scheduled(chat, doc, ch, ms) {
   const tz = await clock.appTz();
   if (!(await schedule(doc, ch, ms))) return B.say(chat, 'Этого документа уже нет.');
   return B.say(chat, '⏳ Отправлю «' + esc(doc.data.title) + '» в чат «' + esc(ch.data.title || '') + '» <b>' + whenLabel(ms, tz) + '</b>.\n\n' +
-    'Когда отправлю, напишу сюда. Время идёт по часам дэшборда. Если документ до этого удалить, отправки не будет.',
+    'Когда отправлю, напишу сюда. Время идёт по часам дэшборда. Если ' + W(doc.data).what + ' до этого удалить, отправки не будет.',
   B.kb([[{ text: 'Отменить отправку', callback_data: 'of:x:' + doc.id + ':' + ch.id }], [{ text: 'Изменить время', callback_data: 'of:l:' + doc.id + ':' + ch.id }]]));
 }
 // A line of text after «Отправить позже»: the hour. True when the line was for this question.
@@ -398,7 +398,7 @@ async function sendDue(nowMs) {
       sent++;
       await db.mutateDoc('offers', d.id, (cur) => { if (cur.token) cur.sent = (Array.isArray(cur.sent) ? cur.sent : []).concat([{ chat: ch.id, at: new Date(now).toISOString(), by: x.by || '', later: true }]).slice(-20); return cur; })
         .then((r) => (r.data.token ? null : db.deleteDoc('offers', d.id)));
-      journal.event('bulk', 'Документ «' + o.title + '» отправлен в чат «' + one(ch.data.title, 50) + '» в назначенное время', x.by || 'бот');
+      journal.event('bulk', (isInv(o) ? 'Счёт «' : 'Документ «') + o.title + '» отправлен в чат «' + one(ch.data.title, 50) + '» в назначенное время', x.by || 'бот');
       await tell('Отправил ' + name + ' ' + where + ', как было назначено.' + (late > 5 * 60000 ? ' С опозданием на ' + Math.round(late / 60000) + ' мин: в назначенное время сервер не работал.' : '') + ' Ответы буду присылать сюда; все сразу: /offer.');
     }
   }
@@ -466,7 +466,7 @@ async function onCallback(cq, data, chat, ack, edit) {
     return cur;
   });
   if (!kept.data.token) await db.deleteDoc('offers', doc.id); // deleted while the message was on its way
-  journal.event('bulk', 'Документ «' + o.title + '» отправлен в чат «' + one(ch.data.title, 50) + '»', B.me().name || 'бот');
+  journal.event('bulk', (isInv(o) ? 'Счёт «' : 'Документ «') + o.title + '» отправлен в чат «' + one(ch.data.title, 50) + '»', B.me().name || 'бот');
   await ack('Отправил');
   return B.say(chat, 'Отправил «' + esc(o.title) + '» в чат «' + esc(ch.data.title || '') + '».' + (dropped ? ' Отложенную отправку в этот чат снял, второй раз сообщение не уйдёт.' : '') + ' Ответы буду присылать сюда; все сразу: /offer.');
 }
