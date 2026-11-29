@@ -24,6 +24,7 @@ const stt = require('./stt');
 const digest = require('./digest');
 const attend = require('./attend');
 const offer = require('./offer');
+const coins = require('./coins');
 const pmap = require('./map');
 
 let botName = '', botId = 0, botReadsAll = false;
@@ -718,6 +719,8 @@ async function onMessage(m) {
   // Telegram Stars paid for an invoice (src/offer.js); /paysupport is the question about such a payment
   if (m.successful_payment) return offer.paidStars(m);
   if (/^\/paysupport(?:@\w+)?\s*$/i.test(String(m.text || '').trim())) return say(m.chat.id, 'Вопросы по оплате звёздами решает организатор, от которого вы получили ссылку на счёт. Напишите ему дату и сумму платежа.');
+  // the coins of anybody who has paid an invoice: the balance, the code of one's own, the last moves (src/coins.js)
+  if (/^\/coins(?:@\w+)?\s*$/i.test(String(m.text || '').trim())) return say(m.chat.id, await coins.text(m.from));
   const role = await auth.roleOf(m.from);
   const cmd = /^\/([a-z_]+)(?:@\w+)?(?:\s+([\s\S]*))?$/i.exec(String(m.text || '').trim());
   // ev_<token>: the participant chooses the language; evru_<token>, even_<token>: the organizer has fixed it
