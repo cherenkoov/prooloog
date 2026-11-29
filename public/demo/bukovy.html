@@ -77,13 +77,13 @@ header.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-
 .cell.done{background:var(--leaf);border-color:var(--gold)}
 .cell.now{border:2px solid var(--cinnabar)}
 .cell.locked{opacity:.4}
-.copybook{position:relative;width:100%;max-width:320px;aspect-ratio:1;align-self:center;border-radius:8px;border-left:2px solid #E2A6A0;
-  background:repeating-linear-gradient(var(--leaf) 0 39px,var(--ruling) 39px 40px);touch-action:none}
-.copybook svg,.copybook canvas{position:absolute;inset:0;width:100%;height:100%}
-.copybook svg path{fill:color-mix(in srgb,var(--ink) 14%,transparent);stroke:color-mix(in srgb,var(--ink) 35%,transparent);stroke-width:6}
-.brush{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--soft)}
-.brush input{flex:1;accent-color:var(--cinnabar)}
-.dot{border-radius:50%;background:var(--cinnabar);flex:none}
+.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;font:400 17px/1.5 var(--text)}
+.steps li::marker{color:var(--cinnabar);font-family:var(--display)}
+.attach{display:flex;flex-direction:column;align-items:center;gap:6px;border:1.5px dashed var(--gold);border-radius:10px;padding:18px;text-align:center;cursor:pointer;background:color-mix(in srgb,var(--vellum) 60%,transparent)}
+.attach:focus-within{outline:2px solid var(--cinnabar);outline-offset:2px}
+.attach b{color:var(--cinnabar)}
+.preview{display:block;width:100%;max-height:340px;object-fit:contain;border-radius:8px;border:1px solid var(--rule);background:var(--vellum)}
+.thumb{display:block;width:100%;max-width:240px;max-height:180px;object-fit:cover;border-radius:6px;border:1px solid var(--rule);margin-top:8px}
 .list{display:flex;flex-direction:column}
 .item{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px dotted var(--rule);min-width:0}
 .item:last-child{border-bottom:0}
@@ -134,8 +134,8 @@ const TOTAL = 174;
 
 // Примерные данные прототипа: вымышленные ученики и расписание.
 const S = {
-  role: 'student', tab: 'today', cur: 3, studiedNow: false, streak: 4, plan: 'self', brush: 10,
-  practiceLeft: 1, booked: {}, hwSent: false, intern: 'none', certDemo: false, lessonOpen: null, teachTab: 'group',
+  role: 'student', tab: 'today', cur: 3, studiedNow: false, streak: 4, plan: 'self',
+  kind: 'photo', media: null, booked: {}, hwSent: false, intern: 'none', certDemo: false, lessonOpen: null, teachTab: 'group',
   sessions: [
     { id: 1, when: 'Вт, 19:00', title: 'Разбор Буков недели: Аз, Буки, Веде', host: 'Анастасия Озерова', kind: 'group', seats: 7 },
     { id: 2, when: 'Чт, 20:00', title: 'Практика письма двумя руками', host: 'Анастасия Озерова', kind: 'group', seats: 3 },
@@ -149,13 +149,13 @@ const S = {
     { name: 'Ирина П.', plan: 'group', done: 11, streak: 0 },
   ],
   homework: [
-    { id: 1, who: 'Мария К.', lesson: 'Веде', text: 'На этой неделе узнала, как пишется моё имя Буковами, и написала его 10 раз двумя руками.', state: 'new' },
-    { id: 2, who: 'Ирина П.', lesson: 'Буки', text: 'Вспомнила бабушку, прадеда и тётю. Рядом с именами написала Буки.', state: 'new' },
+    { id: 1, who: 'Мария К.', lesson: 'Веде', text: 'Фото листа: имя Буковами, 10 строк.', sample: 'Фото', state: 'new' },
+    { id: 2, who: 'Ирина П.', lesson: 'Буки', text: 'Видео: письмо двумя руками, 40 секунд.', sample: 'Видео', state: 'new' },
   ],
   interns: [{ id: 1, who: 'Дарья В.', note: 'Прошла курс, серия 21 день', state: 'new' }],
 };
 const PLANS = {
-  self: { name: 'Сам', price: '8 000 ₽', pts: ['Все уроки и практика письма', 'Задания проверяет куратор', 'Сертификат о прохождении'] },
+  self: { name: 'Сам', price: '8 000 ₽', pts: ['Все уроки и инструкции к письму', 'Фото и видео практики проверяет куратор', 'Сертификат о прохождении'] },
   group: { name: 'В группе', price: '14 000 ₽', pts: ['Всё из тарифа «Сам»', 'Групповые занятия с ведущей', 'Чат потока'] },
   personal: { name: 'Лично', price: '19 000 ₽', pts: ['Всё из тарифа «В группе»', 'Личные встречи с Михаилом', 'Обратная связь по каждому заданию'] },
 };
@@ -186,7 +186,7 @@ function today() {
   <section class="card frame lesson">
     <span class="muted">Букова ${l.n} из ${TOTAL}</span>
     <button type="button" class="glyph draw" id="replay" style="border:0;background:none" aria-label="Повторить написание">${svg(l)}</button>
-    <span class="muted" style="text-align:center">Нажмите на Букову, чтобы повторить написание</span>
+    <span class="muted" style="text-align:center">Нажми на Букову, чтобы повторить написание</span>
     <h2>${esc(l.name)}</h2><span>Звучание: ${esc(l.sound)}</span>
     <h3>Образ и смысл</h3><p>${esc(l.meaning)}</p>
     <h3>Слова</h3><p>${esc(l.words.join(', '))}</p>
@@ -195,22 +195,44 @@ function today() {
       ? `<span class="pill ok" style="align-self:flex-start">Изучено. Следующая Букова завтра в 9:00</span>
          <button class="btn ghost" id="nextDay">Перемотать на завтра (только в прототипе)</button>`
       : `<button class="btn" id="study">Изучил</button>`}
-    <button class="btn ghost" data-go="practice">Практика письма ${S.plan === 'self' ? `· осталось сегодня: ${S.practiceLeft}` : '· без ограничений'}</button>
-    <button class="btn ghost" id="hw" ${S.hwSent ? 'disabled' : ''}>${S.hwSent ? 'Задание отправлено на проверку' : 'Отправить задание на проверку'}</button>
+    ${S.hwSent
+      ? `<span class="pill ${S.hwState === 'ok' ? 'ok' : 'wait'}" style="align-self:flex-start">${S.hwState === 'ok' ? 'Работа принята ведущим' : S.hwState === 'back' ? 'Ведущий вернул работу: попробуй ещё раз' : 'Работа на проверке у ведущего'}</span>`
+      : ''}
+    <button class="btn ghost" data-go="practice">${S.hwSent && S.hwState !== 'back' ? 'Посмотреть практику' : 'Практика: как писать и отправить работу'}</button>
   </section>`;
 }
 
 function practice(l) {
-  const locked = S.plan === 'self' && S.practiceLeft < 1;
-  if (locked) return `<section class="card"><h2>Практика на сегодня пройдена</h2><p class="muted">На тарифе «Сам» одна практика в день. В тарифах «В группе» и «Лично» практика без ограничений.</p><button class="btn" data-go="plans">Посмотреть тарифы</button><button class="btn ghost" data-go="today">К уроку</button></section>`;
-  return `<section class="card">
+  const video = S.kind === 'video', m = S.media;
+  const steps = video
+    ? ['Прочитай задание дня и найди спокойное место.', 'Поставь телефон так, чтобы тебя было видно целиком.', 'Выполни практику: движение по форме Буковы или письмо двумя руками.', 'Сними видео до одной минуты и прикрепи его ниже.']
+    : ['Посмотри, как пишется Букова: нажми на неё, чтобы повторить.', 'Возьми лист в линейку и ручку, карандаш или кисть.', 'Напиши Букову 10 раз в том же порядке, что на образце. Не торопись.', 'Сфотографируй лист при хорошем свете и прикрепи фото ниже.'];
+  const sent = S.hwSent && S.hwState !== 'back';
+  return `<section class="card frame">
+    <span class="muted">Практика · Букова ${l.n}</span>
+    <button type="button" class="glyph draw" id="replay" style="border:0;background:none" aria-label="Повторить написание">${svg(l)}</button>
     <h2>${esc(l.name)}</h2>
-    <label class="brush" for="brush"><span>Толщина кисти</span><input id="brush" type="range" min="3" max="30" value="${S.brush}"><span class="dot" id="dot" style="width:${S.brush}px;height:${S.brush}px"></span></label>
-    <div class="copybook">${svg(l)}<canvas id="pad" width="320" height="320"></canvas></div>
-    <p class="muted" id="score" style="text-align:center">Обведите Букову пальцем или мышью</p>
-    <button class="btn" id="check">Готово</button>
-    <div class="row"><button class="btn ghost small" id="clear">Стереть</button><button class="btn ghost small" data-go="today">К уроку</button></div>
+    <div class="seg" role="group" aria-label="Вид практики" style="align-self:flex-start">
+      <button type="button" data-kind="photo" aria-pressed="${!video}">Письмо на листе</button>
+      <button type="button" data-kind="video" aria-pressed="${video}">Практика на видео</button>
+    </div>
+    <h3>Как выполнять</h3>
+    <ol class="steps">${steps.map((x) => `<li>${x}</li>`).join('')}</ol>
+    <h3>Задание дня</h3><p style="font:400 17px/1.55 var(--text)">${esc(l.task)}</p>
+    ${sent
+      ? `${mediaTag(m, 'preview')}<span class="pill ${S.hwState === 'ok' ? 'ok' : 'wait'}" style="align-self:flex-start">${S.hwState === 'ok' ? 'Работа принята ведущим' : 'Работа на проверке у ведущего'}</span>
+         <p class="muted">В прототипе: переключитесь на роль «Ведущий» → «Задания», чтобы увидеть работу глазами проверяющего.</p>`
+      : `${S.hwState === 'back' ? '<span class="pill wait" style="align-self:flex-start">Ведущий вернул работу: пришли новую</span>' : ''}${m ? mediaTag(m, 'preview') : ''}
+         <label class="attach"><input type="file" id="file" accept="${video ? 'video/*' : 'image/*'}" hidden>
+           <b>${m ? 'Заменить файл' : video ? 'Прикрепить видео' : 'Прикрепить фото листа'}</b>
+           <span class="muted">${m ? esc(m.name) : video ? 'Видео до одной минуты' : 'Снимок с камеры или из галереи'}</span></label>
+         <button class="btn" id="send" ${m ? '' : 'disabled'}>Отправить на проверку</button>`}
+    <button class="btn ghost" data-go="today">К уроку</button>
   </section>`;
+}
+function mediaTag(m, cls) {
+  if (!m) return '';
+  return m.kind === 'video' ? `<video class="${cls}" src="${m.url}" controls playsinline muted></video>` : `<img class="${cls}" src="${m.url}" alt="Прикреплённая работа">`;
 }
 
 function path() {
@@ -262,9 +284,10 @@ function group() {
   <p class="muted">Жёлтая метка: ученик пропустил больше дня, ему стоит написать.</p></section>`;
 }
 function hw() {
-  const mine = S.hwSent ? [{ id: 9, who: 'Вы (ученик прототипа)', lesson: lesson() ? lesson().name : 'Буки', text: 'Задание отправлено из роли «Ученик».', state: S.hwState || 'new' }] : [];
+  const mine = S.hwSent ? [{ id: 9, who: 'Вы (ученик прототипа)', lesson: lesson() ? lesson().name : 'Буки', text: S.media && S.media.kind === 'video' ? 'Видео практики' : 'Фото листа', media: S.media, state: S.hwState || 'new' }] : [];
   const all = mine.concat(S.homework);
-  return `<section class="card"><h3>Задания на проверке</h3><div class="list">${all.map((h) => `<div class="item" style="align-items:flex-start"><div><b>${esc(h.who)} · ${esc(h.lesson)}</b><span class="muted">${esc(h.text)}</span></div>
+  return `<section class="card"><h3>Работы на проверке</h3><p class="muted">Ученик присылает фото листа или видео практики. Примите работу или верните её с просьбой переделать.</p><div class="list">${all.map((h) => `<div class="item" style="align-items:flex-start"><div><b>${esc(h.who)} · ${esc(h.lesson)}</b><span class="muted">${esc(h.text)}</span>
+      ${h.media ? mediaTag(h.media, 'thumb') : `<span class="pill lock" style="margin-top:8px">${h.sample} в примере не приложено</span>`}</div>
     ${h.state === 'new' ? `<div style="display:flex;flex-direction:column;gap:6px"><button class="btn small" data-hw="${h.id}:ok">Принять</button><button class="btn ghost small" data-hw="${h.id}:back">Вернуть</button></div>`
       : `<span class="pill ${h.state === 'ok' ? 'ok' : 'wait'}">${h.state === 'ok' ? 'Принято' : 'Возвращено'}</span>`}</div>`).join('')}</div></section>`;
 }
@@ -283,29 +306,14 @@ function interns() {
   <p class="muted">Куратор-стажёр проверяет задания тарифа «Сам». Итоговые работы и сертификаты остаются за ведущими.</p></section>`;
 }
 
-/* ---------- рисование и оценка ---------- */
-let pts = [];
-function bindPad() {
-  const c = $('pad'); if (!c) return;
-  const l = lesson(), ctx = c.getContext('2d'); pts = [];
-  const [vx, vy, vw, vh] = l.vb.split(' ').map(Number), glyph = new Path2D(l.d);
-  const at = (e) => { const r = c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * 320, y: (e.clientY - r.top) / r.height * 320 }; };
-  const stroke = (p, start) => {
-    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--cinnabar'); ctx.lineWidth = S.brush; ctx.lineCap = ctx.lineJoin = 'round';
-    if (start) { ctx.beginPath(); ctx.moveTo(p.x, p.y); } else { ctx.lineTo(p.x, p.y); ctx.stroke(); }
-  };
-  c.onpointerdown = (e) => { c.setPointerCapture(e.pointerId); const p = at(e); pts.push(p); stroke(p, true); };
-  c.onpointermove = (e) => { if (!e.buttons) return; const p = at(e); pts.push(p); stroke(p, false); };
-  $('brush').oninput = (e) => { S.brush = +e.target.value; $('dot').style.width = $('dot').style.height = S.brush + 'px'; };
-  $('clear').onclick = () => { pts = []; ctx.clearRect(0, 0, 320, 320); $('score').textContent = 'Обведите Букову пальцем или мышью'; };
-  $('check').onclick = () => {
-    if (pts.length < 8) { $('score').textContent = 'Сначала обведите Букову'; return; }
-    // точность: доля точек линии, попавших на начертание (с допуском), по тем же координатам, что и контур под холстом
-    const probe = document.createElement('canvas').getContext('2d'); probe.lineWidth = Math.max(vw, vh) * 0.06;
-    const hit = pts.filter((p) => { const x = vx + p.x / 320 * vw, y = vy + p.y / 320 * vh; return probe.isPointInPath(glyph, x, y) || probe.isPointInStroke(glyph, x, y); }).length;
-    const score = Math.round(100 * hit / pts.length);
-    $('score').textContent = score >= 70 ? `Отлично, точность ${score}%` : `Точность ${score}%. Попробуйте ещё раз по контуру`;
-    if (S.plan === 'self') S.practiceLeft = 0;
+/* ---------- файл работы: остаётся в браузере зрителя, на сервер не уходит ---------- */
+function bindAttach() {
+  const f = $('file'); if (!f) return;
+  f.onchange = () => {
+    const file = f.files && f.files[0]; if (!file) return;
+    if (S.media) URL.revokeObjectURL(S.media.url);
+    S.media = { url: URL.createObjectURL(file), kind: file.type.startsWith('video') ? 'video' : 'photo', name: file.name };
+    render();
   };
 }
 
@@ -317,23 +325,24 @@ function render() {
     ? { today, practice: today, path, classes, plans, cert }[S.tab]()
     : { group, hw, edit, interns }[S.teachTab]();
   $('view').innerHTML = `<div style="display:flex;flex-direction:column;gap:16px">${v}</div>`;
-  nav(); bindPad();
+  nav(); bindAttach();
   const on = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
   on('study', () => { S.studiedNow = true; S.streak++; render(); });
-  on('nextDay', () => { S.cur++; S.studiedNow = false; S.practiceLeft = 1; S.hwSent = false; S.hwState = null; render(); scrollTo(0, 0); });
+  on('nextDay', () => { S.cur++; S.studiedNow = false; S.hwSent = false; S.hwState = null; S.media = null; render(); scrollTo(0, 0); });
   on('replay', () => { const g = $('replay'); g.classList.remove('draw'); void g.offsetWidth; g.classList.add('draw'); });
-  on('hw', () => { S.hwSent = true; render(); });
+  on('send', () => { S.hwSent = true; S.hwState = null; render(); });
   on('certDemo', () => { S.certDemo = true; render(); });
   on('internApply', () => { S.intern = 'sent'; render(); });
   on('eSave', () => { const l = L[S.lessonOpen]; l.meaning = $('eMeaning').value.trim(); l.words = $('eWords').value.split(',').map((w) => w.trim()).filter(Boolean); l.task = $('eTask').value.trim(); S.lessonOpen = null; render(); });
 }
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-go],[data-open],[data-book],[data-plan],[data-hw],[data-edit],[data-intern]'); if (!t) return;
+  const t = e.target.closest('[data-go],[data-kind],[data-open],[data-book],[data-plan],[data-hw],[data-edit],[data-intern]'); if (!t) return;
   const d = t.dataset;
   if (d.go) { if (S.role === 'student') S.tab = d.go; else S.teachTab = d.go; S.lessonOpen = null; }
+  if (d.kind) { S.kind = d.kind; if (S.media && S.media.kind !== d.kind) S.media = null; }
   if (d.open) { S.tab = 'today'; }
   if (d.book) S.booked[d.book] = !S.booked[d.book];
-  if (d.plan) { S.plan = d.plan; S.practiceLeft = 1; }
+  if (d.plan) S.plan = d.plan;
   if (d.hw) { const [id, st] = d.hw.split(':'); if (id === '9') S.hwState = st; else S.homework.find((h) => h.id == id).state = st; }
   if (d.edit) S.lessonOpen = +d.edit < 0 ? null : +d.edit;
   if (d.intern) { if (d.intern === '9') S.intern = 'ok'; else S.interns.find((x) => x.id == d.intern).state = 'ok'; }
