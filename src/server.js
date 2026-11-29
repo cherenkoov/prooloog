@@ -598,7 +598,7 @@ async function start() {
   const server = await new Promise((resolve) => { const s = app.listen(cfg.port, '0.0.0.0', () => resolve(s)); });
   console.log('[http] ' + cfg.appName + ' is on port ' + cfg.port + (cfg.baseUrl ? ', public address ' + cfg.baseUrl : ''));
   bot.setup();
-  remind.use({ bot: () => bot.name() });
+  remind.use({ bot: () => bot.name(), also: () => offer.sendDue() });
   notes.use({ bot: () => bot.name() });
   asks.start();
   if (process.env.REMINDERS !== '0') remind.start();
