@@ -98,6 +98,41 @@ function stars(md) {
 const AFTER_RE = /(^|\n)#{1,3}[ \t]+после[ \t]+оплаты[ \t]*(?:\n([\s\S]*?))?(?=\n#{1,3}[ \t]|$)/i;
 const after = (md) => { const m = AFTER_RE.exec(String(md || '')); return m ? String(m[2] || '').trim().slice(0, 3000) : ''; };
 const shown = (md) => String(md || '').replace(AFTER_RE, '$1').trim();
+// An invoice with several ways to pay opens as a few short screens instead of one long page: what it is for, the
+// choice of a way, then that way alone with a «Скопировать» button at every value. The ways are the list under
+// the heading «Как оплатить»: a top-level item is a way («- **Россия**»), the items indented under it are its
+// rows («  - Карта: `2200 …`»; what stands in backticks is what the button copies). The lines of the section
+// above the list are shown over the choice, the lines below it under every way paid by a transfer.
+const PAY_RE = /^#{1,3}[ \t]+(?:как[ \t]+оплатить|способы[ \t]+оплаты)[ \t]*$/i;
+function flow(md) {
+  const L = shown(md).split('\n'), at = L.findIndex((l) => PAY_RE.test(l.trim()));
+  if (at < 0) return null;
+  let end = L.findIndex((l, i) => i > at && /^#{1,3}[ \t]+\S/.test(l.trim()));
+  if (end < 0) end = L.length;
+  const methods = [], lead = [], note = [], price = stars(md);
+  let cur = null;
+  for (const raw of L.slice(at + 1, end)) {
+    const top = /^[-*+][ \t]+(.+)$/.exec(raw), row = /^[ \t]{2,}[-*+][ \t]+(.+)$/.exec(raw);
+    if (top) {
+      // «**Россия:** остальное» keeps the rest as the first row
+      const b = /^\*\*(.+?)\*\*[ \t]*:?[ \t]*(.*)$/.exec(top[1].trim()), label = one((b ? b[1] : top[1]).replace(/:\s*$/, ''), 60);
+      cur = { label, rows: [] };
+      if (b && b[2]) cur.rows.push({ name: '', text: one(b[2], 400) });
+      if (/зв[её]зд|stars/i.test(label)) cur.kind = 'stars';
+      methods.push(cur);
+    } else if (row && cur) {
+      const t = row[1].trim(), c = /^([^:`*\[\]]{1,40}):[ \t]+(.+)$/.exec(t);
+      cur.rows.push(c ? { name: one(c[1], 40), text: one(c[2], 400) } : { name: '', text: one(t, 400) });
+    } else if (raw.trim() && !/оплата\s+зв[её]здами/i.test(raw)) (methods.length ? note : lead).push(raw.trim());
+    else if (!raw.trim()) (methods.length ? note : lead).push('');
+  }
+  // Stars are a way of their own when the invoice takes them, and no way at all when it does not
+  const list = methods.filter((m) => m.kind !== 'stars' || price).slice(0, 12);
+  if (price && !list.some((m) => m.kind === 'stars')) list.push({ label: 'Звёзды Telegram', kind: 'stars', rows: [] });
+  if (list.length < 2) return null;
+  const text = (a) => a.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return { about: text(L.slice(0, at).concat([''], L.slice(end))), lead: text(lead), methods: list, note: text(note) };
+}
 // a message of the bot has no Markdown: a link keeps its address
 const flat = (s) => String(s || '').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1: $2').replace(/`([^`]+)`/g, '$1');
 const PAYLOAD_RE = /^of:(of[0-9a-f]{10}):(\d+)$/;
@@ -156,6 +191,7 @@ async function card(chat, doc) {
     return B.say(chat, 'Счёт <b>«' + esc(o.title) + '»</b> сохранён в проекте <b>' + esc(p ? B.pname(p) : '') + '</b>.\n\n' +
       'Перешли клиенту эту ссылку, она откроет счёт у меня в Telegram:\n' + esc(url(o)) + '\n\n' +
       'В конце счёта две кнопки: «Я оплатил(а)» с полем для номера перевода и «Есть вопрос». Каждую отметку я пришлю сюда и сохраню в переписке проекта.' +
+      (flow(o.md) ? '\n\nСпособов оплаты в счёте: ' + flow(o.md).methods.length + '. Счёт откроется короткими экранами: описание, выбор способа, затем реквизиты одного способа с кнопками «Скопировать».' : '') +
       (stars(o.md) ? '\n\nОплата звёздами включена: ' + stars(o.md) + ' ⭐. ' + (after(o.md) ? 'После такой оплаты я сам отправлю человеку раздел «После оплаты» из счёта; на странице счёта этого раздела нет.' : 'Раздела «После оплаты» в счёте нет: после оплаты звёздами я только поблагодарю человека, остальное нужно написать самому.')
         : '\n\nЧтобы счёт можно было оплатить звёздами Telegram, добавь в файл строку «Оплата звёздами: 900», а то, что прислать после оплаты, — в раздел «## После оплаты».') +
       (chats.length ? '\n\nМожно отправить и в рабочий чат, сообщение будет таким:\n<blockquote>' + chatText(o) + '</blockquote>' : ''), B.kb(rows));
@@ -260,6 +296,8 @@ function stateFor(doc, user, p) {
   if (isInv(o)) {
     st.kind = 'invoice'; st.mine.paid = mine.filter((a) => a.kind === 'paid').map((a) => ({ text: a.text, at: a.at, ...(a.stars ? { stars: a.stars } : {}) }));
     if (stars(o.md) && cfg.botToken) st.stars = stars(o.md);
+    const f = flow(o.md);
+    if (f) { if (!st.stars) f.methods = f.methods.filter((m) => m.kind !== 'stars'); if (f.methods.length >= 2) st.flow = f; }
   }
   return st;
 }
@@ -373,4 +411,4 @@ function router(botName) {
   return r;
 }
 
-module.exports = { init, router, start, fromFile, list, onCallback, create, byToken, outline, tally, due, stars, after, shown, preCheckout, paidStars, ID_RE };
+module.exports = { init, router, start, fromFile, list, onCallback, create, byToken, outline, tally, due, stars, after, shown, flow, preCheckout, paidStars, ID_RE };
