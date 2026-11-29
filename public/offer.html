@@ -143,7 +143,7 @@ body.flow #app{min-height:100vh;min-height:100dvh}
 var tg=window.Telegram&&window.Telegram.WebApp, initData=(tg&&tg.initData)||'';
 var token=(/\/o\/([A-Za-z0-9_-]{16})(?:$|[/?#])/.exec(location.pathname)||[])[1]||'';
 var app=document.getElementById('app'), KEY='prooloog.offer.'+token;
-var S=null, info=null, mode='', busy=false, err='', draft='', scr='', way=-1;
+var S=null, info=null, mode='', busy=false, err='', draft='', scr='', way=-1, pg=0, P=null;
 var ARROW='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 var CHECK='<svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 6.5l2.6 2.6L10 3.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 var MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -230,7 +230,7 @@ function payBox(){
   return h+'</section>';
 }
 /* ---------- an invoice with several ways to pay: what it is for → the choice of a way → that way alone → done ---------- */
-function dots(n){var h='<div class="steps" role="img" aria-label="Шаг '+n+' из 3">';for(var k=1;k<=3;k++)h+='<i'+(k<=n?' class="on"':'')+'></i>';return h+'</div>'}
+function dots(n,of){of=of||3;var h='<div class="steps" role="img" aria-label="Шаг '+n+' из '+of+'">';for(var k=1;k<=of;k++)h+='<i'+(k<=n?' class="on"':'')+'></i>';return h+'</div>'}
 function paidCards(){
   var paid=S.mine.paid||[];
   return paid.map(function(p){return '<div class="ok"><i>'+CHECK+'</i><div><b>'+(p.stars?'Оплата получена':'Вы отметили оплату')+'</b><span class="small">'+esc(p.text)+' · '+esc(when(p.at))+'</span></div></div>'}).join('');
@@ -250,9 +250,9 @@ function rowsOf(m){
   }).join('')+'</div>';
 }
 /* every screen: the heading and the bar of steps stay at the top, the buttons at the bottom, the rest scrolls between them */
-function shell(step,title,body,foot){
-  var kick='Счёт'+(S.project?' · '+S.project:'');
-  return '<header class="top"><p class="kick">'+esc(kick)+'</p>'+(step?dots(step):'')+'<h1>'+esc(title)+'</h1></header>'+
+function shell(step,title,body,foot,of){
+  var kick=S.kind==='invoice'?'Счёт'+(S.project?' · '+S.project:''):(S.project||'Документ');
+  return '<header class="top"><p class="kick">'+esc(kick)+'</p>'+(step?dots(step,of):'')+'<h1>'+esc(title)+'</h1></header>'+
     '<section class="scr">'+body+'</section><footer class="foot">'+foot+'</footer>';
 }
 function fbtn(a,text,pri,extra){return '<button class="btn'+(pri?' pri':' sec')+'" data-a="'+a+'"'+(extra||'')+(busy?' disabled':'')+'>'+text+'</button>'}
@@ -283,17 +283,51 @@ function flowView(){
   return shell(1,S.title,'<article class="doc">'+md(about)+'</article>'+(paid.length?paidCards():''),
     paid.length?fbtn('go','Что дальше',true,' data-to="done"'):fbtn('ask',askText)+fbtn('go','Перейти к оплате',true,' data-to="pick"'));
 }
+/* ---------- a document to agree with, as a few short screens: the opening, then one screen per «## section»;
+   the last one ends with «Согласен с условиями» and «Хочу уточнить». Fewer than three sections stay one page. ---------- */
+function pages(text){
+  var L=String(text||'').replace(/\r/g,'').split('\n'), out=[{title:'',body:[]}], code=false;
+  for(var i=0;i<L.length;i++){
+    var l=L[i];
+    if(/^\s*```/.test(l))code=!code;
+    var h=!code&&/^##[ \t]+(.+?)\s*$/.exec(l);
+    if(h)out.push({title:h[1].replace(/\*\*/g,''),body:[]});else out[out.length-1].body.push(l);
+  }
+  if(out.length<4)return null;
+  // the first heading of the document stands in the header of the first screen
+  out[0].body=out[0].body.join('\n').replace(/^\s*#[ \t]+[^\n]*\n?/,'').split('\n');
+  return out.map(function(x){return {title:x.title,body:x.body.join('\n').trim()}});
+}
+function pagesView(){
+  var m=S.mine, n=P.length, last=pg===n-1, cur=P[pg];
+  var asked=m.asks.length?'<div class="asked"><p class="small">Ваши вопросы переданы координаторам проекта. Ответ придёт в Telegram.</p>'+m.asks.map(function(a){return '<div>'+esc(a.text)+'<span>'+esc(when(a.at))+'</span></div>'}).join('')+'</div>':'';
+  if(mode==='ask')return shell(0,'Что хотите уточнить?',asked+
+    '<div class="ask"><label for="q">Вопрос или что стоит изменить в условиях</label><textarea id="q" maxlength="2000" placeholder="Напишите вопрос или что стоит изменить в условиях">'+esc(draft)+'</textarea>'+
+    '<span class="cnt" id="cnt">'+draft.length+' / 2000</span>'+(err?'<p class="err">'+esc(err)+'</p>':'')+'</div>',
+    fbtn('back','Отмена')+fbtn('send',busy?'Отправляю…':'Отправить вопрос',true));
+  var yes=m.yes?'<div class="ok"><i>'+CHECK+'</i><div><b>Вы согласились с условиями</b><span class="small">'+esc(when(m.yes))+' · '+esc(S.user.name)+'</span></div></div>':'';
+  var body='<article class="doc">'+md(cur.body)+'</article>';
+  if(last)body+=yes+asked+(!m.yes&&!m.asks.length?'<p class="lead">Отвечаете как '+esc(S.user.name)+'. Ответ увидят координаторы проекта'+(S.project?' «'+esc(S.project)+'»':'')+'.</p>':'')+(err?'<p class="err">'+esc(err)+'</p>':'');
+  else if(pg===0&&(m.yes||m.asks.length))body+=yes+asked;
+  var back=pg>0?fbtn('pg','Назад',false,' data-to="'+(pg-1)+'"'):'';
+  var foot=last
+    ? back+fbtn('ask',m.asks.length?'Уточнить ещё':'Хочу уточнить')+(m.yes?'':fbtn('yes',busy?'Отправляю…':'Согласен',true))
+    : back+fbtn('pg','Далее',true,' data-to="'+(pg+1)+'"');
+  return shell(pg+1,cur.title||S.title,body,foot,n);
+}
+function turn(to){pg=Math.max(0,Math.min(P.length-1,to));mode='';err='';render();window.scrollTo(0,0)}
 function go(to,k){scr=to;if(k!==undefined)way=k;mode='';err='';render();window.scrollTo(0,0)}
 function backBtn(){
   try{
     if(!tg||!tg.BackButton)return;
-    var deep=S&&S.flow&&(mode||scr==='pick'||scr==='way'||(scr==='about'&&(S.mine.paid||[]).length));
+    var deep=S&&((S.flow&&(mode||scr==='pick'||scr==='way'||(scr==='about'&&(S.mine.paid||[]).length)))||(P&&(mode||pg>0)));
     if(deep)tg.BackButton.show();else tg.BackButton.hide();
   }catch(e){}
 }
 function stepBack(){
   if(busy)return;
   if(mode){mode='';err='';return render(true)}
+  if(P)return pg>0?turn(pg-1):undefined;
   if(scr==='way')return go('pick');
   if(scr==='pick')return go('about');
   if(scr==='about'&&(S.mine.paid||[]).length)return go('done');
@@ -325,8 +359,10 @@ function render(keepScroll){
   if(S){
     document.title=S.title;
     var kick=S.kind==='invoice'?'Счёт'+(S.project?' · '+S.project:''):S.project;
-    document.body.classList.toggle('flow',!!S.flow);
+    P=!S.flow&&S.kind!=='invoice'?pages(S.md):null;
+    document.body.classList.toggle('flow',!!S.flow||!!P);
     if(S.flow){if(!scr)scr=(S.mine.paid||[]).length?'done':'about';app.innerHTML=flowView()}
+    else if(P){if(pg>=P.length)pg=P.length-1;app.innerHTML=pagesView()}
     else app.innerHTML=(kick?'<p class="kick">'+esc(kick)+'</p>':'')+'<article class="doc">'+md(S.md)+'</article>'+answerBox();
     backBtn();
     if(mode==='ask'||mode==='paid'){var t=document.getElementById('q');if(t&&!busy){t.focus();t.setSelectionRange(t.value.length,t.value.length)}}
@@ -383,6 +419,7 @@ app.addEventListener('click',function(ev){
   if(a==='yes')return send('yes','');
   if(a==='stars')return payStars();
   if(a==='go')return go(b.getAttribute('data-to'));
+  if(a==='pg')return turn(+b.getAttribute('data-to'));
   if(a==='way')return go('way',+b.getAttribute('data-k'));
   if(a==='copy'){var mm=S.flow&&S.flow.methods[way], rr=mm&&mm.rows[+b.getAttribute('data-k')], cc=rr&&/`([^`]+)`/.exec(rr.text);if(cc)copy(/^[\d\s]+$/.test(cc[1])?cc[1].replace(/\s+/g,''):cc[1],b);return}
   if(a==='ask'||a==='paid'){if(mode!==a)draft='';mode=a;err='';return render(true)}
