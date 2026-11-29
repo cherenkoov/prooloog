@@ -118,6 +118,30 @@ function split(md) {
   }
   return out;
 }
+// A referral. The line «Реферальная скидка: 10%» lets whoever pays enter the code of the one who brought them and pay
+// that much less; «Вознаграждение за друга: 20%» is what the one who brought them gets, of the full price. Whoever has
+// paid such an invoice gets a code of their own to share. Codes live in «refs»: one per person, across all invoices.
+const REF_RE = /реферальн\S*[ \t]+скидк\S*[^0-9\n]{0,12}(\d{1,2})[ \t]*%/i, REWARD_RE = /вознаграждени\S*[ \t]+за[ \t]+друга[^0-9\n]{0,12}(\d{1,2})[ \t]*%/i;
+const share = (re, md) => { const m = re.exec(plain(md)); const n = m ? +m[1] : 0; return n > 0 && n < 100 ? n : 0; };
+function refTerms(md) { const off = share(REF_RE, md); return off ? { off, reward: share(REWARD_RE, md) } : null; }
+const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const normCode = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+const less = (n, off) => Math.round(n * (100 - off)) / 100;
+// the code this person entered in this invoice: the last one counts
+const refOf = (o, tg) => (Array.isArray(o.answers) ? o.answers : []).filter((a) => a.tg === tg && a.kind === 'ref').pop() || null;
+// what this person pays in Stars: less by the discount once they have entered a code
+function starsFor(o, tg) { const n = stars(o.md), t = refTerms(o.md); return n && t && refOf(o, tg) ? Math.max(1, Math.round(n * (100 - t.off) / 100)) : n; }
+async function issueCode(user, o, invoice) {
+  const tg = String(user.id), have = (await db.listDocs('refs')).find((d) => d.data.tg === tg);
+  if (have) return have.id;
+  for (let i = 0; i < 5; i++) {
+    let c = ''; for (const x of crypto.randomBytes(6)) c += ABC[x % ABC.length];
+    if (await db.getDoc('refs', c)) continue;
+    await db.setDoc('refs', c, { tg, name: person(user), username: String(user.username || '').slice(0, 40), project: o.project, invoice, at: new Date().toISOString() });
+    return c;
+  }
+  return '';
+}
 const shown = (md) => String(md || '').replace(AFTER_RE, '$1').replace(SPLIT_RE, '$1').trim();
 // An invoice with several ways to pay opens as a few short screens instead of one long page: what it is for, the
 // choice of a way, then that way alone with a «Скопировать» button at every value. The ways are the list under
@@ -144,7 +168,7 @@ function flow(md) {
     } else if (row && cur) {
       const t = row[1].trim(), c = /^([^:`*\[\]]{1,40}):[ \t]+(.+)$/.exec(t);
       cur.rows.push(c ? { name: one(c[1], 40), text: one(c[2], 400) } : { name: '', text: one(t, 400) });
-    } else if (raw.trim() && !/оплата\s+зв[её]здами/i.test(raw)) (methods.length ? note : lead).push(raw.trim());
+    } else if (raw.trim() && !/оплата\s+зв[её]здами/i.test(raw) && !REF_RE.test(plain(raw)) && !REWARD_RE.test(plain(raw))) (methods.length ? note : lead).push(raw.trim());
     else if (!raw.trim()) (methods.length ? note : lead).push('');
   }
   // Stars are a way of their own when the invoice takes them, and no way at all when it does not
@@ -194,7 +218,7 @@ function tally(o) {
 const who = (a) => esc(a.name || 'Без имени') + (a.username ? ' (@' + esc(a.username) + ')' : '');
 function answersText(o) {
   const t = tally(o), lines = [];
-  if (isInv(o)) lines.push(t.paid.length ? '<b>Отметки об оплате (' + t.paid.length + '):</b>\n' + t.paid.map((a) => '• ' + who(a) + ': ' + esc(one(a.text, 300))).join('\n') : 'Оплату пока никто не отметил.');
+  if (isInv(o)) lines.push(t.paid.length ? '<b>Отметки об оплате (' + t.paid.length + '):</b>\n' + t.paid.map((a) => '• ' + who(a) + ': ' + esc(one(a.text, 300)) + (a.ref ? ' · по коду ' + esc(a.ref) : '')).join('\n') : 'Оплату пока никто не отметил.');
   else lines.push(t.yes.length ? '<b>Согласны (' + t.yes.length + '):</b>\n' + t.yes.map((a) => '• ' + who(a)).join('\n') : 'Согласных пока нет.');
   if (t.asks.length) lines.push('<b>Вопросы (' + t.asks.length + '):</b>\n' + t.asks.slice(-12).map((a) => '• ' + who(a) + ': ' + esc(one(a.text, 500))).join('\n'));
   return lines.join('\n\n');
@@ -501,7 +525,11 @@ function stateFor(doc, user, p) {
   };
   if (isInv(o)) {
     st.kind = 'invoice'; st.mine.paid = mine.filter((a) => a.kind === 'paid').map((a) => ({ text: a.text, at: a.at, ...(a.stars ? { stars: a.stars } : {}) }));
-    if (stars(o.md) && cfg.botToken) st.stars = stars(o.md);
+    if (stars(o.md) && cfg.botToken) st.stars = starsFor(o, tg);
+    const t = refTerms(o.md), r = t && refOf(o, tg), sum = due(o.md), own = mine.filter((a) => a.kind === 'paid' && a.code).pop();
+    if (t) st.ref = { off: t.off, reward: t.reward };
+    if (r) st.mine.ref = { code: r.text, by: r.by || '', off: t.off, ...(sum ? { from: sum.amount, to: less(sum.amount, t.off), cur: sum.cur } : {}) };
+    if (t && own) st.mine.code = own.code;
     const f = flow(o.md);
     if (f) { if (!st.stars) f.methods = f.methods.filter((m) => m.kind !== 'stars'); if (f.methods.length >= 2) st.flow = f; }
   }
@@ -510,8 +538,13 @@ function stateFor(doc, user, p) {
 async function answer(doc, user, kind, text, extra) {
   const tg = String(user.id), at = new Date().toISOString(), o = doc.data;
   const entry = { tg, name: person(user), username: String(user.username || '').slice(0, 40), kind, at };
-  if (kind === 'ask' || kind === 'paid') entry.text = text;
+  if (kind === 'ask' || kind === 'paid' || kind === 'ref') entry.text = text;
   if (kind === 'paid' && extra && extra.stars) entry.stars = extra.stars;
+  if (kind === 'ref' && extra && extra.by) entry.by = one(extra.by, 80);
+  // a payment under a referral: the code it was made with, and a code of their own to pass on
+  const terms = isInv(o) && refTerms(o.md), used = terms && kind === 'paid' ? refOf(o, tg) : null, sum = due(o.md);
+  if (used) entry.ref = used.text;
+  if (terms && kind === 'paid') entry.code = await issueCode(user, o, doc.id).catch((e) => { console.error('[offer] no referral code:', e.message); return ''; });
   let added = false;
   const next = await db.mutateDoc('offers', doc.id, (cur) => {
     if (!cur.token) return cur; // deleted meanwhile
@@ -527,8 +560,9 @@ async function answer(doc, user, kind, text, extra) {
   if (!added) return next;
   // the reply of a person is kept in the project's messages and waits for review, as every reply does
   const tz = await clock.appTz(), id = 'of' + crypto.randomBytes(6).toString('hex');
-  const body = kind === 'yes' ? 'Согласен с условиями документа «' + o.title + '».'
-    : kind === 'paid' ? 'Оплатил(а) счёт «' + o.title + '»: ' + text
+  const body = kind === 'ref' ? 'Ввёл(а) реферальный код ' + text + ' в счёте «' + o.title + '»' + (entry.by ? ', привёл(а): ' + entry.by : '') + '.'
+    : kind === 'yes' ? 'Согласен с условиями документа «' + o.title + '».'
+    : kind === 'paid' ? 'Оплатил(а) счёт «' + o.title + '»: ' + text + (used ? ' (по реферальному коду ' + used.text + ')' : '')
       : 'Вопрос по ' + (isInv(o) ? 'счёту' : 'документу') + ' «' + o.title + '»: ' + text;
   const msg = await db.setDoc('messages', id, {
     project: o.project, contact: '', from: entry.name + (entry.username ? ' (@' + entry.username + ')' : ''), text: body, summary: '',
@@ -538,11 +572,16 @@ async function answer(doc, user, kind, text, extra) {
   journal.note('add', 'messages', id, msg.data, null, 'бот');
   const link = entry.username ? '@' + esc(entry.username) : '<a href="tg://user?id=' + tg + '">' + esc(entry.name) + '</a>';
   const nm = '<b>' + esc(entry.name) + '</b>' + (entry.username ? ' (@' + esc(entry.username) + ')' : '');
-  const news = kind === 'yes' ? nm + ': согласен с условиями документа «' + esc(o.title) + '».'
+  const pay = (n) => (sum ? fmt({ amount: n, cur: sum.cur }) : '');
+  const refNews = kind === 'ref' ? nm + ' ввёл(а) реферальный код <b>' + esc(text) + '</b> в счёте «' + esc(o.title) + '»' + (entry.by ? '. Привёл(а): ' + esc(entry.by) : '') +
+    '. Скидка ' + terms.off + '%' + (sum ? ', к оплате ' + pay(less(sum.amount, terms.off)) : '') + '.'
+    : used ? '\n\nПо реферальному коду <b>' + esc(used.text) + '</b>' + (used.by ? ' (привёл(а): ' + esc(used.by) + ')' : '') + ': скидка ' + terms.off + '%' +
+      (sum ? ', к оплате ' + pay(less(sum.amount, terms.off)) : '') + (terms.reward && sum ? '. Вознаграждение приведшему: ' + pay(Math.round(sum.amount * terms.reward) / 100) : '') + '.' : '';
+  const news = kind === 'ref' ? refNews : (kind === 'yes' ? nm + ': согласен с условиями документа «' + esc(o.title) + '».'
     : kind === 'paid' && extra && extra.stars ? nm + ' оплатил(а) счёт «' + esc(o.title) + '» звёздами Telegram: ' + extra.stars + ' ⭐. ' +
       (extra.sent ? 'Раздел «После оплаты» из счёта я уже отправил.' : 'В счёте нет раздела «После оплаты»: что делать дальше, человеку нужно написать самому.') + ' Написать: ' + link
     : kind === 'paid' ? nm + ' отметил(а) оплату счёта «' + esc(o.title) + '»:\n<blockquote>' + esc(text) + '</blockquote>\nПроверь поступление. Написать: ' + link
-      : nm + ' хочет уточнить по ' + (isInv(o) ? 'счёту' : 'документу') + ' «' + esc(o.title) + '»:\n<blockquote>' + esc(text) + '</blockquote>\nОтветить: ' + link;
+      : nm + ' хочет уточнить по ' + (isInv(o) ? 'счёту' : 'документу') + ' «' + esc(o.title) + '»:\n<blockquote>' + esc(text) + '</blockquote>\nОтветить: ' + link) + (kind === 'paid' ? refNews : '');
   if (cfg.botToken) await join.tell(o.project, tg, news).catch((e) => console.error('[offer] not told:', e.message));
   // the hosts of the invoice hear of a payment too: the name and the count, never what was written about the transfer
   if (kind === 'paid' && cfg.botToken && hostsOf(next.data).length) {
@@ -688,7 +727,7 @@ function hostRouter() {
 // Telegram asks before it takes the Stars: the invoice must still be there, with the same price, for the same person
 async function preCheckout(q) {
   const m = PAYLOAD_RE.exec(String(q.invoice_payload || '')), doc = m ? await db.getDoc('offers', m[1]) : null, o = doc && doc.data;
-  const ok = !!o && !!o.token && isInv(o) && q.currency === 'XTR' && stars(o.md) === +q.total_amount && String((q.from && q.from.id) || '') === m[2];
+  const ok = !!o && !!o.token && isInv(o) && q.currency === 'XTR' && !!stars(o.md) && starsFor(o, m[2]) === +q.total_amount && String((q.from && q.from.id) || '') === m[2];
   return T.tg('answerPreCheckoutQuery', ok ? { pre_checkout_query_id: q.id, ok: true }
     : { pre_checkout_query_id: q.id, ok: false, error_message: 'Этот счёт изменился или больше не доступен. Откройте его заново.' });
 }
@@ -733,12 +772,25 @@ function router(botName) {
   // «Оплатить звёздами»: the bot draws up a Stars invoice for this very person; the page opens it inside Telegram
   r.post('/:token/stars', async (req, res) => {
     const c = await ctx(req, res); if (!c) return;
-    const o = c.doc.data, n = isInv(o) ? stars(o.md) : 0;
+    const o = c.doc.data, n = isInv(o) ? starsFor(o, String(c.user.id)) : 0;
     if (!n || !cfg.botToken) return res.status(400).json({ error: 'bad_request' });
     try {
       const link = await T.tg('createInvoiceLink', { title: one(o.title, 32), description: one(o.lead || o.title, 255), payload: 'of:' + c.doc.id + ':' + c.user.id, provider_token: '', currency: 'XTR', prices: [{ label: one(o.title, 32), amount: n }] });
       res.json({ link, stars: n });
     } catch (e) { console.error('[offer] no Stars invoice:', e.message); res.status(502).json({ error: 'telegram' }); }
+  });
+  // a referral code: checked here, kept on the invoice as this person's answer; the price of the page and of Stars follows it
+  r.post('/:token/ref', async (req, res) => {
+    const c = await ctx(req, res); if (!c) return;
+    const o = c.doc.data, tg = String(c.user.id), code = normCode(req.body.code);
+    if (!isInv(o) || !refTerms(o.md) || !code) return res.status(400).json({ error: 'bad_request' });
+    if ((o.answers || []).some((a) => a.tg === tg && a.kind === 'paid')) return res.status(409).json({ error: 'already_paid' });
+    const ref = CODE_RE.test(code) ? await db.getDoc('refs', code) : null;
+    if (!ref) return res.status(404).json({ error: 'code_unknown' });
+    if (ref.data.tg === tg) return res.status(400).json({ error: 'code_own' });
+    const next = await answer(c.doc, c.user, 'ref', code, { by: ref.data.name });
+    if (!next) return res.status(404).json({ error: 'link_closed' });
+    res.json(stateFor(next, c.user, c.p));
   });
   r.post('/:token/answer', async (req, res) => {
     const c = await ctx(req, res); if (!c) return;
@@ -755,4 +807,4 @@ function router(botName) {
   return r;
 }
 
-module.exports = { init, onText, sendDue, parseWhen, router, hostRouter, hostStart, payers, start, fromFile, list, onCallback, create, byToken, outline, tally, due, stars, after, shown, split, flow, preCheckout, paidStars, ID_RE };
+module.exports = { init, onText, sendDue, parseWhen, router, hostRouter, hostStart, payers, start, fromFile, list, onCallback, create, byToken, outline, tally, due, stars, after, shown, split, flow, refTerms, starsFor, preCheckout, paidStars, ID_RE };

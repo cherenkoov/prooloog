@@ -158,6 +158,9 @@ body.flow #app{min-height:100vh;min-height:100dvh}
 .tc .ln.no{color:var(--mute)}
 .tc .ln.no i{background:none;border:1.5px solid var(--line);color:var(--mute)}
 .tc .ln small{display:block;font-size:13px;color:var(--mute)}
+.ask input.code{width:100%;min-height:54px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);font:600 20px/1 var(--body);letter-spacing:.14em;text-transform:uppercase}
+.ask input.code:focus{outline:none;border-color:var(--accent)}
+.refbox{display:flex;flex-direction:column;gap:6px}
 .gate{min-height:70vh;display:flex;flex-direction:column;justify-content:center;gap:14px}
 .gate h1{font:600 26px/1.15 var(--display);letter-spacing:-.02em}
 </style>
@@ -302,11 +305,30 @@ function field(pay){
     '<textarea id="q" maxlength="'+max+'"'+(pay?' class="short"':'')+' placeholder="'+(pay?'Например: 4417, перевёл сегодня в 12:30':'Напишите, что хотите уточнить')+'">'+esc(draft)+'</textarea>'+
     '<span class="cnt" id="cnt">'+draft.length+' / '+max+'</span>'+(err?'<p class="err">'+esc(err)+'</p>':'')+'</div>';
 }
+/* a referral code: the field on the choice of a way, the price less the discount, a code of one's own once paid */
+function cut(t){
+  var r=S.mine.ref;if(!r||r.to==null)return t;
+  var from=String(r.from).replace('.','\\.');
+  return String(t).replace(new RegExp('(^|[^\\d.,])'+from+'(?![\\d]|[.,]\\d)','g'),'$1'+String(r.to));
+}
+function refBox(){
+  if(!S.ref)return '';
+  var r=S.mine.ref, paid=(S.mine.paid||[]).length;
+  if(r)return '<div class="refbox"><div class="ok"><i>'+CHECK+'</i><div><b>Код '+esc(r.code)+': скидка '+r.off+'%</b><span class="small">'+(r.by?'Вас привёл(а) '+esc(r.by)+'. ':'')+(r.to!=null?'К оплате '+esc(r.to)+' '+esc(r.cur)+' вместо '+esc(r.from)+'.':'')+'</span></div></div>'+(paid?'':'<button class="link" data-a="ref">Ввести другой код</button>')+'</div>';
+  return paid?'':'<button class="link" data-a="ref">Есть реферальный код? Скидка '+S.ref.off+'%</button>';
+}
+function codeBox(){
+  var c=S.mine.code;if(!c||!S.ref)return '';
+  return '<div class="rows"><div class="rw"><span>Ваш код для друзей</span><b><code>'+esc(c)+'</code></b><button class="cp" data-a="copycode" aria-label="Скопировать код">Скопировать</button></div></div>'+
+    '<p class="small">Друг введёт его в своём счёте и получит скидку '+S.ref.off+'%'+(S.ref.reward?', а вы — '+S.ref.reward+'% от стоимости его подключения':'')+'.</p>';
+}
+var rcode='';
 function rowsOf(m){
   if(!m.rows.length)return '';
   return '<div class="rows">'+m.rows.map(function(r,k){
     var c=/`([^`]+)`/.exec(r.text);
-    return '<div class="rw">'+(r.name?'<span>'+esc(r.name)+'</span>':'')+'<b>'+inline(r.text)+'</b>'+(c?'<button class="cp" data-a="copy" data-k="'+k+'" aria-label="Скопировать: '+esc(r.name||c[1])+'">Скопировать</button>':'')+'</div>';
+    var tx=cut(r.text);c=/`([^`]+)`/.exec(tx);
+    return '<div class="rw">'+(r.name?'<span>'+esc(r.name)+'</span>':'')+'<b>'+inline(tx)+'</b>'+(c?'<button class="cp" data-a="copy" data-k="'+k+'" aria-label="Скопировать: '+esc(r.name||c[1])+'">Скопировать</button>':'')+'</div>';
   }).join('')+'</div>';
 }
 /* every screen: the heading and the bar of steps stay at the top, the buttons at the bottom, the rest scrolls between them */
@@ -324,15 +346,19 @@ function shell(step,title,body,foot,of,nav){
 function fbtn(a,text,pri,extra){return '<button class="btn'+(pri?' pri':' sec')+'" data-a="'+a+'"'+(extra||'')+(busy?' disabled':'')+'>'+text+'</button>'}
 function flowView(){
   var F=S.flow, paid=S.mine.paid||[], askText=S.mine.asks.length?'Ещё вопрос':'Есть вопрос';
+  if(mode==='ref')return shell(2,'Реферальный код','<div class="ask"><label for="rc">Код друга, который посоветовал вам этот сервис</label>'+
+    '<input id="rc" class="code" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" placeholder="K7QM2P" value="'+esc(rcode)+'">'+
+    '<p class="small">Скидка '+S.ref.off+'% к оплате. Код вводится до оплаты.</p>'+(err?'<p class="err">'+esc(err)+'</p>':'')+'</div>',
+    fbtn('back','Отмена')+fbtn('refgo',busy?'Проверяю…':'Применить',true));
   if(mode==='ask')return shell(0,'Вопрос по счёту',askedBox()+field(false),fbtn('back','Отмена')+fbtn('send',busy?'Отправляю…':'Отправить вопрос',true));
   if(scr==='done'){
     var st=paid.some(function(p){return p.stars});
     return shell(0,st?'Оплата получена':'Оплата отмечена',paidCards()+
-      '<p class="lead">'+(st?'Что дальше, написано в чате с ботом: откройте его.':'Мы проверим поступление и напишем вам в Telegram.')+'</p>'+askedBox()+(err?'<p class="err">'+esc(err)+'</p>':''),
+      '<p class="lead">'+(st?'Что дальше, написано в чате с ботом: откройте его.':'Мы проверим поступление и напишем вам в Telegram.')+'</p>'+codeBox()+askedBox()+(err?'<p class="err">'+esc(err)+'</p>':''),
       fbtn('ask',askText)+fbtn('go','Открыть описание',false,' data-to="about"'));
   }
   if(scr==='pick'){
-    return shell(2,'Как вам удобнее оплатить?',(F.lead?'<div class="doc">'+md(F.lead)+'</div>':'')+'<div class="ways">'+
+    return shell(2,'Как вам удобнее оплатить?',(F.lead?'<div class="doc">'+md(cut(F.lead))+'</div>':'')+refBox()+'<div class="ways">'+
       F.methods.map(function(m,k){return '<button class="way" data-a="way" data-k="'+k+'"><span>'+esc(m.label)+'</span>'+ARROW+'</button>'}).join('')+'</div>',
       fbtn('go','Назад',false,' data-to="about"')+fbtn('ask',askText));
   }
@@ -483,6 +509,16 @@ function payStars(){
     }catch(e){err='Не получилось открыть оплату. Попробуйте ещё раз.';render(true)}
   },function(e){busy=false;err=e.code==='telegram'||e.code==='bad_request'?'Не получилось выставить счёт в звёздах. Попробуйте чуть позже.':words(e);haptic('error');render(true)});
 }
+function sendRef(){
+  var el=document.getElementById('rc'), code=(el&&el.value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');rcode=code;
+  if(code.length<4){err='Введите код целиком.';return render(true)}
+  if(busy)return;busy=true;err='';render(true);
+  api('POST','/ref',{initData:initData,code:code}).then(function(j){busy=false;S=j;mode='';rcode='';haptic('ok');render();window.scrollTo(0,0)},function(e){
+    busy=false;haptic('error');
+    err=e.code==='code_unknown'?'Такого кода нет. Проверьте, нет ли опечатки.':e.code==='code_own'?'Это ваш собственный код: им делятся с друзьями.':e.code==='already_paid'?'Счёт уже оплачен, код ввести нельзя.':words(e);
+    render(true);
+  });
+}
 function send(kind,text){
   if(busy)return;busy=true;err='';render(true);
   api('POST','/answer',{initData:initData,kind:kind,text:text}).then(function(j){
@@ -499,8 +535,11 @@ app.addEventListener('click',function(ev){
   if(a==='way')return go('way',+b.getAttribute('data-k'));
   if(a==='apg'){apg=+b.getAttribute('data-to')||0;mode='';err='';render();return window.scrollTo(0,0)}
   if(a==='col'){tcol[+b.getAttribute('data-t')]=+b.getAttribute('data-k');return render(true)}
-  if(a==='copy'){var mm=S.flow&&S.flow.methods[way], rr=mm&&mm.rows[+b.getAttribute('data-k')], cc=rr&&/`([^`]+)`/.exec(rr.text);if(cc)copy(/^[\d\s]+$/.test(cc[1])?cc[1].replace(/\s+/g,''):cc[1],b);return}
+  if(a==='copy'){var mm=S.flow&&S.flow.methods[way], rr=mm&&mm.rows[+b.getAttribute('data-k')], cc=rr&&/`([^`]+)`/.exec(cut(rr.text));if(cc)copy(/^[\d\s]+$/.test(cc[1])?cc[1].replace(/\s+/g,''):cc[1],b);return}
   if(a==='ask'||a==='paid'){if(mode!==a)draft='';mode=a;err='';return render(true)}
+  if(a==='ref'){mode='ref';err='';render();var ri=document.getElementById('rc');if(ri)ri.focus();return}
+  if(a==='refgo')return sendRef();
+  if(a==='copycode'){if(S.mine.code)copy(S.mine.code,b);return}
   if(a==='back'){mode='';err='';return render(true)}
   if(a==='send'){
     var t=(document.getElementById('q').value||'').trim();draft=t;
@@ -509,6 +548,7 @@ app.addEventListener('click',function(ev){
     return send(mode==='paid'?'paid':'ask',t);
   }
 });
+app.addEventListener('keydown',function(ev){if(ev.target&&ev.target.id==='rc'&&ev.key==='Enter'){ev.preventDefault();sendRef()}});
 app.addEventListener('input',function(ev){
   if(ev.target.id!=='q')return;
   draft=ev.target.value;var c=document.getElementById('cnt');if(c)c.textContent=draft.length+' / '+ev.target.maxLength;
