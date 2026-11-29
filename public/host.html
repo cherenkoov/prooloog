@@ -51,6 +51,11 @@ h1{font:600 26px/1.15 var(--display);letter-spacing:-.02em;text-wrap:balance;ove
 .list i{grid-column:2;grid-row:1 / span 2;align-self:center;font-style:normal;font-size:12px;font-weight:600;padding:4px 8px;border-radius:8px;white-space:nowrap}
 .list i.sure{background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--accent)}
 .list i.wait{background:var(--surface2);color:var(--mute)}
+.shares{list-style:none;padding:0;display:flex;flex-direction:column}
+.shares li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line);align-items:baseline}
+.shares b{font-weight:600;overflow-wrap:anywhere}
+.shares span{font-size:13px;color:var(--mute)}
+.shares em{font-style:normal;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;grid-row:1 / span 2;grid-column:2;align-self:center}
 .gate{min-height:70vh;display:flex;flex-direction:column;justify-content:center;gap:14px}
 .err{color:var(--crit);font-weight:500}
 </style>
@@ -68,6 +73,7 @@ var MON=['января','февраля','марта','апреля','мая','�
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function theme(){var dark=tg&&tg.colorScheme?tg.colorScheme==='dark':window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches;document.documentElement.setAttribute('data-theme',dark?'dark':'light')}
 function two(n){return (n<10?'0':'')+n}
+function money(n){var r=Math.round(n*100)/100;return (r%1?r.toFixed(2):String(r)).replace('.',',')}
 function plural(n,a,b,c){var m=n%100,k=n%10;return m>10&&m<20?c:k===1?a:k>1&&k<5?b:c}
 function api(method,path,body){
   return fetch('/api/host/'+token+path,{method:method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined}).then(function(r){
@@ -104,7 +110,14 @@ function render(){
   if(S.count&&S.sure<S.count)h+='<p class="small">Подтверждено звёздами: '+S.sure+'. Остальные отметили перевод, поступление проверяет организатор.</p>';
   if(!S.count)h+='<p class="lead">Пока никто не оплатил. О каждой новой оплате бот напишет вам в Telegram.</p>';
   else h+='<ul class="list">'+S.people.map(function(p){return '<li><b>'+esc(p.name)+(p.username?' <span style="display:inline;font-weight:400">@'+esc(p.username)+'</span>':'')+'</b><span>'+esc([p.way,at(p.at)].filter(Boolean).join(' · '))+'</span><i class="'+(p.sure?'sure':'wait')+'">'+(p.sure?'оплачено':'отметка')+'</i></li>'}).join('')+'</ul>';
-  h+='</section>'+(err?'<p class="err">'+esc(err)+'</p>':'')+'<button class="btn" data-a="load"'+(busy?' disabled':'')+'>'+(busy?'Обновляю…':'Обновить')+'</button>'+
+  h+='</section>';
+  if(S.sum){
+    h+='<section class="card"><h2>Бюджет</h2><div class="sum"><span class="num">'+esc(money(S.sum.amount))+'</span><span class="lead">'+esc(S.sum.cur)+' собрано</span></div>'+
+      '<p class="small">'+S.count+' × '+esc(money(S.due.amount))+' '+esc(S.due.cur)+': цена билета на число оплативших.'+(S.count&&S.sure<S.count?' Переводы учтены по отметкам, поступление проверяет организатор.':'')+'</p>';
+    if(S.split&&S.split.length)h+='<ul class="shares">'+S.split.map(function(x){return '<li><b>'+esc(x.label)+'</b><span>'+esc(String(x.pct).replace('.',','))+'%</span><em>'+esc(money(x.amount))+' '+esc(S.sum.cur)+'</em></li>'}).join('')+'</ul>';
+    h+='</section>';
+  }
+  h+=(err?'<p class="err">'+esc(err)+'</p>':'')+'<button class="btn" data-a="load"'+(busy?' disabled':'')+'>'+(busy?'Обновляю…':'Обновить')+'</button>'+
     '<p class="small">Вы видите только этот эфир. Бот пишет о каждой новой оплате'+(w?' и напоминает об эфире за день и за час':'')+'.</p>';
   app.innerHTML=h;
 }
