@@ -130,6 +130,34 @@ body.flow #app{min-height:100vh;min-height:100dvh}
 .col{display:flex;flex-direction:column;gap:10px}
 .col .btn{width:100%}
 .link{align-self:flex-start;color:var(--accent);font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+/* a long description: one screen per section, lists and tables as cards */
+.nav{display:flex;align-items:center;gap:10px}
+.nav .kick{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav .n{flex:none;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.bk{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center}
+.bk[disabled]{opacity:.4}
+.steps button{flex:1;display:flex;align-items:center;height:16px}
+.steps button i{flex:1}
+.cards{display:flex;flex-direction:column;gap:10px}
+.cd{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
+.cd b{font-size:17px;font-weight:600}
+.cd span{color:var(--mute)}
+.cd.num{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start}
+.cd.num i{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:14px;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.cd.num span{color:var(--ink)}
+.seg{display:flex;gap:4px;padding:4px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
+.seg button{flex:1 1 0;min-width:0;min-height:40px;padding:4px 6px;border-radius:10px;font-size:13px;font-weight:600;line-height:1.2;text-align:center;color:var(--mute)}
+.seg button.on{background:var(--accent);color:var(--on-accent)}
+.tc{display:flex;flex-direction:column;border-radius:16px;border:1px solid var(--line);background:var(--surface);overflow:hidden}
+.tc .vals{display:flex;gap:8px;padding:12px}
+.tc .val{flex:1 1 0;min-width:0;padding:10px 12px;border-radius:12px;background:var(--surface2)}
+.tc .val b{display:block;font:600 20px/1.15 var(--display);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tc .val span{font-size:12px;color:var(--mute)}
+.tc .ln{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;padding:11px 14px;border-top:1px solid var(--line)}
+.tc .ln i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;background:var(--accent);color:var(--on-accent)}
+.tc .ln.no{color:var(--mute)}
+.tc .ln.no i{background:none;border:1.5px solid var(--line);color:var(--mute)}
+.tc .ln small{display:block;font-size:13px;color:var(--mute)}
 .gate{min-height:70vh;display:flex;flex-direction:column;justify-content:center;gap:14px}
 .gate h1{font:600 26px/1.15 var(--display);letter-spacing:-.02em}
 </style>
@@ -143,7 +171,8 @@ body.flow #app{min-height:100vh;min-height:100dvh}
 var tg=window.Telegram&&window.Telegram.WebApp, initData=(tg&&tg.initData)||'';
 var token=(/\/o\/([A-Za-z0-9_-]{16})(?:$|[/?#])/.exec(location.pathname)||[])[1]||'';
 var app=document.getElementById('app'), KEY='prooloog.offer.'+token;
-var S=null, info=null, mode='', busy=false, err='', draft='', scr='', way=-1, pg=0, P=null;
+var S=null, info=null, mode='', busy=false, err='', draft='', scr='', way=-1, pg=0, P=null, apg=0, CARDS=false, tblN=0, tcol={};
+var BACK='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
 var ARROW='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 var CHECK='<svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 6.5l2.6 2.6L10 3.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 var MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -178,6 +207,7 @@ function md(src){
     if(/^\s*\|/.test(l)){
       var rows=[];while(i<L.length&&/^\s*\|/.test(L[i])){rows.push(cells(L[i]));i++}
       var head=rows.length>1&&rows[1].every(function(c){return /^:?-{2,}:?$/.test(c)})?rows[0]:null, body=head?rows.slice(2):rows;
+      if(CARDS&&head&&head.length>=3&&head.length<=5&&body.length){out.push(tableCards(head,body));continue}
       out.push('<div class="tw"><table>'+(head?'<thead><tr>'+head.map(function(c){return '<th>'+inline(c)+'</th>'}).join('')+'</tr></thead>':'')+'<tbody>'+
         body.map(function(r){return '<tr>'+r.map(function(c,k){return '<td'+(head&&head[k]?' data-h="'+esc(head[k])+'"':'')+'>'+inline(c)+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>');
       continue;
@@ -192,6 +222,11 @@ function md(src){
         items.push(t);
       }
       check=check&&items.every(function(t){return /^\[[ xX]\]\s/.test(t)});
+      if(CARDS&&!check){out.push('<div class="cards">'+items.map(function(t,k){
+        var b=/^\*\*(.+?)\*\*[ \t]*(.*)$/.exec(t);
+        if(ord)return '<div class="cd num"><i>'+(k+1)+'</i><span>'+inline(t)+'</span></div>';
+        return b?'<div class="cd"><b>'+inline(b[1].replace(/[.:]\s*$/,''))+'</b>'+(b[2]?'<span>'+inline(b[2])+'</span>':'')+'</div>':'<div class="cd"><span>'+inline(t)+'</span></div>';
+      }).join('')+'</div>');continue}
       out.push(check?'<ul class="check">'+items.map(function(t){return '<li><i>'+(/^\[[xX]\]/.test(t)?CHECK:'')+'</i><span>'+inline(t.replace(/^\[[ xX]\]\s+/,''))+'</span></li>'}).join('')+'</ul>'
         :'<'+(ord?'ol':'ul')+'>'+items.map(function(t){return '<li>'+inline(t)+'</li>'}).join('')+'</'+(ord?'ol':'ul')+'>');
       continue;
@@ -203,6 +238,31 @@ function md(src){
     out.push('<p>'+inline(p.join(' '))+'</p>');
   }
   return out.join('');
+}
+
+/* a table that compares a few options is a switch of the options over one card: what has a value stands as a tile,
+   what is «да» or «нет» as a line with a mark */
+function tableCards(head,body){
+  var t=tblN++, k=Math.min(tcol[t]||0,head.length-2), c=k+1, yes=/^(да|yes|есть|✓|✔|\+)$/i, no=/^(нет|no|—|–|-|✗|✕)$/i, vals='', lines='';
+  body.forEach(function(r){
+    var v=r[c]==null?'':r[c];
+    if(yes.test(v))lines+='<div class="ln"><i>'+CHECK+'</i><span>'+inline(r[0])+'</span></div>';
+    else if(no.test(v)||!v)lines+='<div class="ln no"><i></i><span>'+inline(r[0])+'</span></div>';
+    else if(!lines)vals+='<div class="val"><b>'+inline(v)+'</b><span>'+inline(r[0])+'</span></div>';
+    else lines+='<div class="ln"><i>'+CHECK+'</i><span>'+inline(r[0])+'<small>'+inline(v)+'</small></span></div>';
+  });
+  return '<div class="seg" role="tablist">'+head.slice(1).map(function(h,i){return '<button role="tab" aria-selected="'+(i===k)+'" class="'+(i===k?'on':'')+'" data-a="col" data-t="'+t+'" data-k="'+i+'">'+inline(h)+'</button>'}).join('')+'</div>'+
+    '<div class="tc">'+(vals?'<div class="vals">'+vals+'</div>':'')+lines+'</div>';
+}
+/* a description with two sections or more opens one section at a time: the heading of the section stands in the header */
+function aboutPages(){
+  var about=String((S.flow&&S.flow.about)||'').replace(/^\s*#{1,3}[ \t]+[^\n]*\n?/,''), out=[], cur={t:S.title,b:[]}, n=0;
+  about.split('\n').forEach(function(l){
+    var m=/^\s*##[ \t]+(.+?)[ \t]*#*[ \t]*$/.exec(l);
+    if(m){if(cur.b.join('').trim())out.push(cur);cur={t:m[1].replace(/\*\*|`/g,''),b:[]};n++}else cur.b.push(l);
+  });
+  if(cur.b.join('').trim())out.push(cur);
+  return n>=2&&out.length>=2?out:null;
 }
 
 /* ---------- screens ---------- */
@@ -250,9 +310,15 @@ function rowsOf(m){
   }).join('')+'</div>';
 }
 /* every screen: the heading and the bar of steps stay at the top, the buttons at the bottom, the rest scrolls between them */
-function shell(step,title,body,foot,of){
-  var kick=S.kind==='invoice'?'Счёт'+(S.project?' · '+S.project:''):(S.project||'Документ');
-  return '<header class="top"><p class="kick">'+esc(kick)+'</p>'+(step?dots(step,of):'')+'<h1>'+esc(title)+'</h1></header>'+
+function shell(step,title,body,foot,of,nav){
+  var kick=S.kind==='invoice'?'Счёт'+(S.project?' · '+S.project:''):(S.project||'Документ'), bar='';
+  // nav: the screen is one of several of the same kind; a tap on the bar of steps opens that screen
+  if(nav){
+    bar='<div class="steps">';
+    for(var k=0;k<nav.of;k++)bar+='<button data-a="'+nav.a+'" data-to="'+k+'" aria-label="Экран '+(k+1)+' из '+nav.of+'"'+(k===nav.n?' aria-current="step"':'')+'><i'+(k<=nav.n?' class="on"':'')+'></i></button>';
+    bar='<div class="nav"><button class="bk" data-a="'+nav.a+'" data-to="'+(nav.n-1)+'" aria-label="Назад"'+(nav.n?'':' disabled')+'>'+BACK+'</button><p class="kick">'+esc(kick)+'</p><span class="n">'+(nav.n+1)+' из '+nav.of+'</span></div>'+bar+'</div>';
+  }
+  return '<header class="top">'+(nav?bar:'<p class="kick">'+esc(kick)+'</p>'+(step?dots(step,of):''))+'<h1>'+esc(title)+'</h1></header>'+
     '<section class="scr">'+body+'</section><footer class="foot">'+foot+'</footer>';
 }
 function fbtn(a,text,pri,extra){return '<button class="btn'+(pri?' pri':' sec')+'" data-a="'+a+'"'+(extra||'')+(busy?' disabled':'')+'>'+text+'</button>'}
@@ -277,6 +343,15 @@ function flowView(){
     if(mode==='paid')return shell(3,m.label,field(true),fbtn('back','Отмена')+fbtn('send',busy?'Отправляю…':'Отметить оплату',true));
     return shell(3,m.label,rowsOf(m)+(F.note?'<div class="note">'+md(F.note)+'</div>':'')+(err?'<p class="err">'+esc(err)+'</p>':''),
       fbtn('go','Другой способ',false,' data-to="pick"')+fbtn('paid','Я оплатил(а)',true));
+  }
+  var A=aboutPages();
+  if(A){
+    apg=Math.max(0,Math.min(apg,A.length-1));
+    var p=A[apg], last=apg===A.length-1, next=fbtn('apg','Далее',true,' data-to="'+(apg+1)+'"');
+    CARDS=true;tblN=0;var text=md(p.b.join('\n'));CARDS=false;
+    return shell(0,p.t,'<article class="doc">'+text+'</article>'+(last&&paid.length?paidCards():''),
+      last?(paid.length?fbtn('go','Что дальше',true,' data-to="done"'):fbtn('ask',askText)+fbtn('go','Перейти к оплате',true,' data-to="pick"'))
+        :(apg?fbtn('apg','Назад',false,' data-to="'+(apg-1)+'"'):fbtn('ask',askText))+next,0,{n:apg,of:A.length,a:'apg'});
   }
   // what the invoice is for: its own first heading stands in the header
   var about=String(F.about||'').replace(/^\s*#{1,3}[ \t]+[^\n]*\n?/,'');
@@ -306,21 +381,21 @@ function pagesView(){
     '<span class="cnt" id="cnt">'+draft.length+' / 2000</span>'+(err?'<p class="err">'+esc(err)+'</p>':'')+'</div>',
     fbtn('back','Отмена')+fbtn('send',busy?'Отправляю…':'Отправить вопрос',true));
   var yes=m.yes?'<div class="ok"><i>'+CHECK+'</i><div><b>Вы согласились с условиями</b><span class="small">'+esc(when(m.yes))+' · '+esc(S.user.name)+'</span></div></div>':'';
-  var body='<article class="doc">'+md(cur.body)+'</article>';
+  CARDS=true;tblN=0;var body='<article class="doc">'+md(cur.body)+'</article>';CARDS=false;
   if(last)body+=yes+asked+(!m.yes&&!m.asks.length?'<p class="lead">Отвечаете как '+esc(S.user.name)+'. Ответ увидят координаторы проекта'+(S.project?' «'+esc(S.project)+'»':'')+'.</p>':'')+(err?'<p class="err">'+esc(err)+'</p>':'');
   else if(pg===0&&(m.yes||m.asks.length))body+=yes+asked;
   var back=pg>0?fbtn('pg','Назад',false,' data-to="'+(pg-1)+'"'):'';
   var foot=last
     ? back+fbtn('ask',m.asks.length?'Уточнить ещё':'Хочу уточнить')+(m.yes?'':fbtn('yes',busy?'Отправляю…':'Согласен',true))
     : back+fbtn('pg','Далее',true,' data-to="'+(pg+1)+'"');
-  return shell(pg+1,cur.title||S.title,body,foot,n);
+  return shell(pg+1,cur.title||S.title,body,foot,n,{n:pg,of:n,a:'pg'});
 }
 function turn(to){pg=Math.max(0,Math.min(P.length-1,to));mode='';err='';render();window.scrollTo(0,0)}
 function go(to,k){scr=to;if(k!==undefined)way=k;mode='';err='';render();window.scrollTo(0,0)}
 function backBtn(){
   try{
     if(!tg||!tg.BackButton)return;
-    var deep=S&&((S.flow&&(mode||scr==='pick'||scr==='way'||(scr==='about'&&(S.mine.paid||[]).length)))||(P&&(mode||pg>0)));
+    var deep=S&&((S.flow&&(mode||scr==='pick'||scr==='way'||(scr==='about'&&(apg>0||(S.mine.paid||[]).length))))||(P&&(mode||pg>0)));
     if(deep)tg.BackButton.show();else tg.BackButton.hide();
   }catch(e){}
 }
@@ -330,6 +405,7 @@ function stepBack(){
   if(P)return pg>0?turn(pg-1):undefined;
   if(scr==='way')return go('pick');
   if(scr==='pick')return go('about');
+  if(scr==='about'&&apg>0&&aboutPages()){apg--;render();return window.scrollTo(0,0)}
   if(scr==='about'&&(S.mine.paid||[]).length)return go('done');
 }
 function copy(text,btn){
@@ -421,6 +497,8 @@ app.addEventListener('click',function(ev){
   if(a==='go')return go(b.getAttribute('data-to'));
   if(a==='pg')return turn(+b.getAttribute('data-to'));
   if(a==='way')return go('way',+b.getAttribute('data-k'));
+  if(a==='apg'){apg=+b.getAttribute('data-to')||0;mode='';err='';render();return window.scrollTo(0,0)}
+  if(a==='col'){tcol[+b.getAttribute('data-t')]=+b.getAttribute('data-k');return render(true)}
   if(a==='copy'){var mm=S.flow&&S.flow.methods[way], rr=mm&&mm.rows[+b.getAttribute('data-k')], cc=rr&&/`([^`]+)`/.exec(rr.text);if(cc)copy(/^[\d\s]+$/.test(cc[1])?cc[1].replace(/\s+/g,''):cc[1],b);return}
   if(a==='ask'||a==='paid'){if(mode!==a)draft='';mode=a;err='';return render(true)}
   if(a==='back'){mode='';err='';return render(true)}
