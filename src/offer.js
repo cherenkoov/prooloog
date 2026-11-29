@@ -24,6 +24,7 @@
 // Whoever opens the link is bound to this invoice alone: the page shows when the meeting is, the link to the
 // call, who has paid and how many they are; the bot tells the host of every new payment and reminds of the meeting.
 const crypto = require('crypto');
+const coins = require('./coins');
 const express = require('express');
 const cfg = require('./config');
 const db = require('./db');
@@ -118,10 +119,11 @@ function split(md) {
   }
   return out;
 }
-// A referral. The line «Реферальная скидка: 10%» lets whoever pays enter the code of the one who brought them and pay
-// that much less; «Вознаграждение за друга: 20%» is what the one who brought them gets, of the full price. Whoever has
-// paid such an invoice gets a code of their own to share. Codes live in «refs»: one per person, across all invoices.
-const REF_RE = /реферальн\S*[ \t]+скидк\S*[^0-9\n]{0,12}(\d{1,2})[ \t]*%/i, REWARD_RE = /вознаграждени\S*[ \t]+за[ \t]+друга[^0-9\n]{0,12}(\d{1,2})[ \t]*%/i;
+// A referral. The line «Реферальная скидка: 14%» lets whoever pays enter a code and pay that much less: anybody's
+// code, one's own included. «Кэшбэк за друга: 6%» is what the owner of the code gets in coins (src/coins.js), of the
+// money a new person really paid: once, for that person's first confirmed payment in Prooloog, never for one's own
+// code. Whoever has paid such an invoice gets a code of their own to share. Codes live in «refs»: one per person.
+const REF_RE = /реферальн\S*[ \t]+скидк\S*[^0-9\n]{0,12}(\d{1,2})[ \t]*%/i, REWARD_RE = /(?:вознаграждени|кэшб[эе]к)\S*[ \t]+за[ \t]+друга[^0-9\n]{0,12}(\d{1,2})[ \t]*%/i;
 const share = (re, md) => { const m = re.exec(plain(md)); const n = m ? +m[1] : 0; return n > 0 && n < 100 ? n : 0; };
 function refTerms(md) { const off = share(REF_RE, md); return off ? { off, reward: share(REWARD_RE, md) } : null; }
 const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -129,8 +131,25 @@ const normCode = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').
 const less = (n, off) => Math.round(n * (100 - off)) / 100;
 // the code this person entered in this invoice: the last one counts
 const refOf = (o, tg) => (Array.isArray(o.answers) ? o.answers : []).filter((a) => a.tg === tg && a.kind === 'ref').pop() || null;
-// what this person pays in Stars: less by the discount once they have entered a code
-function starsFor(o, tg) { const n = stars(o.md), t = refTerms(o.md); return n && t && refOf(o, tg) ? Math.max(1, Math.round(n * (100 - t.off) / 100)) : n; }
+// Coins pay invoices in dollars: «Оплата коинами: нет» in the text turns them off for one invoice.
+const coinsOn = (o) => { const d = isInv(o) && due(o.md); return !!d && d.cur === 'USD' && !/оплата[ \t]+коинами[^\n]{0,6}нет/i.test(plain(o.md)); };
+// the coins this person has put into this invoice: the last word counts, 0 is «taken back»
+const coinsOf = (o, tg) => { const a = (Array.isArray(o.answers) ? o.answers : []).filter((x) => x.tg === tg && x.kind === 'coins').pop(); return a ? Math.round(a.cents) || 0 : 0; };
+// what this person pays, in cents: the price, less the discount of a code, less the coins
+function toPay(o, tg) {
+  const d = due(o.md); if (!d) return null;
+  const t = refTerms(o.md), from = Math.round(d.amount * 100), cut = t && refOf(o, tg) ? Math.round(from * (100 - t.off) / 100) : from;
+  const c = coinsOn(o) ? Math.min(coinsOf(o, tg), cut) : 0;
+  return { from, cut, coins: c, to: cut - c, cur: d.cur };
+}
+const money = (c) => Math.round(c) / 100;
+// what this person pays in Stars: less by the discount once they have entered a code, and by the coins put in
+function starsFor(o, tg) {
+  const n = stars(o.md), t = refTerms(o.md); if (!n) return 0;
+  const p = toPay(o, tg);
+  if (p && p.from) return p.to <= 0 ? 0 : Math.max(1, Math.round(n * p.to / p.from));
+  return t && refOf(o, tg) ? Math.max(1, Math.round(n * (100 - t.off) / 100)) : n;
+}
 async function issueCode(user, o, invoice) {
   const tg = String(user.id), have = (await db.listDocs('refs')).find((d) => d.data.tg === tg);
   if (have) return have.id;
@@ -168,7 +187,7 @@ function flow(md) {
     } else if (row && cur) {
       const t = row[1].trim(), c = /^([^:`*\[\]]{1,40}):[ \t]+(.+)$/.exec(t);
       cur.rows.push(c ? { name: one(c[1], 40), text: one(c[2], 400) } : { name: '', text: one(t, 400) });
-    } else if (raw.trim() && !/оплата\s+зв[её]здами/i.test(raw) && !REF_RE.test(plain(raw)) && !REWARD_RE.test(plain(raw))) (methods.length ? note : lead).push(raw.trim());
+    } else if (raw.trim() && !/оплата\s+зв[её]здами/i.test(raw) && !REF_RE.test(plain(raw)) && !REWARD_RE.test(plain(raw)) && !/оплата[ \t]+коинами/i.test(raw)) (methods.length ? note : lead).push(raw.trim());
     else if (!raw.trim()) (methods.length ? note : lead).push('');
   }
   // Stars are a way of their own when the invoice takes them, and no way at all when it does not
@@ -438,6 +457,13 @@ async function sendDue(nowMs) {
 // of:c:<id> the card, of:s:<id>:<chat> send to a work chat, of:a:<id> the answers, of:d:<id> / of:D:<id> delete,
 // of:l:<id>:<chat> ask when to send, of:t:<id>:<chat>:<h9 | p60> the hour by a button, of:x:<id>:<chat> drop the plan
 async function onCallback(cq, data, chat, ack, edit) {
+  const km = /^of:k:(of[0-9a-f]{10}):(\d{1,20})$/.exec(data);
+  if (km) {
+    const d = await db.getDoc('offers', km[1]);
+    if (!d || !B.mine(d.data.project)) return ack('Этого счёта уже нет');
+    const hit = await confirm(d, km[2], B.me().name || 'координатор');
+    return ack(hit ? 'Оплата подтверждена' : 'Эта оплата уже подтверждена');
+  }
   const hm = /^of:([heE]):(of[0-9a-f]{10})(?::([A-Za-z0-9_-]{1,40}))?$/.exec(data);
   if (hm) return hostCallback(hm, chat, ack);
   const m = /^of:([csadDltx]):(of[0-9a-f]{10})(?::(g\d{1,20}))?(?::([hp]\d{1,3}))?$/.exec(data);
@@ -449,6 +475,7 @@ async function onCallback(cq, data, chat, ack, edit) {
   if (m[1] === 'a') { await ack(); return B.say(chat, '<b>«' + esc(o.title) + '»</b>\n\n' + answersText(o)); }
   if (m[1] === 'd') { await ack(); return B.say(chat, (isInv(o) ? 'Удалить счёт «' : 'Удалить документ «') + esc(o.title) + '» вместе с ответами? Ссылка на него перестанет открываться.' + (isInv(o) ? ' Плановый доход по счёту уйдёт из бюджета.' : '') + (planned(o).length ? ' Отложенная отправка в чат отменится.' : ''), B.kb([[{ text: 'Да, удалить', callback_data: 'of:D:' + doc.id }], [{ text: 'Отмена', callback_data: 'x' }]])); }
   if (m[1] === 'D') {
+    await refundAll(doc).catch((e) => console.error('[offer] coins not given back:', e.message));
     await db.deleteDoc('offers', doc.id);
     if (isInv(o)) await dropIncome(o);
     journal.event('bulk', (isInv(o) ? 'Счёт «' : 'Документ на согласование «') + o.title + '» удалён', B.me().name || 'бот');
@@ -515,7 +542,9 @@ async function start(m, token) {
 }
 
 /* ---------- the page ---------- */
-function stateFor(doc, user, p) {
+// the state of the page with the coins of this person, when the invoice takes coins
+async function stateOf(doc, user, p) { return stateFor(doc, user, p, coinsOn(doc.data) ? await coins.balance(String(user.id)).catch(() => 0) : 0); }
+function stateFor(doc, user, p, bal) {
   const o = doc.data, tg = String(user.id), mine = (Array.isArray(o.answers) ? o.answers : []).filter((a) => a.tg === tg);
   const yes = mine.filter((a) => a.kind === 'yes').pop();
   const st = {
@@ -524,11 +553,14 @@ function stateFor(doc, user, p) {
     mine: { yes: yes ? yes.at : '', asks: mine.filter((a) => a.kind === 'ask').map((a) => ({ text: a.text, at: a.at })) },
   };
   if (isInv(o)) {
-    st.kind = 'invoice'; st.mine.paid = mine.filter((a) => a.kind === 'paid').map((a) => ({ text: a.text, at: a.at, ...(a.stars ? { stars: a.stars } : {}) }));
+    st.kind = 'invoice'; st.mine.paid = mine.filter((a) => a.kind === 'paid').map((a) => ({ text: a.text, at: a.at, ...(a.stars ? { stars: a.stars } : {}), ...(a.ok ? { ok: true } : {}) }));
     if (stars(o.md) && cfg.botToken) st.stars = starsFor(o, tg);
     const t = refTerms(o.md), r = t && refOf(o, tg), sum = due(o.md), own = mine.filter((a) => a.kind === 'paid' && a.code).pop();
     if (t) st.ref = { off: t.off, reward: t.reward };
-    if (r) st.mine.ref = { code: r.text, by: r.by || '', off: t.off, ...(sum ? { from: sum.amount, to: less(sum.amount, t.off), cur: sum.cur } : {}) };
+    if (r) st.mine.ref = { code: r.text, by: r.by || '', own: !!r.own, off: t.off, ...(sum ? { from: sum.amount, to: less(sum.amount, t.off), cur: sum.cur } : {}) };
+    const pay = toPay(o, tg);
+    if (pay && pay.to !== pay.from) st.mine.pay = { from: money(pay.from), to: money(pay.to), cur: pay.cur };
+    if (coinsOn(o)) st.coins = { balance: money(bal || 0), used: money(pay ? pay.coins : 0) };
     if (t && own) st.mine.code = own.code;
     const f = flow(o.md);
     if (f) { if (!st.stars) f.methods = f.methods.filter((m) => m.kind !== 'stars'); if (f.methods.length >= 2) st.flow = f; }
@@ -538,9 +570,15 @@ function stateFor(doc, user, p) {
 async function answer(doc, user, kind, text, extra) {
   const tg = String(user.id), at = new Date().toISOString(), o = doc.data;
   const entry = { tg, name: person(user), username: String(user.username || '').slice(0, 40), kind, at };
-  if (kind === 'ask' || kind === 'paid' || kind === 'ref') entry.text = text;
+  if (kind === 'ask' || kind === 'paid' || kind === 'ref' || kind === 'coins') entry.text = text;
   if (kind === 'paid' && extra && extra.stars) entry.stars = extra.stars;
   if (kind === 'ref' && extra && extra.by) entry.by = one(extra.by, 80);
+  if (kind === 'ref' && extra && extra.own) entry.own = true;
+  if (kind === 'coins') entry.cents = Math.max(0, Math.round((extra && extra.cents) || 0));
+  // a payment: what was paid in money and in coins; Stars and coins are confirmed at once, a transfer by a coordinator
+  const bill = isInv(o) && kind === 'paid' ? toPay(o, tg) : null;
+  if (bill) { entry.money = bill.to; if (bill.coins) entry.coins = bill.coins; entry.cur = bill.cur; }
+  if (kind === 'paid' && extra && (extra.stars || extra.byCoins)) entry.ok = { by: extra.stars ? 'звёзды Telegram' : 'коины', at };
   // a payment under a referral: the code it was made with, and a code of their own to pass on
   const terms = isInv(o) && refTerms(o.md), used = terms && kind === 'paid' ? refOf(o, tg) : null, sum = due(o.md);
   if (used) entry.ref = used.text;
@@ -551,7 +589,7 @@ async function answer(doc, user, kind, text, extra) {
     const list = Array.isArray(cur.answers) ? cur.answers : [];
     // «согласен» is said once; the same question (or payment) twice in a row is a double tap
     const last = list.filter((a) => a.tg === tg).pop();
-    if (kind === 'yes' ? list.some((a) => a.tg === tg && a.kind === 'yes') : !!last && last.kind === kind && last.text === text) return cur;
+    if (kind === 'yes' ? list.some((a) => a.tg === tg && a.kind === 'yes') : !!last && last.kind === kind && last.text === text && kind !== 'coins') return cur;
     cur.answers = list.concat([entry]).slice(-MAX_ANSWERS);
     added = true;
     return cur;
@@ -560,7 +598,8 @@ async function answer(doc, user, kind, text, extra) {
   if (!added) return next;
   // the reply of a person is kept in the project's messages and waits for review, as every reply does
   const tz = await clock.appTz(), id = 'of' + crypto.randomBytes(6).toString('hex');
-  const body = kind === 'ref' ? 'Ввёл(а) реферальный код ' + text + ' в счёте «' + o.title + '»' + (entry.by ? ', привёл(а): ' + entry.by : '') + '.'
+  const body = kind === 'coins' ? (entry.cents ? 'Списал(а) ' + coins.label(entry.cents) + ' в счёт «' + o.title + '».' : 'Вернул(а) коины из счёта «' + o.title + '».')
+    : kind === 'ref' ? 'Ввёл(а) ' + (entry.own ? 'свой ' : '') + 'реферальный код ' + text + ' в счёте «' + o.title + '»' + (entry.by && !entry.own ? ', привёл(а): ' + entry.by : '') + '.'
     : kind === 'yes' ? 'Согласен с условиями документа «' + o.title + '».'
     : kind === 'paid' ? 'Оплатил(а) счёт «' + o.title + '»: ' + text + (used ? ' (по реферальному коду ' + used.text + ')' : '')
       : 'Вопрос по ' + (isInv(o) ? 'счёту' : 'документу') + ' «' + o.title + '»: ' + text;
@@ -573,16 +612,21 @@ async function answer(doc, user, kind, text, extra) {
   const link = entry.username ? '@' + esc(entry.username) : '<a href="tg://user?id=' + tg + '">' + esc(entry.name) + '</a>';
   const nm = '<b>' + esc(entry.name) + '</b>' + (entry.username ? ' (@' + esc(entry.username) + ')' : '');
   const pay = (n) => (sum ? fmt({ amount: n, cur: sum.cur }) : '');
-  const refNews = kind === 'ref' ? nm + ' ввёл(а) реферальный код <b>' + esc(text) + '</b> в счёте «' + esc(o.title) + '»' + (entry.by ? '. Привёл(а): ' + esc(entry.by) : '') +
+  const refNews = kind === 'ref' ? nm + ' ввёл(а) ' + (entry.own ? 'свой ' : '') + 'реферальный код <b>' + esc(text) + '</b> в счёте «' + esc(o.title) + '»' + (entry.by && !entry.own ? '. Привёл(а): ' + esc(entry.by) : '') +
     '. Скидка ' + terms.off + '%' + (sum ? ', к оплате ' + pay(less(sum.amount, terms.off)) : '') + '.'
-    : used ? '\n\nПо реферальному коду <b>' + esc(used.text) + '</b>' + (used.by ? ' (привёл(а): ' + esc(used.by) + ')' : '') + ': скидка ' + terms.off + '%' +
-      (sum ? ', к оплате ' + pay(less(sum.amount, terms.off)) : '') + (terms.reward && sum ? '. Вознаграждение приведшему: ' + pay(Math.round(sum.amount * terms.reward) / 100) : '') + '.' : '';
-  const news = kind === 'ref' ? refNews : (kind === 'yes' ? nm + ': согласен с условиями документа «' + esc(o.title) + '».'
+    : used ? '\n\nПо ' + (used.own ? 'своему ' : '') + 'реферальному коду <b>' + esc(used.text) + '</b>' + (used.by && !used.own ? ' (привёл(а): ' + esc(used.by) + ')' : '') + ': скидка ' + terms.off + '%.' : '';
+  const billNews = bill && (bill.coins || bill.to !== bill.from) ? '\nК оплате ' + pay(money(bill.to)) + (bill.coins ? ', коинами ' + coins.label(bill.coins) : '') + '.' : '';
+  const confirmKb = kind === 'paid' && !entry.ok && !!terms ? { inline_keyboard: [[{ text: 'Оплата получена', callback_data: 'of:k:' + doc.id + ':' + tg }]] } : undefined;
+  const news = kind === 'coins' ? nm + (entry.cents ? ' списал(а) ' + coins.label(entry.cents) + ' в счёт «' + esc(o.title) + '».' : ' вернул(а) коины из счёта «' + esc(o.title) + '».')
+    : kind === 'ref' ? refNews : (kind === 'yes' ? nm + ': согласен с условиями документа «' + esc(o.title) + '».'
     : kind === 'paid' && extra && extra.stars ? nm + ' оплатил(а) счёт «' + esc(o.title) + '» звёздами Telegram: ' + extra.stars + ' ⭐. ' +
       (extra.sent ? 'Раздел «После оплаты» из счёта я уже отправил.' : 'В счёте нет раздела «После оплаты»: что делать дальше, человеку нужно написать самому.') + ' Написать: ' + link
-    : kind === 'paid' ? nm + ' отметил(а) оплату счёта «' + esc(o.title) + '»:\n<blockquote>' + esc(text) + '</blockquote>\nПроверь поступление. Написать: ' + link
-      : nm + ' хочет уточнить по ' + (isInv(o) ? 'счёту' : 'документу') + ' «' + esc(o.title) + '»:\n<blockquote>' + esc(text) + '</blockquote>\nОтветить: ' + link) + (kind === 'paid' ? refNews : '');
-  if (cfg.botToken) await join.tell(o.project, tg, news).catch((e) => console.error('[offer] not told:', e.message));
+    : kind === 'paid' && extra && extra.byCoins ? nm + ' оплатил(а) счёт «' + esc(o.title) + '» коинами: ' + coins.label(entry.coins || 0) + '.' + (after(o.md) ? ' Раздел «После оплаты» из счёта я уже отправил.' : '') + ' Написать: ' + link
+    : kind === 'paid' ? nm + ' отметил(а) оплату счёта «' + esc(o.title) + '»:\n<blockquote>' + esc(text) + '</blockquote>\nПроверь поступление' + (confirmKb ? ' и нажми «Оплата получена»: так придёт кэшбэк тому, чей код в счёте.' : '.') + ' Написать: ' + link
+      : nm + ' хочет уточнить по ' + (isInv(o) ? 'счёту' : 'документу') + ' «' + esc(o.title) + '»:\n<blockquote>' + esc(text) + '</blockquote>\nОтветить: ' + link) + (kind === 'paid' ? refNews + billNews : '');
+  if (cfg.botToken) await join.tell(o.project, tg, news, confirmKb).catch((e) => console.error('[offer] not told:', e.message));
+  // paid in Stars or in coins: confirmed at once, so the cashback goes now
+  if (kind === 'paid' && entry.ok) await reward(next, entry).catch((e) => console.error('[offer] no cashback:', e.message));
   // the hosts of the invoice hear of a payment too: the name and the count, never what was written about the transfer
   if (kind === 'paid' && cfg.botToken && hostsOf(next.data).length) {
     const list = payers(next.data), mine = list.find((x) => x.at === at), first = !!mine;
@@ -593,6 +637,70 @@ async function answer(doc, user, kind, text, extra) {
     }
   }
   return next;
+}
+// The cashback of a referral: the owner of the code gets the share from «Кэшбэк за друга» of what a new person paid in
+// money, in coins. New is one who has no other confirmed payment in Prooloog; one's own code gives no cashback.
+async function reward(doc, entry) {
+  const o = doc.data, t = refTerms(o.md);
+  if (!t || !t.reward || !entry.ref || entry.own || !entry.money || entry.cur !== 'USD') return null;
+  const ref = await db.getDoc('refs', entry.ref);
+  if (!ref || ref.data.tg === entry.tg) return null;
+  const before = (await db.listDocs('offers')).some((d) => (Array.isArray(d.data.answers) ? d.data.answers : [])
+    .some((a) => a.tg === entry.tg && a.kind === 'paid' && a.ok && !(d.id === doc.id && a.at === entry.at)));
+  if (before) return null;
+  const cents = Math.round(entry.money * t.reward / 100);
+  const rec = await coins.add(ref.data.tg, cents, 'cashback', { id: 'cb-' + doc.id + '-' + entry.tg, invoice: doc.id, from: entry.tg, name: entry.name, note: o.title });
+  if (!rec) return null;
+  if (cfg.botToken) await B.say(ref.data.tg, 'По вашему коду <b>' + esc(entry.ref) + '</b> оплатил(а) новый человек: <b>+' + coins.label(cents) + '</b> (' + t.reward + '% от ' + fmt({ amount: money(entry.money), cur: 'USD' }) + ').\n\n' +
+    'Ваши коины: ' + coins.label(await coins.balance(ref.data.tg)) + '. 1 коин = 1 $, ими можно оплатить счёт в Prooloog. Все движения: /coins').catch((e) => console.error('[offer] the owner of the code is not told:', e.message));
+  return rec;
+}
+// «Оплата получена» under the notice of a transfer: a coordinator confirms it, the cashback follows
+async function confirm(doc, tg, by) {
+  let hit = null;
+  const next = await db.mutateDoc('offers', doc.id, (cur) => {
+    if (!cur.token) return cur;
+    const a = (Array.isArray(cur.answers) ? cur.answers : []).filter((x) => x.tg === tg && x.kind === 'paid').pop();
+    if (a && !a.ok) { a.ok = { by: one(by, 80), at: new Date().toISOString() }; hit = a; }
+    return cur;
+  });
+  if (!hit) return null;
+  await reward(next, hit).catch((e) => console.error('[offer] no cashback:', e.message));
+  if (cfg.botToken) await B.say(tg, 'Оплата счёта «' + esc(doc.data.title) + '» получена. Спасибо!' + (hit.code ? '\n\nВаш реферальный код: <code>' + esc(hit.code) + '</code>. Поделитесь им: скидка в счёте для всех, а за каждого нового человека вам придёт кэшбэк коинами. Баланс: /coins' : '')).catch(() => {});
+  return hit;
+}
+// the coins this person puts into the invoice, or takes back; enough coins pay it whole
+async function useCoins(doc, user, on) {
+  const o = doc.data, tg = String(user.id);
+  if (!coinsOn(o)) return { error: 'bad_request' };
+  if ((o.answers || []).some((a) => a.tg === tg && a.kind === 'paid')) return { error: 'already_paid' };
+  const had = coinsOf(o, tg);
+  if (!on) {
+    if (!had) return { doc };
+    await coins.add(tg, had, 'refund', { invoice: doc.id, note: o.title });
+    return { doc: await answer(doc, user, 'coins', '0', { cents: 0 }) };
+  }
+  if (had) return { doc };
+  const p = toPay(o, tg), take = Math.min(await coins.balance(tg), p.cut);
+  if (take <= 0) return { error: 'no_coins' };
+  await coins.add(tg, -take, 'spend', { invoice: doc.id, note: o.title });
+  let next = await answer(doc, user, 'coins', String(take), { cents: take });
+  if (!next) { await coins.add(tg, take, 'refund', { invoice: doc.id, note: o.title }); return { error: 'link_closed' }; }
+  if (take >= p.cut) {
+    next = await answer(next, user, 'paid', 'Коинами: ' + coins.label(take), { byCoins: true });
+    const note = after(o.md);
+    if (note && cfg.botToken) await B.say(tg, 'Оплата получена: ' + coins.label(take) + '. Спасибо!\n\n<b>' + esc(o.title) + '</b>\n\n' + esc(flat(note))).catch(() => {});
+  }
+  return { doc: next };
+}
+// a deleted invoice gives back the coins put into it and not yet paid with
+async function refundAll(doc) {
+  const o = doc.data, list = Array.isArray(o.answers) ? o.answers : [];
+  for (const tg of new Set(list.filter((a) => a.kind === 'coins').map((a) => a.tg))) {
+    if (list.some((a) => a.tg === tg && a.kind === 'paid')) continue;
+    const c = coinsOf(o, tg);
+    if (c) await coins.add(tg, c, 'refund', { invoice: doc.id, note: o.title + ' (счёт удалён)' });
+  }
 }
 /* ---------- the hosts of what an invoice sells ---------- */
 const hostUrl = (o) => 'https://t.me/' + B.botName() + '?start=oh_' + o.host;
@@ -767,7 +875,7 @@ function router(botName) {
   r.post('/:token/me', async (req, res) => {
     const c = await ctx(req, res); if (!c) return;
     res.setHeader('Cache-Control', 'no-store');
-    res.json(stateFor(c.doc, c.user, c.p));
+    res.json(await stateOf(c.doc, c.user, c.p));
   });
   // «Оплатить звёздами»: the bot draws up a Stars invoice for this very person; the page opens it inside Telegram
   r.post('/:token/stars', async (req, res) => {
@@ -787,10 +895,17 @@ function router(botName) {
     if ((o.answers || []).some((a) => a.tg === tg && a.kind === 'paid')) return res.status(409).json({ error: 'already_paid' });
     const ref = CODE_RE.test(code) ? await db.getDoc('refs', code) : null;
     if (!ref) return res.status(404).json({ error: 'code_unknown' });
-    if (ref.data.tg === tg) return res.status(400).json({ error: 'code_own' });
-    const next = await answer(c.doc, c.user, 'ref', code, { by: ref.data.name });
+    if (coinsOf(o, tg)) return res.status(409).json({ error: 'coins_first' });
+    const next = await answer(c.doc, c.user, 'ref', code, { by: ref.data.name, own: ref.data.tg === tg });
     if (!next) return res.status(404).json({ error: 'link_closed' });
-    res.json(stateFor(next, c.user, c.p));
+    res.json(await stateOf(next, c.user, c.p));
+  });
+  // «Списать коины» / «Вернуть коины»: coins pay the invoice in part or whole
+  r.post('/:token/coins', async (req, res) => {
+    const c = await ctx(req, res); if (!c) return;
+    const out = await useCoins(c.doc, c.user, req.body.use !== false);
+    if (out.error) return res.status(out.error === 'link_closed' ? 404 : out.error === 'already_paid' ? 409 : 400).json({ error: out.error });
+    res.json(await stateOf(out.doc, c.user, c.p));
   });
   r.post('/:token/answer', async (req, res) => {
     const c = await ctx(req, res); if (!c) return;
@@ -802,9 +917,9 @@ function router(botName) {
     if (!kind || (worded && text.length < 2)) return res.status(400).json({ error: 'bad_request' });
     const next = await answer(c.doc, c.user, kind, text);
     if (!next) return res.status(404).json({ error: 'link_closed' });
-    res.json(stateFor(next, c.user, c.p));
+    res.json(await stateOf(next, c.user, c.p));
   });
   return r;
 }
 
-module.exports = { init, onText, sendDue, parseWhen, router, hostRouter, hostStart, payers, start, fromFile, list, onCallback, create, byToken, outline, tally, due, stars, after, shown, split, flow, refTerms, starsFor, preCheckout, paidStars, ID_RE };
+module.exports = { init, onText, sendDue, parseWhen, router, hostRouter, hostStart, payers, start, fromFile, list, onCallback, create, byToken, outline, tally, due, stars, after, shown, split, flow, refTerms, starsFor, toPay, reward, confirm, preCheckout, paidStars, ID_RE };

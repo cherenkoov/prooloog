@@ -273,7 +273,7 @@ function aboutPages(){
 function payBox(){
   var m=S.mine, paid=m.paid||[], h='<section class="ans"><h2>Оплата</h2>';
   var byStars=paid.some(function(p){return p.stars});
-  paid.forEach(function(p){h+='<div class="ok"><i>'+CHECK+'</i><div><b>'+(p.stars?'Оплата получена':'Вы отметили оплату')+'</b><span class="small">'+esc(p.text)+' · '+esc(when(p.at))+'</span></div></div>'});
+  paid.forEach(function(p){h+='<div class="ok"><i>'+CHECK+'</i><div><b>'+(p.stars||p.ok?'Оплата получена':'Вы отметили оплату')+'</b><span class="small">'+esc(p.text)+' · '+esc(when(p.at))+'</span></div></div>'});
   if(paid.length)h+='<p class="small">'+(byStars?'Оплата звёздами прошла. Что дальше, написано в чате с ботом.':'Отметка передана. Как только деньги придут, вам напишут в Telegram.')+'</p>';
   if(m.asks.length)h+='<div class="asked"><p class="small">Ваши вопросы переданы. Ответ придёт в Telegram.</p>'+m.asks.map(function(a){return '<div>'+esc(a.text)+'<span>'+esc(when(a.at))+'</span></div>'}).join('')+'</div>';
   if(mode==='paid'||mode==='ask'){
@@ -296,7 +296,7 @@ function payBox(){
 function dots(n,of){of=of||3;var h='<div class="steps" role="img" aria-label="Шаг '+n+' из '+of+'">';for(var k=1;k<=of;k++)h+='<i'+(k<=n?' class="on"':'')+'></i>';return h+'</div>'}
 function paidCards(){
   var paid=S.mine.paid||[];
-  return paid.map(function(p){return '<div class="ok"><i>'+CHECK+'</i><div><b>'+(p.stars?'Оплата получена':'Вы отметили оплату')+'</b><span class="small">'+esc(p.text)+' · '+esc(when(p.at))+'</span></div></div>'}).join('');
+  return paid.map(function(p){return '<div class="ok"><i>'+CHECK+'</i><div><b>'+(p.stars||p.ok?'Оплата получена':'Вы отметили оплату')+'</b><span class="small">'+esc(p.text)+' · '+esc(when(p.at))+'</span></div></div>'}).join('');
 }
 function askedBox(){var a=S.mine.asks;return a.length?'<div class="asked"><p class="small">Ваши вопросы переданы. Ответ придёт в Telegram.</p>'+a.map(function(x){return '<div>'+esc(x.text)+'<span>'+esc(when(x.at))+'</span></div>'}).join('')+'</div>':''}
 function field(pay){
@@ -307,20 +307,33 @@ function field(pay){
 }
 /* a referral code: the field on the choice of a way, the price less the discount, a code of one's own once paid */
 function cut(t){
-  var r=S.mine.ref;if(!r||r.to==null)return t;
+  var r=S.mine.pay;if(!r||r.to==null)return t;
   var from=String(r.from).replace('.','\\.');
   return String(t).replace(new RegExp('(^|[^\\d.,])'+from+'(?![\\d]|[.,]\\d)','g'),'$1'+String(r.to));
 }
 function refBox(){
   if(!S.ref)return '';
   var r=S.mine.ref, paid=(S.mine.paid||[]).length;
-  if(r)return '<div class="refbox"><div class="ok"><i>'+CHECK+'</i><div><b>Код '+esc(r.code)+': скидка '+r.off+'%</b><span class="small">'+(r.by?'Вас привёл(а) '+esc(r.by)+'. ':'')+(r.to!=null?'К оплате '+esc(r.to)+' '+esc(r.cur)+' вместо '+esc(r.from)+'.':'')+'</span></div></div>'+(paid?'':'<button class="link" data-a="ref">Ввести другой код</button>')+'</div>';
+  if(r)return '<div class="refbox"><div class="ok"><i>'+CHECK+'</i><div><b>Код '+esc(r.code)+': скидка '+r.off+'%</b><span class="small">'+(r.own?'Это ваш код. ':r.by?'Вас привёл(а) '+esc(r.by)+'. ':'')+(r.to!=null?'К оплате '+esc(r.to)+' '+esc(r.cur)+' вместо '+esc(r.from)+'.':'')+'</span></div></div>'+(paid?'':'<button class="link" data-a="ref">Ввести другой код</button>')+'</div>';
   return paid?'':'<button class="link" data-a="ref">Есть реферальный код? Скидка '+S.ref.off+'%</button>';
 }
 function codeBox(){
   var c=S.mine.code;if(!c||!S.ref)return '';
-  return '<div class="rows"><div class="rw"><span>Ваш код для друзей</span><b><code>'+esc(c)+'</code></b><button class="cp" data-a="copycode" aria-label="Скопировать код">Скопировать</button></div></div>'+
-    '<p class="small">Друг введёт его в своём счёте и получит скидку '+S.ref.off+'%'+(S.ref.reward?', а вы — '+S.ref.reward+'% от стоимости его подключения':'')+'.</p>';
+  return '<div class="rows"><div class="rw"><span>Ваш реферальный код</span><b><code>'+esc(c)+'</code></b><button class="cp" data-a="copycode" aria-label="Скопировать код">Скопировать</button></div></div>'+
+    '<p class="small">Скидка '+S.ref.off+'% для всех, кому вы его дадите, и для вас самих в следующих счетах.'+(S.ref.reward?' За каждого нового человека, который оплатит по нему, вам придёт '+S.ref.reward+'% его оплаты коинами: 1 коин = 1 $, ими можно оплатить счёт. Баланс: /coins в чате с ботом.':'')+'</p>';
+}
+/* coins: put into the invoice in part or whole, or taken back */
+function num(n){return String(Math.round(n*100)/100).replace('.',',')}
+function coinBox(){
+  var c=S.coins;if(!c||(S.mine.paid||[]).length)return '';
+  if(c.used)return '<div class="refbox"><div class="ok"><i>'+CHECK+'</i><div><b>Списано коинов: '+num(c.used)+'</b><span class="small">К оплате '+esc(num(S.mine.pay?S.mine.pay.to:0))+' '+esc(S.mine.pay?S.mine.pay.cur:'')+'.</span></div></div><button class="link" data-a="coinsoff">Вернуть коины</button></div>';
+  return c.balance>0?'<button class="link" data-a="coinson">Коинов на балансе: '+num(c.balance)+'. Списать в счёт оплаты</button>':'';
+}
+function useCoins(on){
+  if(busy)return;busy=true;err='';render(true);
+  api('POST','/coins',{initData:initData,use:on}).then(function(j){busy=false;S=j;if((S.mine.paid||[]).length)scr='done';haptic('ok');render(true);window.scrollTo(0,0)},function(e){
+    busy=false;haptic('error');err=e.code==='no_coins'?'Коинов на балансе нет.':e.code==='already_paid'?'Счёт уже оплачен.':words(e);render(true);
+  });
 }
 var rcode='';
 function rowsOf(m){
@@ -352,13 +365,13 @@ function flowView(){
     fbtn('back','Отмена')+fbtn('refgo',busy?'Проверяю…':'Применить',true));
   if(mode==='ask')return shell(0,'Вопрос по счёту',askedBox()+field(false),fbtn('back','Отмена')+fbtn('send',busy?'Отправляю…':'Отправить вопрос',true));
   if(scr==='done'){
-    var st=paid.some(function(p){return p.stars});
+    var st=paid.some(function(p){return p.stars||p.ok});
     return shell(0,st?'Оплата получена':'Оплата отмечена',paidCards()+
       '<p class="lead">'+(st?'Что дальше, написано в чате с ботом: откройте его.':'Мы проверим поступление и напишем вам в Telegram.')+'</p>'+codeBox()+askedBox()+(err?'<p class="err">'+esc(err)+'</p>':''),
       fbtn('ask',askText)+fbtn('go','Открыть описание',false,' data-to="about"'));
   }
   if(scr==='pick'){
-    return shell(2,'Как вам удобнее оплатить?',(F.lead?'<div class="doc">'+md(cut(F.lead))+'</div>':'')+refBox()+'<div class="ways">'+
+    return shell(2,'Как вам удобнее оплатить?',(F.lead?'<div class="doc">'+md(cut(F.lead))+'</div>':'')+refBox()+coinBox()+(err&&!mode?'<p class="err">'+esc(err)+'</p>':'')+'<div class="ways">'+
       F.methods.map(function(m,k){return '<button class="way" data-a="way" data-k="'+k+'"><span>'+esc(m.label)+'</span>'+ARROW+'</button>'}).join('')+'</div>',
       fbtn('go','Назад',false,' data-to="about"')+fbtn('ask',askText));
   }
@@ -515,7 +528,7 @@ function sendRef(){
   if(busy)return;busy=true;err='';render(true);
   api('POST','/ref',{initData:initData,code:code}).then(function(j){busy=false;S=j;mode='';rcode='';haptic('ok');render();window.scrollTo(0,0)},function(e){
     busy=false;haptic('error');
-    err=e.code==='code_unknown'?'Такого кода нет. Проверьте, нет ли опечатки.':e.code==='code_own'?'Это ваш собственный код: им делятся с друзьями.':e.code==='already_paid'?'Счёт уже оплачен, код ввести нельзя.':words(e);
+    err=e.code==='code_unknown'?'Такого кода нет. Проверьте, нет ли опечатки.':e.code==='coins_first'?'Сначала верните коины, затем введите код: сумма пересчитается.':e.code==='already_paid'?'Счёт уже оплачен, код ввести нельзя.':words(e);
     render(true);
   });
 }
@@ -539,6 +552,8 @@ app.addEventListener('click',function(ev){
   if(a==='ask'||a==='paid'){if(mode!==a)draft='';mode=a;err='';return render(true)}
   if(a==='ref'){mode='ref';err='';render();var ri=document.getElementById('rc');if(ri)ri.focus();return}
   if(a==='refgo')return sendRef();
+  if(a==='coinson')return useCoins(true);
+  if(a==='coinsoff')return useCoins(false);
   if(a==='copycode'){if(S.mine.code)copy(S.mine.code,b);return}
   if(a==='back'){mode='';err='';return render(true)}
   if(a==='send'){

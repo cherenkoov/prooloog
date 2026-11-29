@@ -3383,49 +3383,98 @@ test('an invoice with several ways to pay opens as short screens: the ways, thei
   for (const d of (await db.listDocs('messages')).filter((x) => x.data.src === 'offer' && /счёт «Билет»/.test(x.data.text))) await db.deleteDoc('messages', d.id);
 });
 
-test('a referral code: 10% off the price and the Stars for the friend, a code of one\'s own after paying, the reward in the notice', async () => {
-  const db = require('../src/db'), offer = require('../src/offer');
+test('a referral code: 14% off for anybody (one\'s own code too), 6% cashback in coins for a new person, coins pay an invoice', async () => {
+  const db = require('../src/db'), offer = require('../src/offer'), coins = require('../src/coins');
   const md = ['# Подключение', '', 'Описание.', '', '## Как оплатить', '', '**К оплате: 100 USD**', '',
     '- **Грузия**', '  - Счёт: `GE00`', '  - Сумма: `100` USD', '- **USDT**', '  - Адрес: `UQ1`', '',
-    'Оплата звёздами: 1000', '', 'Реферальная скидка: 10%', '', 'Вознаграждение за друга: 20%'].join('\n');
-  assert.deepEqual(offer.refTerms(md), { off: 10, reward: 20 });
+    'Оплата звёздами: 1000', '', 'Реферальная скидка: 14%', '', 'Кэшбэк за друга: 6%'].join('\n');
+  assert.deepEqual(offer.refTerms(md), { off: 14, reward: 6 });
+  assert.deepEqual(offer.refTerms('Реферальная скидка: 10%\n\nВознаграждение за друга: 20%'), { off: 10, reward: 20 });
   assert.equal(offer.refTerms('# Счёт\n\n**К оплате: 5 USD**'), null);
   const f = offer.flow(md);
-  assert.doesNotMatch(f.lead + '\n' + f.note, /Реферальная|Вознаграждение/);
-  const ID = 'of00000000ae', T = '/api/offer/FFFFFFFFFFFFFFFF';
-  await db.setDoc('offers', ID, { project: 'p-blog', title: 'Подключение', md, token: 'FFFFFFFFFFFFFFFF', kind: 'invoice', at: new Date().toISOString(), sent: [], answers: [] });
-  const DENIS = { id: 777601, first_name: 'Денис' }, LEA = { id: 777602, first_name: 'Лея' }, ref = (u, code) => call('POST', T + '/ref', { json: { initData: initData(u), code } });
+  assert.doesNotMatch(f.lead + '\n' + f.note, /Реферальная|Кэшбэк/);
+  const ID = 'of00000000ae', ID2 = 'of00000000af', T = '/api/offer/FFFFFFFFFFFFFFFF', T2 = '/api/offer/GGGGGGGGGGGGGGGG';
+  const inv = (id, token) => db.setDoc('offers', id, { project: 'p-blog', title: 'Подключение', md, token, kind: 'invoice', at: new Date().toISOString(), sent: [], answers: [] });
+  await inv(ID, 'FFFFFFFFFFFFFFFF'); await inv(ID2, 'GGGGGGGGGGGGGGGG');
+  const DENIS = { id: 777601, first_name: 'Денис' }, LEA = { id: 777602, first_name: 'Лея' }, MIA = { id: 777603, first_name: 'Мия' };
+  const ref = (u, code, t) => call('POST', (t || T) + '/ref', { json: { initData: initData(u), code } });
+  const paid = (u, text, t) => call('POST', (t || T) + '/answer', { json: { initData: initData(u), kind: 'paid', text } });
+  const use = (u, on, t) => call('POST', (t || T) + '/coins', { json: { initData: initData(u), use: on } });
   let me = await call('POST', T + '/me', { json: { initData: initData(DENIS) } });
-  assert.deepEqual([me.json.ref, me.json.stars, me.json.mine.ref, me.json.mine.code], [{ off: 10, reward: 20 }, 1000, undefined, undefined]);
+  assert.deepEqual([me.json.ref, me.json.stars, me.json.mine.ref, me.json.mine.code, me.json.coins], [{ off: 14, reward: 6 }, 1000, undefined, undefined, { balance: 0, used: 0 }]);
 
   // whoever pays gets a code of their own; once paid, a code is no longer taken
-  me = await call('POST', T + '/answer', { json: { initData: initData(DENIS), kind: 'paid', text: 'Грузия: 1234' } });
+  me = await paid(DENIS, 'Грузия: 1234');
   const code = me.json.mine.code;
   assert.match(code, /^[A-HJ-NP-Z2-9]{6}$/);
   assert.equal((await db.getDoc('refs', code)).data.tg, '777601');
   assert.equal((await ref(DENIS, code)).json.error, 'already_paid');
-  // a code that is not there, and one's own code, are refused
   assert.deepEqual([(await ref(LEA, 'ZZZZZZ')).status, (await ref(LEA, 'ZZZZZZ')).json.error], [404, 'code_unknown']);
-  await db.setDoc('refs', 'LEAAAA', { tg: '777602', name: 'Лея' });
-  assert.equal((await ref(LEA, 'leaaaa')).json.error, 'code_own');
+  // a coordinator confirms Denis's transfer: he paid without a code, nobody gets a cashback
+  await offer.confirm(await db.getDoc('offers', ID), '777601', 'Алекс');
+  assert.equal((await db.listDocs('coins')).length, 0);
 
-  // Lea enters Denis's code: 90 USD and 900 Stars, for her alone
+  // Lea enters Denis's code: 86 USD and 860 Stars, for her alone
   me = await ref(LEA, ' ' + code.toLowerCase().slice(0, 3) + '-' + code.slice(3).toLowerCase());
-  assert.deepEqual(me.json.mine.ref, { code, by: 'Денис', off: 10, from: 100, to: 90, cur: 'USD' });
-  assert.equal(me.json.stars, 900);
+  assert.deepEqual(me.json.mine.ref, { code, by: 'Денис', own: false, off: 14, from: 100, to: 86, cur: 'USD' });
+  assert.deepEqual([me.json.stars, me.json.mine.pay], [860, { from: 100, to: 86, cur: 'USD' }]);
   const o = (await db.getDoc('offers', ID)).data;
-  assert.deepEqual([offer.starsFor(o, '777602'), offer.starsFor(o, '777603')], [900, 1000]);
+  assert.deepEqual([offer.starsFor(o, '777602'), offer.starsFor(o, '777603')], [860, 1000]);
 
-  // her payment carries the code, and those who run the project hear of the discount and of the reward
-  const n = tgCalls.length;
-  me = await call('POST', T + '/answer', { json: { initData: initData(LEA), kind: 'paid', text: 'USDT: abc' } });
-  const told = sinceMark(n, 'sendMessage').map((c) => c.params.text).join('\n');
-  assert.ok(told.includes('По реферальному коду <b>' + code + '</b> (привёл(а): Денис): скидка 10%, к оплате 90 USD. Вознаграждение приведшему: 20 USD.'), told);
-  assert.equal((await db.getDoc('offers', ID)).data.answers.filter((a) => a.kind === 'paid').pop().ref, code);
-  assert.match(me.json.mine.code, /^[A-HJ-NP-Z2-9]{6}$/);
+  // she marks a transfer: those who run the project get «Оплата получена»; nothing is paid before it is pressed
+  let n = tgCalls.length;
+  me = await paid(LEA, 'USDT: abc');
+  const notice = sinceMark(n, 'sendMessage').map((c) => c.params).find((p) => /отметил\(а\) оплату/.test(p.text));
+  assert.ok(notice.text.includes('По реферальному коду <b>' + code + '</b> (привёл(а): Денис): скидка 14%.'), notice.text);
+  const btn = notice.reply_markup.inline_keyboard.flat()[0];
+  assert.deepEqual([btn.text, btn.callback_data], ['Оплата получена', 'of:k:' + ID + ':777602']);
+  assert.equal(await coins.balance('777601'), 0);
+  const lea = (await db.getDoc('offers', ID)).data.answers.filter((a) => a.kind === 'paid').pop();
+  assert.deepEqual([lea.ref, lea.money, lea.cur, lea.ok], [code, 8600, 'USD', undefined]);
+  // confirmed: Denis gets 6% of 86 $ = 5,16 coins, once, and hears of it
+  n = tgCalls.length;
+  await offer.confirm(await db.getDoc('offers', ID), '777602', 'Алекс');
+  assert.equal(await offer.confirm(await db.getDoc('offers', ID), '777602', 'Алекс'), null, 'twice is once');
+  assert.equal(await coins.balance('777601'), 516);
+  const told = sinceMark(n, 'sendMessage').map((c) => c.params).filter((p) => String(p.chat_id) === '777601').map((p) => p.text).join('\n');
+  assert.match(told, /По вашему коду <b>[A-Z0-9]{6}<\/b> оплатил\(а\) новый человек: <b>\+5,16 коина<\/b> \(6% от 86 USD\)/);
+  assert.match(await coins.text(DENIS), /Ваши коины: 5,16 коина[\s\S]*Ваш код: <code>[A-Z0-9]{6}<\/code>[\s\S]*\+5,16 — кэшбэк за друга \(Лея\)/);
 
-  await db.deleteDoc('offers', ID);
-  for (const d of await db.listDocs('refs')) await db.deleteDoc('refs', d.id);
+  // Lea is no longer new: her second payment by Denis's code gives a discount, not a cashback
+  await ref(LEA, code, T2); await paid(LEA, 'Грузия: 5555', T2);
+  await offer.confirm(await db.getDoc('offers', ID2), '777602', 'Алекс');
+  assert.equal(await coins.balance('777601'), 516);
+
+  // Denis uses his own code in the second invoice: the discount, no cashback; and puts his 5,16 coins in
+  me = await ref(DENIS, code, T2);
+  assert.deepEqual([me.json.mine.ref.own, me.json.mine.ref.to], [true, 86]);
+  me = await use(DENIS, true, T2);
+  assert.deepEqual([me.json.coins, me.json.mine.pay, me.json.stars], [{ balance: 0, used: 5.16 }, { from: 100, to: 80.84, cur: 'USD' }, 808]);
+  assert.equal((await ref(DENIS, code, T2)).json.error, 'coins_first');
+  // taken back, then put in again
+  me = await use(DENIS, false, T2);
+  assert.deepEqual([me.json.coins, await coins.balance('777601')], [{ balance: 5.16, used: 0 }, 516]);
+  await use(DENIS, true, T2);
+  me = await paid(DENIS, 'Грузия: 9999', T2);
+  const den = (await db.getDoc('offers', ID2)).data.answers.filter((a) => a.tg === '777601' && a.kind === 'paid').pop();
+  assert.deepEqual([den.money, den.coins, den.own], [8084, 516, undefined]);
+  await offer.confirm(await db.getDoc('offers', ID2), '777601', 'Алекс');
+  assert.equal(await coins.balance('777601'), 0);
+
+  // enough coins pay an invoice whole, confirmed at once; a deleted invoice gives back coins not paid with
+  await coins.add('777603', 10000, 'grant');
+  me = await use(MIA, true, T2);
+  assert.deepEqual([me.json.mine.paid.length, me.json.mine.paid[0].ok, me.json.mine.paid[0].text, await coins.balance('777603')], [1, true, 'Коинами: 100 коинов', 0]);
+  assert.equal((await use(MIA, true, T2)).json.error, 'already_paid');
+  await coins.add('777603', 5000, 'grant');
+  await use(MIA, true);
+  assert.equal(await coins.balance('777603'), 0);
+  const cq = (data) => ({ id: 'cq' + Math.random(), from: OWNER, data, message: { message_id: 1, chat: { id: OWNER.id, type: 'private' } } });
+  await update({ callback_query: cq('of:D:' + ID) });
+  assert.equal(await coins.balance('777603'), 5000);
+
+  for (const id of [ID, ID2]) await db.deleteDoc('offers', id);
+  for (const c of ['refs', 'coins']) for (const d of await db.listDocs(c)) await db.deleteDoc(c, d.id);
   for (const d of (await db.listDocs('messages')).filter((x) => x.data.src === 'offer' && /«Подключение»/.test(x.data.text))) await db.deleteDoc('messages', d.id);
 });
 
