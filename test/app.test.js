@@ -3617,6 +3617,51 @@ test('/invoice without a file: invoices alone, a project to narrow the list, old
   for (const id of made) await db.deleteDoc('offers', id);
 });
 
+test('a ticket tied to a meeting: the date on the page, reminders for whoever paid, the call link only once the payment is confirmed', async () => {
+  const db = require('../src/db'), clock = require('../src/clock'), remind = require('../src/remind');
+  const to = (id, n) => sinceMark(n, 'sendMessage').map((c) => c.params).filter((p) => String(p.chat_id) === String(id));
+  const tz = await clock.appTz(), day = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+  const ID = 'of00000000c7', TOKEN = 'RRRRRRRRRRRRRRRR', EV = 'ev-ticket-1';
+  await db.setDoc('events', EV, { project: 'p-blog', title: 'Эфир', date: day, time: '12:30', link: 'https://zoom.us/j/55', repeat: '', until: '', rem: [] });
+  await db.setDoc('offers', ID, { project: 'p-blog', title: 'Билет', md: '# Билет\n\n**К оплате: 12 USD**', token: TOKEN, kind: 'invoice', at: new Date().toISOString(), sent: [], answers: [] });
+  const LIDA = { id: 777821, first_name: 'Лида' }, page = (path, body) => call('POST', '/api/offer/' + TOKEN + path, { json: Object.assign({ initData: initData(LIDA) }, body || {}) });
+  // not tied yet: no date on the page
+  assert.equal((await page('/me')).json.event, undefined);
+  await update(tap(OWNER, 'of:E:' + ID + ':' + EV));
+  let me = (await page('/me')).json;
+  assert.deepEqual([me.event.ms, me.event.t, me.event.timed, me.event.remind], [clock.wallToMs(day, '12:30', tz), '12:30', true, false]);
+  assert.equal(JSON.stringify(me.event).includes('zoom'), false, 'the page never carries the link to the call');
+  // a reminder before paying is refused
+  assert.deepEqual([(await page('/remind', { on: true })).status, (await page('/remind', { on: true })).json.error], [400, 'not_paid']);
+  // a marked transfer: reminders of the time, without the link
+  await page('/answer', { kind: 'paid', text: 'Россия: 1234' });
+  let n = tgCalls.length;
+  me = (await page('/remind', { on: true })).json;
+  assert.equal(me.event.remind, true);
+  let sub = (await db.getDoc('evsubs', EV + '-' + LIDA.id)).data;
+  assert.deepEqual([sub.buyer, sub.nolink, sub.rem], [ID, true, [1440, 60]]);
+  assert.match(to(LIDA.id, n).pop().text, /^Напомню об эфире «Билет» за день и за час до начала: .*\. Ссылку на созвон пришлю, когда организатор подтвердит оплату\./);
+  const start = clock.wallToMs(day, '12:30', tz);
+  n = tgCalls.length;
+  await remind.tick(start - 60 * 60000 + 1000);
+  await remind.tick(start - 5 * 60000 + 1000);
+  let got = to(LIDA.id, n).map((p) => p.text);
+  assert.equal(got.length, 1, 'an hour before, and nothing five minutes before');
+  assert.doesNotMatch(got[0], /zoom\.us/);
+  // the coordinator confirms the transfer: from now on the reminder carries the link
+  await update(tap(OWNER, 'of:k:' + ID + ':' + LIDA.id));
+  assert.equal((await db.getDoc('evsubs', EV + '-' + LIDA.id)).data.nolink, false);
+  n = tgCalls.length;
+  await remind.tick(start - 5 * 60000 + 2000);
+  assert.match(to(LIDA.id, n).map((p) => p.text).join('\n'), /zoom\.us\/j\/55/);
+  // switched off: the subscription is gone; a host's subscription is never taken by a buyer's switch
+  me = (await page('/remind', { on: false })).json;
+  assert.equal(me.event.remind, false);
+  assert.equal(await db.getDoc('evsubs', EV + '-' + LIDA.id), null);
+  await db.deleteDoc('offers', ID); await db.deleteDoc('events', EV);
+  for (const d of (await db.listDocs('messages')).filter((x) => x.data.src === 'offer' && /«Билет»/.test(x.data.text))) await db.deleteDoc('messages', d.id);
+});
+
 test('the map of a project: a .json file to the bot, a link for the work chat, the poll with names, a new file keeps the link and the answers', async () => {
   const db = require('../src/db');
   const GID = -1001234500777, CH = 'g1001234500777';

@@ -557,7 +557,45 @@ async function start(m, token) {
 
 /* ---------- the page ---------- */
 // the state of the page with the coins of this person, when the invoice takes coins
-async function stateOf(doc, user, p) { return stateFor(doc, user, p, coinsOn(doc.data) ? await coins.balance(String(user.id)).catch(() => 0) : 0); }
+async function stateOf(doc, user, p) {
+  const st = stateFor(doc, user, p, coinsOn(doc.data) ? await coins.balance(String(user.id)).catch(() => 0) : 0);
+  // an invoice tied to a meeting (a ticket): the page shows when it is and lets whoever has paid ask for reminders
+  if (isInv(doc.data) && doc.data.event) {
+    const mt = await meeting(doc.data);
+    if (mt) {
+      const sub = await db.getDoc('evsubs', subId(mt.id, user.id));
+      st.event = { ms: mt.ms, timed: mt.timed, d: mt.d, t: mt.t, label: mt.label, title: mt.title, remind: !!(sub && sub.data.buyer) };
+    }
+  }
+  return st;
+}
+// reminders of a ticket's meeting for one who paid it: a day and an hour before; the link to the call goes along
+// only once the payment is confirmed (Stars, coins or «Оплата получена»), a marked transfer gets the time alone
+const subId = (ev, tg) => (ev + '-' + tg).slice(0, 64);
+async function remindBuyer(doc, user, on) {
+  const o = doc.data, tg = String(user.id), paid = (Array.isArray(o.answers) ? o.answers : []).filter((a) => a.tg === tg && a.kind === 'paid');
+  if (!isInv(o) || !o.event) return { error: 'bad_request' };
+  if (!paid.length) return { error: 'not_paid' };
+  const ev = await db.getDoc('events', o.event);
+  if (!ev || ev.data.project !== o.project) return { error: 'bad_request' };
+  const id = subId(ev.id, tg), cur = await db.getDoc('evsubs', id);
+  if (!on) {
+    if (cur && cur.data.buyer) { await db.deleteDoc('evsubs', id); hub.publish('evsubs', id, null, 0); }
+    return { ok: true };
+  }
+  if (cur && !cur.data.buyer) return { ok: true }; // a host is reminded already, with the link
+  const d = await db.setDoc('evsubs', id, { event: ev.id, tg, name: person(user), username: String(user.username || '').slice(0, 40), rem: [1440, 60], lang: 'ru', asked: true, buyer: doc.id, nolink: !paid.some((a) => a.ok), u: new Date().toISOString() });
+  hub.publish('evsubs', d.id, d.data, d.version);
+  const mt = await meeting(o);
+  if (cfg.botToken && mt) await B.say(tg, 'Напомню об эфире «' + esc(o.title) + '» за день и за час до начала: ' + esc(whenText(mt)) + '.' + (paid.some((a) => a.ok) ? (mt.link ? ' Ссылку на созвон пришлю в напоминании.' : '') : ' Ссылку на созвон пришлю, когда организатор подтвердит оплату.') + '\nОтключить: кнопка в билете.').catch((e) => console.error('[offer] not told:', e.message));
+  return { ok: true };
+}
+// a payment confirmed after the reminder was asked for: from now on the reminder carries the link
+async function linkBuyer(o, tg) {
+  if (!o.event) return;
+  const id = subId(o.event, tg), cur = await db.getDoc('evsubs', id);
+  if (cur && cur.data.buyer && cur.data.nolink) { const d = await db.setDoc('evsubs', id, Object.assign({}, cur.data, { nolink: false, u: new Date().toISOString() })); hub.publish('evsubs', d.id, d.data, d.version); }
+}
 function stateFor(doc, user, p, bal) {
   const o = doc.data, tg = String(user.id), mine = (Array.isArray(o.answers) ? o.answers : []).filter((a) => a.tg === tg);
   const yes = mine.filter((a) => a.kind === 'yes').pop();
@@ -680,6 +718,7 @@ async function confirm(doc, tg, by) {
   });
   if (!hit) return null;
   await reward(next, hit).catch((e) => console.error('[offer] no cashback:', e.message));
+  await linkBuyer(next.data, tg).catch((e) => console.error('[offer] the reminder keeps no link:', e.message));
   if (cfg.botToken) await B.say(tg, 'Оплата счёта «' + esc(doc.data.title) + '» получена. Спасибо!' + (hit.code ? '\n\nВаш реферальный код: <code>' + esc(hit.code) + '</code>. Поделитесь им: скидка в счёте для всех, а за каждого нового человека вам придёт кэшбэк коинами. Баланс: /coins' : '')).catch(() => {});
   return hit;
 }
@@ -920,6 +959,14 @@ function router(botName) {
     const out = await useCoins(c.doc, c.user, req.body.use !== false);
     if (out.error) return res.status(out.error === 'link_closed' ? 404 : out.error === 'already_paid' ? 409 : 400).json({ error: out.error });
     res.json(await stateOf(out.doc, c.user, c.p));
+  });
+  // «Напомнить об эфире» on a paid ticket tied to a meeting
+  r.post('/:token/remind', async (req, res) => {
+    const c = await ctx(req, res); if (!c) return;
+    const out = await remindBuyer(c.doc, c.user, !!(req.body && req.body.on));
+    if (out.error) return res.status(400).json({ error: out.error });
+    const fresh = await db.getDoc('offers', c.doc.id);
+    res.json(await stateOf(fresh || c.doc, c.user, c.p));
   });
   r.post('/:token/answer', async (req, res) => {
     const c = await ctx(req, res); if (!c) return;
