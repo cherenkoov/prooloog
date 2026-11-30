@@ -152,9 +152,13 @@ body.flow #app{min-height:100vh;min-height:100dvh}
 .seg button{flex:1 1 0;min-width:0;min-height:40px;padding:4px 6px;border-radius:10px;font-size:13px;font-weight:600;line-height:1.2;text-align:center;color:var(--mute)}
 .seg button.on{background:var(--accent);color:var(--on-accent)}
 .tc{display:flex;flex-direction:column;border-radius:16px;border:1px solid var(--line);background:var(--surface);overflow:hidden}
-.tc .vals{display:flex;gap:8px;padding:12px}
-.tc .val{flex:1 1 0;min-width:0;padding:10px 12px;border-radius:12px;background:var(--surface2)}
-.tc .val b{display:block;font:600 20px/1.15 var(--display);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tc .vals{display:flex;flex-wrap:wrap;gap:8px;padding:12px}
+.tc .val{flex:1 1 90px;min-width:0;padding:10px 12px;border-radius:12px;background:var(--surface2)}
+.tc .val b{display:block;font:600 20px/1.15 var(--display);font-variant-numeric:tabular-nums;overflow-wrap:break-word;hyphens:auto}
+.cd.rec{gap:4px}
+.cd.rec em{display:block;margin-top:8px;font-style:normal;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.cd.rec span{color:var(--ink)}
+.cd.rec ul{margin:2px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
 .tc .val span{font-size:12px;color:var(--mute)}
 .tc .ln{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;padding:11px 14px;border-top:1px solid var(--line)}
 .tc .ln i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;background:var(--accent);color:var(--on-accent)}
@@ -213,7 +217,7 @@ function md(src){
     if(/^\s*\|/.test(l)){
       var rows=[];while(i<L.length&&/^\s*\|/.test(L[i])){rows.push(cells(L[i]));i++}
       var head=rows.length>1&&rows[1].every(function(c){return /^:?-{2,}:?$/.test(c)})?rows[0]:null, body=head?rows.slice(2):rows;
-      if(CARDS&&head&&head.length>=3&&head.length<=5&&body.length){out.push(tableCards(head,body));continue}
+      if(CARDS&&head&&head.length>=3&&head.length<=5&&body.length){out.push(longCells(body)?tableRows(head,body):tableCards(head,body));continue}
       out.push('<div class="tw"><table>'+(head?'<thead><tr>'+head.map(function(c){return '<th>'+inline(c)+'</th>'}).join('')+'</tr></thead>':'')+'<tbody>'+
         body.map(function(r){return '<tr>'+r.map(function(c,k){return '<td'+(head&&head[k]?' data-h="'+esc(head[k])+'"':'')+'>'+inline(c)+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>');
       continue;
@@ -259,6 +263,19 @@ function tableCards(head,body){
   });
   return '<div class="seg" role="tablist">'+head.slice(1).map(function(h,i){return '<button role="tab" aria-selected="'+(i===k)+'" class="'+(i===k?'on':'')+'" data-a="col" data-t="'+t+'" data-k="'+i+'">'+inline(h)+'</button>'}).join('')+'</div>'+
     '<div class="tc">'+(vals?'<div class="vals">'+vals+'</div>':'')+lines+'</div>';
+}
+/* a table of records rather than options (a plan by stages, a list of payments): a value longer than a few words does not fit a tile, so every
+   row becomes a card, the first cell its title and every other cell under the heading of its column; a cell that lists
+   things with «;» becomes a list */
+function longCells(body){return body.some(function(r){return r.slice(1).some(function(c){return String(c||'').replace(/[*`]/g,'').length>16})})}
+function tableRows(head,body){
+  return '<div class="cards">'+body.map(function(r){
+    return '<div class="cd rec"><b>'+inline(r[0])+'</b>'+head.slice(1).map(function(h,k){
+      var v=String(r[k+1]==null?'':r[k+1]).trim(), parts=v.split(/;\s+/);
+      if(!v)return '';
+      return '<em>'+inline(h)+'</em>'+(parts.length>1?'<ul>'+parts.map(function(x){return '<li>'+inline(x.charAt(0).toUpperCase()+x.slice(1))+'</li>'}).join('')+'</ul>':'<span>'+inline(v)+'</span>');
+    }).join('')+'</div>';
+  }).join('')+'</div>';
 }
 /* a description with two sections or more opens one section at a time: the heading of the section stands in the header */
 function aboutPages(){
