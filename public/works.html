@@ -44,7 +44,8 @@ img{display:block;max-width:100%}
 .pill.write{background:var(--lime);color:var(--blue);margin-left:auto}
 .pill[hidden]{display:none}
 .pill:active{transform:translateY(1px)}
-.ava{flex:none;width:52px;height:52px;border-radius:20px;background:var(--navy) url(/works/img/portrait.jpg) 50% 40%/cover;box-shadow:0 0 0 1px rgba(0,31,63,.12)}
+.who{display:flex;align-items:center;gap:16px}
+.ava{flex:none;width:58px;height:58px;border-radius:22px;background:var(--navy) url(/works/img/portrait.jpg) 50% 40%/cover;box-shadow:0 0 0 1px rgba(0,31,63,.12)}
 
 /* 1. hero: the name, then the photo opens up as the page moves */
 .hero{padding-top:calc(110px + env(safe-area-inset-top));padding-bottom:clamp(36px,6vw,72px)}
@@ -154,30 +155,54 @@ img{display:block;max-width:100%}
 
 /* 4. the other products: cards that stack on each other */
 .more{padding:clamp(70px,10vw,130px) 0 clamp(40px,6vw,80px)}
-.more>.wrap>h2{font-size:clamp(54px,9vw,120px);margin-bottom:clamp(28px,4vw,48px)}
-.work{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:22px;padding:clamp(18px,2.4vw,28px);border-radius:clamp(22px,3vw,36px);background:#fff;box-shadow:0 0 0 1px var(--line);margin-bottom:22px;transform-origin:50% 0;transform:scale(calc(1 - var(--under,0) * .06));filter:brightness(calc(1 - var(--under,0) * .08))}
-.work .pic{border-radius:18px;overflow:hidden;background:var(--navy);aspect-ratio:3/2}
-.work .pic img{width:100%;height:100%;object-fit:cover}
-.work .pic.phones{display:flex;gap:14px;padding:14px;aspect-ratio:auto;height:clamp(440px,128vw,600px);background:linear-gradient(160deg,#d9dde4,#eef0f3);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding:14px;overscroll-behavior-x:contain;scrollbar-width:none;cursor:grab;touch-action:pan-x pan-y}
-.work .pic.phones::-webkit-scrollbar{display:none}
-.work .pic.phones.drag{cursor:grabbing;scroll-snap-type:none}
-.work .pic.phones img{flex:none;height:100%;width:auto;aspect-ratio:900/1948;object-fit:cover;border-radius:16px;scroll-snap-align:start;box-shadow:0 6px 20px rgba(0,31,63,.16);user-select:none;-webkit-user-drag:none}
-.work .tag{color:var(--mute);font:700 13px/1.2 var(--display);text-transform:uppercase;letter-spacing:.05em}
-.work h3{font:700 clamp(34px,4.4vw,56px)/.95 var(--display);text-transform:uppercase;margin:8px 0 6px}
-.work .sub{font-size:15px;margin-bottom:14px}
-.work dl{display:grid;gap:12px;margin:0}
-.work dt{font:700 12px/1 var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-bottom:4px}
-.work dd{margin:0;font-size:13.5px;line-height:1.55}
-.work .link{display:inline-flex;margin-top:16px;min-height:40px;align-items:center;padding:0 16px;border-radius:999px;background:var(--lime);color:var(--blue);font:700 13px/1 var(--display);text-transform:uppercase;text-decoration:none}
-@media (min-width:900px){
-  .work{grid-template-columns:1.05fr 1fr;align-items:center;gap:36px}
-  .work .pic{aspect-ratio:auto;height:min(62vh,520px)}
-  .work .pic.phones{height:min(62vh,520px)}
-}
-/* on a tall enough screen the cards hold on to the top and the next one slides over */
-@media (min-width:900px) and (min-height:720px){
-  .work{position:sticky;top:calc(84px + var(--i,0) * 18px);margin-bottom:28vh}
-  .work:last-of-type{margin-bottom:22px}
+.more>.wrap>h2{font-size:clamp(54px,9vw,120px);margin-bottom:clamp(36px,5vw,64px)}
+/* each work: a stage with the product running in a device, the story beside it */
+.work{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(22px,3vw,32px);margin-bottom:clamp(72px,10vw,140px)}
+.work:last-of-type{margin-bottom:0}
+.stage-p{position:relative;display:grid;place-items:center;overflow:hidden;border-radius:clamp(24px,3vw,36px);padding:clamp(22px,4vw,56px) clamp(16px,3.4vw,48px);background:var(--bgp);isolation:isolate}
+.stage-p::before{content:"";position:absolute;inset:-30%;z-index:-1;background:radial-gradient(40% 45% at 30% 20%,var(--glow),transparent 70%),radial-gradient(35% 40% at 80% 90%,var(--glow2,transparent),transparent 70%)}
+.w-nest{--bgp:#1f1813;--glow:rgba(201,164,118,.35);--glow2:rgba(120,90,60,.35)}
+.w-tucan{--bgp:#0f3a2a;--glow:rgba(219,230,76,.32);--glow2:rgba(30,72,143,.45)}
+.w-show{--bgp:#dfe3ea;--glow:rgba(255,255,255,.9);--glow2:rgba(30,72,143,.18)}
+/* browser window */
+.win{width:100%;max-width:760px;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 30px 60px -20px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08);transform:perspective(1600px) rotateX(var(--tilt,0deg));transform-origin:50% 100%;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+.win .chrome{display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;background:#f1f1f3;border-bottom:1px solid #e3e3e8}
+.win .chrome i{flex:none;width:9px;height:9px;border-radius:50%;background:#d9d9de}
+.win .chrome i:nth-child(1){background:#ff5f57}.win .chrome i:nth-child(2){background:#febc2e}.win .chrome i:nth-child(3){background:#28c840}
+.win .chrome span{flex:1;max-width:260px;margin:0 auto;height:18px;border-radius:6px;background:#fff;color:#7a7f8c;font:400 10.5px/18px var(--mono);text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.win .screen{position:relative;aspect-ratio:16/10;background:#111;overflow:hidden}
+.win .screen video,.win .screen img{display:block;width:100%;height:100%;object-fit:cover}
+/* phone */
+.ph{position:relative;width:min(100%,290px);aspect-ratio:900/1948;padding:10px;border-radius:46px;background:#0d0f14;box-shadow:0 30px 60px -18px rgba(0,31,63,.45),inset 0 0 0 1.5px #2a2e38}
+.ph::after{content:"";position:absolute;top:18px;left:50%;width:30%;height:22px;margin-left:-15%;border-radius:12px;background:#0d0f14;z-index:2}
+.ph .reel{display:flex;width:100%;height:100%;border-radius:36px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;cursor:grab}
+.ph .reel::-webkit-scrollbar{display:none}
+.ph .reel.drag{cursor:grabbing;scroll-snap-type:none}
+.ph .reel img{flex:none;width:100%;height:100%;object-fit:cover;scroll-snap-align:start;user-select:none;-webkit-user-drag:none}
+.ph .dots{position:absolute;left:0;right:0;bottom:-30px;display:flex;justify-content:center;gap:6px}
+.ph .dots b{width:6px;height:6px;border-radius:3px;background:rgba(0,31,63,.25);transition:width .3s,background .3s}
+.ph .dots b.on{width:18px;background:var(--navy)}
+.w-show .stage-p{padding-bottom:clamp(52px,6vw,76px)}
+/* the story */
+.copy .tag{display:inline-flex;align-items:center;min-height:28px;padding:0 12px;border-radius:999px;background:rgba(0,31,63,.06);color:var(--navy);font:700 12px/1 var(--display);text-transform:uppercase;letter-spacing:.05em}
+.copy h3{font:700 clamp(40px,5vw,68px)/.92 var(--display);text-transform:uppercase;margin:16px 0 10px}
+.copy .sub{font-size:16px;line-height:1.45;margin-bottom:22px;max-width:34ch}
+.copy dl{margin:0;border-top:1px solid var(--line)}
+.copy dl>div{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:14px 0;border-bottom:1px solid var(--line)}
+.copy dt{font:700 12px/1.3 var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.copy dd{margin:0;font-size:13.5px;line-height:1.6}
+.copy .facts{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:0;list-style:none}
+.copy .facts li{padding:8px 12px;border-radius:12px;background:#fff;box-shadow:0 0 0 1px var(--line);font-size:12.5px}
+.copy .facts b{font:700 15px/1 var(--display);margin-right:6px;color:var(--navy)}
+.copy .link{display:inline-flex;gap:10px;margin-top:22px;min-height:46px;align-items:center;padding:0 20px;border-radius:999px;background:var(--navy);color:var(--cream);font:700 13px/1 var(--display);text-transform:uppercase;letter-spacing:.03em;text-decoration:none}
+.copy .link svg{width:22px;height:10px;transition:transform .2s ease-out}
+.copy .link:hover svg,.copy .link:focus-visible svg{transform:translateX(5px)}
+@media (min-width:640px){.copy dl>div{grid-template-columns:130px minmax(0,1fr);gap:20px}}
+@media (min-width:980px){
+  .work{grid-template-columns:minmax(0,7fr) minmax(0,5fr);align-items:center;gap:clamp(36px,4vw,64px)}
+  .stage-p{min-height:min(72vh,600px)}
+  .win{--tilt:7deg}
+  .work.in .win{--tilt:0deg}
 }
 
 /* 5. how I work */
@@ -205,19 +230,18 @@ img{display:block;max-width:100%}
   .run div{transform:none}
   .fill span{opacity:1}
   .view,.ch,.toast{transition:none}
-  .work{transform:none;filter:none}
+  .win{transform:none;transition:none}
 }
 </style>
 </head>
 <body>
 <nav class="bar" aria-label="Навигация">
-  <a class="ava" href="#top" role="img" aria-label="Александр Черенков"></a>
-  <button class="pill back" id="back" hidden>← К документу</button>
+  <button class="pill back" id="back">← К документу</button>
   <a class="pill write" href="https://t.me/cherenkov_alex" data-out>Написать</a>
 </nav>
 
 <header class="hero wrap" id="top">
-  <p class="role">Продуктовый дизайнер</p>
+  <div class="who"><span class="ava" role="img" aria-label="Александр Черенков"></span><p class="role">Продуктовый дизайнер</p></div>
   <h1 class="dsp">Александр<br>Черенков</h1>
   <div class="say">
     <b>Собираю продукты целиком в одиночку.</b>
@@ -336,9 +360,10 @@ img{display:block;max-width:100%}
   <div class="wrap">
     <h2 class="dsp" id="more-h">Ещё работы</h2>
 
-    <article class="work" style="--i:0">
-      <div class="pic"><img src="/works/img/nesterov.jpg" alt="Главная страница магазина Nesterov Ceramics: керамическая чаша и фотография модели у скал" loading="lazy" width="1080" height="720"></div>
-      <div>
+    <article class="work w-nest">
+      <div class="stage-p"><div class="win"><div class="chrome"><i></i><i></i><i></i><span>nesterovceramics.com</span></div>
+        <div class="screen"><video src="/works/video/nesterov.mp4" poster="/works/video/nesterov-poster.jpg" muted loop playsinline preload="none" aria-label="Запись: главная страница Nesterov Ceramics пролистывается сверху вниз"></video></div></div></div>
+      <div class="copy">
         <p class="tag">E-commerce · Shopify</p>
         <h3>Nesterov Ceramics</h3>
         <p class="sub">Магазин керамики ручной работы</p>
@@ -347,13 +372,15 @@ img{display:block;max-width:100%}
           <div><dt>Что сделал</dt><dd>Витрина по коллекциям, вокруг самих предметов. Цены показываются в валюте покупателя на шести рынках — EUR, GEL, GBP, AUD, NZD, JPY, — а оплата идёт в одной валюте.</dd></div>
           <div><dt>Результат</dt><dd>Магазин работает и отправляет заказы за границу.</dd></div>
         </dl>
-        <a class="link" href="https://nesterovceramics.com/" data-out>nesterovceramics.com</a>
+        <ul class="facts"><li><b>6</b>валют на витрине</li><li><b>1</b>валюта оплаты</li><li>Shopify</li></ul>
+        <a class="link" href="https://nesterovceramics.com/" data-out>Открыть магазин<svg viewBox="0 0 33.6 12.672" aria-hidden="true"><path d="M23.376 12.672C23.696 11.84 24.048 11.072 24.432 10.368C24.816 9.632 25.248 8.944 25.728 8.304H0V4.368H25.728C25.28 3.728 24.864 3.056 24.48 2.352C24.096 1.616 23.744 .832 23.424 0H27.072C29.056 2.336 31.232 4.112 33.6 5.328V7.392C31.232 8.544 29.056 10.304 27.072 12.672H23.376Z" fill="currentColor"/></svg></a>
       </div>
     </article>
 
-    <article class="work" style="--i:1">
-      <div class="pic"><img src="/works/img/tucanbras.jpg" alt="Лендинг TucanBRAS: «Learn Portuguese — and fly to Brazil» и статуя Христа" loading="lazy" width="640" height="316" style="object-position:30% 50%"></div>
-      <div>
+    <article class="work w-tucan">
+      <div class="stage-p"><div class="win"><div class="chrome"><i></i><i></i><i></i><span>tucanbras.com</span></div>
+        <div class="screen"><img src="/works/img/tucanbras.jpg" alt="Лендинг TucanBRAS: «Learn Portuguese — and fly to Brazil» и статуя Христа" loading="lazy" width="640" height="316" style="object-position:30% 50%"></div></div></div>
+      <div class="copy">
         <p class="tag">Лендинг · онлайн-школа</p>
         <h3>TucanBRAS</h3>
         <p class="sub">Школа португальского с бразильским акцентом</p>
@@ -362,13 +389,14 @@ img{display:block;max-width:100%}
           <div><dt>Что сделал</dt><dd>Страница как путь, а не каталог. Преподаватели — люди, а не дипломы. Ученик выбирает преподавателя и тариф прямо на странице, платит картой или криптой и продолжает в кабинете в Telegram. Три языка, тексты школа правит сама.</dd></div>
           <div><dt>Результат</dt><dd>Работает и набирает учеников.</dd></div>
         </dl>
-        <a class="link" href="https://tucanbras.com/" data-out>tucanbras.com</a>
+        <ul class="facts"><li><b>3</b>языка</li><li><b>3</b>аудитории</li><li>карта и крипта</li></ul>
+        <a class="link" href="https://tucanbras.com/" data-out>Открыть сайт<svg viewBox="0 0 33.6 12.672" aria-hidden="true"><path d="M23.376 12.672C23.696 11.84 24.048 11.072 24.432 10.368C24.816 9.632 25.248 8.944 25.728 8.304H0V4.368H25.728C25.28 3.728 24.864 3.056 24.48 2.352C24.096 1.616 23.744 .832 23.424 0H27.072C29.056 2.336 31.232 4.112 33.6 5.328V7.392C31.232 8.544 29.056 10.304 27.072 12.672H23.376Z" fill="currentColor"/></svg></a>
       </div>
     </article>
 
-    <article class="work" style="--i:2">
-      <div class="pic phones" tabindex="0" aria-label="Экраны ShowTime, листаются вбок"><img src="/works/img/showtime-departure.jpg" alt="ShowTime: выезд на площадку, время отправления и прибытия" loading="lazy" width="900" height="1948"><img src="/works/img/showtime-schedule.jpg" alt="ShowTime: календарь выездов на месяц" loading="lazy" width="900" height="1948"><img src="/works/img/showtime-guest.jpg" alt="ShowTime: обзор труппы в гостевом доступе" loading="lazy" width="450" height="974"></div>
-      <div>
+    <article class="work w-show">
+      <div class="stage-p"><div class="ph"><div class="reel" tabindex="0" aria-label="Экраны ShowTime, листаются вбок"><img src="/works/img/showtime-departure.jpg" alt="ShowTime: выезд на площадку, время отправления и прибытия" loading="lazy" width="900" height="1948"><img src="/works/img/showtime-schedule.jpg" alt="ShowTime: календарь выездов на месяц" loading="lazy" width="900" height="1948"><img src="/works/img/showtime-guest.jpg" alt="ShowTime: обзор труппы в гостевом доступе" loading="lazy" width="450" height="974"></div><div class="dots" aria-hidden="true"><b class="on"></b><b></b><b></b></div></div></div>
+      <div class="copy">
         <p class="tag">Telegram mini app · инструмент</p>
         <h3>ShowTime</h3>
         <p class="sub">Мини-приложение для гастролирующих шоу</p>
@@ -377,7 +405,8 @@ img{display:block;max-width:100%}
           <div><dt>Что сделал</dt><dd>Модель данных и интерфейс: настоящее время вместо текста, люди по именам вместо «человек 5», коллективы отделены друг от друга. Каждая правка подписана автором и откатывается в одно касание. Шесть языков.</dd></div>
           <div><dt>Результат</dt><dd>Команда пользуется каждый день — и я тоже: работаю в этом шоу с реквизитом и в подтанцовке, поэтому знаю, где на самом деле ломается координация.</dd></div>
         </dl>
-        <a class="link" href="https://t.me/S0T1_bot" data-out>t.me/S0T1_bot</a>
+        <ul class="facts"><li><b>6</b>языков</li><li><b>1</b>касание до отката правки</li></ul>
+        <a class="link" href="https://t.me/S0T1_bot" data-out>Открыть в Telegram<svg viewBox="0 0 33.6 12.672" aria-hidden="true"><path d="M23.376 12.672C23.696 11.84 24.048 11.072 24.432 10.368C24.816 9.632 25.248 8.944 25.728 8.304H0V4.368H25.728C25.28 3.728 24.864 3.056 24.48 2.352C24.096 1.616 23.744 .832 23.424 0H27.072C29.056 2.336 31.232 4.112 33.6 5.328V7.392C31.232 8.544 29.056 10.304 27.072 12.672H23.376Z" fill="currentColor"/></svg></a>
       </div>
     </article>
   </div>
@@ -417,10 +446,8 @@ var inTg=!!(tg&&tg.initData);
 /* back to the document this page was opened from */
 var fromDoc=/[?&]from=doc\b/.test(location.search), back=document.getElementById('back');
 function goBack(){if(history.length>1)history.back();else location.href='/'}
-if(fromDoc){
-  if(inTg&&tg.BackButton){tg.BackButton.show();tg.BackButton.onClick(goBack)}
-  back.hidden=false;back.addEventListener('click',goBack);
-}
+back.addEventListener('click',goBack);
+if(fromDoc&&inTg&&tg.BackButton){tg.BackButton.show();tg.BackButton.onClick(goBack)}
 /* inside Telegram a link out opens in its browser and the page stays */
 document.addEventListener('click',function(e){
   var a=e.target.closest&&e.target.closest('a[data-out]');if(!a||!inTg)return;
@@ -469,24 +496,35 @@ var fit=document.getElementById('fit'), phone=fit.querySelector('.phone');
 function size(){var r=fit.getBoundingClientRect();var k=Math.min(1.1,(r.height-8)/620,(r.width-8)/300);phone.style.setProperty('--k',Math.max(.4,k).toFixed(3))}
 
 var run=document.getElementById('run'), fillBox=document.querySelector('[data-track=fill]');
-var works=[].slice.call(document.querySelectorAll('.work'));
-// the ShowTime screens scroll sideways; a mouse can drag them too
-[].forEach.call(document.querySelectorAll('.pic.phones'),function(box){
-  var x0=0,s0=0,on=false;
-  box.addEventListener('pointerdown',function(e){if(e.pointerType!=='mouse')return;on=true;x0=e.clientX;s0=box.scrollLeft;box.classList.add('drag');box.setPointerCapture(e.pointerId)});
+// the ShowTime screens: swipe inside the phone, a mouse can drag; they move on by themselves until touched
+[].forEach.call(document.querySelectorAll('.ph'),function(ph){
+  var box=ph.querySelector('.reel'), dots=ph.querySelectorAll('.dots b'), x0=0,s0=0,on=false,auto=!still,t;
+  function at(){return Math.round(box.scrollLeft/(box.clientWidth||1))}
+  function go(i){box.scrollTo({left:i*box.clientWidth,behavior:still?'auto':'smooth'})}
+  box.addEventListener('scroll',function(){var i=at();for(var k=0;k<dots.length;k++)dots[k].classList.toggle('on',k===i)},{passive:true});
+  function stop(){auto=false;clearInterval(t)}
+  box.addEventListener('pointerdown',function(e){stop();if(e.pointerType!=='mouse')return;on=true;x0=e.clientX;s0=box.scrollLeft;box.classList.add('drag');box.setPointerCapture(e.pointerId)});
   box.addEventListener('pointermove',function(e){if(on)box.scrollLeft=s0-(e.clientX-x0)});
-  function up(){if(!on)return;on=false;box.classList.remove('drag');var w=box.querySelector('img').offsetWidth+14;box.scrollTo({left:Math.round(box.scrollLeft/w)*w,behavior:'smooth'})}
-  box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
+  function up(){if(!on)return;on=false;box.classList.remove('drag');go(at())}
+  box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);box.addEventListener('wheel',stop,{passive:true});
+  ph.tick=function(vis){clearInterval(t);if(vis&&auto)t=setInterval(function(){go((at()+1)%dots.length)},2800)};
 });
+// a work plays only while it is on screen
+if('IntersectionObserver' in window){
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){
+    var w=e.target, v=w.querySelector('video'), ph=w.querySelector('.ph');
+    if(e.isIntersecting)w.classList.add('in');
+    if(v){if(e.isIntersecting&&!still){v.preload='auto';var pr=v.play();if(pr)pr.catch(function(){})}else v.pause()}
+    if(ph&&ph.tick)ph.tick(e.isIntersecting);
+  })},{rootMargin:'-30% 0px -30% 0px'});
+  [].forEach.call(document.querySelectorAll('.work'),function(w){io.observe(w)});
+}
 function frame(){
   var y=window.scrollY;
   if(!still){
     run.style.setProperty('--x',(-y*.45%(run.scrollWidth/2||1)).toFixed(1)+'px');
     var f=travel(fillBox,.85,.45)*words.length;
     for(var i=0;i<words.length;i++)words[i].style.setProperty('--w',clamp(f-i).toFixed(2));
-    // a card under the next one shrinks a little as the next one covers it
-    for(var j=0;j<works.length-1;j++){var nx=works[j+1].getBoundingClientRect().top, me=works[j].getBoundingClientRect();
-      works[j].style.setProperty('--under',clamp((me.bottom-nx)/(me.height||1)).toFixed(3))}
   }
   var sr=story.getBoundingClientRect(), p=clamp(-sr.top/(sr.height-vh||1))*N;
   show(Math.min(N-1,Math.floor(p)));
