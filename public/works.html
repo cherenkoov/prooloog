@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Александр Черенков — работы</title>
+<meta name="description" content="Продуктовый дизайнер. Prooloog — проект в Telegram от анкеты до оплаты, и другие продукты, собранные в одиночку.">
+<link rel="preload" href="/works/fonts/Fyodor-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/works/fonts/FliegeMono-Light.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@600&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+/* The palette and the type of the owner's own site: navy ink on cream, lime and green as the loud notes.
+   The phone screens inside use Prooloog's own palette, so the product looks like itself. */
+@font-face{font-family:"Fyodor";src:url(/works/fonts/Fyodor-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Fliege Mono";src:url(/works/fonts/FliegeMono-Light.woff2) format("woff2");font-weight:300;font-display:swap}
+@font-face{font-family:"Fliege Mono";src:url(/works/fonts/FliegeMono-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+:root{
+  --cream:#F6F7ED; --navy:#001F3F; --lime:#DBE64C; --green:#74C365; --blue:#1E488F;
+  --mute:rgba(0,31,63,.58); --faint:rgba(0,31,63,.16); --line:rgba(0,31,63,.14);
+  --display:"Fyodor","Fliege Mono",Impact,sans-serif;
+  --mono:"Fliege Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --gut:clamp(16px,4vw,48px);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--cream);color:var(--navy);font:300 15px/1.6 var(--mono);overflow-x:hidden}
+h1,h2,h3,p,ul{margin:0}
+ul{padding:0;list-style:none}
+a{color:inherit}
+img{display:block;max-width:100%}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 var(--gut)}
+.dsp{font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:-.01em;line-height:.92}
+
+/* top bar */
+.bar{position:fixed;inset:0 0 auto 0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(10px + env(safe-area-inset-top)) var(--gut) 10px;pointer-events:none}
+.bar>*{pointer-events:auto}
+.pill{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:999px;font:700 13px/1 var(--display);text-transform:uppercase;letter-spacing:.02em;text-decoration:none;border:0;cursor:pointer}
+.pill.back{background:var(--cream);color:var(--navy);box-shadow:inset 0 0 0 1.5px var(--navy)}
+.pill.write{background:var(--lime);color:var(--blue);margin-left:auto}
+.pill:active{transform:translateY(1px)}
+
+/* 1. hero: the name, then the photo opens up as the page moves */
+.hero{padding-top:calc(86px + env(safe-area-inset-top))}
+.hero .role{color:var(--mute);font:700 14px/1 var(--display);text-transform:uppercase;letter-spacing:.06em}
+.hero h1{font-size:clamp(58px,13.5vw,196px);margin:14px 0 22px;color:var(--navy)}
+.hero .say{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;max-width:560px}
+.hero .say b{font:400 clamp(20px,2.4vw,26px)/1.3 var(--mono)}
+.hero .say span{color:var(--mute);font-size:14px}
+.shot{margin-top:clamp(28px,5vw,56px);height:clamp(300px,62vw,720px);overflow:hidden;border-radius:clamp(18px,3vw,36px);clip-path:inset(0 calc(var(--open,0) * 1%) round clamp(18px,3vw,36px))}
+.shot img{width:100%;height:100%;object-fit:cover;object-position:50% 40%;transform:scale(calc(1.18 - var(--zoom,0) * .18))}
+
+/* 2. the running line, moved by the scroll itself */
+.run{overflow:hidden;padding:clamp(28px,5vw,60px) 0;white-space:nowrap}
+.run div{display:inline-flex;gap:.5em;font:700 clamp(64px,11vw,150px)/1 var(--display);text-transform:uppercase;color:var(--green);will-change:transform;transform:translate3d(var(--x,0px),0,0)}
+.run i{font-style:normal;color:var(--faint)}
+
+/* 3. Prooloog */
+.pro{background:var(--navy);color:var(--cream);border-radius:clamp(24px,4vw,48px) clamp(24px,4vw,48px) 0 0;padding:clamp(56px,9vw,120px) 0 0}
+.pro .head{display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+.pro .kind{color:var(--lime);font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.06em}
+.pro h2{font-size:min(16.5vw,250px);color:var(--cream)}
+.pro h2 small{display:block;font-size:.2em;letter-spacing:.01em;color:var(--lime);margin-top:.35em;line-height:1}
+.pro .lede{max-width:640px;font:400 clamp(18px,2.2vw,24px)/1.4 var(--mono)}
+.pro .lede+p{max-width:640px;color:rgba(246,247,237,.66)}
+.pro h2{overflow-wrap:normal;max-width:100%}
+@media (min-width:900px){.pro .head>div:last-child{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}}
+
+/* the sentence that fills with light word by word */
+.fill{padding:clamp(70px,12vw,160px) 0;margin:0;max-width:1060px}
+.fill p{font:400 clamp(24px,3.6vw,46px)/1.22 var(--mono);letter-spacing:-.01em}
+.fill span{opacity:calc(.16 + var(--w,0) * .84);transition:opacity .2s linear}
+.fill em{font-style:normal;color:var(--lime)}
+
+/* pinned story: the phone stays, the chapters change under the scroll */
+.story{position:relative;height:calc(var(--n,5) * 100vh + 40vh)}
+.stage{position:sticky;top:0;height:100vh;height:100svh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:14px;padding-top:calc(64px + env(safe-area-inset-top));padding-bottom:18px}
+.dots{display:flex;gap:6px}
+.dots button{flex:1;height:22px;border:0;background:none;padding:0;cursor:pointer;display:flex;align-items:center}
+.dots button i{display:block;width:100%;height:3px;border-radius:2px;background:rgba(246,247,237,.18);overflow:hidden}
+.dots button i::after{content:"";display:block;height:100%;width:calc(var(--f,0) * 100%);background:var(--lime)}
+.scene{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:14px;min-height:0}
+.fit{position:relative;min-height:0;height:100%;align-self:stretch}
+.texts{position:relative;min-height:clamp(170px,31vh,230px)}
+.ch{position:absolute;inset:0 0 auto 0;opacity:0;transform:translateY(14px);transition:opacity .45s ease,transform .45s ease;pointer-events:none}
+.ch.on{opacity:1;transform:none;pointer-events:auto}
+.ch .n{color:var(--lime);font:700 14px/1 var(--display);text-transform:uppercase;letter-spacing:.06em}
+.ch h3{font:700 clamp(30px,4.4vw,58px)/.95 var(--display);text-transform:uppercase;margin:10px 0 12px}
+.ch p{max-width:520px;color:rgba(246,247,237,.78);font-size:13px;line-height:1.5}
+@media (min-width:900px){
+  .scene{grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr);gap:40px}
+  .texts{order:-1;min-height:340px;align-self:center}
+  .ch{top:50%;transform:translateY(calc(-50% + 18px))}
+  .ch.on{transform:translateY(-50%)}
+  .ch p{font-size:16px}
+}
+
+/* the phone: drawn at 300×620 and scaled to the room it has */
+.phone{position:absolute;left:50%;top:50%;width:300px;height:620px;margin:-310px 0 0 -150px;transform:scale(var(--k,1));border-radius:46px;background:#0d1016;padding:10px;box-shadow:0 0 0 2px rgba(246,247,237,.16),0 40px 80px rgba(0,0,0,.45)}
+.screen{position:relative;width:100%;height:100%;border-radius:37px;overflow:hidden;background:#eceef3;color:#14161c;font:400 13px/1.4 "Golos Text",system-ui,sans-serif}
+.notch{position:absolute;z-index:3;left:50%;top:9px;width:92px;height:26px;margin-left:-46px;border-radius:20px;background:#0d1016}
+.tgbar{position:absolute;z-index:2;inset:0 0 auto 0;height:74px;padding:40px 16px 0;display:flex;align-items:center;justify-content:space-between;background:#eceef3;font-size:12px;color:#5f6575}
+.tgbar b{color:#14161c;font-weight:600;font-size:13px}
+.view{position:absolute;inset:74px 0 0 0;padding:6px 16px 18px;display:flex;flex-direction:column;gap:10px;opacity:0;transform:translateX(24px) scale(.98);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.7,.2,1)}
+.view.on{opacity:1;transform:none}
+.view.was{transform:translateX(-24px) scale(.98)}
+.k{font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#1c8556}
+.t{font:600 19px/1.15 "Unbounded","Golos Text",sans-serif;letter-spacing:-.02em}
+.card{background:#fff;border:1px solid #dcdfe8;border-radius:16px;padding:12px}
+.ln{height:8px;border-radius:4px;background:#dcdfe8}
+.btn{display:flex;align-items:center;justify-content:center;min-height:42px;border-radius:12px;border:1px solid #dcdfe8;background:#fff;font-weight:600;font-size:13px}
+.btn.pri{background:#1c8556;border-color:#1c8556;color:#fff}
+.steps{display:flex;gap:5px}.steps i{flex:1;height:4px;border-radius:2px;background:#dcdfe8}.steps i.on{background:#1c8556}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{padding:6px 10px;border-radius:99px;border:1px solid #dcdfe8;background:#fff;font-size:12px}
+.chips span.on{background:#e3f1ea;border-color:#1c8556;color:#1c8556;font-weight:600}
+.field{padding:10px 12px;border-radius:12px;border:1px solid #1c8556;background:#fff;font-size:14px}
+.lbl{font-size:12px;font-weight:600;color:#5f6575}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.way{display:flex;align-items:center;justify-content:space-between;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid #dcdfe8;background:#fff;font-weight:600}
+.way small{font-weight:400;color:#5f6575}
+.bub{align-self:flex-start;max-width:86%;background:#fff;border-radius:16px 16px 16px 4px;padding:10px 12px;box-shadow:0 1px 0 #dcdfe8}
+.bub.me{align-self:flex-end;background:#d9f2e4;border-radius:16px 16px 4px 16px}
+.kb{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.kb span{display:flex;align-items:center;justify-content:center;min-height:36px;border-radius:10px;background:rgba(20,22,28,.08);font-weight:600;font-size:12.5px}
+.who{display:flex;gap:-4px}
+.who i{width:26px;height:26px;border-radius:50%;margin-right:-6px;border:2px solid #fff;display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:600;color:#fff}
+.ok{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:#e3f1ea;font-size:12.5px}
+.ok b{display:block}
+.ok svg{flex:none}
+.diff{display:grid;gap:4px;font-size:12px}
+.diff s{color:#c2362b;text-decoration-thickness:1px}
+.diff u{color:#1c8556;text-decoration:none}
+.qr{width:86px;height:86px;border-radius:12px;background:#fff;border:1px solid #dcdfe8;padding:8px;flex:none}
+.toast{position:absolute;left:16px;right:16px;bottom:16px;padding:10px 12px;border-radius:14px;background:#14161c;color:#fff;font-size:12px;display:flex;gap:8px;align-items:center;transform:translateY(130%);transition:transform .5s cubic-bezier(.2,.7,.2,1) .5s}
+.view.on .toast{transform:none}
+.toast i{width:8px;height:8px;border-radius:50%;background:#4fc48c;flex:none}
+
+/* how it is built, and the rule it keeps */
+.made{padding-top:clamp(70px,10vw,130px);padding-bottom:clamp(60px,9vw,120px);display:grid;gap:clamp(36px,5vw,64px)}
+.rule{font:400 clamp(22px,3vw,38px)/1.25 var(--mono);max-width:980px}
+.rule b{font-weight:400;color:var(--lime)}
+.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));border-top:1px solid rgba(246,247,237,.18)}
+.parts li{padding:22px 22px 22px 0;border-bottom:1px solid rgba(246,247,237,.18)}
+.parts h4{margin:0 0 8px;font:700 22px/1 var(--display);text-transform:uppercase;color:var(--cream)}
+.parts p{color:rgba(246,247,237,.66);font-size:13.5px}
+.pro .go{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.big{display:inline-flex;align-items:center;min-height:56px;padding:0 26px;border-radius:999px;background:var(--lime);color:var(--navy);font:700 16px/1 var(--display);text-transform:uppercase;letter-spacing:.02em;text-decoration:none}
+.big.ghost{background:none;color:var(--cream);box-shadow:inset 0 0 0 1.5px rgba(246,247,237,.4)}
+
+/* 4. the other products: cards that stack on each other */
+.more{padding:clamp(70px,10vw,130px) 0 clamp(40px,6vw,80px)}
+.more>.wrap>h2{font-size:clamp(54px,9vw,120px);margin-bottom:clamp(28px,4vw,48px)}
+.work{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:22px;padding:clamp(18px,2.4vw,28px);border-radius:clamp(22px,3vw,36px);background:#fff;box-shadow:0 0 0 1px var(--line);margin-bottom:22px;transform-origin:50% 0;transform:scale(calc(1 - var(--under,0) * .06));filter:brightness(calc(1 - var(--under,0) * .08))}
+.work .pic{border-radius:18px;overflow:hidden;background:var(--navy);aspect-ratio:3/2}
+.work .pic img{width:100%;height:100%;object-fit:cover}
+.work .pic.phones{display:flex;align-items:center;justify-content:center;gap:4%;padding:5% 4% 0;background:linear-gradient(160deg,#d9dde4,#eef0f3)}
+.work .pic.phones img{width:30%;height:auto;align-self:flex-end;border-radius:14px 14px 0 0;box-shadow:0 10px 30px rgba(0,31,63,.18)}
+.work .pic.phones img:nth-child(2){width:34%;margin-bottom:-2%}
+.work .tag{color:var(--mute);font:700 13px/1.2 var(--display);text-transform:uppercase;letter-spacing:.05em}
+.work h3{font:700 clamp(34px,4.4vw,56px)/.95 var(--display);text-transform:uppercase;margin:8px 0 6px}
+.work .sub{font-size:15px;margin-bottom:14px}
+.work dl{display:grid;gap:12px;margin:0}
+.work dt{font:700 12px/1 var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-bottom:4px}
+.work dd{margin:0;font-size:13.5px;line-height:1.55}
+.work .link{display:inline-flex;margin-top:16px;min-height:40px;align-items:center;padding:0 16px;border-radius:999px;background:var(--lime);color:var(--blue);font:700 13px/1 var(--display);text-transform:uppercase;text-decoration:none}
+@media (min-width:900px){
+  .work{grid-template-columns:1.05fr 1fr;align-items:center;gap:36px}
+  .work .pic{aspect-ratio:auto;height:min(62vh,520px)}
+}
+/* on a tall enough screen the cards hold on to the top and the next one slides over */
+@media (min-width:900px) and (min-height:720px){
+  .work{position:sticky;top:calc(84px + var(--i,0) * 18px);margin-bottom:28vh}
+  .work:last-of-type{margin-bottom:22px}
+}
+
+/* 5. how I work */
+.how{padding-top:clamp(50px,8vw,100px);padding-bottom:clamp(50px,8vw,100px)}
+.how ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.how li{background:var(--navy);color:var(--cream);border-radius:24px;padding:26px 22px 28px;display:grid;gap:12px;align-content:start}
+.how h3{font:700 36px/1 var(--display);text-transform:uppercase;color:var(--lime)}
+.how p{font-size:14px;color:rgba(246,247,237,.82)}
+.how blockquote{margin:clamp(30px,5vw,56px) 0 0;max-width:820px;font:400 clamp(17px,2vw,22px)/1.45 var(--mono);color:var(--mute)}
+
+/* 6. write to me */
+.contact{background:var(--green);color:var(--navy);border-radius:clamp(24px,4vw,48px) clamp(24px,4vw,48px) 0 0;padding:clamp(56px,9vw,110px) 0 calc(40px + env(safe-area-inset-bottom))}
+.contact p.q{font:400 clamp(30px,5vw,60px)/1.12 var(--mono);max-width:900px}
+.contact ul{display:flex;flex-wrap:wrap;gap:10px 28px;margin:clamp(28px,4vw,44px) 0 clamp(40px,7vw,90px)}
+.contact ul a{font:700 clamp(30px,4.4vw,52px)/1 var(--display);text-transform:uppercase;color:var(--navy);text-decoration:none;border-bottom:3px solid var(--lime);padding-bottom:4px}
+.contact .far{font:700 clamp(46px,11vw,150px)/.9 var(--display);text-transform:uppercase;color:rgba(0,31,63,.2)}
+.contact .sign{display:flex;justify-content:space-between;margin-top:22px;font:700 13px/1 var(--display);text-transform:uppercase;color:rgba(0,31,63,.45)}
+
+@media (prefers-reduced-motion:reduce){
+  .shot{clip-path:none}.shot img{transform:none}
+  .run div{transform:none}
+  .fill span{opacity:1}
+  .view,.ch,.toast{transition:none}
+  .work{transform:none;filter:none}
+}
+</style>
+</head>
+<body>
+<nav class="bar" aria-label="Навигация">
+  <button class="pill back" id="back" hidden>← К документу</button>
+  <a class="pill write" href="https://t.me/cherenkov_alex" data-out>Написать</a>
+</nav>
+
+<header class="hero wrap" data-track="hero">
+  <p class="role">Продуктовый дизайнер</p>
+  <h1 class="dsp">Александр<br>Черенков</h1>
+  <div class="say">
+    <b>Собираю продукты целиком в одиночку.</b>
+    <span>Архитектура, интерфейсы, запуск. Код пишет AI — я держу структуру и решения.</span>
+  </div>
+  <div class="shot"><img src="/works/img/portrait.jpg" alt="Александр Черенков на берегу моря под бетонным пирсом" width="1280" height="720"></div>
+</header>
+
+<div class="run" aria-hidden="true"><div id="run">Prooloog<i>/</i>проект в Telegram<i>/</i>анкета<i>/</i>условия<i>/</i>оплата<i>/</i>созвон<i>/</i>Prooloog<i>/</i>проект в Telegram<i>/</i></div></div>
+
+<main>
+<section class="pro" id="prooloog" aria-labelledby="pro-h">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <p class="kind">Главный проект · Telegram mini app и бот</p>
+        <h2 class="dsp" id="pro-h">Prooloog<small>Пролог любого проекта</small></h2>
+      </div>
+      <div>
+        <p class="lede">Всё, что происходит до и вокруг работы, — в том Telegram, где команда и так живёт.</p>
+        <p>Анкета, после которой человек уже в проекте. Условия, с которыми соглашаются одной кнопкой. Счёт, созвон, напоминания, задачи — и Claude, который предлагает изменения, но ничего не меняет сам.</p>
+      </div>
+    </div>
+
+    <div class="fill" data-track="fill">
+      <p id="fill">Проекты разваливаются не на задачах, а на договорённостях. Кто согласился с условиями? Кто оплатил? Кто придёт на созвон? Где последняя версия плана? <em>Prooloog держит ответы на эти вопросы в одном месте — и с именами.</em></p>
+    </div>
+  </div>
+
+  <div class="story" id="story" style="--n:5">
+    <div class="stage wrap">
+      <div class="dots" id="dots" role="tablist" aria-label="Главы"></div>
+      <div class="scene">
+        <div class="fit" id="fit">
+          <div class="phone" aria-hidden="true"><div class="screen">
+            <div class="notch"></div>
+            <div class="tgbar"><span>Закрыть</span><b>Prooloog</b><span>•••</span></div>
+
+            <div class="view on">
+              <div class="steps"><i class="on"></i><i class="on"></i><i></i></div>
+              <p class="k">EcoChakra · анкета команды</p>
+              <p class="t">Как вы поможете проекту?</p>
+              <div><p class="lbl">Имя</p><div class="field">Мария</div></div>
+              <div class="chips"><span>Сцена</span><span class="on">Логистика</span><span class="on">Фото</span><span>Кухня</span><span>Звук</span></div>
+              <div class="card row"><div><b>Приглашение</b><br><span style="color:#5f6575;font-size:12px">QR для личной встречи: навёл камеру — и в анкете</span></div>
+                <svg class="qr" viewBox="0 0 21 21" shape-rendering="crispEdges"><path fill="#14161c" d="M0 0h7v7H0zM1 1v5h5V1zM2 2h3v3H2zM14 0h7v7h-7zm1 1v5h5V1zm1 1h3v3h-3zM0 14h7v7H0zm1 1v5h5v-5zm1 1h3v3H2zM8 0h2v2H8zm3 1h2v3h-2zM8 3h2v2H8zm1 3h3v2H9zM8 9h3v2H8zm4-1h2v3h-2zm3 1h3v2h-3zM0 8h2v2H0zm3 0h3v3H3zm16 3h2v3h-2zM8 12h2v3H8zm3 2h3v2h-3zm4-1h2v2h-2zm-7 4h2v4H8zm4 1h3v3h-3zm4-1h2v2h-2zm3 2h2v3h-2zm-4 2h2v1h-2z"/></svg>
+              </div>
+              <div class="btn pri" style="margin-top:auto">Дальше</div>
+            </div>
+
+            <div class="view">
+              <p class="k">EcoChakra</p>
+              <p class="t">Условия участия в фестивале</p>
+              <div class="ln" style="width:94%"></div><div class="ln" style="width:80%"></div><div class="ln" style="width:88%"></div>
+              <div class="card" style="display:grid;gap:7px;font-size:12.5px"><div>☑ Проживание и питание — за счёт проекта</div><div>☑ Смена — 6 часов в день</div><div>☑ Ответ до 10 декабря</div></div>
+              <div class="card" style="display:grid;gap:8px;margin-top:auto"><b style="font:600 15px Unbounded,sans-serif">Ваш ответ</b>
+                <div class="btn pri">Согласен с условиями</div><div class="btn">Хочу уточнить</div></div>
+              <div class="toast"><i></i>Мария согласилась · 14:02</div>
+            </div>
+
+            <div class="view">
+              <div class="steps"><i class="on"></i><i class="on"></i><i></i></div>
+              <p class="k">Счёт · Буковы</p>
+              <p class="t">Как удобнее оплатить?</p>
+              <div class="card row"><span style="color:#5f6575">К оплате</span><b style="font:600 20px Unbounded,sans-serif">103,2 USD</b></div>
+              <div class="way">Звёзды Telegram <small>в одно касание</small></div>
+              <div class="way">Перевод на карту <small>реквизиты</small></div>
+              <div class="way">Коины <small>баланс 6</small></div>
+              <div class="ok"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1c8556" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg><div><b>Код K7QM2P: скидка 14%</b>Вместо 120 USD</div></div>
+            </div>
+
+            <div class="view" style="background:#dfe6ee;padding-top:12px">
+              <div class="bub"><b>Созвон команды через 30 минут</b><br>Сегодня, 19:00 · Zoom<br><span style="color:#5f6575;font-size:12px">Ваша личная ссылка — бот отметит, что вы пришли</span></div>
+              <div class="kb"><span>Буду</span><span>Не смогу</span></div>
+              <div class="bub me">Буду ✓</div>
+              <div class="bub"><b>Кто будет</b><br>Аня, Дима, Мария · 3 из 5<div class="who" style="margin-top:8px;display:flex"><i style="background:#1c8556">А</i><i style="background:#1e488f">Д</i><i style="background:#c2762b">М</i></div></div>
+              <div class="bub" style="margin-top:auto">Разбор созвона готов: 4 решения, 2 задачи. Открыть?</div>
+            </div>
+
+            <div class="view">
+              <p class="k">Ждёт ревью · Claude</p>
+              <p class="t">3 изменения в проекте</p>
+              <div class="card diff"><span class="lbl">Следующий шаг</span><s>Собрать анкеты команды</s><u>Разослать условия участия</u></div>
+              <div class="card diff"><span class="lbl">Новая задача</span><u>Забронировать автобус на 14 человек</u></div>
+              <div class="card diff"><span class="lbl">Верста</span><s>Монтаж сцены · 12 дек</s><u>Монтаж сцены · 14 дек</u></div>
+              <div class="row" style="margin-top:auto;gap:8px"><div class="btn" style="flex:1">Отклонить</div><div class="btn pri" style="flex:1.4">Применить 3</div></div>
+            </div>
+          </div></div>
+        </div>
+        <div class="texts" id="texts">
+          <article class="ch on"><p class="n">1 из 5 · Онбординг</p><h3>Анкета вместо таблицы</h3><p>У каждого проекта своя анкета в Telegram. Человек прошёл её — и уже привязан к проекту, а координатор видит, кто чем может помочь. Для живых встреч — приглашение с QR-кодом.</p></article>
+          <article class="ch"><p class="n">2 из 5 · Договорённость</p><h3>Согласие с именем</h3><p>Документ с условиями уходит боту файлом и приходит в чат команды кнопкой. Каждый отвечает «Согласен» или «Хочу уточнить» — ответ сразу у того, кто ведёт проект. Длинный документ открывается короткими экранами.</p></article>
+          <article class="ch"><p class="n">3 из 5 · Оплата</p><h3>Счёт, который платят</h3><p>Счёт из того же документа: звёзды Telegram, перевод, реферальный код со скидкой и коины за друзей. Сумма сама встаёт в бюджет проекта плановым доходом.</p></article>
+          <article class="ch"><p class="n">4 из 5 · Встречи</p><h3>Все на созвоне</h3><p>Бот напоминает о встрече, даёт каждому личную ссылку и видит, кто пришёл. После — расшифровка и разбор: решения и задачи ложатся во встречу и уходят в чат проекта.</p></article>
+          <article class="ch"><p class="n">5 из 5 · Дэшборд и Claude</p><h3>AI предлагает — человек решает</h3><p>Задачи, вёрсты, бюджет, контакты и лента проекта в одном мини-приложении. Claude читает переписку и предлагает правки списком «было / станет»; в проект попадает только то, что владелец отметил.</p></article>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap made">
+    <p class="rule">Главное правило: <b>бот только сохраняет ответ клиента.</b> Проект меняется после ревью владельца — сервер это правило не обходит.</p>
+    <ul class="parts">
+      <li><h4>Сервер</h4><p>Node и Postgres на Render. Данные — на своём сервере, копия всех данных раз в неделю приходит владельцу в Telegram.</p></li>
+      <li><h4>Роли</h4><p>Владелец, координатор, редактор, зритель. Доступ к отдельным проектам — по ссылке-приглашению.</p></li>
+      <li><h4>Claude</h4><p>Ответы в дэшборде, сессии в боте с памятью между ними, коннектор для чата Claude. Каждое предложение ждёт ревью.</p></li>
+      <li><h4>Языки</h4><p>Сообщения участникам встреч — на их языке. Голосовые расшифровываются, из переписки собирается лента проекта.</p></li>
+    </ul>
+    <div class="go">
+      <a class="big" href="https://t.me/cherenkov_alex" data-out>Хочу такой для своей команды</a>
+      <a class="big ghost" href="#more">Другие работы</a>
+    </div>
+  </div>
+</section>
+
+<section class="more" id="more" aria-labelledby="more-h">
+  <div class="wrap">
+    <h2 class="dsp" id="more-h">Ещё работы</h2>
+
+    <article class="work" style="--i:0">
+      <div class="pic"><img src="/works/img/nesterov.jpg" alt="Главная страница магазина Nesterov Ceramics: керамическая чаша и фотография модели у скал" loading="lazy" width="1080" height="720"></div>
+      <div>
+        <p class="tag">E-commerce · Shopify</p>
+        <h3>Nesterov Ceramics</h3>
+        <p class="sub">Магазин керамики ручной работы</p>
+        <dl>
+          <div><dt>Задача</dt><dd>Продавать керамику из Грузии по всему миру и не отпугивать покупателей чужими ценами.</dd></div>
+          <div><dt>Что сделал</dt><dd>Витрина по коллекциям, вокруг самих предметов. Цены показываются в валюте покупателя на шести рынках — EUR, GEL, GBP, AUD, NZD, JPY, — а оплата идёт в одной валюте.</dd></div>
+          <div><dt>Результат</dt><dd>Магазин работает и отправляет заказы за границу.</dd></div>
+        </dl>
+        <a class="link" href="https://nesterovceramics.com/" data-out>nesterovceramics.com</a>
+      </div>
+    </article>
+
+    <article class="work" style="--i:1">
+      <div class="pic"><img src="/works/img/tucanbras.jpg" alt="Лендинг TucanBRAS: «Learn Portuguese — and fly to Brazil» и статуя Христа" loading="lazy" width="640" height="316" style="object-position:30% 50%"></div>
+      <div>
+        <p class="tag">Лендинг · онлайн-школа</p>
+        <h3>TucanBRAS</h3>
+        <p class="sub">Школа португальского с бразильским акцентом</p>
+        <dl>
+          <div><dt>Задача</dt><dd>Превратить прайс в причину начать. Три разные аудитории: переезжают в Бразилию, влюблены в неё, сдают CELPE-BRAS.</dd></div>
+          <div><dt>Что сделал</dt><dd>Страница как путь, а не каталог. Преподаватели — люди, а не дипломы. Ученик выбирает преподавателя и тариф прямо на странице, платит картой или криптой и продолжает в кабинете в Telegram. Три языка, тексты школа правит сама.</dd></div>
+          <div><dt>Результат</dt><dd>Работает и набирает учеников.</dd></div>
+        </dl>
+        <a class="link" href="https://tucanbras.com/" data-out>tucanbras.com</a>
+      </div>
+    </article>
+
+    <article class="work" style="--i:2">
+      <div class="pic phones"><img src="/works/img/showtime-departure.jpg" alt="ShowTime: выезд на площадку, время отправления и прибытия" loading="lazy" width="900" height="1948"><img src="/works/img/showtime-schedule.jpg" alt="ShowTime: календарь выездов на месяц" loading="lazy" width="900" height="1948"><img src="/works/img/showtime-guest.jpg" alt="ShowTime: обзор труппы в гостевом доступе" loading="lazy" width="450" height="974"></div>
+      <div>
+        <p class="tag">Telegram mini app · инструмент</p>
+        <h3>ShowTime</h3>
+        <p class="sub">Мини-приложение для гастролирующих шоу</p>
+        <dl>
+          <div><dt>Задача</dt><dd>Гастрольные команды живут на скриншотах в чатах: расписания, дороги, отели, расселение. Никто не знает, какая версия последняя.</dd></div>
+          <div><dt>Что сделал</dt><dd>Модель данных и интерфейс: настоящее время вместо текста, люди по именам вместо «человек 5», коллективы отделены друг от друга. Каждая правка подписана автором и откатывается в одно касание. Шесть языков.</dd></div>
+          <div><dt>Результат</dt><dd>Команда пользуется каждый день — и я тоже: работаю в этом шоу с реквизитом и в подтанцовке, поэтому знаю, где на самом деле ломается координация.</dd></div>
+        </dl>
+        <a class="link" href="https://t.me/S0T1_bot" data-out>t.me/S0T1_bot</a>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="how wrap" aria-labelledby="how-h">
+  <h2 class="dsp" id="how-h" style="font-size:clamp(44px,7vw,90px);margin-bottom:28px">Как я работаю</h2>
+  <ol>
+    <li><h3>Архитектура</h3><p>Разбираю хаос: что за чем идёт и почему.</p></li>
+    <li><h3>Интерфейс</h3><p>Экраны, по которым человек проходит без инструкции.</p></li>
+    <li><h3>Запуск</h3><p>Сборка, домен, аналитика, передача вашей команде.</p></li>
+  </ol>
+  <blockquote>«Я не пишу код руками. Я проектирую систему и собираю её с AI-инструментами — поэтому один человек делает то, на что раньше нужна была команда».</blockquote>
+</section>
+</main>
+
+<footer class="contact" aria-labelledby="c-h">
+  <div class="wrap">
+    <p class="q" id="c-h">Есть что собрать? Напишите — обсудим.</p>
+    <ul>
+      <li><a href="https://t.me/cherenkov_alex" data-out>Telegram</a></li>
+      <li><a href="mailto:Musical.1998.y@gmail.com">Gmail</a></li>
+    </ul>
+    <p class="far">Работаю удалённо</p>
+    <div class="sign"><span>Черенков</span><span>2026</span></div>
+  </div>
+</footer>
+
+<script>
+(function(){
+'use strict';
+var tg=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData!==undefined?window.Telegram.WebApp:null;
+if(tg){try{tg.ready();tg.expand();tg.setHeaderColor&&tg.setHeaderColor('#F6F7ED');tg.setBackgroundColor&&tg.setBackgroundColor('#F6F7ED')}catch(e){}}
+var inTg=!!(tg&&tg.initData);
+
+/* back to the document this page was opened from */
+var fromDoc=/[?&]from=doc\b/.test(location.search), back=document.getElementById('back');
+function goBack(){if(history.length>1)history.back();else location.href='/'}
+if(fromDoc){
+  if(inTg&&tg.BackButton){tg.BackButton.show();tg.BackButton.onClick(goBack)}
+  back.hidden=false;back.addEventListener('click',goBack);
+}
+/* inside Telegram a link out opens in its browser and the page stays */
+document.addEventListener('click',function(e){
+  var a=e.target.closest&&e.target.closest('a[data-out]');if(!a||!inTg)return;
+  e.preventDefault();
+  if(/^https:\/\/t\.me\//.test(a.href)&&tg.openTelegramLink)tg.openTelegramLink(a.href);else tg.openLink(a.href);
+});
+
+var still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+var vh=window.innerHeight;
+function clamp(v){return v<0?0:v>1?1:v}
+/* how far an element has travelled: 0 when its top meets `a` of the screen, 1 when its bottom meets `b` */
+function travel(el,a,b){var r=el.getBoundingClientRect();return clamp((vh*a-r.top)/((vh*a-r.top)+(r.bottom-vh*b)||1))}
+
+/* the sentence: one span per word */
+var fillP=document.getElementById('fill'), words=[];
+(function split(node){
+  [].slice.call(node.childNodes).forEach(function(n){
+    if(n.nodeType===3){
+      var frag=document.createDocumentFragment();
+      n.textContent.split(/(\s+)/).forEach(function(w){if(!w)return;if(/^\s+$/.test(w)){frag.appendChild(document.createTextNode(w));return}var s=document.createElement('span');s.textContent=w;words.push(s);frag.appendChild(s)});
+      n.parentNode.replaceChild(frag,n);
+    }else split(n);
+  });
+})(fillP);
+
+/* the story: dots, chapters and phone screens */
+var story=document.getElementById('story'), dotsBox=document.getElementById('dots');
+var chs=[].slice.call(document.querySelectorAll('#texts .ch')), views=[].slice.call(document.querySelectorAll('.view'));
+var N=chs.length, cur=0, dots=[];
+chs.forEach(function(c,i){
+  var b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-label',c.querySelector('h3').textContent);b.innerHTML='<i></i>';
+  b.addEventListener('click',function(){var top=story.getBoundingClientRect().top+window.scrollY;window.scrollTo({top:top+i*vh+2,behavior:still?'auto':'smooth'})});
+  dotsBox.appendChild(b);dots.push(b);
+});
+function show(i){
+  if(i===cur)return;
+  views.forEach(function(v,k){v.classList.toggle('on',k===i);v.classList.toggle('was',k<i)});
+  chs.forEach(function(c,k){c.classList.toggle('on',k===i)});
+  dots.forEach(function(d,k){d.setAttribute('aria-selected',k===i?'true':'false')});
+  cur=i;
+}
+dots[0].setAttribute('aria-selected','true');
+
+/* the phone takes the room it has */
+var fit=document.getElementById('fit'), phone=fit.querySelector('.phone');
+function size(){var r=fit.getBoundingClientRect();var k=Math.min(1.1,(r.height-8)/620,(r.width-8)/300);phone.style.setProperty('--k',Math.max(.4,k).toFixed(3))}
+
+var hero=document.querySelector('.shot'), run=document.getElementById('run'), fillBox=document.querySelector('[data-track=fill]');
+var works=[].slice.call(document.querySelectorAll('.work'));
+function frame(){
+  var y=window.scrollY;
+  if(!still){
+    var h=travel(hero,1,.25);
+    hero.style.setProperty('--open',((1-h)*7).toFixed(2));
+    hero.style.setProperty('--zoom',h.toFixed(3));
+    run.style.setProperty('--x',(-y*.45%(run.scrollWidth/2||1)).toFixed(1)+'px');
+    var f=travel(fillBox,.85,.45)*words.length;
+    for(var i=0;i<words.length;i++)words[i].style.setProperty('--w',clamp(f-i).toFixed(2));
+    // a card under the next one shrinks a little as the next one covers it
+    for(var j=0;j<works.length-1;j++){var nx=works[j+1].getBoundingClientRect().top, me=works[j].getBoundingClientRect();
+      works[j].style.setProperty('--under',clamp((me.bottom-nx)/(me.height||1)).toFixed(3))}
+  }
+  var sr=story.getBoundingClientRect(), p=clamp(-sr.top/(sr.height-vh||1))*N;
+  show(Math.min(N-1,Math.floor(p)));
+  dots.forEach(function(d,k){d.firstChild.style.setProperty('--f',clamp(p-k).toFixed(3))});
+}
+var ticking=false;
+function onScroll(){if(!ticking){ticking=true;requestAnimationFrame(function(){ticking=false;frame()})}}
+window.addEventListener('scroll',onScroll,{passive:true});
+window.addEventListener('resize',function(){vh=window.innerHeight;size();frame()});
+if(tg&&tg.onEvent)tg.onEvent('viewportChanged',function(){vh=window.innerHeight;size();frame()});
+size();frame();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){size();frame()});
+})();
+</script>
+</body>
+</html>
