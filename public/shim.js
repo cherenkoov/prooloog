@@ -286,6 +286,19 @@
     drop: function (eventId, date) { return api('DELETE', '/events/' + encodeURIComponent(eventId) + '/notes/' + date); }
   };
   // Onboarding of a project: the link for a chat, who filled the form in and what they answered. For the owner only.
+  // A master's own Google and Zoom (src/master.js). The sign-in opens outside the app: in Telegram through its browser.
+  var masterNs = {
+    get: function (pid) { return api('GET', '/master/' + encodeURIComponent(pid)); },
+    connect: function (pid, svc) {
+      return api('POST', '/master/' + encodeURIComponent(pid) + '/connect', { svc: svc }).then(function (j) {
+        var opened = false;
+        try { if (inTg && typeof tg.openLink === 'function') { tg.openLink(j.url); opened = true; } } catch (e) { /* falls back to the link on the page */ }
+        if (!opened) { try { opened = !!window.open(j.url, '_blank', 'noopener'); } catch (e) { opened = false; } }
+        return { url: j.url, opened: opened };
+      });
+    },
+    disconnect: function (pid, svc) { return api('DELETE', '/master/' + encodeURIComponent(pid) + '/connect?svc=' + encodeURIComponent(svc)); }
+  };
   var onboardNs = {
     get: function (pid) { return api('GET', '/onboard/' + encodeURIComponent(pid)); },
     on: function (pid, form) { return api('POST', '/onboard/' + encodeURIComponent(pid), form ? { form: form } : {}); },
@@ -345,6 +358,7 @@
         if (name === 'share') return lead ? shareNs : null;
         if (name === 'chat') return lead ? chatNs : null;
         if (name === 'onboard') return lead ? onboardNs : null;
+        if (name === 'master') return lead ? masterNs : null;
         if (name === 'notes') return notesNs;
         // the journal of actions is kept by the server, so the page does not write its own
         if (name === 'journal') return { server: true };

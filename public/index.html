@@ -906,6 +906,30 @@ button.pl-d:hover b{color:var(--accent)}
 .lg-full{padding-top:calc(16px + var(--sat))}
 #tabs{padding-bottom:var(--sab)}
 @media (max-width:899px){#top{padding-top:calc(10px + var(--sat))}.lg-full{padding-top:calc(12px + var(--sat))}}
+/* master: booking, sessions, the form, settings */
+.ms-steps{display:grid;gap:6px;margin:4px 0 10px}
+.ms-step{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:none;color:inherit;font:inherit;cursor:pointer}
+.ms-step i{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:13px;flex:none}
+.ms-step.ok i{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.ms-list{display:grid;gap:6px}
+.ms-row{display:flex;align-items:center;gap:8px}
+.ms-r-b{flex:1;display:grid;grid-template-columns:auto 1fr;gap:2px 12px;text-align:left;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:none;color:inherit;font:inherit;cursor:pointer}
+.ms-r-d{font-variant-numeric:tabular-nums;color:var(--mute);grid-row:span 2;align-self:center}
+.ms-r-b small{color:var(--mute)}
+.ms-acc{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.ms-acc small,.ms-cal small{display:block;color:var(--mute);font-size:13px}
+.ms-cals{display:grid;gap:6px}
+.ms-cal{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.ms-cal.soon{opacity:.6;cursor:default}
+.ms-cal input{width:auto;flex:none;margin:3px 0 0}
+.ms-cal span{flex:1;text-align:left}
+.ms-row a.btn{text-decoration:none}
+.ms-dn{display:flex;align-items:center;gap:8px}
+.ms-dn input{width:auto;margin:0}
+.ms-days{display:grid;gap:6px;margin:6px 0 12px}
+.ms-day{display:grid;grid-template-columns:minmax(64px,1fr) minmax(0,112px) auto minmax(0,112px);gap:8px;align-items:center}
+.ms-day input[type=time]{width:100%;min-width:0;font-variant-numeric:tabular-nums}
+.ms-day .ms-dn{white-space:nowrap}
 /* game: sprints, quests by branch, a report a day */
 .gm-wk{display:flex;align-items:center;gap:8px;font-weight:600;font-variant-numeric:tabular-nums}
 .gm-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:8px 0 14px}
@@ -983,10 +1007,11 @@ var ui={view:'overview',project:'all',boardMode:'tasks',col:'todo',pcol:'active'
 var db=null;
 var ST={idea:'Идея',active:'В работе',paused:'Пауза',done:'Готово'},STO=['idea','active','paused','done'];
 var TS={todo:'Очередь',doing:'В работе',done:'Готово'},TSO=['todo','doing','done'];
-var VIEWS={overview:'Обзор',plan:'План',board:'Борда',calendar:'Календарь',milestones:'Вёрсты',content:'Контент',services:'Услуги',budget:'Бюджет',team:'Команда',contacts:'Контакты'};
+var VIEWS={overview:'Обзор',plan:'План',board:'Борда',calendar:'Календарь',milestones:'Вёрсты',content:'Контент',services:'Услуги',budget:'Бюджет',team:'Команда',contacts:'Контакты',mbook:'Запись',msess:'Сессии',mform:'Анкета',mset:'Настройки'};
 // the owner, or a coordinator: someone who runs the projects they see (money, people, messages, onboarding, access)
 function boss(){return ui.owner||ui.mg}
-function views(){return Object.keys(VIEWS).filter(function(v){return boss()||(v!=='budget'&&v!=='contacts'&&v!=='team')})}
+// a master's project has its own four views (see «master» below); everything else has the usual ones
+function views(){if(mView())return MV.slice();return Object.keys(VIEWS).filter(function(v){return MV.indexOf(v)<0&&(boss()||(v!=='budget'&&v!=='contacts'&&v!=='team'))})}
 var MON=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
 var MONG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 var MONP=['январе','феврале','марте','апреле','мае','июне','июле','августе','сентябре','октябре','ноябре','декабре'];
@@ -1008,6 +1033,10 @@ var ICON={
   contacts:'<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="7.5" cy="7.5" r="2.7"/><path d="M2.5 16c.5-2.7 2.5-4 5-4s4.5 1.3 5 4M13 5.2a2.6 2.6 0 010 5M14.6 12.3c1.6.6 2.6 1.8 2.9 3.7"/></svg>',
   content:'<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 8v4l9 4V4L3 8zM12 7.5c1.6.3 2.6 1.2 2.6 2.5s-1 2.2-2.6 2.5M6 13v3"/></svg>',
   plan:'<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5l1.5 1.5 2.5-3M3.5 11l1.5 1.5 2.5-3M10.5 5.5H17M10.5 11H17M4 16.5h13"/></svg>',
+  mbook:'<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12.5" rx="2"/><path d="M3 8.5h14M7 3v3M13 3v3M7.5 12.5l2 2 3.5-3.5"/></svg>',
+  msess:'<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="10" height="10" rx="2"/><path d="M12.5 9l5-3v8l-5-3"/></svg>',
+  mform:'<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5h7l3.5 3.5v11.5h-10.5z"/><path d="M8 9h5M8 12h5M8 15h3"/></svg>',
+  mset:'<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 6h8M15 6h2M3 14h2M9 14h8"/><circle cx="13" cy="6" r="2"/><circle cx="7" cy="14" r="2"/></svg>',
   more:'<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4.5" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="15.5" cy="10" r="1.6"/></svg>',
   plus:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>',
   expand:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5L9 7M2.5 13.5L7 9"/></svg>',
@@ -1202,8 +1231,8 @@ function projGroupsHtml(){
 function drawSide(){
   var n=S.projects.filter(function(p){return p.status==='active'}).length,side=$('#side'),old=side.querySelector('.side-list'),st=old?old.scrollTop:0,own=ui.owner&&ui.mode==='ready';
   side.innerHTML='<div class="side-top"><div class="brand"><span class="brand-t">Проекты</span><button class="btn sm ic w" data-act="new" data-kind="project" aria-label="Новый проект" title="Новый проект">'+ICON.plus+'</button><span class="brand-s">'+n+' в работе</span></div>'+sideNext()+'<div id="sn-meet">'+sideMeet()+'</div>'+projAllHtml()+'</div>'+
-    '<div class="side-list">'+projGroupsHtml()+'</div>'+
-    '<div class="side-load">'+(own?actBox()+'<div class="side-data"><button class="btn sm" data-act="data">Данные</button><button class="btn sm ic" data-act="share" aria-label="Доступ и приглашения" title="Доступ и приглашения">'+ICON.share+'</button></div>':'')+'<div class="ph"><h2>Загрузка недели</h2><button class="btn sm w" data-act="settings">Настройки</button></div>'+loadHtml(true)+'</div>';
+    '<div class="side-list">'+projGroupsHtml()+'</div>'+(mOnly()?'':
+    '<div class="side-load">'+(own?actBox()+'<div class="side-data"><button class="btn sm" data-act="data">Данные</button><button class="btn sm ic" data-act="share" aria-label="Доступ и приглашения" title="Доступ и приглашения">'+ICON.share+'</button></div>':'')+'<div class="ph"><h2>Загрузка недели</h2><button class="btn sm w" data-act="settings">Настройки</button></div>'+loadHtml(true)+'</div>');
   var nw=side.querySelector('.side-list');if(nw&&st)nw.scrollTop=st;
 }
 function drawTop(){
@@ -1215,7 +1244,7 @@ function drawTop(){
   h+='<button class="btn help" data-act="tour" aria-label="Обучение: как пользоваться" title="Как пользоваться">?</button>';
   h+='<button class="btn pri add w" data-act="add" aria-label="Добавить">'+ICON.plus+'<span class="only-d">Добавить</span></button>';
   $('#top').innerHTML=h;
-  var vsAll=views(),mainV=['overview','plan','board','calendar'].filter(function(v){return vsAll.indexOf(v)>=0}),restV=vsAll.filter(function(v){return mainV.indexOf(v)<0});
+  var vsAll=views(),mainV=(mView()?MV:['overview','plan','board','calendar']).filter(function(v){return vsAll.indexOf(v)>=0}),restV=vsAll.filter(function(v){return mainV.indexOf(v)<0});
   $('#tabs').innerHTML=mainV.map(function(v){return '<button class="'+(ui.view===v?'on':'')+'" data-act="view" data-v="'+v+'"'+(ui.view===v?' aria-current="page"':'')+'>'+ICON[v]+'<span>'+VIEWS[v]+'</span></button>'}).join('')+(restV.length?'<button class="'+(restV.indexOf(ui.view)>=0?'on':'')+'" data-act="more">'+ICON.more+'<span>Ещё</span></button>':'');
   var note=$('#note'),msg='';
   if(ui.mode==='loading')msg='Загружаю данные…';
@@ -1292,6 +1321,128 @@ function drawOverviewOne(p){
   return h+notesPanel(p);
 }
 
+/* ---------- master: a project for one person who receives clients (project.master.on). Its own short set of views:
+   booking, sessions, the form before a session, settings. Calls go through the master's own Google and Zoom. ---------- */
+var MV=['mbook','msess','mform','mset'];
+var MDOW=[['1','Понедельник','Пн'],['2','Вторник','Вт'],['3','Среда','Ср'],['4','Четверг','Чт'],['5','Пятница','Пт'],['6','Суббота','Сб'],['7','Воскресенье','Вс']];
+var MCALL={meet:'Google Meet',zoom:'Zoom',link:'Своя постоянная ссылка'};
+var msNs=null,mst={};
+function mOn(p){return !!(p&&p.master&&p.master.on)}
+// the master's project on screen, or null. A person whose every project is a master's sees nothing else.
+function mView(){var p=ui.project==='all'?null:P(ui.project);return mOn(p)?p:null}
+function mOnly(){return !ui.owner&&S.projects.length>0&&S.projects.every(mOn)}
+function mSet(p){
+  var m=Object.assign({min:60,gap:15,call:'meet',link:'',tz:'',calendar:'',hours:{}},(p&&p.master)||{}),h={};
+  MDOW.forEach(function(x){var o=m.hours&&m.hours[x[0]]||{};h[x[0]]={on:o.on===undefined?+x[0]<=5:!!o.on,from:/^\d{2}:\d{2}$/.test(o.from||'')?o.from:'10:00',to:/^\d{2}:\d{2}$/.test(o.to||'')?o.to:'18:00'}});
+  m.hours=h;if(!MCALL[m.call])m.call='meet';return m;
+}
+function mLoad(pid,force){
+  var x=mst[pid];if(!msNs||(x&&x.st==='load')||(x&&!force&&Date.now()-x.at<30000))return;
+  mst[pid]={st:'load',d:x?x.d:null,at:Date.now()};
+  Promise.resolve(msNs.get(pid)).then(function(d){mst[pid]={st:'ok',d:d,at:Date.now()};if(mView()&&mView().id===pid)render()},function(){mst[pid]={st:'err',d:x?x.d:null,at:0};if(mView()&&mView().id===pid)render()});
+}
+function mAcc(pid){var x=mst[pid];return x&&x.d?x.d:null}
+function mCallReady(p){
+  var m=mSet(p),a=mAcc(p.id);
+  if(m.call==='link')return /^https?:\/\/\S+$/i.test(m.link);
+  return !!(a&&a[m.call==='zoom'?'zoom':'google']&&a[m.call==='zoom'?'zoom':'google'].connected)||/^https?:\/\/\S+$/i.test(m.link);
+}
+function mHoursText(m){
+  var on=MDOW.filter(function(x){return m.hours[x[0]].on});
+  if(!on.length)return 'дни приёма не выбраны';
+  return on.map(function(x){var h=m.hours[x[0]];return DOW[(+x[0])%7===0?6:+x[0]-1]+' '+h.from+'–'+h.to}).join(', ');
+}
+function mSessions(pid){return S.events.filter(function(e){return e.project===pid}).sort(function(a,b){var x=(a.date||'')+(a.time||''),y=(b.date||'')+(b.time||'');return x<y?-1:x>y?1:0})}
+function mRow(e){
+  var link=/^https?:\/\/\S+$/i.test(e.link||'')?e.link:'';
+  return '<div class="ms-row"><button class="ms-r-b" data-act="edit" data-kind="event" data-id="'+esc(e.id)+'"><span class="ms-r-d">'+esc(fmt(e.date))+(e.time?' · '+esc(e.time):'')+'</span><span class="ms-r-t">'+esc(e.title||'Сессия')+'</span><small>'+esc(CALLS[e.call]||(link?'Ссылка':'Без созвона'))+'</small></button>'+(link?'<a class="btn sm" href="'+esc(link)+'" target="_blank" rel="noopener">Войти</a>':'')+'</div>';
+}
+function drawMBook(p){
+  mLoad(p.id);
+  var m=mSet(p),a=mAcc(p.id),cal=a&&a.calendars?a.calendars.filter(function(c){return c.state==='connected'})[0]:null;
+  if(boss()&&obNs)obLoad(p.id);
+  var hasForm=ob[p.id]&&ob[p.id].d&&ob[p.id].d.form;
+  var steps=[[mCallReady(p),'Созвон: '+MCALL[m.call],'mset'],[!!cal,'Календарь'+(cal?': '+cal.name:''),'mset'],[MDOW.some(function(x){return m.hours[x[0]].on}),'Часы приёма','mset'],[!!hasForm,'Анкета перед сессией','mform']];
+  var done=steps.filter(function(s){return s[0]}).length;
+  var h='<section class="panel"><div class="ph"><h2>Готовность к записи</h2><span class="pill">'+done+' из '+steps.length+'</span></div><div class="ms-steps">'+steps.map(function(s){return '<button class="ms-step'+(s[0]?' ok':'')+'" data-act="view" data-v="'+s[2]+'"><i aria-hidden="true">'+(s[0]?'✓':'')+'</i><span>'+esc(s[1])+'</span></button>'}).join('')+'</div>'+
+    '<p class="sg-out">Когда всё отмечено, клиенты смогут записываться сами по ссылке: выбрать свободное время, заполнить анкету и получить ссылку на созвон.</p></section>';
+  h+='<section class="panel"><div class="ph"><h2>Правила записи</h2><button class="btn sm" data-act="view" data-v="mset">Изменить</button></div><div class="kv">'+
+    '<span class="k">Сессия</span><span class="v">'+m.min+' мин, перерыв '+m.gap+' мин</span>'+
+    '<span class="k">Приём</span><span class="v">'+esc(mHoursText(m))+'</span>'+
+    '<span class="k">Часовой пояс</span><span class="v">'+esc(m.tz||appTz()||deviceTz())+'</span>'+
+    '<span class="k">Созвон</span><span class="v">'+esc(MCALL[m.call])+'</span></div></section>';
+  return h;
+}
+function drawMSess(p){
+  var all=mSessions(p.id),t=today(),soon=all.filter(function(e){return (e.date||'')>=t}),past=all.filter(function(e){return (e.date||'')<t}).reverse();
+  var h='<section class="panel"><div class="ph"><h2>Ближайшие сессии</h2>'+(ui.ro?'':'<button class="btn sm pri" data-act="ms-new">Новая сессия</button>')+'</div>'+(soon.length?'<div class="ms-list">'+soon.map(mRow).join('')+'</div>':'<p class="sg-out">Сессий впереди нет.</p>')+'</section>';
+  if(past.length)h+='<section class="panel"><div class="ph"><h2>Прошедшие</h2></div><div class="ms-list">'+past.slice(0,30).map(mRow).join('')+'</div></section>';
+  return h;
+}
+function drawMForm(p){
+  var pan=obPanel(p);
+  return '<section class="panel"><div class="ph"><h2>Анкета перед сессией</h2></div><p class="sg-out">Короткие вопросы, на которые клиент отвечает при записи: о его деле и запросе. Ответы видны в карточке сессии.</p></section>'+(pan||'<section class="panel"><p class="sg-out">Анкету настраивает координатор проекта.</p></section>');
+}
+function mAccHtml(p,svc){
+  var a=mAcc(p.id),s=a&&a[svc],name=svc==='zoom'?'Zoom':'Google',st,btn='';
+  if(!a)st=mst[p.id]&&mst[p.id].st==='err'?'не удалось проверить':'проверяю…';
+  else if(!s.configured)st='на сервере пока нет ключей '+name;
+  else if(s.connected)st='подключён'+(s.email?': '+s.email:'')+(s.at?' · '+fmt(s.at.slice(0,10)):'');
+  else if(s.broken)st='вход перестал работать, подключи заново';
+  else st='не подключён';
+  if(a&&s.configured&&!ui.ro)btn=s.connected?'<button type="button" class="btn sm" data-act="ms-off" data-svc="'+svc+'" data-id="'+esc(p.id)+'">Отключить</button>':'<button type="button" class="btn sm pri" data-act="ms-on" data-svc="'+svc+'" data-id="'+esc(p.id)+'">Подключить '+name+'</button>';
+  return '<div class="ms-acc"><div><b>'+(svc==='zoom'?'Zoom':'Google Meet')+'</b><small>'+esc(st)+'</small></div>'+btn+'</div>';
+}
+function drawMSet(p){
+  mLoad(p.id);
+  var m=mSet(p),a=mAcc(p.id),dis=ui.ro?' disabled':'',tzs=TZL.slice();
+  if(m.tz&&!tzs.some(function(z){return z[0]===m.tz}))tzs.unshift([m.tz,m.tz]);
+  var h='<section class="panel"><div class="ph"><h2>Созвоны</h2></div><p class="sg-out">Встречи создаются на твоём аккаунте: ссылка на сессию приходит сама.</p>'+mAccHtml(p,'google')+mAccHtml(p,'zoom')+'<p class="sg-out" id="ms-out" role="status"></p></section>';
+  h+='<section class="panel"><div class="ph"><h2>Календарь</h2></div><p class="sg-out">Из календаря берутся занятые часы, чтобы клиент видел только свободное время. Запись сессии сразу появляется в календаре.</p><div class="ms-cals">'+
+    (a&&a.calendars?a.calendars:[{id:'google',name:'Google Calendar',state:'',how:''},{id:'apple',name:'Apple Calendar (iCloud)',state:'',how:''},{id:'notion',name:'Notion',state:'',how:''}]).map(function(c){
+      var st=c.state==='connected'?'подключён':c.state==='ready'?'подключается входом в Google выше':c.state==='soon'?'скоро':c.state==='unavailable'?'на сервере пока нет ключей Google':'';
+      return '<label class="ms-cal'+(c.state==='soon'?' soon':'')+'"><input type="radio" name="ms-cal" value="'+esc(c.id)+'"'+(m.calendar===c.id?' checked':'')+(c.state==='soon'||ui.ro?' disabled':'')+' data-act="ms-cal" data-id="'+esc(p.id)+'"><span><b>'+esc(c.name)+'</b><small>'+esc(st)+(c.how?' · '+esc(c.how):'')+'</small></span></label>';
+    }).join('')+'</div></section>';
+  h+='<section class="panel"><div class="ph"><h2>Приём</h2></div><form class="form" data-form="ms-set" data-id="'+esc(p.id)+'">'+
+    '<div class="f2">'+fld('Длительность сессии',sel('min',[[30,'30 минут'],[45,'45 минут'],[60,'1 час'],[90,'1,5 часа'],[120,'2 часа']].map(function(x){return [String(x[0]),x[1]]}),String(m.min)))+
+    fld('Перерыв между сессиями',sel('gap',[[0,'Без перерыва'],[10,'10 минут'],[15,'15 минут'],[30,'30 минут'],[60,'1 час']].map(function(x){return [String(x[0]),x[1]]}),String(m.gap)))+'</div>'+
+    fld('Часовой пояс приёма',sel('tz',[['','Как в приложении']].concat(tzs),m.tz))+
+    '<div class="ms-days">'+MDOW.map(function(x){var d=m.hours[x[0]];return '<div class="ms-day"><label class="ms-dn" title="'+x[1]+'"><input type="checkbox" name="on'+x[0]+'"'+(d.on?' checked':'')+dis+' aria-label="'+x[1]+'"> '+x[2]+'</label><input type="time" name="from'+x[0]+'" value="'+d.from+'" aria-label="'+x[1]+': с"'+dis+'><span>–</span><input type="time" name="to'+x[0]+'" value="'+d.to+'" aria-label="'+x[1]+': до"'+dis+'></div>'}).join('')+'</div>'+
+    fld('Созвон по умолчанию',sel('call',Object.keys(MCALL).map(function(k){return [k,MCALL[k]]}),m.call))+
+    fld('Своя постоянная ссылка: запасная, если аккаунт не подключён',inp('link',m.link,'type="url" maxlength="500" placeholder="https://…"'))+
+    (ui.ro?'':'<div class="acts"><button type="submit" class="btn pri">Сохранить</button></div>')+'<p class="sg-out" id="ms-saved" role="status"></p></form></section>';
+  return h;
+}
+function drawMaster(p){
+  if(ui.view==='msess')return drawMSess(p);
+  if(ui.view==='mform')return drawMForm(p);
+  if(ui.view==='mset')return drawMSet(p);
+  return drawMBook(p);
+}
+function msSave(kind,id,v){
+  if(kind!=='ms-set'||ui.ro)return;
+  var p=P(id);if(!p)return;
+  var hours={};MDOW.forEach(function(x){var f=/^\d{2}:\d{2}$/.test(v['from'+x[0]])?v['from'+x[0]]:'10:00',t=/^\d{2}:\d{2}$/.test(v['to'+x[0]])?v['to'+x[0]]:'18:00';hours[x[0]]={on:!!v['on'+x[0]],from:f,to:t>f?t:f}});
+  var link=/^https?:\/\/\S+$/i.test(v.link||'')?v.link.slice(0,500):'';
+  patch('projects',id,{master:{min:Math.max(15,Math.min(480,+v.min||60)),gap:Math.max(0,Math.min(120,+v.gap||0)),tz:tzOk(v.tz)?v.tz:'',call:MCALL[v.call]?v.call:'meet',link:link,hours:hours}});
+  var o=$('#ms-saved');if(o)o.textContent='Сохранено.';
+}
+function msClick(d,t){
+  var pid=d.id||(mView()||{}).id,p=P(pid);
+  if(d.act==='ms-new'){if(!p||ui.ro)return;var m=mSet(p);formEvent(null,{project:p.id,call:m.call==='link'?'other':m.call,link:m.call==='link'?m.link:'',title:'Сессия'});return}
+  if(!p||!msNs)return;
+  var out=function(x){var o=$('#ms-out');if(o)o.innerHTML=x};
+  if(d.act==='ms-on'){
+    t.disabled=true;out('Открываю вход…');
+    Promise.resolve(msNs.connect(p.id,d.svc)).then(function(r){t.disabled=false;out(r.opened?'Вход открыт в браузере. Когда закончишь, вернись сюда: статус обновится сам.':'<a href="'+esc(r.url)+'" target="_blank" rel="noopener">Открыть вход</a>');var n=0,iv=setInterval(function(){mLoad(p.id,true);if(++n>=20)clearInterval(iv)},6000)},
+      function(e){t.disabled=false;out(e&&e.code==='not_configured'?'На сервере пока нет ключей этого сервиса.':e&&e.code==='not_master'?'Проект ещё не отмечен как проект мастера.':'Не получилось открыть вход. Попробуй ещё раз.')});
+  }else if(d.act==='ms-off'){
+    t.disabled=true;
+    Promise.resolve(msNs.disconnect(p.id,d.svc)).then(function(r){mst[p.id]={st:'ok',d:r,at:Date.now()};render()},function(){t.disabled=false;out('Не получилось отключить.')});
+  }else if(d.act==='ms-cal'){
+    if(!ui.ro)patch('projects',p.id,{master:{calendar:t.value}});
+  }
+}
 /* ---------- game: a project played in weekly sprints (rules of Life Game 1.1) ---------- */
 var GBR=['spirit','soul','body'],GBN={spirit:'Дух',soul:'Душа',body:'Тело'},GBG={spirit:'Духа',soul:'Души',body:'Тела'},GBI={spirit:'🜁',soul:'♡',body:'△'};
 var GLV=[10,20,30],GRULES={report:5,help:10,helpMax:3,all:30,party:20,team:10};
@@ -2803,7 +2954,7 @@ function obPaint(pid){
   if(sh&&sh.dataset.id===pid)sh.innerHTML=obSheet(pid,sh.dataset.kind==='inv');
   var tp=$('#tm-p');
   if(tp&&tp.dataset.id===pid&&p)tp.outerHTML=teamPanel(p);
-  if(ob[pid]&&ob[pid].st==='ok'&&(ui.view==='team'||ui.view==='contacts')&&$('#sheet').hidden)render();
+  if(ob[pid]&&ob[pid].st==='ok'&&(ui.view==='team'||ui.view==='contacts'||ui.view==='mbook')&&$('#sheet').hidden)render();
 }
 function obPanel(p){
   if(!boss()||!obNs)return '';
@@ -3955,12 +4106,16 @@ function draw(){
   mnCache=null;
   if(!boss()&&(ui.view==='budget'||ui.view==='contacts'||ui.view==='team'))ui.view='overview';
   if(ui.mode==='ready'&&ui.project!=='all'&&!P(ui.project))ui.project='all';
+  // a master sees their own project, in its own views; leaving a master's project brings the usual views back
+  if(ui.mode==='ready'&&ui.project==='all'&&mOnly())ui.project=sorted(S.projects)[0].id;
+  if(mView()){if(MV.indexOf(ui.view)<0)ui.view='mbook'}else if(ui.mode==='ready'&&MV.indexOf(ui.view)>=0)ui.view='overview';
   var keep={},a=document.activeElement,aid=a&&a.classList&&a.classList.contains('keep')?a.id:null,s0,s1;
   Array.prototype.forEach.call(document.querySelectorAll('#view .keep'),function(el){keep[el.id]=el.value});
   if(aid){try{s0=a.selectionStart;s1=a.selectionEnd}catch(e){}}
   drawSide();drawTop();
   var p=ui.project==='all'?null:P(ui.project),h;
-  if(ui.view==='board')h=drawBoard();
+  if(mView())h=drawMaster(p);
+  else if(ui.view==='board')h=drawBoard();
   else if(ui.view==='plan')h=drawPlan();
   else if(ui.view==='calendar')h=drawCalendar();
   else if(ui.view==='milestones')h=drawMilestones();
@@ -4035,6 +4190,7 @@ function formProject(id){
     fld('Витрина: что о проекте видят гости',ta('show',p.show,3,'maxlength="2000" placeholder="Что это за проект, простыми словами. Этот текст видят люди, которые заполнили анкету-приглашение; задач и внутренних записей они не видят"'))+
     fld('Следующий шаг',inp('next',p.next,'maxlength="240"'))+
     fld('Игра: недельные спринты, квесты по веткам Дух, Душа и Тело, отчёт дня и XP','<input type="checkbox" id="f-game" name="game"'+(gOn(p)?' checked':'')+'>','fc rev')+
+    fld('Мастер: профиль для приёма клиентов. Только запись, сессии, анкета и настройки, созвоны на аккаунтах мастера','<input type="checkbox" id="f-master" name="master"'+(mOn(p)?' checked':'')+'>','fc rev')+
     fld('Люди',inp('people',p.people,'maxlength="240" placeholder="Кто участвует"'))+
     fld('Ссылки: по одной в строке, «Название | https://…»',ta('links',links,3))+
     fld('Заметки',ta('notes',p.notes,5))),null,!id);
@@ -4743,7 +4899,7 @@ function save(kind,id,v,form){
   if(kind==='project'){
     if(!v.name)return;
     var links=(v.links||'').split('\n').map(function(l){var i=l.lastIndexOf('|'),t=i<0?'':l.slice(0,i).trim(),u=(i<0?l:l.slice(i+1)).trim();return /^https?:\/\//i.test(u)?{t:(t||u.replace(/^https?:\/\//i,'')).slice(0,80),u:u.slice(0,500)}:null}).filter(Boolean).slice(0,12);
-    data={name:v.name,area:v.area||'',status:STO.indexOf(v.status)<0?'idea':v.status,color:+v.color||0,why:(v.why||'').replace(/\s+/g,' ').slice(0,240),next:v.next||'',hours:Math.max(0,Math.min(100,+v.hours||0)),people:v.people||'',links:links,notes:v.notes||'',show:(v.show||'').trim().slice(0,2000),game:{on:!!v.game}};
+    data={name:v.name,area:v.area||'',status:STO.indexOf(v.status)<0?'idea':v.status,color:+v.color||0,why:(v.why||'').replace(/\s+/g,' ').slice(0,240),next:v.next||'',hours:Math.max(0,Math.min(100,+v.hours||0)),people:v.people||'',links:links,notes:v.notes||'',show:(v.show||'').trim().slice(0,2000),game:{on:!!v.game},master:{on:!!v.master}};
     if(id)patch('projects',id,data);else{id=uid('p');data.order=maxOrder(S.projects)+1;put('projects',id,data);setProject(id,true)}
   }else if(kind==='task'){
     if(!v.title||!v.project)return;
@@ -4938,7 +5094,9 @@ document.addEventListener('change',function(e){
   else{o=byId(S.tasks,t.dataset.id);if(o&&TS[v]&&o.status!==v)patch('tasks',o.id,{status:v})}
 });
 document.addEventListener('change',function(e){
-  var t=e.target;if(!t||t.id!=='ev-lang')return;
+  var t=e.target;
+  if(t&&t.name==='ms-cal'){msClick({act:'ms-cal',id:t.dataset.id},t);return}
+  if(!t||t.id!=='ev-lang')return;
   var o=byId(S.events,t.dataset.id);if(!o||ui.ro)return;
   var v=GLANG[t.value]?t.value:'';o.lang=v;patch('events',o.id,{lang:v});
   var sb=$('#ev-share');if(sb)sb.innerHTML=evShareBox(o);
@@ -4953,13 +5111,14 @@ document.addEventListener('click',function(e){
   if(ui.dragging||ui.justDragged)return;
   var d=t.dataset,o;
   if(/^g-/.test(d.act||'')){gClick(d,t);return}
+  if(/^ms-/.test(d.act||'')){if(d.act!=='ms-cal')msClick(d,t);return}
   switch(d.act){
     case 'view':if(!$('#sheet').hidden)closeSheet();setView(d.v);break;
     case 'proj':setProject(d.id);break;
     case 'report':setProject(d.id);setView('overview');ui.rep=true;render();break;
     case 'report-back':ui.rep=false;render();break;
     case 'switch':openSheet('Проекты','<div class="plist">'+projListHtml()+'</div>');break;
-    case 'add':addMenu();break;
+    case 'add':if(mView())msClick({act:'ms-new',id:mView().id},t);else addMenu();break;
     case 'settings':formSettings();break;
     case 'close':closeSheet();break;
     case 'new':
@@ -5167,6 +5326,7 @@ document.addEventListener('submit',function(e){
   e.preventDefault();
   var f=e.target,i,txt;
   if(/^g-/.test(f.dataset.form||'')){gSave(f.dataset.form,f.dataset.id,vals(f),f);return}
+  if(/^ms-/.test(f.dataset.form||'')){msSave(f.dataset.form,f.dataset.id,vals(f));return}
   if(ui.ro)return;
   if(f.id==='inbox-f'){i=$('#inbox-i');txt=i.value.trim();if(!txt)return;i.value='';put('inbox',uid('i'),ui.scoped&&defProject()?{text:txt.slice(0,300),project:defProject()}:{text:txt.slice(0,300)})}
   else if(f.id==='log-f'){i=$('#log-i');txt=i.value.trim();if(!txt||ui.project==='all')return;i.value='';put('log',uid('l'),{project:ui.project,text:txt.slice(0,4000),tag:tagFromLabel(($('#log-tag')||{}).value||'insight'),at:new Date().toISOString()})}
@@ -5300,7 +5460,7 @@ function trPlace(){
 }
 /* First visit: start by itself once the data is on screen and nothing else is open. */
 function trAuto(){
-  if(tr.auto||ui.mode!=='ready')return;
+  if(tr.auto||ui.mode!=='ready'||mView())return; // the general tour is about views a master does not have
   tr.auto=true;
   if(trSeen()||ui.open||ui.openEv)return;
   setTimeout(function(){if(!tr.on&&!trSeen()&&$('#sheet').hidden&&!lg.full&&!ui.open&&!ui.openEv)trStart()},900);
@@ -5366,6 +5526,7 @@ function start(){
   Promise.resolve(c.use('downloads')).then(function(x){if(x&&typeof x.save==='function')dlNs=x}).catch(function(){});
   Promise.resolve(c.use('share')).then(function(x){if(x&&typeof x.list==='function'){shareNs=x;if(lg.sub)logMem()}}).catch(function(){});
   Promise.resolve(c.use('onboard')).then(function(x){if(x&&typeof x.get==='function'){obNs=x;render()}}).catch(function(){});
+  Promise.resolve(c.use('master')).then(function(x){if(x&&typeof x.get==='function'){msNs=x;render()}}).catch(function(){});
   Promise.resolve(c.use('journal')).then(function(x){lg.srv=!!(x&&x.server)}).catch(function(){lg.srv=false});
   Promise.resolve(c.use('chat')).then(function(x){if(x&&typeof x.post==='function'){chatNs=x;render()}}).catch(function(){});
   Promise.resolve(c.use('notes')).then(function(x){if(x&&typeof x.make==='function')notesNs=x}).catch(function(){});
