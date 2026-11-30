@@ -366,12 +366,13 @@ function fbtn(a,text,pri,extra){return '<button class="btn'+(pri?' pri':' sec')+
 /* a ticket tied to a meeting: when it is, by the clock of this phone; reminders for whoever has paid */
 var WMON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'], WDAY=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
 function wpad(n){return (n<10?'0':'')+n}
+function utcLabel(d){var m=-d.getTimezoneOffset(),a=Math.abs(m);return 'UTC'+(m?(m>0?'+':'−')+Math.floor(a/60)+(a%60?':'+wpad(a%60):''):'')}
 function gcalUrl(){var e=S.event,f=function(ms){return new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g,'')};return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(S.title)+'&dates='+f(e.ms)+'/'+f(e.ms+3600000)}
 function whenCard(after){
   var e=S.event;if(!e)return '';
   var d=new Date(e.ms), paid=(S.mine.paid||[]).length;
   var h='<section class="when"><span>Когда</span><b>'+d.getDate()+' '+WMON[d.getMonth()]+', '+WDAY[d.getDay()]+(e.timed?' · '+wpad(d.getHours())+':'+wpad(d.getMinutes()):'')+'</b>'+
-    '<p>'+(e.timed?'Время по часам вашего телефона.':'Время уточнят организаторы.')+'</p>';
+    '<p>'+(e.timed?'Это ваше местное время ('+utcLabel(d)+').':'Время уточнят организаторы.')+'</p>';
   if(after&&paid){
     h+=e.remind?'<p>Бот напомнит об эфире за день и за час до начала.</p><div class="row"><button class="btn" data-a="remind" data-on="0"'+(busy?' disabled':'')+'>Отключить напоминание</button>'
       :'<div class="row"><button class="btn pri" data-a="remind" data-on="1"'+(busy?' disabled':'')+'>'+(busy?'Включаю…':'Напомнить об эфире')+'</button>';

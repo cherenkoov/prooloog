@@ -719,7 +719,8 @@ async function confirm(doc, tg, by) {
   if (!hit) return null;
   await reward(next, hit).catch((e) => console.error('[offer] no cashback:', e.message));
   await linkBuyer(next.data, tg).catch((e) => console.error('[offer] the reminder keeps no link:', e.message));
-  if (cfg.botToken) await B.say(tg, 'Оплата счёта «' + esc(doc.data.title) + '» получена. Спасибо!' + (hit.code ? '\n\nВаш реферальный код: <code>' + esc(hit.code) + '</code>. Поделитесь им: скидка в счёте для всех, а за каждого нового человека вам придёт кэшбэк коинами. Баланс: /coins' : '')).catch(() => {});
+  const note = after(next.data.md);
+  if (cfg.botToken) await B.say(tg, 'Оплата счёта «' + esc(doc.data.title) + '» получена. Спасибо!' + (note ? '\n\n' + esc(flat(note)) : '') + (hit.code ? '\n\nВаш реферальный код: <code>' + esc(hit.code) + '</code>. Поделитесь им: скидка в счёте для всех, а за каждого нового человека вам придёт кэшбэк коинами. Баланс: /coins' : '')).catch(() => {});
   return hit;
 }
 // the coins this person puts into the invoice, or takes back; enough coins pay it whole

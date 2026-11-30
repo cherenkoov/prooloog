@@ -3623,7 +3623,7 @@ test('a ticket tied to a meeting: the date on the page, reminders for whoever pa
   const tz = await clock.appTz(), day = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
   const ID = 'of00000000c7', TOKEN = 'RRRRRRRRRRRRRRRR', EV = 'ev-ticket-1';
   await db.setDoc('events', EV, { project: 'p-blog', title: 'Эфир', date: day, time: '12:30', link: 'https://zoom.us/j/55', repeat: '', until: '', rem: [] });
-  await db.setDoc('offers', ID, { project: 'p-blog', title: 'Билет', md: '# Билет\n\n**К оплате: 12 USD**', token: TOKEN, kind: 'invoice', at: new Date().toISOString(), sent: [], answers: [] });
+  await db.setDoc('offers', ID, { project: 'p-blog', title: 'Билет', md: '# Билет\n\n**К оплате: 12 USD**\n\n## После оплаты\n\nСсылка: https://zoom.us/j/55', token: TOKEN, kind: 'invoice', at: new Date().toISOString(), sent: [], answers: [] });
   const LIDA = { id: 777821, first_name: 'Лида' }, page = (path, body) => call('POST', '/api/offer/' + TOKEN + path, { json: Object.assign({ initData: initData(LIDA) }, body || {}) });
   // not tied yet: no date on the page
   assert.equal((await page('/me')).json.event, undefined);
@@ -3649,8 +3649,10 @@ test('a ticket tied to a meeting: the date on the page, reminders for whoever pa
   assert.equal(got.length, 1, 'an hour before, and nothing five minutes before');
   assert.doesNotMatch(got[0], /zoom\.us/);
   // the coordinator confirms the transfer: from now on the reminder carries the link
+  const n0 = tgCalls.length;
   await update(tap(OWNER, 'of:k:' + ID + ':' + LIDA.id));
   assert.equal((await db.getDoc('evsubs', EV + '-' + LIDA.id)).data.nolink, false);
+  assert.match(to(LIDA.id, n0).map((p) => p.text).join('\n'), /Оплата счёта «Билет» получена\. Спасибо!\n\nСсылка: https:\/\/zoom\.us\/j\/55/);
   n = tgCalls.length;
   await remind.tick(start - 5 * 60000 + 2000);
   assert.match(to(LIDA.id, n).map((p) => p.text).join('\n'), /zoom\.us\/j\/55/);
