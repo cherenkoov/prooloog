@@ -624,7 +624,7 @@ async function onCommand(m, role, cmd, arg) {
   if (!owner && LEAD.includes(cmd) && role !== 'manager') return say(chat, LEADS_ONLY);
   if (!owner && !LEAD.includes(cmd)) return say(chat, 'Не знаю такую команду. Список: /help');
   if (cmd === 'digest') return feed(chat, arg);
-  if (cmd === 'offer' || cmd === 'invoice') return offer.list(chat);
+  if (cmd === 'offer' || cmd === 'invoice') return offer.list(chat, cmd, arg);
   if (cmd === 'map') return pmap.list(chat);
   if (cmd === 'ask') return askClaude(chat, uid, arg);
   if (cmd === 'end') {

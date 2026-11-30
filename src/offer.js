@@ -304,19 +304,33 @@ async function fromFile(m, kind) {
   }
   return card(chat, doc);
 }
-// «/offer» without a file: the documents of my projects and how to add one
-async function list(chat) {
-  const mine = (await all()).filter((d) => B.mine(d.data.project)).sort((a, b) => String(b.data.at).localeCompare(String(a.data.at)));
+// «/offer» or «/invoice» without a file: the documents of my projects and how to add one. «/invoice» shows invoices
+// alone; a project named after the command («/invoice инвест-эфиры») narrows the list to it. The list keeps the
+// newest MAX_LIST: a document saved again under the same title in the same project shows once, the newest copy.
+const MAX_LIST = 20;
+async function list(chat, kind, query) {
+  let mine = (await all()).filter((d) => B.mine(d.data.project)).sort((a, b) => String(b.data.at).localeCompare(String(a.data.at)));
+  if (kind === 'invoice') mine = mine.filter((d) => isInv(d.data));
+  let only = null;
+  if (String(query || '').trim()) {
+    const ps = await B.projects(), mp = B.matchProject(String(query).trim(), ps, false);
+    if (!mp.best) return B.say(chat, 'Не нашёл проект «' + esc(String(query).trim().slice(0, 60)) + '». Напиши название как в дэшборде, например: /' + (kind || 'offer') + ' ' + esc(B.pname(ps[0] || { data: { name: 'проект' } })));
+    only = mp.best; mine = mine.filter((d) => d.data.project === only.id);
+  }
+  const seen = new Set(), hidden = [];
+  mine = mine.filter((d) => { const k = d.data.project + '\n' + d.data.title; if (seen.has(k)) { hidden.push(d); return false; } seen.add(k); return true; });
   const how = 'Чтобы отправить команде документ на согласование, пришли мне файл .md или .txt с подписью:\n<code>/offer название проекта</code>\nСо второй строки подписи можно написать свой текст сообщения для чата.\n\nСчёт клиенту — так же, с подписью <code>/invoice название проекта</code>.';
-  if (!mine.length) return B.say(chat, 'Документов и счетов пока нет.\n\n' + how);
-  const tz = await clock.appTz(), ps = await B.projects(), rows = mine.slice(0, 8).map((d) => [{ text: one(d.data.title, 44), callback_data: 'of:c:' + d.id }]);
-  const lines = mine.slice(0, 8).map((d) => {
+  if (!mine.length) return B.say(chat, (only ? 'В проекте «' + esc(B.pname(only)) + '» ' + (kind === 'invoice' ? 'счетов' : 'документов') + ' пока нет.' : kind === 'invoice' ? 'Счетов пока нет.' : 'Документов и счетов пока нет.') + '\n\n' + how);
+  const tz = await clock.appTz(), ps = await B.projects(), shown = mine.slice(0, MAX_LIST), rows = shown.map((d) => [{ text: one(d.data.title, 44), callback_data: 'of:c:' + d.id }]);
+  const lines = shown.map((d) => {
     const t = tally(d.data), p = ps.find((x) => x.id === d.data.project);
     return '• ' + (isInv(d.data) ? 'Счёт ' : '') + '<b>' + esc(d.data.title) + '</b>' + (p ? ', ' + esc(B.pname(p)) : '') + ': ' +
       (isInv(d.data) ? (t.paid.length ? 'оплата отмечена' : 'не оплачен') : 'согласны ' + t.yes.length) + ', вопросов ' + t.asks.length +
       (planned(d.data).length ? ', отправка в чат ' + whenLabel(Date.parse(planned(d.data)[0].at), tz) : '');
   });
-  return B.say(chat, 'Документы на согласование:\n' + lines.join('\n') + '\n\nНажми на документ, чтобы открыть его, отправить в чат или посмотреть ответы.\n\n' + how, B.kb(rows));
+  const more = (mine.length > MAX_LIST ? '\n\nПоказаны последние ' + MAX_LIST + ' из ' + mine.length + '. Остальные: /' + (kind || 'offer') + ' название проекта.' : '') +
+    (hidden.length ? '\n\nСтарые копии с тем же названием (' + hidden.length + ') скрыты: открывается последняя.' : '');
+  return B.say(chat, (kind === 'invoice' ? 'Счета' : 'Документы на согласование') + (only ? ' проекта «' + esc(B.pname(only)) + '»' : '') + ':\n' + lines.join('\n') + '\n\nНажми на ' + (kind === 'invoice' ? 'счёт' : 'документ') + ', чтобы открыть его, отправить в чат или посмотреть ответы' + (kind === 'invoice' ? '. У счёта на эфир там же кнопка «Страница ведущего»: кто оплатил и распределение бюджета' : '') + '.' + more + '\n\n' + how, B.kb(rows));
 }
 /* ---------- the bot: the message to the work chat, now or at its hour ---------- */
 const LATE = 6 * 3600000, AHEAD = 30 * 864e5, ASK_FOR = 10 * 60000, MAX_LATER = 12;
