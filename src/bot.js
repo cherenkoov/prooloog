@@ -26,6 +26,7 @@ const attend = require('./attend');
 const offer = require('./offer');
 const coins = require('./coins');
 const pmap = require('./map');
+const master = require('./master');
 
 let botName = '', botId = 0, botReadsAll = false;
 
@@ -346,6 +347,7 @@ async function inviteJoin(m, tok) {
   if (cur && auth.memberRole(cur.role, cur.projects) === 'manager') return say(chat, 'Ты координатор, и ссылка-приглашение твой доступ не меняет: новый проект координатору добавляют в окне «Доступ», сам он этого сделать не может.');
   const inv = await db.useInviteLink(tok, id);
   if (!inv) return say(chat, 'Эта ссылка-приглашение уже использована или устарела. Попроси новую у того, кто её прислал.');
+  if (inv.role === 'master') return masterJoin(m, cur);
   const role = inv.role === 'editor' ? 'editor' : 'viewer';
   let list = Array.isArray(inv.projects) ? inv.projects : null;
   // someone who already has access keeps it: the project lists add up
@@ -361,6 +363,24 @@ async function inviteJoin(m, tok) {
   journal.event('acc', 'Вход по приглашению: ' + (auth.fullName(m.from) || 'без имени') + (m.from.username ? ' (@' + m.from.username + ')' : '') + ' — ' + names + ', ' + (role === 'editor' ? 'редактор' : 'зритель'));
   const owner = await auth.ownerId();
   if (owner) await say(owner, esc(auth.fullName(m.from) || 'Кто-то') + (m.from.username ? ' (@' + esc(m.from.username) + ')' : '') + ': вход по приглашению. ' + esc(names) + ', ' + (role === 'editor' ? 'редактор' : 'зритель') + '.').catch(() => {});
+}
+
+// «Ссылка для мастера»: a project of the person's own, a master's one, which they coordinate. They name it in the app.
+async function masterJoin(m, cur) {
+  const chat = m.chat.id, id = String(m.from.id);
+  const p = await master.makeProject(m.from);
+  hub.publish('projects', p.id, p.data, p.version);
+  const mine = cur && cur.role === 'manager' && Array.isArray(cur.projects) ? cur.projects : [];
+  const list = [...new Set(mine.concat([p.id]))];
+  if (!cur) await db.upsertMember(id, m.from.username || '', auth.fullName(m.from), 'manager');
+  await db.setMemberAccess(id, 'manager', list);
+  hub.setAccess(id, 'manager', list);
+  await setMenu(chat);
+  const b = openBtn('Открыть ' + cfg.appName);
+  await say(chat, 'Добро пожаловать в ' + esc(cfg.appName) + '! Для тебя создан профиль мастера: запись клиентов, сессии, анкета и настройки.\n\nОткрой приложение и придумай название своему проекту, затем подключи календарь и созвон в «Настройках».', b ? kb([b]) : undefined);
+  journal.event('acc', 'Мастер по приглашению: ' + (auth.fullName(m.from) || 'без имени') + (m.from.username ? ' (@' + m.from.username + ')' : '') + ' — свой проект');
+  const owner = await auth.ownerId();
+  if (owner) await say(owner, esc(auth.fullName(m.from) || 'Кто-то') + (m.from.username ? ' (@' + esc(m.from.username) + ')' : '') + ': вход по ссылке для мастера. Создан его проект мастера.').catch(() => {});
 }
 
 /* ---------- a question to Claude, with the dashboard in view ---------- */

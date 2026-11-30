@@ -94,6 +94,8 @@ function build() {
   // The map of a project: the overview, a poll and a lesson on one page for the whole team (src/map.js).
   app.get('/m/:token', (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.sendFile(path.join(PUBLIC, 'map.html')); });
   // A person of the team opens a call by a link of their own: the server notes that they came and sends them on.
+  // a master's sessions as a calendar to subscribe to (src/master.js): the link itself is the access
+  app.get('/cal/:project/:sig', limiter(60, 60000), (req, res, next) => master.feed(req, res).catch(next));
   app.get('/c/:event/:tg/:sig', limiter(120, 60000), (req, res, next) => attend.handle(req, res).catch(next));
   // A notetaker outside sends the transcript of a call here: the breakdown lands on the meeting (src/notes.js).
   app.post('/hooks/notes/:key', limiter(60, 60000), express.json({ limit: '4mb' }), (req, res) => notes.hook(req, res));
@@ -283,6 +285,14 @@ function build() {
   });
   api.post('/share/links', auth.guard('manage'), actLimit, json, async (req, res) => {
     // a link makes an editor or a viewer; a coordinator is named by the owner, person by person
+    // «Ссылка для мастера»: the person gets a project of their own, a master's, and coordinates it (src/master.js)
+    if (req.body && req.body.role === 'master') {
+      if (req.user.role !== 'owner') return res.status(403).json({ error: 'forbidden' });
+      if (!bot.name()) return res.status(409).json({ error: 'no_bot' });
+      const token = await db.createInviteLink('master', null, 14);
+      journal.event('acc', 'Создана ссылка для мастера: свой проект мастера', await who(req));
+      return res.json({ token, url: 'https://t.me/' + bot.name() + '?start=inv_' + token, role: 'master', projects: null });
+    }
     const a = req.body && req.body.role === 'manager' ? null : await cleanAccess(req.body, req.user);
     if (!a) return res.status(400).json({ error: 'bad_request' });
     if (!bot.name()) return res.status(409).json({ error: 'no_bot' });

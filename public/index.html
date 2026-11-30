@@ -495,6 +495,8 @@ button.lg-b:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 #sh-lists .cl-row>.row[data-member]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 #sh-lists a.btn,#ct-go a.btn{color:var(--ink);text-decoration:none}
 #sh-link a.btn{color:var(--ink);text-decoration:none}
+.ms-inv{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.ms-inv h3{font-size:15px;margin:0 0 4px}
 #sh-lists .cl-row+.cl-row{border-top:1px solid var(--line)}
 #sh-lists .acts{flex-wrap:wrap;justify-content:flex-end}
 #sh-who{font-weight:600;color:var(--ink)}
@@ -927,6 +929,14 @@ button.pl-d:hover b{color:var(--accent)}
 .ms-dn{display:flex;align-items:center;gap:8px}
 .ms-dn input{width:auto;margin:0}
 .ms-days{display:grid;gap:6px;margin:6px 0 12px}
+.ms-acc.soon{opacity:.6}
+.ms-how{margin-top:10px;font-size:14px}
+.ms-how summary{cursor:pointer;color:var(--mute)}
+.ms-how p{margin:8px 0 0}
+.ms-slots{display:grid;gap:10px}
+.ms-sd b{display:block;font-weight:500;margin-bottom:4px}
+.ms-sd div{display:flex;flex-wrap:wrap;gap:6px}
+.ms-chip{padding:4px 10px;border:1px solid var(--line);border-radius:999px;font-variant-numeric:tabular-nums;font-size:14px}
 .ms-day{display:grid;grid-template-columns:minmax(64px,1fr) minmax(0,112px) auto minmax(0,112px);gap:8px;align-items:center}
 .ms-day input[type=time]{width:100%;min-width:0;font-variant-numeric:tabular-nums}
 .ms-day .ms-dn{white-space:nowrap}
@@ -1360,17 +1370,22 @@ function mRow(e){
 function drawMBook(p){
   mLoad(p.id);
   var m=mSet(p),a=mAcc(p.id),cal=a&&a.calendars?a.calendars.filter(function(c){return c.state==='connected'})[0]:null;
+  mSlotsLoad(p.id);
   if(boss()&&obNs)obLoad(p.id);
   var hasForm=ob[p.id]&&ob[p.id].d&&ob[p.id].d.form;
-  var steps=[[mCallReady(p),'Созвон: '+MCALL[m.call],'mset'],[!!cal,'Календарь'+(cal?': '+cal.name:''),'mset'],[MDOW.some(function(x){return m.hours[x[0]].on}),'Часы приёма','mset'],[!!hasForm,'Анкета перед сессией','mform']];
+  var calOk=!!(a&&a.ical&&a.ical.set&&a.ical.ok)||!!(cal&&cal.id==='google');
+  var steps=[[mCallReady(p),'Созвон: '+MCALL[m.call],'mset'],[calOk,'Календарь','mset'],[MDOW.some(function(x){return m.hours[x[0]].on}),'Часы приёма','mset'],[!!hasForm,'Анкета перед сессией','mform']];
   var done=steps.filter(function(s){return s[0]}).length;
-  var h='<section class="panel"><div class="ph"><h2>Готовность к записи</h2><span class="pill">'+done+' из '+steps.length+'</span></div><div class="ms-steps">'+steps.map(function(s){return '<button class="ms-step'+(s[0]?' ok':'')+'" data-act="view" data-v="'+s[2]+'"><i aria-hidden="true">'+(s[0]?'✓':'')+'</i><span>'+esc(s[1])+'</span></button>'}).join('')+'</div>'+
+  var named=!(p.master&&p.master.named===false),h='';
+  if(!named&&!ui.ro)h+='<section class="panel"><div class="ph"><h2>Как назовём твой проект?</h2></div><form class="form" data-form="ms-name" data-id="'+esc(p.id)+'">'+fld('Название: его увидят клиенты',inp('name',p.name,'maxlength="80" required'))+'<div class="acts"><button type="submit" class="btn pri">Сохранить</button></div></form></section>';
+  h+='<section class="panel"><div class="ph"><h2>Готовность к записи</h2><span class="pill">'+done+' из '+steps.length+'</span></div><div class="ms-steps">'+steps.map(function(s){return '<button class="ms-step'+(s[0]?' ok':'')+'" data-act="view" data-v="'+s[2]+'"><i aria-hidden="true">'+(s[0]?'✓':'')+'</i><span>'+esc(s[1])+'</span></button>'}).join('')+'</div>'+
     '<p class="sg-out">Когда всё отмечено, клиенты смогут записываться сами по ссылке: выбрать свободное время, заполнить анкету и получить ссылку на созвон.</p></section>';
   h+='<section class="panel"><div class="ph"><h2>Правила записи</h2><button class="btn sm" data-act="view" data-v="mset">Изменить</button></div><div class="kv">'+
     '<span class="k">Сессия</span><span class="v">'+m.min+' мин, перерыв '+m.gap+' мин</span>'+
     '<span class="k">Приём</span><span class="v">'+esc(mHoursText(m))+'</span>'+
-    '<span class="k">Часовой пояс</span><span class="v">'+esc(m.tz||appTz()||deviceTz())+'</span>'+
+    '<span class="k">Часовой пояс</span><span class="v">'+esc(m.tz||(msl[p.id]&&msl[p.id].d&&msl[p.id].d.tz)||appTz()||deviceTz())+'</span>'+
     '<span class="k">Созвон</span><span class="v">'+esc(MCALL[m.call])+'</span></div></section>';
+  h+=mSlotsHtml(p);
   return h;
 }
 function drawMSess(p){
@@ -1398,11 +1413,7 @@ function drawMSet(p){
   var m=mSet(p),a=mAcc(p.id),dis=ui.ro?' disabled':'',tzs=TZL.slice();
   if(m.tz&&!tzs.some(function(z){return z[0]===m.tz}))tzs.unshift([m.tz,m.tz]);
   var h='<section class="panel"><div class="ph"><h2>Созвоны</h2></div><p class="sg-out">Встречи создаются на твоём аккаунте: ссылка на сессию приходит сама.</p>'+mAccHtml(p,'google')+mAccHtml(p,'zoom')+'<p class="sg-out" id="ms-out" role="status"></p></section>';
-  h+='<section class="panel"><div class="ph"><h2>Календарь</h2></div><p class="sg-out">Из календаря берутся занятые часы, чтобы клиент видел только свободное время. Запись сессии сразу появляется в календаре.</p><div class="ms-cals">'+
-    (a&&a.calendars?a.calendars:[{id:'google',name:'Google Calendar',state:'',how:''},{id:'apple',name:'Apple Calendar (iCloud)',state:'',how:''},{id:'notion',name:'Notion',state:'',how:''}]).map(function(c){
-      var st=c.state==='connected'?'подключён':c.state==='ready'?'подключается входом в Google выше':c.state==='soon'?'скоро':c.state==='unavailable'?'на сервере пока нет ключей Google':'';
-      return '<label class="ms-cal'+(c.state==='soon'?' soon':'')+'"><input type="radio" name="ms-cal" value="'+esc(c.id)+'"'+(m.calendar===c.id?' checked':'')+(c.state==='soon'||ui.ro?' disabled':'')+' data-act="ms-cal" data-id="'+esc(p.id)+'"><span><b>'+esc(c.name)+'</b><small>'+esc(st)+(c.how?' · '+esc(c.how):'')+'</small></span></label>';
-    }).join('')+'</div></section>';
+  h+=mCalHtml(p);
   h+='<section class="panel"><div class="ph"><h2>Приём</h2></div><form class="form" data-form="ms-set" data-id="'+esc(p.id)+'">'+
     '<div class="f2">'+fld('Длительность сессии',sel('min',[[30,'30 минут'],[45,'45 минут'],[60,'1 час'],[90,'1,5 часа'],[120,'2 часа']].map(function(x){return [String(x[0]),x[1]]}),String(m.min)))+
     fld('Перерыв между сессиями',sel('gap',[[0,'Без перерыва'],[10,'10 минут'],[15,'15 минут'],[30,'30 минут'],[60,'1 час']].map(function(x){return [String(x[0]),x[1]]}),String(m.gap)))+'</div>'+
@@ -1413,6 +1424,40 @@ function drawMSet(p){
     (ui.ro?'':'<div class="acts"><button type="submit" class="btn pri">Сохранить</button></div>')+'<p class="sg-out" id="ms-saved" role="status"></p></form></section>';
   return h;
 }
+var msl={};
+function mSlotsLoad(pid,force){
+  var x=msl[pid];if(!msNs||!msNs.slots||(x&&x.st==='load')||(x&&!force&&Date.now()-x.at<60000))return;
+  msl[pid]={st:'load',d:x?x.d:null,at:Date.now()};
+  Promise.resolve(msNs.slots(pid,7)).then(function(d){msl[pid]={st:'ok',d:d,at:Date.now()};if(mView()&&mView().id===pid&&ui.view==='mbook')render()},function(){msl[pid]={st:'err',d:null,at:Date.now()};if(mView()&&mView().id===pid&&ui.view==='mbook')render()});
+}
+function mSlotsHtml(p){
+  var x=msl[p.id],d=x&&x.d,h='<section class="panel"><div class="ph"><h2>Свободное время на неделю</h2><button class="btn sm" data-act="ms-slots" data-id="'+esc(p.id)+'">Обновить</button></div>';
+  if(!d)return h+'<p class="sg-out">'+(x&&x.st==='err'?'Не получилось посчитать свободное время.':'Считаю свободное время…')+'</p></section>';
+  if(d.calendar==='error')h+='<p class="sg-out">Календарь сейчас не читается: время посчитано без него. Проверь ссылку в настройках.</p>';
+  else if(d.calendar==='none')h+='<p class="sg-out">Календарь не подключён: занятые часы из него не учитываются.</p>';
+  if(!d.slots.length)return h+'<p class="sg-out">Свободных окон на неделю нет. Проверь часы приёма в настройках.</p></section>';
+  var by={};d.slots.forEach(function(s){(by[s.d]=by[s.d]||[]).push(s.t)});
+  h+='<p class="sg-out">Так клиент увидит время записи: сессии по '+d.min+' мин, время по поясу '+esc(d.tz)+'.</p><div class="ms-slots">'+Object.keys(by).map(function(k){return '<div class="ms-sd"><b>'+esc(fmt(k))+'</b><div>'+by[k].map(function(t){return '<span class="ms-chip">'+esc(t)+'</span>'}).join('')+'</div></div>'}).join('')+'</div>';
+  return h+'</section>';
+}
+function mCalHtml(p){
+  var a=mAcc(p.id),c=a&&a.ical,dis=ui.ro,h='<section class="panel"><div class="ph"><h2>Календарь</h2></div><p class="sg-out">Из календаря берутся занятые часы, чтобы клиент видел только свободное время.</p>';
+  if(!a)return h+'<p class="sg-out">Проверяю…</p></section>';
+  if(c.set){
+    h+='<div class="ms-acc"><div><b>'+(c.ok?'Календарь подключён':'Календарь не читается')+'</b><small>'+esc(c.shown)+(c.ok?' · событий в календаре: '+c.n:'')+(c.at?' · проверен '+esc(fmt(c.at.slice(0,10))):'')+'</small>'+(c.ok?'':'<small>Последняя проверка не удалась. Если ссылка менялась в календаре, отключи и подключи заново.</small>')+'</div>'+(dis?'':'<button type="button" class="btn sm" data-act="ms-ical-off" data-id="'+esc(p.id)+'">Отключить</button>')+'</div>';
+  }else if(!dis){
+    h+='<form class="form" data-form="ms-ical" data-id="'+esc(p.id)+'">'+fld('Ссылка на календарь в формате iCal',inp('url','','type="url" inputmode="url" autocomplete="off" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics"'))+
+      '<div class="acts"><button type="submit" class="btn pri">Подключить календарь</button></div><p class="sg-out" id="ms-ical-out" role="status"></p></form>'+
+      '<details class="ms-how"><summary>Где взять ссылку</summary><p><b>Google Calendar</b> (с компьютера): Настройки → слева выбери свой календарь → «Интеграция календаря» → «Секретный адрес в формате iCal» → скопировать.</p><p><b>Apple (iCloud)</b>: в приложении «Календарь» нажми на значок рядом с календарём → включи «Публичный календарь» → «Поделиться ссылкой» → скопировать.</p><p><b>Outlook</b>: Параметры → Календарь → Общие календари → «Опубликовать календарь» → ссылка ICS.</p><p>Ссылка хранится только на сервере и никому не показывается.</p></details>';
+  }
+  var g=(a.calendars||[]).filter(function(x){return x.id==='google'})[0];
+  if(g&&(g.state==='connected'||g.state==='ready'))h+='<div class="ms-acc"><div><b>Google Calendar входом в Google</b><small>'+(g.state==='connected'?'подключён':'подключается кнопкой «Подключить Google» в «Созвонах»')+'</small></div></div>';
+  h+='<div class="ms-acc soon"><div><b>Notion</b><small>скоро</small></div></div></section>';
+  h+='<section class="panel"><div class="ph"><h2>Сессии в твоём календаре</h2></div><p class="sg-out">Подпишись на эту ссылку в своём календаре, и каждая запись клиента появится там сама. Google обновляет подписку раз в несколько часов, Apple чаще.</p>'+
+    '<input id="ms-feed" readonly value="'+esc(a.feed||'')+'" aria-label="Ссылка-подписка на сессии"><div class="acts"><button type="button" class="btn" data-act="ms-copy" data-url="'+esc(a.feed||'')+'">Скопировать ссылку</button>'+(dis?'':'<button type="button" class="btn" data-act="ms-feed" data-id="'+esc(p.id)+'">Новая ссылка</button>')+'</div><p class="sg-out" id="ms-feed-out" role="status"></p>'+
+    '<details class="ms-how"><summary>Как подписаться</summary><p><b>Google Calendar</b> (с компьютера): слева «Другие календари» → «+» → «Добавить по URL» → вставить ссылку.</p><p><b>Apple</b>: «Календарь» → «Файл» → «Новая подписка на календарь» (на iPhone: Настройки → Календарь → Учётные записи → Новая → Другое → Подписной календарь).</p><p>«Новая ссылка» отключает старую: если ссылка попала не туда, сделай новую и подпишись заново.</p></details></section>';
+  return h;
+}
 function drawMaster(p){
   if(ui.view==='msess')return drawMSess(p);
   if(ui.view==='mform')return drawMForm(p);
@@ -1420,17 +1465,28 @@ function drawMaster(p){
   return drawMBook(p);
 }
 function msSave(kind,id,v){
-  if(kind!=='ms-set'||ui.ro)return;
+  if(ui.ro)return;
+  if(kind==='ms-name'){var nm=String(v.name||'').trim().slice(0,80);if(!nm)return;patch('projects',id,{name:nm,master:{named:true}});return}
+  if(kind==='ms-ical'){
+    var o=$('#ms-ical-out'),u=String(v.url||'').trim();if(!u||!msNs)return;if(o)o.textContent='Проверяю календарь…';
+    Promise.resolve(msNs.setIcal(id,u)).then(function(r){mst[id]={st:'ok',d:r,at:Date.now()};msl[id]=null;render()},function(e){if(o)o.textContent=e&&e.code==='bad_url'?'Это не похоже на ссылку календаря iCal от Google, Apple или Outlook.':'Календарь по этой ссылке не открылся. Проверь, что скопирована вся ссылка целиком.'});
+    return;
+  }
+  if(kind!=='ms-set')return;
   var p=P(id);if(!p)return;
   var hours={};MDOW.forEach(function(x){var f=/^\d{2}:\d{2}$/.test(v['from'+x[0]])?v['from'+x[0]]:'10:00',t=/^\d{2}:\d{2}$/.test(v['to'+x[0]])?v['to'+x[0]]:'18:00';hours[x[0]]={on:!!v['on'+x[0]],from:f,to:t>f?t:f}});
   var link=/^https?:\/\/\S+$/i.test(v.link||'')?v.link.slice(0,500):'';
   patch('projects',id,{master:{min:Math.max(15,Math.min(480,+v.min||60)),gap:Math.max(0,Math.min(120,+v.gap||0)),tz:tzOk(v.tz)?v.tz:'',call:MCALL[v.call]?v.call:'meet',link:link,hours:hours}});
-  var o=$('#ms-saved');if(o)o.textContent='Сохранено.';
+  msl[id]=null;var o=$('#ms-saved');if(o)o.textContent='Сохранено.';
 }
 function msClick(d,t){
   var pid=d.id||(mView()||{}).id,p=P(pid);
   if(d.act==='ms-new'){if(!p||ui.ro)return;var m=mSet(p);formEvent(null,{project:p.id,call:m.call==='link'?'other':m.call,link:m.call==='link'?m.link:'',title:'Сессия'});return}
+  if(d.act==='ms-copy'){copyText(d.url||'',$('#ms-feed')||t).then(function(ok){var q=$('#ms-feed-out');if(q)q.textContent=ok?'Ссылка скопирована.':'Не получилось скопировать: выдели ссылку в поле и скопируй вручную.'});return}
+  if(d.act==='ms-slots'){if(p){mSlotsLoad(p.id,true);render()}return}
   if(!p||!msNs)return;
+  if(d.act==='ms-ical-off'){t.disabled=true;Promise.resolve(msNs.setIcal(p.id,'')).then(function(r){mst[p.id]={st:'ok',d:r,at:Date.now()};msl[p.id]=null;render()},function(){t.disabled=false});return}
+  if(d.act==='ms-feed'){t.disabled=true;Promise.resolve(msNs.newFeed(p.id)).then(function(r){mst[p.id]={st:'ok',d:r,at:Date.now()};render();var q=$('#ms-feed-out');if(q)q.textContent='Новая ссылка готова, старая больше не работает.'},function(){t.disabled=false});return}
   var out=function(x){var o=$('#ms-out');if(o)o.innerHTML=x};
   if(d.act==='ms-on'){
     t.disabled=true;out('Открываю вход…');
@@ -3183,7 +3239,7 @@ function shDraw(){
       shChatBtn(x.username,x.id,'Написать')+(x.fixed?'':'<button type="button" class="btn sm" data-act="sh-edit" data-id="'+esc(x.id)+'">Изменить</button><button type="button" class="btn sm dng" data-act="sh-drop-member" data-id="'+esc(x.id)+'">Закрыть доступ</button>'),x.id);
   }).join('')+'</div><p class="sg-out" style="margin-top:6px">Двойное нажатие на человека открывает его карточку. «Написать» открывает чат с ним в Telegram.</p>':'<p class="mute">Пока доступ есть только у тебя.</p>');
   if(l.length||n.length)h+='<div class="chat-h"><h2>Приглашения, которыми ещё не воспользовались</h2></div><div class="rows">'+l.map(function(x){
-    return shRow((x.role==='editor'?'Редактировать':'Смотреть')+' · '+esc(shNames(x.projects)),'ссылка действует до '+esc(fmt(String(x.expires||'').slice(0,10))),
+    return shRow(x.role==='master'?'Ссылка для мастера · свой проект':(x.role==='editor'?'Редактировать':'Смотреть')+' · '+esc(shNames(x.projects)),'ссылка действует до '+esc(fmt(String(x.expires||'').slice(0,10))),
       '<button type="button" class="btn sm" data-act="sh-copy" data-url="'+esc(x.url)+'">Скопировать</button><button type="button" class="btn sm" data-act="sh-drop-link" data-id="'+esc(x.token)+'">Отозвать</button>');
   }).join('')+n.map(function(x){
     return shRow('@'+esc(x.username),(x.role==='editor'?'Редактировать':'Смотреть')+' · все проекты · приглашён в боте по имени','<button type="button" class="btn sm" data-act="sh-drop-name" data-id="'+esc(x.username)+'">Отозвать</button>');
@@ -3223,6 +3279,7 @@ function formShare(pid){
     '<div class="ckl" id="sh-pl">'+list.map(function(p){return '<label><input type="checkbox" value="'+esc(p.id)+'"'+(p.id===pre?' checked':'')+'><span>'+esc(p.name)+'</span></label>'}).join('')+'</div>'+
     '<div class="f" role="radiogroup" aria-label="Уровень доступа"><span class="f-l">Уровень доступа</span><div class="kindsw"><label><input type="radio" name="sh-role" id="sh-vw" checked><span>Смотреть</span></label><label><input type="radio" name="sh-role" id="sh-ed"><span>Редактировать</span></label>'+(ui.owner?'<label><input type="radio" name="sh-role" id="sh-mg"><span>Координатор</span></label>':'')+'</div><p class="sg-out" id="sh-lv"></p></div>'+
     '<div class="acts"><button type="button" class="btn pri" id="sh-make" data-act="sh-make">Создать ссылку-приглашение</button><button type="button" class="btn" id="sh-cancel" data-act="sh-cancel" hidden>Отмена</button></div><div id="sh-link"></div><p class="sg-out" id="sh-out" role="status"></p>'+
+    (ui.owner?'<div class="ms-inv"><h3>Ссылка для мастера</h3><p class="sg-out">Мастер получает свой проект: запись клиентов, сессии, анкету и настройки. Он сам даёт проекту название и становится его координатором. Другие проекты ему не видны.</p><div class="acts"><button type="button" class="btn" data-act="sh-master">Создать ссылку для мастера</button></div><div id="sh-mlink"></div></div>':'')+
     '<p class="sg-out">'+(ui.owner?'Бюджет, контакты, переписка, подписки и клиенты проекта видны только его координаторам.':'Ты координатор: даёшь доступ к своим проектам на уровнях «Смотреть» и «Редактировать». Уровень «Координатор» отсюда не назначается.')+'</p></div><div id="sh-lists"><p class="sg-out" style="margin-top:14px">Загружаю список…</p></div>';
   openSheet('Доступ',h,function(b){
     Array.prototype.forEach.call(b.querySelectorAll('input[type=radio]'),function(x){x.addEventListener('change',shSync)});
@@ -5223,6 +5280,7 @@ document.addEventListener('click',function(e){
       Promise.resolve(chatNs.leave(d.id)).then(closeSheet,function(){var q=$('#chat-out');if(q)q.textContent='Не получилось убрать бота. Его можно удалить из чата в самом Telegram.'});break;
     case 'share':formShare(d.id||'');break;
     case 'sh-make':shMake(t);break;
+    case 'sh-master':if(shareNs){t.disabled=true;Promise.resolve(shareNs.create('master',null)).then(function(r){t.disabled=false;var b=$('#sh-mlink');if(b)b.innerHTML='<input id="sh-murl" readonly value="'+esc(r.url)+'" style="margin-top:10px" aria-label="Ссылка для мастера"><div class="acts"><button type="button" class="btn" data-act="sh-copy" data-url="'+esc(r.url)+'">Скопировать ссылку</button></div><p class="sg-out">Ссылка одноразовая и действует 14 дней.</p>';shLoad()},function(){t.disabled=false;var b=$('#sh-mlink');if(b)b.innerHTML='<p class="sg-out">Не получилось создать ссылку. Попробуй ещё раз.</p>'})}break;
     case 'sh-copy':copyText(d.url||'',$('#sh-url')||t).then(function(ok){var q=$('#sh-out');if(q)q.textContent=ok?'Ссылка скопирована.':'Не получилось скопировать: выдели ссылку в поле и скопируй вручную.'});break;
     case 'sh-drop-link':if(shareNs)Promise.resolve(shareNs.dropLink(d.id)).then(shLoad,shLoad);break;
     case 'sh-drop-name':if(shareNs)Promise.resolve(shareNs.dropName(d.id)).then(shLoad,shLoad);break;

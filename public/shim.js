@@ -297,7 +297,10 @@
         return { url: j.url, opened: opened };
       });
     },
-    disconnect: function (pid, svc) { return api('DELETE', '/master/' + encodeURIComponent(pid) + '/connect?svc=' + encodeURIComponent(svc)); }
+    disconnect: function (pid, svc) { return api('DELETE', '/master/' + encodeURIComponent(pid) + '/connect?svc=' + encodeURIComponent(svc)); },
+    setIcal: function (pid, url) { return api('PUT', '/master/' + encodeURIComponent(pid) + '/ical', { url: url || '' }); },
+    slots: function (pid, days) { return api('GET', '/master/' + encodeURIComponent(pid) + '/slots?days=' + (+days || 7)); },
+    newFeed: function (pid) { return api('POST', '/master/' + encodeURIComponent(pid) + '/feed'); }
   };
   var onboardNs = {
     get: function (pid) { return api('GET', '/onboard/' + encodeURIComponent(pid)); },
