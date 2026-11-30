@@ -26,6 +26,7 @@ const game = require('./game');
 const notes = require('./notes');
 const offer = require('./offer');
 const pmap = require('./map');
+const kit = require('./kit');
 
 const PUBLIC = path.join(__dirname, '..', 'public');
 const SEED = cfg.seedFile || path.join(__dirname, '..', 'seed', 'initial.json');
@@ -104,6 +105,8 @@ function build() {
     res.setHeader('Cache-Control', 'no-cache');
     res.sendFile(path.join(PUBLIC, 'demo', name + '.html'), (e) => { if (e) next(); });
   });
+  // A kit a team publishes from: a page with texts to copy, files to download and a plan the team marks (src/kit.js).
+  kit.routes(app, limiter);
   app.get('/robots.txt', (req, res) => res.type('text').send('User-agent: *\nDisallow: /\n'));
 
   /* ---------- Telegram webhook ---------- */

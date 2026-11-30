@@ -134,6 +134,43 @@ const sinceMark = (n, method) => tgCalls.slice(n).filter((c) => !method || c.met
 let ownerToken, bobToken;
 
 /* ---------- tests ---------- */
+test('a kit: the page, its files and the marks of the team', async () => {
+  // the page and its files open without a login; a name or a file outside the pattern is not found
+  const page = await call('GET', '/kit/ecochakra-instagram');
+  assert.equal(page.status, 200);
+  assert.match(page.text, /EcoChakra: запуск Instagram/);
+  assert.equal((await call('GET', '/kit/ecochakra-instagram/kit.json')).json.tasks.length > 5, true);
+  const pic = await call('GET', '/kit/ecochakra-instagram/avatar.jpg?dl=1');
+  assert.equal(pic.status, 200);
+  assert.match(pic.headers.get('content-disposition') || '', /attachment/);
+  assert.equal((await call('GET', '/kit/ecochakra-instagram/index.js')).status, 404);
+  assert.equal((await call('GET', '/kit/nothing-here')).status, 404);
+  assert.equal((await call('GET', '/kit/..%2Fserver')).status, 404);
+  assert.equal((await call('GET', '/kit/ecochakra-instagram/..%2F..%2Fpackage.json')).status, 404);
+  const st0 = await call('GET', '/kit/ecochakra-instagram/state');
+  assert.deepEqual(st0.json.team, []);
+  // the team: names are added once; a task gets only somebody from the team
+  let r = await call('POST', '/kit/ecochakra-instagram/state', { json: { op: 'team', add: 'Таня', by: 'Саша' } });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.json.team, ['Таня']);
+  assert.equal((await call('POST', '/kit/ecochakra-instagram/state', { json: { op: 'team', add: 'Таня', by: 'Саша' } })).status, 400);
+  assert.equal((await call('POST', '/kit/ecochakra-instagram/state', { json: { op: 'mark', task: 'avatar', who: 'Незнакомец', by: 'Саша' } })).status, 400);
+  assert.equal((await call('POST', '/kit/ecochakra-instagram/state', { json: { op: 'mark', task: 'no-such-task', done: true } })).status, 400);
+  r = await call('POST', '/kit/ecochakra-instagram/state', { json: { op: 'mark', task: 'avatar', who: 'Таня', by: 'Саша' } });
+  assert.equal(r.json.tasks.avatar.who, 'Таня');
+  assert.equal(r.json.tasks.avatar.by, 'Саша');
+  // inside Telegram the name comes from Telegram, not from what the page says
+  r = await call('POST', '/kit/ecochakra-instagram/state', { json: { op: 'mark', task: 'avatar', done: true, by: 'Кто-то', initData: initData(BOB) } });
+  assert.equal(r.json.tasks.avatar.done, true);
+  assert.equal(r.json.tasks.avatar.by, 'Bob');
+  assert.match(r.json.log.map((l) => l.text).join('\n'), /Сделано: avatar/);
+  // a name taken out of the team leaves its tasks without anyone
+  r = await call('POST', '/kit/ecochakra-instagram/state', { json: { op: 'team', remove: 'Таня', by: 'Саша' } });
+  assert.deepEqual(r.json.team, []);
+  assert.equal(r.json.tasks.avatar.who, '');
+  assert.equal((await call('GET', '/kit/ecochakra-instagram/state')).json.tasks.avatar.done, true);
+});
+
 test('page, health and the webhook lock', async () => {
   assert.equal((await call('GET', '/healthz')).text, 'ok');
   // a demo page is a file in public/demo, opened without a login; a name outside the pattern or without a file is not found
