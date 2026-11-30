@@ -969,7 +969,7 @@ function vCatalog(){
     '<div class="spread" style="flex-wrap:wrap"><div><h1>Каталог сети</h1><p class="lead">'+lead+'</p></div>'+
     '<div class="seg four" role="group" aria-label="Что показать">'+K.map(function(x){return '<button data-act="kind" data-v="'+x[0]+'" aria-pressed="'+(k===x[0])+'">'+x[1]+'</button>'}).join('')+'</div></div>'+
     (k==='masters'?'<div class="chips" role="group" aria-label="Направление">'+dirs.map(function(d){return chip('dir',d)}).join('')+'</div>':'')+
-    '<div class="chips" role="group" aria-label="Город и формат">'+cities.map(function(c){return chip('city',c)}).join('')+(k==='masters'||k==='fests'?chip('fmt','online','Онлайн')+chip('fmt','offline','Офлайн'):'')+'</div>'+
+    '<div class="chips" role="group" aria-label="Город и формат">'+(k==='masters'||k==='fests'?chip('fmt','online','Онлайн')+chip('fmt','offline','Офлайн'):'')+'</div>'+
     '<div class="spread"><span class="small">Найдено: '+list.length+'</span>'+(f.dir||f.city||f.fmt?'<button class="link small" data-act="clear">Сбросить фильтры</button>':'')+'</div>'+
     (list.length?'<div class="grid">'+cards+'</div>':'<div class="empty">По этим фильтрам ничего нет. Снимите один из них.</div>');
     
