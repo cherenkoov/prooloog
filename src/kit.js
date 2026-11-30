@@ -34,7 +34,7 @@ function planOf(name) {
   return plan;
 }
 
-const view = (d) => ({ tasks: isObj(d.tasks) ? d.tasks : {}, team: Array.isArray(d.team) ? d.team : [], log: Array.isArray(d.log) ? d.log.slice(-20) : [], at: d.at || '' });
+const view = (d) => ({ tasks: isObj(d.tasks) ? d.tasks : {}, team: Array.isArray(d.team) ? d.team : [], account: typeof d.account === 'string' ? d.account : '', log: Array.isArray(d.log) ? d.log.slice(-20) : [], at: d.at || '' });
 async function stateOf(name) { const doc = await db.getDoc('kits', name); return view(doc ? doc.data : {}); }
 
 // Who is marking: their Telegram name when the page runs inside Telegram, otherwise the name they gave.
@@ -76,6 +76,11 @@ async function change(name, plan, body, by) {
         Object.values(s.tasks).forEach((t) => { if (isObj(t) && t.who === del) t.who = ''; });
         note('Из команды убран(а) ' + del);
       } else { err = 'Нужно имя'; return d; }
+    } else if (body.op === 'account') {
+      // the account the team already has: its @name, written once so that everybody sees which one it is
+      const u = String(body.username == null ? '' : body.username).trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/\/.*$/, '');
+      if (u && !/^[A-Za-z0-9._]{1,30}$/.test(u)) { err = 'Имя аккаунта: латинские буквы, цифры, точка и подчёркивание, до 30 знаков'; return d; }
+      if (u !== s.account) { s.account = u; note(u ? 'Аккаунт: @' + u : 'Имя аккаунта убрано'); }
     } else { err = 'Непонятное действие'; return d; }
     s.at = at;
     return s;

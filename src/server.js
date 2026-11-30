@@ -107,7 +107,10 @@ function build() {
   });
   // A kit a team publishes from: a page with texts to copy, files to download and a plan the team marks (src/kit.js).
   kit.routes(app, limiter);
-  app.get('/robots.txt', (req, res) => res.type('text').send('User-agent: *\nDisallow: /\n'));
+  // The portfolio of the owner: Prooloog first, then the other products. A document links to it under its answer.
+  app.get('/works', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(PUBLIC, 'works.html')); });
+  app.use('/works', express.static(path.join(PUBLIC, 'works'), { maxAge: '7d', index: false, fallthrough: true }));
+  app.get('/robots.txt',(req, res) => res.type('text').send('User-agent: *\nDisallow: /\n'));
 
   /* ---------- Telegram webhook ---------- */
   app.post('/tg/:secret', express.json({ limit: '2mb' }), async (req, res) => {

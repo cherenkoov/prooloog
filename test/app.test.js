@@ -169,6 +169,11 @@ test('a kit: the page, its files and the marks of the team', async () => {
   assert.deepEqual(r.json.team, []);
   assert.equal(r.json.tasks.avatar.who, '');
   assert.equal((await call('GET', '/kit/ecochakra-instagram/state')).json.tasks.avatar.done, true);
+  // the account the team already has: a link or an @name is kept as the name alone; a wrong name is refused
+  r = await call('POST', '/kit/ecochakra-instagram/state', { json: { op: 'account', username: 'https://www.instagram.com/eco.chakra/', by: 'Саша' } });
+  assert.equal(r.json.account, 'eco.chakra');
+  assert.equal((await call('POST', '/kit/ecochakra-instagram/state', { json: { op: 'account', username: 'эко чакра' } })).status, 400);
+  assert.equal((await call('GET', '/kit/ecochakra-instagram/state')).json.account, 'eco.chakra');
 });
 
 test('page, health and the webhook lock', async () => {

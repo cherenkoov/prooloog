@@ -205,11 +205,9 @@ function step(n,title){return '<div class="step"><b>'+n+'</b><h2>'+esc(title)+'<
 function row(k,v,long,noCopy){return '<div class="row'+(long?' long':'')+'"><div><div class="k">'+esc(k)+'</div><div class="v'+(long?' long':'')+'">'+esc(v)+'</div></div>'+(noCopy?'':copyBtn(v,k))+'</div>'}
 function fmtDay(s){var d=new Date(s+'T12:00:00');return d.getDate()+' '+['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][d.getMonth()]}
 function vHow(){
-  var h='<div><p class="kick">Инструкция</p><h1>Как запустить аккаунт</h1><p class="lead" style="margin-top:6px">Пять шагов: аккаунт, профиль, аватар, публикации и хайлайты. Тексты копируются кнопкой, картинки и видео скачиваются прямо отсюда. Что и когда выкладывать — во вкладке «Контент-план».</p></div>';
-  h+='<section class="card" id="s-account">'+step(1,'Создать аккаунт')+'<ol class="how"><li>Откройте Instagram. Если вы уже в своём аккаунте: Профиль → ваше имя вверху → «Добавить аккаунт» → «Создать новый аккаунт».</li><li>Имя пользователя: <b>ecochakra</b>. Если занято, возьмите <b>ecochakra.net</b> или <b>eco.chakra</b> и напишите в чат команды, какое вышло.</li><li>Почту или телефон для входа согласуйте с командой, чтобы доступ к аккаунту был не у одного человека.</li><li>Переключите аккаунт на профессиональный: Профиль → ☰ → «Тип аккаунта и инструменты» → «Переключиться на профессиональный аккаунт». Так появятся категория и статистика.</li></ol>'+
-    '<div class="rows">'+row('Имя пользователя','ecochakra')+'</div></section>';
-  h+='<section class="card" id="s-profile">'+step(2,'Заполнить профиль')+'<p class="small">Профиль → «Редактировать профиль». Каждое поле скопируйте кнопкой справа и вставьте в такое же поле Instagram.</p>'+
-    '<div class="rows">'+row('Имя','EcoChakra · сеть мастеров')+row('Имя пользователя','ecochakra')+row('О себе (био)',BIO,true)+row('Категория','Сообщество')+'<div class="row"><div><div class="k">Ссылки</div><div class="v long">Анкета участника или Telegram-канал проекта. Какую ставить, решает команда (задача на 1 декабря).</div></div><span></span></div></div>'+
+  var h='<div><p class="kick">Инструкция</p><h1>Как запустить аккаунт</h1><p class="lead" style="margin-top:6px">Пять шагов: вход в аккаунт, профиль, аватар, публикации и хайлайты. Тексты копируются кнопкой, картинки и видео скачиваются прямо отсюда. Что и когда выкладывать — во вкладке «Контент-план».</p></div>';
+  h+='<section class="card" id="s-account">'+step(1,'Войти в аккаунт')+'<div id="acc"></div></section>';
+  h+='<section class="card" id="s-profile">'+step(2,'Заполнить профиль')+'<p class="small">Профиль → «Редактировать профиль». Каждое поле скопируйте кнопкой справа и вставьте в такое же поле Instagram.</p><div id="prof"></div>'+
     '<p class="small">Категория выбирается в «Редактировать профиль» → «Категория», когда аккаунт уже профессиональный. Если «Сообщество» не находится, подойдёт «Некоммерческая организация» или «Бренд».</p></section>';
   h+='<section class="card" id="s-avatar">'+step(3,'Поставить аватар')+'<div class="vid"><div class="thumb sq"><img src="'+fileUrl('avatar.jpg')+'" alt="Аватар EcoChakra" loading="lazy"></div><ol class="how"><li>Скачайте аватар кнопкой ниже.</li><li>Профиль → «Редактировать профиль» → «Изменить фото».</li><li>«Выбрать из галереи» → файл <b>avatar.jpg</b>.</li><li>Кольцо должно стоять ровно по центру круга. Нажмите «Готово».</li></ol></div>'+dlBtn('avatar.jpg','Скачать аватар',true)+
     '<p class="small">На iPhone удобнее так: нажмите и удерживайте картинку → «Сохранить в Фото».</p></section>';
@@ -223,7 +221,28 @@ function vHow(){
   });
   h+='<section class="card" id="s-stories">'+step(5,'Сторис и хайлайты')+'<p class="small">Хайлайты собираются из сторис, поэтому делаются в первую неделю. Что и в какой день — в контент-плане.</p><ol class="how"><li>Reels в сторис: под Reels значок самолётика → «Добавить в историю» → наклейка «Опрос»: «Кем ты будешь в сети?» — Мастер / Хаб / Гость.</li><li>Карусель по слайдам: каждую картинку отдельной сторис, затем «Выделить» → новый хайлайт «О нас».</li><li>Вопрос: наклейка «Вопросы» с текстом «Чего тебе не хватает в чатах практик?» Ответы перешлите в чат команды.</li><li>Анкета: наклейка «Ссылка» на анкету → хайлайт «Анкета».</li></ol></section>';
   h+='<section class="card" id="s-highlights"><h2>Обложки хайлайтов</h2><p class="small">Профиль → удерживайте хайлайт → «Редактировать актуальное» → «Редактировать обложку» → значок галереи → нужная картинка.</p><div class="media">'+HL.map(function(x){return '<div class="thumb tall"><img src="'+fileUrl(x[0])+'" alt="Обложка «'+esc(x[1])+'»" loading="lazy"><span>'+esc(x[1])+'</span>'+dlBtn(x[0])+'</div>'}).join('')+'</div><button class="btn pri wide" data-dlall="hl">'+IC.dl+'<span>Скачать все 6</span></button></section>';
-  $('how').innerHTML=h;
+  $('how').innerHTML=h;vAcc();vProf();
+}
+
+/* ---------- step 1: an account the team has, or a new one ---------- */
+var MODE=(function(){try{return localStorage.getItem('kit.mode')||'have'}catch(e){return 'have'}})();
+var PRO='<li>Если аккаунт ещё личный, переключите его на профессиональный: Профиль → ☰ → «Тип аккаунта и инструменты» → «Переключиться на профессиональный аккаунт». Так появятся категория и статистика.</li>';
+function vAcc(){
+  var el=$('acc');if(!el)return;
+  var acc=S.account||'',h='<div class="seg" role="group" aria-label="Аккаунт"><button data-mode="have" aria-pressed="'+(MODE==='have')+'">Уже есть аккаунт</button><button data-mode="new" aria-pressed="'+(MODE==='new')+'">Создать новый</button></div>';
+  if(MODE==='have'){
+    h+=(acc?'<div class="rows"><div class="row"><div><div class="k">Аккаунт EcoChakra</div><div class="v">@'+esc(acc)+'</div></div><a class="btn" href="https://instagram.com/'+encodeURIComponent(acc)+'" target="_blank" rel="noopener">Открыть</a></div></div><p class="small">Имя видит вся команда. <button class="lnk" data-acc-edit>Изменить</button></p>'
+      :'<p class="small">Впишите имя аккаунта, который уже создан: его увидит вся команда.</p>')+
+      '<form class="add" id="f-acc"'+(acc?' hidden':'')+'><input id="acc-in" maxlength="80" placeholder="@имя или ссылка на профиль" autocomplete="off" autocapitalize="off" value="'+esc(acc)+'" aria-label="Имя аккаунта"><button class="btn pri" type="submit">Сохранить</button></form>'+
+      '<ol class="how"><li>Откройте Instagram. Если вы в своём личном аккаунте: Профиль → ваше имя вверху → «Добавить аккаунт» → «Войти в существующий аккаунт».</li><li>Логин и пароль спросите у того, кто создавал аккаунт. Пароль в чат команды не пишите, лучше голосом или в личке.</li>'+PRO+'</ol>';
+  }else{
+    h+='<ol class="how"><li>Откройте Instagram. Если вы в своём аккаунте: Профиль → ваше имя вверху → «Добавить аккаунт» → «Создать новый аккаунт».</li><li>Имя пользователя: <b>ecochakra</b>. Если занято, возьмите <b>ecochakra.net</b> или <b>eco.chakra</b>.</li><li>Почту или телефон для входа согласуйте с командой, чтобы доступ к аккаунту был не у одного человека.</li>'+PRO+'<li>Когда аккаунт готов, переключитесь на «Уже есть аккаунт» и впишите его имя.</li></ol><div class="rows">'+row('Имя пользователя','ecochakra')+'</div>';
+  }
+  el.innerHTML=h;
+}
+function vProf(){
+  var el=$('prof');if(!el)return;
+  el.innerHTML='<div class="rows">'+row('Имя','EcoChakra · сеть мастеров')+(MODE==='new'?row('Имя пользователя','ecochakra'):'')+row('О себе (био)',BIO,true)+row('Категория','Сообщество')+'<div class="row"><div><div class="k">Ссылки</div><div class="v long">Анкета участника или Telegram-канал проекта. Какую ставить, решает команда (задача на 1 декабря).</div></div><span></span></div></div>';
 }
 
 /* ---------- plan ---------- */
@@ -280,12 +299,12 @@ function nice(text){return String(text).replace(/: ([a-z0-9-]+)$/,function(m,id)
 
 /* ---------- server ---------- */
 var busy=false;
-function load(){return fetch(BASE+'/state',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j){S=j;if(!$('plan').hidden&&!busy&&!document.querySelector('.dlg')&&document.activeElement.tagName!=='SELECT'&&document.activeElement.tagName!=='INPUT')vPlan()}}).catch(function(){})}
+function load(){return fetch(BASE+'/state',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j){S=j;if(document.activeElement.id!=='acc-in')vAcc();if(!$('plan').hidden&&!busy&&!document.querySelector('.dlg')&&document.activeElement.tagName!=='SELECT'&&document.activeElement.tagName!=='INPUT')vPlan()}}).catch(function(){})}
 function send(body){
   if(!TG&&!ME){askName(function(){send(body)});return}
   busy=true;body.initData=TG?TG.initData:'';body.by=ME;
   return fetch(BASE+'/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})}).then(function(x){
-    busy=false;if(x.ok){S=x.j;vPlan()}else{toast(x.j&&x.j.error||'Не сохранилось');vPlan()}
+    busy=false;if(x.ok){S=x.j;vPlan();vAcc()}else{toast(x.j&&x.j.error||'Не сохранилось');vPlan()}
   }).catch(function(){busy=false;toast('Нет связи с сервером, отметка не сохранилась');vPlan()});
 }
 function askName(then){
@@ -319,10 +338,12 @@ document.addEventListener('click',function(e){
   if(b.hasAttribute('data-f')){F.filter=b.getAttribute('data-f');vPlan();return}
   if(b.hasAttribute('data-rm')){var n=b.getAttribute('data-rm');if(confirmRm(n))send({op:'team',remove:n});return}
   if(b.hasAttribute('data-me')){askName();return}
+  if(b.hasAttribute('data-mode')){MODE=b.getAttribute('data-mode');try{localStorage.setItem('kit.mode',MODE)}catch(e){}vAcc();vProf();return}
+  if(b.hasAttribute('data-acc-edit')){$('f-acc').hidden=false;$('acc-in').focus();return}
 });
 function confirmRm(n){var c=PLAN.tasks.filter(function(t){return tState(t.id).who===n}).length;return !c||window.confirm('У '+n+' задач: '+c+'. Убрать из команды? Задачи останутся без ответственного.')}
 document.addEventListener('change',function(e){var s=e.target.closest('select[data-who]');if(s)send({op:'mark',task:s.getAttribute('data-who'),who:s.value})});
-document.addEventListener('submit',function(e){if(e.target.id==='f-team'){e.preventDefault();var v=$('team-in').value.trim();if(v)send({op:'team',add:v})}});
+document.addEventListener('submit',function(e){if(e.target.id==='f-acc'){e.preventDefault();send({op:'account',username:$('acc-in').value});toast('Сохраняю');return}if(e.target.id==='f-team'){e.preventDefault();var v=$('team-in').value.trim();if(v)send({op:'team',add:v})}});
 
 vHow();
 fetch(BASE+'/kit.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(j){PLAN=j;var td=todayStr();if(td.slice(0,7)>='2026-12')F.month=td.slice(0,7);return load()}).then(function(){if(location.hash==='#plan')tab('plan')});
