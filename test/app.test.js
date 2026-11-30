@@ -3746,3 +3746,108 @@ test('an invoice waits for its hour too: «Отправить позже» under
   await update(tap(OWNER, 'of:D:' + doc.id));
   await db.deleteDoc('chats', CH);
 });
+
+test('a master: own Google and Zoom per project, sessions never take the owner\'s rooms', async () => {
+  const db = require('../src/db'), google = require('../src/google'), zoom = require('../src/zoom');
+  const put = (path, data, token = ownerToken) => call('PUT', '/api/db/' + path, { token, json: { data } });
+  const ev = async (id) => (await call('GET', '/api/db/events', { token: ownerToken })).json.docs.find((d) => d.id === id).data;
+  const ROM = { id: 777120, first_name: 'Roman', username: 'roman_coach' };
+  const seen = []; let zr = 0, gr = 0, zrefresh = 0;
+  const srvx = http.createServer(async (req, res) => {
+    const body = Buffer.concat(await req.toArray()).toString('utf8');
+    seen.push({ url: req.url, auth: req.headers.authorization || '', body });
+    res.setHeader('content-type', 'application/json');
+    if (req.url === '/g/token') {
+      const b = new URLSearchParams(body);
+      if (b.get('grant_type') === 'authorization_code') return res.end(JSON.stringify({ access_token: 'gm-acc', refresh_token: 'gm-ref', expires_in: 3600, scope: google.MASTER_SCOPES.join(' ') }));
+      return res.end(JSON.stringify({ access_token: 'gm-acc2', expires_in: 3600 }));
+    }
+    if (req.url === '/g/v2/spaces') { gr++; return res.end(JSON.stringify({ name: 'spaces/m' + gr, meetingUri: 'https://meet.google.com/rom-' + gr })); }
+    if (req.url === '/z/oauth/token') {
+      const b = new URLSearchParams(body);
+      if (b.get('grant_type') === 'authorization_code') return res.end(JSON.stringify({ access_token: 'zm-acc', refresh_token: 'zm-ref-0', expires_in: 3600 }));
+      zrefresh++; return res.end(JSON.stringify({ access_token: 'zm-acc' + zrefresh, refresh_token: 'zm-ref-' + zrefresh, expires_in: 3600 }));
+    }
+    if (req.url === '/z/v2/users/me' && req.method === 'GET') return res.end(JSON.stringify({ email: 'roman@coach.test' }));
+    if (req.url === '/z/v2/users/me/meetings') { zr++; return res.end(JSON.stringify({ id: 7000 + zr, join_url: 'https://zoom.us/j/7' + zr })); }
+    res.statusCode = 404; res.end('{}');
+  }).listen(0);
+  const root = 'http://127.0.0.1:' + srvx.address().port;
+  try {
+    await put('projects/p-ms', { name: 'Роман: консультации', status: 'active', master: { on: true, min: 45 } });
+    await put('projects/p-nom', { name: 'Обычный проект', status: 'active' });
+    // the owner's standing Zoom link is never a master's: without the master's own, the session waits
+    await call('PATCH', '/api/db/settings/main', { token: ownerToken, json: { data: { meet: { zoom: 'https://zoom.us/j/owner', meet: 'https://meet.google.com/owner' } } } });
+    await put('events/e-ms1', { title: 'Сессия', project: 'p-ms', date: '2031-09-01', time: '10:00', call: 'zoom' });
+    assert.equal((await ev('e-ms1')).link || '', '');
+    await call('PATCH', '/api/db/projects/p-ms', { token: ownerToken, json: { data: { master: { link: 'https://zoom.us/j/roman-room' } } } });
+    await put('events/e-ms2', { title: 'Сессия', project: 'p-ms', date: '2031-09-01', time: '12:00', call: 'meet' });
+    assert.equal((await ev('e-ms2')).link, 'https://zoom.us/j/roman-room', 'the master\'s own standing link');
+    assert.equal((await db.getDoc('projects', 'p-ms')).data.master.min, 45, 'settings merge, nothing is lost');
+    await call('PATCH', '/api/db/projects/p-ms', { token: ownerToken, json: { data: { master: { link: '' } } } });
+
+    // Roman coordinates his project only
+    const l = (await call('POST', '/api/share/links', { token: ownerToken, json: { role: 'editor', projects: ['p-ms'] } })).json.token;
+    await update(msg(ROM, { text: '/start inv_' + l }));
+    await call('PATCH', '/api/share/members/' + ROM.id, { token: ownerToken, json: { role: 'manager', projects: ['p-ms'] } });
+    const rt = (await call('POST', '/api/auth/telegram', { json: { initData: initData(ROM) } })).json.token;
+    let st = await call('GET', '/api/master/p-ms', { token: rt });
+    assert.equal(st.status, 200);
+    assert.deepEqual([st.json.on, st.json.google.configured, st.json.zoom.configured, st.json.calendars.map((c) => c.id + ':' + c.state)],
+      [true, false, false, ['google:unavailable', 'apple:soon', 'notion:soon']]);
+    assert.equal((await call('GET', '/api/master/p-nom', { token: rt })).status, 403, 'not his project');
+    assert.equal((await call('POST', '/api/master/p-ms/connect', { token: rt, json: { svc: 'zoom' } })).json.error, 'not_configured');
+    assert.equal((await call('POST', '/api/master/p-ms/connect', { token: rt, json: { svc: 'skype' } })).status, 400);
+
+    Object.assign(process.env, { GOOGLE_CLIENT_ID: 'gid', GOOGLE_CLIENT_SECRET: 'gsec', GOOGLE_AUTH_URL: root + '/g/auth', GOOGLE_TOKEN_URL: root + '/g/token', GOOGLE_MEET_ROOT: root + '/g/v2',
+      ZOOM_APP_ID: 'zid', ZOOM_APP_SECRET: 'zsec', ZOOM_AUTH_ROOT: root + '/z', ZOOM_API_ROOT: root + '/z/v2' });
+    assert.equal((await call('POST', '/api/master/p-nom/connect', { token: ownerToken, json: { svc: 'google' } })).json.error, 'not_master');
+
+    // Google: the master's sign-in asks for Meet and the calendar; it lands on the project, not on the owner
+    const ownerBefore = await db.kvGet('google.oauth');
+    const gu = new URL((await call('POST', '/api/master/p-ms/connect', { token: rt, json: { svc: 'google' } })).json.url);
+    assert.equal(gu.searchParams.get('scope'), google.MASTER_SCOPES.join(' '));
+    assert.match(gu.searchParams.get('scope'), /calendar\.events/);
+    let n = tgCalls.length;
+    assert.match((await call('GET', '/api/google/callback?code=c1&state=' + gu.searchParams.get('state'))).text, /Google подключён[\s\S]*сессий/);
+    assert.equal((await db.kvGet('google.oauth.p:p-ms')).refresh, 'gm-ref');
+    assert.deepEqual(await db.kvGet('google.oauth'), ownerBefore, 'the owner\'s sign-in is untouched');
+    assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(ROM.id)).params.text, /Роман: консультации[\s\S]*Google подключён/);
+    st = (await call('GET', '/api/master/p-ms', { token: rt })).json;
+    assert.deepEqual([st.google.connected, st.calendars[0].state], [true, 'connected']);
+    assert.equal((await ev('e-ms1')).link || '', '', 'a Zoom session does not take a Meet room');
+    await put('events/e-ms3', { title: 'Сессия Meet', project: 'p-ms', date: '2031-09-02', time: '10:00', call: 'meet' });
+    assert.deepEqual([(await ev('e-ms3')).link, (await ev('e-ms3')).meetId], ['https://meet.google.com/rom-1', 'spaces/m1']);
+    assert.equal(seen.filter((x) => x.url === '/g/v2/spaces').pop().auth, 'Bearer gm-acc');
+    // an ordinary project's Meet call does not use the master's account
+    await put('events/e-ms4', { title: 'Общий созвон', project: 'p-nom', date: '2031-09-02', time: '11:00', call: 'meet' });
+    assert.equal((await ev('e-ms4')).link, 'https://meet.google.com/owner');
+    assert.equal(gr, 1);
+
+    // Zoom: the master's sign-in; the waiting Zoom session gets its room of the session's length
+    const zu = new URL((await call('POST', '/api/master/p-ms/connect', { token: rt, json: { svc: 'zoom' } })).json.url);
+    assert.deepEqual([zu.origin + zu.pathname, zu.searchParams.get('client_id'), zu.searchParams.get('redirect_uri')], [root + '/z/oauth/authorize', 'zid', 'https://prooloog.test/api/zoom/callback']);
+    assert.match((await call('GET', '/api/zoom/callback?code=zc&state=wrong-state-123')).text, /устарела/);
+    n = tgCalls.length;
+    assert.match((await call('GET', '/api/zoom/callback?code=zc&state=' + zu.searchParams.get('state'))).text, /Zoom подключён/);
+    assert.match((await call('GET', '/api/zoom/callback?code=zc&state=' + zu.searchParams.get('state'))).text, /устарела/, 'a state is good once');
+    assert.deepEqual([(await db.kvGet('zoom.oauth.p:p-ms')).refresh, (await db.kvGet('zoom.oauth.p:p-ms')).email], ['zm-ref-0', 'roman@coach.test']);
+    assert.ok(sinceMark(n, 'sendMessage').some((c) => String(c.params.chat_id) === String(ROM.id) && /Zoom подключён/.test(c.params.text)));
+    assert.equal((await ev('e-ms1')).link, 'https://zoom.us/j/71');
+    const mbody = JSON.parse(seen.filter((x) => x.url === '/z/v2/users/me/meetings').pop().body);
+    assert.deepEqual([mbody.type, mbody.duration, mbody.start_time], [2, 45, '2031-09-01T10:00:00']);
+    // Zoom hands a new refresh token with every new access token: the new one is kept
+    zoom.forgetAccess();
+    await put('events/e-ms5', { title: 'Сессия Zoom', project: 'p-ms', date: '2031-09-03', time: '10:00', call: 'zoom' });
+    assert.equal((await ev('e-ms5')).link, 'https://zoom.us/j/72');
+    assert.equal((await db.kvGet('zoom.oauth.p:p-ms')).refresh, 'zm-ref-1');
+    assert.equal(new URLSearchParams(seen.filter((x) => x.url === '/z/oauth/token').pop().body).get('refresh_token'), 'zm-ref-0');
+
+    st = (await call('DELETE', '/api/master/p-ms/connect?svc=zoom', { token: rt })).json;
+    assert.deepEqual([st.zoom.connected, st.google.connected], [false, true]);
+  } finally {
+    ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_AUTH_URL', 'GOOGLE_TOKEN_URL', 'GOOGLE_MEET_ROOT', 'ZOOM_APP_ID', 'ZOOM_APP_SECRET', 'ZOOM_AUTH_ROOT', 'ZOOM_API_ROOT'].forEach((k) => { delete process.env[k]; });
+    google.forgetAccess(); zoom.forgetAccess();
+    srvx.close();
+  }
+});

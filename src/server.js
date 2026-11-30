@@ -16,6 +16,8 @@ const journal = require('./journal');
 const asks = require('./session');
 const calls = require('./calls');
 const google = require('./google');
+const zoom = require('./zoom');
+const master = require('./master');
 const T = require('./telegram');
 const join = require('./join');
 const attend = require('./attend');
@@ -436,18 +438,39 @@ function build() {
   api.use('/host', limiter(120, 60000), json, offer.hostRouter());
   api.use('/map', limiter(120, 60000), json, pmap.router(() => bot.name()));
 
-  // Google sends the owner back here after the sign-in that /google started. The one-time state in the link
-  // is the proof that it is the owner; the page only says how it went, the rest is told by the bot.
+  // Google sends the person back here after the sign-in: the owner's (/google in the bot) or a master's (the master's
+  // settings). The one-time state in the link is the proof of who started it; the page only says how it went, the rest is told by the bot.
+  const donePage = (res, title, text) => res.status(200).type('html').send('<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>' + title + '</title>' +
+    '<body style="font:16px/1.5 system-ui,sans-serif;max-width:420px;margin:18vh auto;padding:0 20px;color:#14161c"><h1 style="font-size:22px">' + title + '</h1><p>' + text + '</p></body></html>');
+  const plain = (s) => String(s).replace(/[&<>]/g, '');
   api.get('/google/callback', limiter(20, 60000), async (req, res) => {
-    const page = (title, text) => res.status(200).type('html').send('<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>' + title + '</title>' +
-      '<body style="font:16px/1.5 system-ui,sans-serif;max-width:420px;margin:18vh auto;padding:0 20px;color:#14161c"><h1 style="font-size:22px">' + title + '</h1><p>' + text + '</p></body></html>');
+    const page = (title, text) => donePage(res, title, text);
     if (!google.configured()) return page('Google не настроен', 'На сервере нет ключей Google.');
-    if (req.query.error) return page('Вход отменён', 'Google не дал доступ. Напишите боту /google и попробуйте ещё раз.');
-    const bad = await google.finish(String(req.query.code || ''), String(req.query.state || ''));
-    if (bad) return page('Не получилось', bad.replace(/[&<>]/g, ''));
+    if (req.query.error) return page('Вход отменён', 'Google не дал доступ. Попробуйте ещё раз: владелец пишет боту /google, мастер нажимает «Подключить» в настройках.');
+    const r = await google.finish(String(req.query.code || ''), String(req.query.state || ''));
+    if (r.error) return page('Не получилось', plain(r.error));
+    if (r.who.startsWith('p:')) {
+      const pid = r.who.slice(2);
+      await calls.fill(pid).catch((e) => console.error('[google] fill:', e.message));
+      await master.connected('google', pid, r.by).catch((e) => console.error('[google]', e.message));
+      return page('Google подключён', 'Комнаты Google Meet для сессий создаются на вашем аккаунте. Это окно можно закрыть и вернуться в Prooloog.');
+    }
     await bot.googleConnected().catch((e) => console.error('[google]', e.message));
     page('Google подключён', 'Комнаты Google Meet теперь создаются сами. Это окно можно закрыть: подробности прислал бот.');
   });
+  // Zoom sends a master back here after the sign-in from the master's settings (src/zoom.js).
+  api.get('/zoom/callback', limiter(20, 60000), async (req, res) => {
+    const page = (title, text) => donePage(res, title, text);
+    if (!zoom.configured()) return page('Zoom не настроен', 'На сервере нет ключей приложения Zoom.');
+    if (req.query.error) return page('Вход отменён', 'Zoom не дал доступ. Нажмите «Подключить Zoom» в настройках мастера ещё раз.');
+    const r = await zoom.finish(String(req.query.code || ''), String(req.query.state || ''));
+    if (r.error) return page('Не получилось', plain(r.error));
+    await calls.fill(r.who).catch((e) => console.error('[zoom] fill:', e.message));
+    await master.connected('zoom', r.who, r.by).catch((e) => console.error('[zoom]', e.message));
+    page('Zoom подключён', 'Встречи сессий создаются на вашем аккаунте Zoom. Это окно можно закрыть и вернуться в Prooloog.');
+  });
+  // A master's own accounts: status, sign-in links, switching off (src/master.js).
+  api.use('/master', limiter(120, 60000), json, master.router());
 
   /* ---------- onboarding of a project: the owner's view in the dashboard ---------- */
   const obProject = async (req, res) => {

@@ -11,6 +11,7 @@ const journal = require('./journal');
 const google = require('./google');
 const auth = require('./auth');
 const T = require('./telegram');
+const master = require('./master');
 
 const okLink = (s) => typeof s === 'string' && /^https?:\/\/\S+$/i.test(s);
 const env = () => ({
@@ -56,6 +57,22 @@ async function ensure(id) {
   const e = doc.data;
   if ((e.call !== 'zoom' && e.call !== 'meet') || okLink(e.link)) return null;
   let patch = null;
+  // a session of a master's project: only the master's own accounts and standing link, never the owner's
+  const pd = e.project ? await db.getDoc('projects', String(e.project)) : null;
+  if (pd && master.isOn(pd.data)) {
+    try { patch = await master.room(pd.id, pd.data, e, await clock.appTz()); } catch (err) {
+      console.error('[calls] master', e.call + ':', err.message);
+      if (err.expired) master.tell(pd.id, (e.call === 'zoom' ? 'Zoom' : 'Google') + ' больше не принимает сохранённый вход мастера («' + String(pd.data.name || '') + '»): ссылки на сессии не создаются. Открой настройки мастера и подключи заново.').catch(() => {});
+    }
+    const own = master.settings(pd.data).link;
+    if (!patch && okLink(own)) patch = { link: own };
+    if (!patch) return null;
+    const dm = await db.updateDoc('events', doc.id, Object.assign(patch, { u: new Date().toISOString() }));
+    if (!dm) return null;
+    hub.publish('events', dm.id, dm.data, dm.version, '', e);
+    journal.note('upd', 'events', dm.id, dm.data, e, patch.zoomId ? 'Zoom мастера' : patch.meetId ? 'Google Meet мастера' : 'сервер');
+    return dm;
+  }
   if (e.call === 'zoom' && zoomOn()) {
     try { const r = await zoomRoom(e, await clock.appTz()); patch = { link: r.link, zoomId: r.id }; } catch (err) { console.error('[calls] zoom:', err.message); }
   }
@@ -78,11 +95,13 @@ async function ensure(id) {
   return d;
 }
 
-// Every coming call that still has no link gets one. Used right after a platform is connected.
-async function fill() {
+// Every coming call that still has no link gets one. Used right after a platform is connected; with a project,
+// only that project's calls (a master has connected an account of their own).
+async function fill(project) {
   const today = clock.parts(Date.now(), await clock.appTz()).d, out = [];
   for (const d of await db.listDocs('events')) {
     const e = d.data;
+    if (project && e.project !== project) continue;
     if ((e.call !== 'zoom' && e.call !== 'meet') || okLink(e.link)) continue;
     if (!e.repeat && String(e.date || '') < today) continue;
     const r = await ensure(d.id).catch(() => null);
