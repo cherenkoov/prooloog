@@ -42,17 +42,17 @@ img{display:block;max-width:100%}
 .pill{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:999px;font:700 13px/1 var(--display);text-transform:uppercase;letter-spacing:.02em;text-decoration:none;border:0;cursor:pointer}
 .pill.back{background:var(--cream);color:var(--navy);box-shadow:inset 0 0 0 1.5px var(--navy)}
 .pill.write{background:var(--lime);color:var(--blue);margin-left:auto}
+.pill[hidden]{display:none}
 .pill:active{transform:translateY(1px)}
+.ava{flex:none;width:52px;height:52px;border-radius:20px;background:var(--navy) url(/works/img/portrait.jpg) 50% 40%/cover;box-shadow:0 0 0 1px rgba(0,31,63,.12)}
 
 /* 1. hero: the name, then the photo opens up as the page moves */
-.hero{padding-top:calc(86px + env(safe-area-inset-top))}
+.hero{padding-top:calc(110px + env(safe-area-inset-top));padding-bottom:clamp(36px,6vw,72px)}
 .hero .role{color:var(--mute);font:700 14px/1 var(--display);text-transform:uppercase;letter-spacing:.06em}
 .hero h1{font-size:clamp(58px,13.5vw,196px);margin:14px 0 22px;color:var(--navy)}
 .hero .say{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;max-width:560px}
 .hero .say b{font:400 clamp(20px,2.4vw,26px)/1.3 var(--mono)}
 .hero .say span{color:var(--mute);font-size:14px}
-.shot{margin-top:clamp(28px,5vw,56px);height:clamp(300px,62vw,720px);overflow:hidden;border-radius:clamp(18px,3vw,36px);clip-path:inset(0 calc(var(--open,0) * 1%) round clamp(18px,3vw,36px))}
-.shot img{width:100%;height:100%;object-fit:cover;object-position:50% 40%;transform:scale(calc(1.18 - var(--zoom,0) * .18))}
 
 /* 2. the running line, moved by the scroll itself */
 .run{overflow:hidden;padding:clamp(28px,5vw,60px) 0;white-space:nowrap}
@@ -103,8 +103,9 @@ img{display:block;max-width:100%}
 .phone{position:absolute;left:50%;top:50%;width:300px;height:620px;margin:-310px 0 0 -150px;transform:scale(var(--k,1));border-radius:46px;background:#0d1016;padding:10px;box-shadow:0 0 0 2px rgba(246,247,237,.16),0 40px 80px rgba(0,0,0,.45)}
 .screen{position:relative;width:100%;height:100%;border-radius:37px;overflow:hidden;background:#eceef3;color:#14161c;font:400 13px/1.4 "Golos Text",system-ui,sans-serif}
 .notch{position:absolute;z-index:3;left:50%;top:9px;width:92px;height:26px;margin-left:-46px;border-radius:20px;background:#0d1016}
-.tgbar{position:absolute;z-index:2;inset:0 0 auto 0;height:74px;padding:40px 16px 0;display:flex;align-items:center;justify-content:space-between;background:#eceef3;font-size:12px;color:#5f6575}
+.tgbar{position:absolute;z-index:2;inset:0 0 auto 0;height:74px;padding:40px 16px 0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;background:#eceef3;font-size:12px;color:#5f6575}
 .tgbar b{color:#14161c;font-weight:600;font-size:13px}
+.tgbar span:last-child{justify-self:end}
 .view{position:absolute;inset:74px 0 0 0;padding:6px 16px 18px;display:flex;flex-direction:column;gap:10px;opacity:0;transform:translateX(24px) scale(.98);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.7,.2,1)}
 .view.on{opacity:1;transform:none}
 .view.was{transform:translateX(-24px) scale(.98)}
@@ -157,9 +158,10 @@ img{display:block;max-width:100%}
 .work{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:22px;padding:clamp(18px,2.4vw,28px);border-radius:clamp(22px,3vw,36px);background:#fff;box-shadow:0 0 0 1px var(--line);margin-bottom:22px;transform-origin:50% 0;transform:scale(calc(1 - var(--under,0) * .06));filter:brightness(calc(1 - var(--under,0) * .08))}
 .work .pic{border-radius:18px;overflow:hidden;background:var(--navy);aspect-ratio:3/2}
 .work .pic img{width:100%;height:100%;object-fit:cover}
-.work .pic.phones{display:flex;align-items:center;justify-content:center;gap:4%;padding:5% 4% 0;background:linear-gradient(160deg,#d9dde4,#eef0f3)}
-.work .pic.phones img{width:30%;height:auto;align-self:flex-end;border-radius:14px 14px 0 0;box-shadow:0 10px 30px rgba(0,31,63,.18)}
-.work .pic.phones img:nth-child(2){width:34%;margin-bottom:-2%}
+.work .pic.phones{display:flex;gap:14px;padding:14px;aspect-ratio:auto;height:clamp(440px,128vw,600px);background:linear-gradient(160deg,#d9dde4,#eef0f3);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding:14px;overscroll-behavior-x:contain;scrollbar-width:none;cursor:grab;touch-action:pan-x pan-y}
+.work .pic.phones::-webkit-scrollbar{display:none}
+.work .pic.phones.drag{cursor:grabbing;scroll-snap-type:none}
+.work .pic.phones img{flex:none;height:100%;width:auto;aspect-ratio:900/1948;object-fit:cover;border-radius:16px;scroll-snap-align:start;box-shadow:0 6px 20px rgba(0,31,63,.16);user-select:none;-webkit-user-drag:none}
 .work .tag{color:var(--mute);font:700 13px/1.2 var(--display);text-transform:uppercase;letter-spacing:.05em}
 .work h3{font:700 clamp(34px,4.4vw,56px)/.95 var(--display);text-transform:uppercase;margin:8px 0 6px}
 .work .sub{font-size:15px;margin-bottom:14px}
@@ -170,6 +172,7 @@ img{display:block;max-width:100%}
 @media (min-width:900px){
   .work{grid-template-columns:1.05fr 1fr;align-items:center;gap:36px}
   .work .pic{aspect-ratio:auto;height:min(62vh,520px)}
+  .work .pic.phones{height:min(62vh,520px)}
 }
 /* on a tall enough screen the cards hold on to the top and the next one slides over */
 @media (min-width:900px) and (min-height:720px){
@@ -188,13 +191,17 @@ img{display:block;max-width:100%}
 /* 6. write to me */
 .contact{background:var(--green);color:var(--navy);border-radius:clamp(24px,4vw,48px) clamp(24px,4vw,48px) 0 0;padding:clamp(56px,9vw,110px) 0 calc(40px + env(safe-area-inset-bottom))}
 .contact p.q{font:400 clamp(30px,5vw,60px)/1.12 var(--mono);max-width:900px}
-.contact ul{display:flex;flex-wrap:wrap;gap:10px 28px;margin:clamp(28px,4vw,44px) 0 clamp(40px,7vw,90px)}
-.contact ul a{font:700 clamp(30px,4.4vw,52px)/1 var(--display);text-transform:uppercase;color:var(--navy);text-decoration:none;border-bottom:3px solid var(--lime);padding-bottom:4px}
+.contact .lbl{font:700 14px/1 var(--display);text-transform:uppercase;letter-spacing:.15em;color:rgba(0,31,63,.35);margin-bottom:clamp(22px,3vw,32px)}
+.contact ul{display:flex;flex-direction:column;align-items:flex-start;gap:clamp(22px,3vw,32px);margin:clamp(36px,5vw,56px) 0 clamp(40px,7vw,90px)}
+.contact ul a{display:flex;align-items:center;gap:clamp(16px,2vw,24px);font:700 clamp(36px,4.4vw,52px)/1 var(--display);text-transform:uppercase;letter-spacing:-.01em;color:var(--lime);text-decoration:none;outline:none}
+.contact ul svg{flex:none;width:var(--aw,64px);height:24px;transition:width .2s ease-out}
+.contact ul a:hover,.contact ul a:focus-visible{--aw:84px}
+.contact ul a:focus-visible span{text-decoration:underline;text-underline-offset:6px}
+.contact ul a:active{--aw:84px}
 .contact .far{font:700 clamp(46px,11vw,150px)/.9 var(--display);text-transform:uppercase;color:rgba(0,31,63,.2)}
 .contact .sign{display:flex;justify-content:space-between;margin-top:22px;font:700 13px/1 var(--display);text-transform:uppercase;color:rgba(0,31,63,.45)}
 
 @media (prefers-reduced-motion:reduce){
-  .shot{clip-path:none}.shot img{transform:none}
   .run div{transform:none}
   .fill span{opacity:1}
   .view,.ch,.toast{transition:none}
@@ -204,18 +211,18 @@ img{display:block;max-width:100%}
 </head>
 <body>
 <nav class="bar" aria-label="Навигация">
+  <a class="ava" href="#top" role="img" aria-label="Александр Черенков"></a>
   <button class="pill back" id="back" hidden>← К документу</button>
   <a class="pill write" href="https://t.me/cherenkov_alex" data-out>Написать</a>
 </nav>
 
-<header class="hero wrap" data-track="hero">
+<header class="hero wrap" id="top">
   <p class="role">Продуктовый дизайнер</p>
   <h1 class="dsp">Александр<br>Черенков</h1>
   <div class="say">
     <b>Собираю продукты целиком в одиночку.</b>
     <span>Архитектура, интерфейсы, запуск. Код пишет AI — я держу структуру и решения.</span>
   </div>
-  <div class="shot"><img src="/works/img/portrait.jpg" alt="Александр Черенков на берегу моря под бетонным пирсом" width="1280" height="720"></div>
 </header>
 
 <div class="run" aria-hidden="true"><div id="run">Prooloog<i>/</i>проект в Telegram<i>/</i>анкета<i>/</i>условия<i>/</i>оплата<i>/</i>созвон<i>/</i>Prooloog<i>/</i>проект в Telegram<i>/</i></div></div>
@@ -360,7 +367,7 @@ img{display:block;max-width:100%}
     </article>
 
     <article class="work" style="--i:2">
-      <div class="pic phones"><img src="/works/img/showtime-departure.jpg" alt="ShowTime: выезд на площадку, время отправления и прибытия" loading="lazy" width="900" height="1948"><img src="/works/img/showtime-schedule.jpg" alt="ShowTime: календарь выездов на месяц" loading="lazy" width="900" height="1948"><img src="/works/img/showtime-guest.jpg" alt="ShowTime: обзор труппы в гостевом доступе" loading="lazy" width="450" height="974"></div>
+      <div class="pic phones" tabindex="0" aria-label="Экраны ShowTime, листаются вбок"><img src="/works/img/showtime-departure.jpg" alt="ShowTime: выезд на площадку, время отправления и прибытия" loading="lazy" width="900" height="1948"><img src="/works/img/showtime-schedule.jpg" alt="ShowTime: календарь выездов на месяц" loading="lazy" width="900" height="1948"><img src="/works/img/showtime-guest.jpg" alt="ShowTime: обзор труппы в гостевом доступе" loading="lazy" width="450" height="974"></div>
       <div>
         <p class="tag">Telegram mini app · инструмент</p>
         <h3>ShowTime</h3>
@@ -389,10 +396,11 @@ img{display:block;max-width:100%}
 
 <footer class="contact" aria-labelledby="c-h">
   <div class="wrap">
+    <p class="lbl">Контакты</p>
     <p class="q" id="c-h">Есть что собрать? Напишите — обсудим.</p>
     <ul>
-      <li><a href="https://t.me/cherenkov_alex" data-out>Telegram</a></li>
-      <li><a href="mailto:Musical.1998.y@gmail.com">Gmail</a></li>
+      <li><a href="https://t.me/cherenkov_alex" data-out><svg viewBox="0 0 33.6 12.672" preserveAspectRatio="none" aria-hidden="true"><path d="M23.376 12.672C23.696 11.84 24.048 11.072 24.432 10.368C24.816 9.632 25.248 8.944 25.728 8.304H0V4.368H25.728C25.28 3.728 24.864 3.056 24.48 2.352C24.096 1.616 23.744 .832 23.424 0H27.072C29.056 2.336 31.232 4.112 33.6 5.328V7.392C31.232 8.544 29.056 10.304 27.072 12.672H23.376Z" fill="#001F3F" fill-opacity=".35"/></svg><span>Telegram</span></a></li>
+      <li><a href="mailto:Musical.1998.y@gmail.com"><svg viewBox="0 0 33.6 12.672" preserveAspectRatio="none" aria-hidden="true"><path d="M23.376 12.672C23.696 11.84 24.048 11.072 24.432 10.368C24.816 9.632 25.248 8.944 25.728 8.304H0V4.368H25.728C25.28 3.728 24.864 3.056 24.48 2.352C24.096 1.616 23.744 .832 23.424 0H27.072C29.056 2.336 31.232 4.112 33.6 5.328V7.392C31.232 8.544 29.056 10.304 27.072 12.672H23.376Z" fill="#001F3F" fill-opacity=".35"/></svg><span>Gmail</span></a></li>
     </ul>
     <p class="far">Работаю удалённо</p>
     <div class="sign"><span>Черенков</span><span>2026</span></div>
@@ -460,14 +468,19 @@ dots[0].setAttribute('aria-selected','true');
 var fit=document.getElementById('fit'), phone=fit.querySelector('.phone');
 function size(){var r=fit.getBoundingClientRect();var k=Math.min(1.1,(r.height-8)/620,(r.width-8)/300);phone.style.setProperty('--k',Math.max(.4,k).toFixed(3))}
 
-var hero=document.querySelector('.shot'), run=document.getElementById('run'), fillBox=document.querySelector('[data-track=fill]');
+var run=document.getElementById('run'), fillBox=document.querySelector('[data-track=fill]');
 var works=[].slice.call(document.querySelectorAll('.work'));
+// the ShowTime screens scroll sideways; a mouse can drag them too
+[].forEach.call(document.querySelectorAll('.pic.phones'),function(box){
+  var x0=0,s0=0,on=false;
+  box.addEventListener('pointerdown',function(e){if(e.pointerType!=='mouse')return;on=true;x0=e.clientX;s0=box.scrollLeft;box.classList.add('drag');box.setPointerCapture(e.pointerId)});
+  box.addEventListener('pointermove',function(e){if(on)box.scrollLeft=s0-(e.clientX-x0)});
+  function up(){if(!on)return;on=false;box.classList.remove('drag');var w=box.querySelector('img').offsetWidth+14;box.scrollTo({left:Math.round(box.scrollLeft/w)*w,behavior:'smooth'})}
+  box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
+});
 function frame(){
   var y=window.scrollY;
   if(!still){
-    var h=travel(hero,1,.25);
-    hero.style.setProperty('--open',((1-h)*7).toFixed(2));
-    hero.style.setProperty('--zoom',h.toFixed(3));
     run.style.setProperty('--x',(-y*.45%(run.scrollWidth/2||1)).toFixed(1)+'px');
     var f=travel(fillBox,.85,.45)*words.length;
     for(var i=0;i<words.length;i++)words[i].style.setProperty('--w',clamp(f-i).toFixed(2));
