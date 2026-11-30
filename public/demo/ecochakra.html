@@ -10,6 +10,15 @@
 <style>
 /* Layout idea: a phone-first app shell. Role switcher on top, the role's sections under it,
    one column of content that widens to a two-column catalog on a laptop. */
+.nav em.is-dot {
+  min-width: 10px;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  top: 0;
+  font-size: 0;
+}
+
 :root{
   --bg:#eef2ec; --surface:#ffffff; --surface2:#f4f7f2; --ink:#15241c; --mute:#5a6b61; --line:#d6dfd5;
   --accent:#1f6b4a; --on-accent:#ffffff; --sun:#b8770c; --sun-bg:#fbf0d9;
@@ -947,13 +956,23 @@ function vCatalog(){
   }).join('');
   var K=[['masters','Мастера'],['hubs','Хабы'],['crafts','Ремесло'],['fests','События']];
   var lead={masters:'Мастера, проверенные командой EcoChakra.',hubs:'Места сети: где жить и проводить программы.',crafts:'Ремесленники сети и их изделия.',fests:'Фестивали, маркеты и онлайн-события сети.'}[k];
-  return '<div class="map"><div class="spread"><h3>Города сети</h3><span class="small">Нажмите на город, чтобы оставить только его</span></div>'+mapSvg()+'</div>'+
+  return '<div class="map"><div class="spread"><h3>Города сети</h3><span class="small">Нажмите на город, чтобы оставить только его</span></div>'+
+  '<div class="row" role="group" aria-label="Город и формат">' +
+  '<select data-act="city-select" aria-label="Выберите город" style="width:auto;min-width:190px;min-height:38px;padding:6px 36px 6px 12px;border-radius:99px">' +
+    '<option value="">Все города</option>' +
+    cities.map(function(c) {
+      return '<option value="' + esc(c) + '"' + (f.city === c ? ' selected' : '') + '>' + esc(c) + '</option>';
+    }).join('') +
+  '</select>' +
+  (k === 'masters' || k === 'fests' ? '<div class="chips">'  + '</div>' : '') +
+'</div>' +mapSvg()+'</div>'+
     '<div class="spread" style="flex-wrap:wrap"><div><h1>Каталог сети</h1><p class="lead">'+lead+'</p></div>'+
     '<div class="seg four" role="group" aria-label="Что показать">'+K.map(function(x){return '<button data-act="kind" data-v="'+x[0]+'" aria-pressed="'+(k===x[0])+'">'+x[1]+'</button>'}).join('')+'</div></div>'+
     (k==='masters'?'<div class="chips" role="group" aria-label="Направление">'+dirs.map(function(d){return chip('dir',d)}).join('')+'</div>':'')+
     '<div class="chips" role="group" aria-label="Город и формат">'+cities.map(function(c){return chip('city',c)}).join('')+(k==='masters'||k==='fests'?chip('fmt','online','Онлайн')+chip('fmt','offline','Офлайн'):'')+'</div>'+
     '<div class="spread"><span class="small">Найдено: '+list.length+'</span>'+(f.dir||f.city||f.fmt?'<button class="link small" data-act="clear">Сбросить фильтры</button>':'')+'</div>'+
     (list.length?'<div class="grid">'+cards+'</div>':'<div class="empty">По этим фильтрам ничего нет. Снимите один из них.</div>');
+    
 }
 function vCraft(id){
   var c=S.crafts.find(function(x){return x.id===id});if(!c)return vCatalog();
@@ -1126,6 +1145,12 @@ function pick(i){
   if(s.selectedIndex!==i){s.selectedIndex=i;b.firstChild.textContent=selLabel(s);b.setAttribute('aria-label',b._name+': '+selLabel(s));s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}))}
   if(b.isConnected)b.focus();
 }
+document.addEventListener('change', function(e) {
+  var s = e.target.closest('[data-act="city-select"]'), v = s && (s.value || S.f.city);
+  var b = Object.assign(document.createElement('button'), { hidden: true });
+  b.dataset.act = 'filter'; b.dataset.k = 'city'; b.dataset.v = v;
+  document.body.appendChild(b); b.click(); b.remove();
+});
 document.addEventListener('click',function(ev){
   var o=ev.target.closest('.sel-pop [role=option]');if(o){ev.stopPropagation();return pick(+o.getAttribute('data-i'))}
   if(ev.target.closest('.sel-pop')){ev.stopPropagation();return}
@@ -1387,6 +1412,80 @@ document.addEventListener('submit',function(ev){
 });
 (function(){var r=route(),role=roleOf(r);if(role){S.role=role;S.tabs[role]=r}render(true);if(/^[mh]-/.test(r))showDetail(r)})();
 })();
+(function () {
+  const W = 552, H = 336;
+  let view = { x: 0, y: 0, w: W, h: H };
+  let drag = null;
+
+  const limit = (val, min, max) => Math.max(min, Math.min(max, val));
+
+  function applyView(svg) {
+    svg.setAttribute('viewBox', `${view.x.toFixed(1)} ${view.y.toFixed(1)} ${view.w.toFixed(1)} ${view.h.toFixed(1)}`);
+  }
+
+  document.addEventListener('wheel', (e) => {
+    const svg = e.target.closest('.map svg');
+    if (!svg) return;
+    e.preventDefault();
+
+    const rect = svg.getBoundingClientRect();
+    const cx = (e.clientX - rect.left) / rect.width;
+    const cy = (e.clientY - rect.top) / rect.height;
+
+    const nextW = limit(view.w * (e.deltaY > 0 ? 1.15 : 0.85), 140, W);
+    const nextH = nextW * (H / W);
+
+    view.x = limit(view.x + cx * (view.w - nextW), 0, W - nextW);
+    view.y = limit(view.y + cy * (view.h - nextH), 0, H - nextH);
+    view.w = nextW;
+    view.h = nextH;
+
+    applyView(svg);
+  }, { passive: false });
+
+  document.addEventListener('pointerdown', (e) => {
+    const svg = e.target.closest('.map svg');
+    if (svg && !e.target.closest('.dot')) {
+      drag = { svg, startX: e.clientX, startY: e.clientY, viewX: view.x, viewY: view.y };
+    }
+  });
+
+  document.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const rect = drag.svg.getBoundingClientRect();
+    view.x = limit(drag.viewX - ((e.clientX - drag.startX) / rect.width) * view.w, 0, W - view.w);
+    view.y = limit(drag.viewY - ((e.clientY - drag.startY) / rect.height) * view.h, 0, H - view.h);
+    applyView(drag.svg);
+  });
+
+  document.addEventListener('pointerup', () => drag = null);
+})();
+
+function NavBadges() {
+  const badges = document.querySelectorAll('.nav em');
+  for (const badge of badges) {
+    const num = Number(badge.textContent.trim());
+    if (num > 9) {
+      badge.classList.add('is-dot');
+    } else {
+      badge.classList.remove('is-dot');
+    }
+  }
+}
+
+NavBadges();
+
+const navBad = document.querySelector('.nav');
+if (navBad) {
+  const observer = new MutationObserver(NavBadges);
+  observer.observe(navBad, {
+    childList: true,
+    subtree: true,
+    characterData: true
+  });
+}
+
+
 </script>
 </body>
 </html>
