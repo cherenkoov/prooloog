@@ -85,6 +85,9 @@ a.btn.pri{color:var(--on-accent)}
 }
 
 /* the answer */
+/* under the answer: the portfolio of the one who sent the document */
+.works{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:0 18px;border-radius:16px;border:1px dashed var(--line);color:var(--ink);text-decoration:none;font-weight:600}
+.works span{font-size:13px;font-weight:400;color:var(--mute)}
 .ans{display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:18px;background:var(--surface);border:1px solid var(--line);margin-top:8px}
 .ans h2{font:600 19px/1.2 var(--display)}
 .acts{display:flex;gap:10px;flex-wrap:wrap}
@@ -423,6 +426,7 @@ function pagesView(){
   CARDS=true;tblN=0;var body='<article class="doc">'+md(cur.body)+'</article>';CARDS=false;
   if(last)body+=yes+asked+(!m.yes&&!m.asks.length?'<p class="lead">Отвечаете как '+esc(S.user.name)+'. Ответ увидят координаторы проекта'+(S.project?' «'+esc(S.project)+'»':'')+'.</p>':'')+(err?'<p class="err">'+esc(err)+'</p>':'');
   else if(pg===0&&(m.yes||m.asks.length))body+=yes+asked;
+  if(last)body+=worksLink();
   var back=pg>0?fbtn('pg','Назад',false,' data-to="'+(pg-1)+'"'):'';
   var foot=last
     ? back+fbtn('ask',m.asks.length?'Уточнить ещё':'Хочу уточнить')+(m.yes?'':fbtn('yes',busy?'Отправляю…':'Согласен',true))
@@ -467,8 +471,10 @@ function answerBox(){
     h+='<div class="acts">'+(m.yes?'':'<button class="btn pri" data-a="yes"'+(busy?' disabled':'')+'>'+(busy?'Отправляю…':'Согласен с условиями')+'</button>')+
       '<button class="btn" data-a="ask"'+(busy?' disabled':'')+'>'+(m.asks.length?'Уточнить ещё':'Хочу уточнить')+'</button></div>';
   }
-  return h+'</section>';
+  return h+'</section>'+worksLink();
 }
+/* «Мои работы» under an offer (not under an invoice): the portfolio, with a way back to this document */
+function worksLink(){return S.kind==='invoice'?'':'<a class="works" href="/works?from=doc">Мои работы<span>Prooloog и другие проекты</span></a>'}
 function render(keepScroll){
   var y=window.scrollY;
   if(S){
