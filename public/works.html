@@ -165,7 +165,7 @@ img{display:block;max-width:100%}
 .w-tucan{--bgp:#0f3a2a;--glow:rgba(219,230,76,.32);--glow2:rgba(30,72,143,.45)}
 .w-show{--bgp:#dfe3ea;--glow:rgba(255,255,255,.9);--glow2:rgba(30,72,143,.18)}
 /* browser window */
-.win{width:100%;max-width:760px;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 30px 60px -20px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08);transform:perspective(1600px) rotateX(var(--tilt,0deg));transform-origin:50% 100%;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+.win{width:100%;max-width:760px;border-radius:0;overflow:hidden;background:#fff;box-shadow:0 30px 60px -20px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08);transform:perspective(1600px) rotateX(var(--tilt,0deg));transform-origin:50% 100%;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
 .win .chrome{display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;background:#f1f1f3;border-bottom:1px solid #e3e3e8}
 .win .chrome i{flex:none;width:9px;height:9px;border-radius:50%;background:#d9d9de}
 .win .chrome i:nth-child(1){background:#ff5f57}.win .chrome i:nth-child(2){background:#febc2e}.win .chrome i:nth-child(3){background:#28c840}
@@ -173,16 +173,18 @@ img{display:block;max-width:100%}
 .win .screen{position:relative;aspect-ratio:16/10;background:#111;overflow:hidden}
 .win .screen video,.win .screen img{display:block;width:100%;height:100%;object-fit:cover}
 /* phone */
-.ph{position:relative;width:min(100%,290px);aspect-ratio:900/1948;padding:10px;border-radius:46px;background:#0d0f14;box-shadow:0 30px 60px -18px rgba(0,31,63,.45),inset 0 0 0 1.5px #2a2e38}
-.ph::after{content:"";position:absolute;top:18px;left:50%;width:30%;height:22px;margin-left:-15%;border-radius:12px;background:#0d0f14;z-index:2}
-.ph .reel{display:flex;width:100%;height:100%;border-radius:36px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;cursor:grab}
-.ph .reel::-webkit-scrollbar{display:none}
-.ph .reel.drag{cursor:grabbing;scroll-snap-type:none}
-.ph .reel img{flex:none;width:100%;height:100%;object-fit:cover;scroll-snap-align:start;user-select:none;-webkit-user-drag:none}
-.ph .dots{position:absolute;left:0;right:0;bottom:-30px;display:flex;justify-content:center;gap:6px}
-.ph .dots b{width:6px;height:6px;border-radius:3px;background:rgba(0,31,63,.25);transition:width .3s,background .3s}
-.ph .dots b.on{width:18px;background:var(--navy)}
-.w-show .stage-p{padding-bottom:clamp(52px,6vw,76px)}
+.phones-t{width:100%}
+.phones-t .reel{--pw:clamp(200px,58vw,250px);display:flex;gap:clamp(18px,3vw,32px);padding:12px calc(50% - var(--pw) / 2) 18px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;cursor:grab}
+.phones-t .reel::-webkit-scrollbar{display:none}
+.phones-t .reel.drag{cursor:grabbing;scroll-snap-type:none}
+.ph{position:relative;flex:none;width:var(--pw);aspect-ratio:900/1948;padding:9px;border-radius:42px;background:#0d0f14;box-shadow:0 26px 50px -18px rgba(0,31,63,.45),inset 0 0 0 1.5px #2a2e38;scroll-snap-align:center;transform:scale(.88);opacity:.55;transition:transform .5s cubic-bezier(.2,.7,.2,1),opacity .5s}
+.ph.on{transform:none;opacity:1}
+.ph::after{content:"";position:absolute;top:16px;left:50%;width:30%;height:20px;margin-left:-15%;border-radius:12px;background:#0d0f14}
+.ph img{display:block;width:100%;height:100%;object-fit:cover;border-radius:33px;user-select:none;-webkit-user-drag:none}
+.phones-t .dots{display:flex;justify-content:center;gap:6px;margin-top:6px}
+.phones-t .dots b{width:6px;height:6px;border-radius:3px;background:rgba(0,31,63,.25);transition:width .3s,background .3s}
+.phones-t .dots b.on{width:18px;background:var(--navy)}
+.w-show .stage-p{padding-left:0;padding-right:0}
 /* the story */
 .copy .tag{display:inline-flex;align-items:center;min-height:28px;padding:0 12px;border-radius:999px;background:rgba(0,31,63,.06);color:var(--navy);font:700 12px/1 var(--display);text-transform:uppercase;letter-spacing:.05em}
 .copy h3{font:700 clamp(40px,5vw,68px)/.92 var(--display);text-transform:uppercase;margin:16px 0 10px}
@@ -231,6 +233,7 @@ img{display:block;max-width:100%}
   .fill span{opacity:1}
   .view,.ch,.toast{transition:none}
   .win{transform:none;transition:none}
+  .ph{transition:none}
 }
 </style>
 </head>
@@ -395,7 +398,7 @@ img{display:block;max-width:100%}
     </article>
 
     <article class="work w-show">
-      <div class="stage-p"><div class="ph"><div class="reel" tabindex="0" aria-label="Экраны ShowTime, листаются вбок"><img src="/works/img/showtime-departure.jpg" alt="ShowTime: выезд на площадку, время отправления и прибытия" loading="lazy" width="900" height="1948"><img src="/works/img/showtime-schedule.jpg" alt="ShowTime: календарь выездов на месяц" loading="lazy" width="900" height="1948"><img src="/works/img/showtime-guest.jpg" alt="ShowTime: обзор труппы в гостевом доступе" loading="lazy" width="450" height="974"></div><div class="dots" aria-hidden="true"><b class="on"></b><b></b><b></b></div></div></div>
+      <div class="stage-p"><div class="phones-t"><div class="reel" tabindex="0" aria-label="Экраны ShowTime, листаются вбок"><div class="ph on"><img src="/works/img/showtime-departure.jpg" alt="ShowTime: выезд на площадку, время отправления и прибытия" loading="lazy" width="900" height="1948"></div><div class="ph"><img src="/works/img/showtime-schedule.jpg" alt="ShowTime: календарь выездов на месяц" loading="lazy" width="900" height="1948"></div><div class="ph"><img src="/works/img/showtime-guest.jpg" alt="ShowTime: обзор труппы в гостевом доступе" loading="lazy" width="450" height="974"></div></div><div class="dots" aria-hidden="true"><b class="on"></b><b></b><b></b></div></div></div>
       <div class="copy">
         <p class="tag">Telegram mini app · инструмент</p>
         <h3>ShowTime</h3>
@@ -496,23 +499,24 @@ var fit=document.getElementById('fit'), phone=fit.querySelector('.phone');
 function size(){var r=fit.getBoundingClientRect();var k=Math.min(1.1,(r.height-8)/620,(r.width-8)/300);phone.style.setProperty('--k',Math.max(.4,k).toFixed(3))}
 
 var run=document.getElementById('run'), fillBox=document.querySelector('[data-track=fill]');
-// the ShowTime screens: swipe inside the phone, a mouse can drag; they move on by themselves until touched
-[].forEach.call(document.querySelectorAll('.ph'),function(ph){
-  var box=ph.querySelector('.reel'), dots=ph.querySelectorAll('.dots b'), x0=0,s0=0,on=false,auto=!still,t;
-  function at(){return Math.round(box.scrollLeft/(box.clientWidth||1))}
-  function go(i){box.scrollTo({left:i*box.clientWidth,behavior:still?'auto':'smooth'})}
-  box.addEventListener('scroll',function(){var i=at();for(var k=0;k<dots.length;k++)dots[k].classList.toggle('on',k===i)},{passive:true});
+// the ShowTime phones: swipe or drag the row; it moves on by itself until touched
+[].forEach.call(document.querySelectorAll('.phones-t'),function(pt){
+  var box=pt.querySelector('.reel'), phs=box.querySelectorAll('.ph'), dots=pt.querySelectorAll('.dots b'), x0=0,s0=0,on=false,auto=!still,t;
+  function step(){return phs.length>1?phs[1].offsetLeft-phs[0].offsetLeft:1}
+  function at(){return Math.max(0,Math.min(phs.length-1,Math.round(box.scrollLeft/step())))}
+  function go(i){box.scrollTo({left:i*step(),behavior:still?'auto':'smooth'})}
+  box.addEventListener('scroll',function(){var i=at();for(var k=0;k<phs.length;k++){phs[k].classList.toggle('on',k===i);dots[k]&&dots[k].classList.toggle('on',k===i)}},{passive:true});
   function stop(){auto=false;clearInterval(t)}
   box.addEventListener('pointerdown',function(e){stop();if(e.pointerType!=='mouse')return;on=true;x0=e.clientX;s0=box.scrollLeft;box.classList.add('drag');box.setPointerCapture(e.pointerId)});
   box.addEventListener('pointermove',function(e){if(on)box.scrollLeft=s0-(e.clientX-x0)});
   function up(){if(!on)return;on=false;box.classList.remove('drag');go(at())}
   box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);box.addEventListener('wheel',stop,{passive:true});
-  ph.tick=function(vis){clearInterval(t);if(vis&&auto)t=setInterval(function(){go((at()+1)%dots.length)},2800)};
+  pt.tick=function(vis){clearInterval(t);if(vis&&auto)t=setInterval(function(){go((at()+1)%phs.length)},2800)};
 });
 // a work plays only while it is on screen
 if('IntersectionObserver' in window){
   var io=new IntersectionObserver(function(es){es.forEach(function(e){
-    var w=e.target, v=w.querySelector('video'), ph=w.querySelector('.ph');
+    var w=e.target, v=w.querySelector('video'), ph=w.querySelector('.phones-t');
     if(e.isIntersecting)w.classList.add('in');
     if(v){if(e.isIntersecting&&!still){v.preload='auto';var pr=v.play();if(pr)pr.catch(function(){})}else v.pause()}
     if(ph&&ph.tick)ph.tick(e.isIntersecting);
