@@ -148,12 +148,23 @@ body.flow #app{min-height:100vh;min-height:100dvh}
 .cd.num{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start}
 .cd.num i{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:14px;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
 .cd.num span{color:var(--ink)}
-.seg{display:flex;gap:4px;padding:4px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
-.seg button{flex:1 1 0;min-width:0;min-height:40px;padding:4px 6px;border-radius:10px;font-size:13px;font-weight:600;line-height:1.2;text-align:center;color:var(--mute)}
-.seg button.on{background:var(--accent);color:var(--on-accent)}
+/* a comparison of a few options: names as chips that may scroll, one option per card in a carousel, the next card peeks in */
+.car{display:flex;flex-direction:column;gap:10px}
+.car .tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:0 18px}
+.car .tabs::-webkit-scrollbar,.car .track::-webkit-scrollbar{display:none}
+.car .tabs button{flex:none;min-height:38px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:14px;font-weight:600;line-height:1.2;white-space:nowrap;color:var(--mute)}
+.car .tabs button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.car .track{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 18px;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -18px;padding:0 18px}
+.car .track>.tc{flex:0 0 86%;scroll-snap-align:start;scroll-snap-stop:always}
+@media(min-width:620px){.car .track>.tc{flex-basis:calc(50% - 5px)}}
+.car .dots{display:flex;justify-content:center;gap:6px}
+.car .dots i{width:6px;height:6px;border-radius:3px;background:var(--line);transition:width .2s,background .2s}
+.car .dots i.on{width:18px;background:var(--accent)}
 .tc{display:flex;flex-direction:column;border-radius:16px;border:1px solid var(--line);background:var(--surface);overflow:hidden}
+.tc .hd{padding:14px 16px 2px;font:600 18px/1.2 var(--display);letter-spacing:-.01em;overflow-wrap:anywhere}
+.tc .vals{flex-wrap:wrap}
 .tc .vals{display:flex;gap:8px;padding:12px}
-.tc .val{flex:1 1 0;min-width:0;padding:10px 12px;border-radius:12px;background:var(--surface2)}
+.tc .val{flex:1 1 120px;min-width:0;padding:10px 12px;border-radius:12px;background:var(--surface2)}
 .tc .val b{display:block;font:600 20px/1.15 var(--display);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .tc .val span{font-size:12px;color:var(--mute)}
 .tc .ln{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;padding:11px 14px;border-top:1px solid var(--line)}
@@ -246,20 +257,54 @@ function md(src){
   return out.join('');
 }
 
-/* a table that compares a few options is a switch of the options over one card: what has a value stands as a tile,
-   what is «да» or «нет» as a line with a mark */
+/* a table that compares a few options is a carousel: one card per option, what has a value stands as a tile,
+   what is «да» or «нет» as a line with a mark; the chips above and the dots below show where the reader is */
 function tableCards(head,body){
-  var t=tblN++, k=Math.min(tcol[t]||0,head.length-2), c=k+1, yes=/^(да|yes|есть|✓|✔|\+)$/i, no=/^(нет|no|—|–|-|✗|✕)$/i, vals='', lines='';
-  body.forEach(function(r){
-    var v=r[c]==null?'':r[c];
-    if(yes.test(v))lines+='<div class="ln"><i>'+CHECK+'</i><span>'+inline(r[0])+'</span></div>';
-    else if(no.test(v)||!v)lines+='<div class="ln no"><i></i><span>'+inline(r[0])+'</span></div>';
-    else if(!lines)vals+='<div class="val"><b>'+inline(v)+'</b><span>'+inline(r[0])+'</span></div>';
-    else lines+='<div class="ln"><i>'+CHECK+'</i><span>'+inline(r[0])+'<small>'+inline(v)+'</small></span></div>';
-  });
-  return '<div class="seg" role="tablist">'+head.slice(1).map(function(h,i){return '<button role="tab" aria-selected="'+(i===k)+'" class="'+(i===k?'on':'')+'" data-a="col" data-t="'+t+'" data-k="'+i+'">'+inline(h)+'</button>'}).join('')+'</div>'+
-    '<div class="tc">'+(vals?'<div class="vals">'+vals+'</div>':'')+lines+'</div>';
+  var t=head.join('|'), n=head.length-1, yes=/^(да|yes|есть|✓|✔|\+)$/i, no=/^(нет|no|—|–|-|✗|✕)$/i, k=Math.min(tcol[t]||0,n-1), cards='';
+  for(var c=1;c<=n;c++){
+    var vals='', lines='';
+    body.forEach(function(r){
+      var v=r[c]==null?'':r[c];
+      if(yes.test(v))lines+='<div class="ln"><i>'+CHECK+'</i><span>'+inline(r[0])+'</span></div>';
+      else if(no.test(v)||!v)lines+='<div class="ln no"><i></i><span>'+inline(r[0])+'</span></div>';
+      else if(!lines)vals+='<div class="val"><b>'+inline(v)+'</b><span>'+inline(r[0])+'</span></div>';
+      else lines+='<div class="ln"><i>'+CHECK+'</i><span>'+inline(r[0])+'<small>'+inline(v)+'</small></span></div>';
+    });
+    cards+='<div class="tc" role="group" aria-roledescription="вариант" aria-label="'+esc(head[c].replace(/\*\*|`/g,''))+', '+c+' из '+n+'"><div class="hd">'+inline(head[c])+'</div>'+(vals?'<div class="vals">'+vals+'</div>':'')+lines+'</div>';
+  }
+  var dots='';for(var d=0;d<n;d++)dots+='<i'+(d===k?' class="on"':'')+'></i>';
+  return '<div class="car" data-t="'+esc(t)+'"><div class="tabs" role="tablist">'+head.slice(1).map(function(h,i){return '<button type="button" role="tab" aria-selected="'+(i===k)+'" class="'+(i===k?'on':'')+'" data-a="col" data-t="'+esc(t)+'" data-k="'+i+'">'+inline(h)+'</button>'}).join('')+'</div>'+
+    '<div class="track">'+cards+'</div><div class="dots" aria-hidden="true">'+dots+'</div></div>';
 }
+/* which card of a carousel stands at its start; the last one counts once the track is scrolled to the end */
+function carAt(tr){
+  var cs=tr.children, x=tr.scrollLeft, best=0, bd=1e9;
+  if(cs.length&&x>=tr.scrollWidth-tr.clientWidth-2&&x>2)return cs.length-1;
+  for(var i=0;i<cs.length;i++){var dd=Math.abs(cs[i].offsetLeft-cs[0].offsetLeft-x);if(dd<bd){bd=dd;best=i}}
+  return best;
+}
+function carMark(car,k){
+  var bs=car.querySelectorAll('.tabs button'), ds=car.querySelectorAll('.dots i');
+  for(var i=0;i<bs.length;i++){bs[i].classList.toggle('on',i===k);bs[i].setAttribute('aria-selected',i===k)}
+  for(var j=0;j<ds.length;j++)ds[j].classList.toggle('on',j===k);
+  var b=bs[k], tb=car.querySelector('.tabs');
+  if(b&&tb&&(b.offsetLeft<tb.scrollLeft||b.offsetLeft+b.offsetWidth>tb.scrollLeft+tb.clientWidth))tb.scrollTo({left:b.offsetLeft-18,behavior:'smooth'});
+}
+function carGo(car,k,smooth){
+  var tr=car.querySelector('.track'), cs=tr&&tr.children;if(!cs||!cs[k])return;
+  tr.scrollTo({left:cs[k].offsetLeft-cs[0].offsetLeft,behavior:smooth?'smooth':'auto'});
+  carMark(car,k);
+}
+/* after a redraw every carousel stands where the reader left it */
+function carRestore(){
+  var cars=app.querySelectorAll('.car');
+  for(var i=0;i<cars.length;i++)carGo(cars[i],tcol[cars[i].getAttribute('data-t')]||0,false);
+}
+app.addEventListener('scroll',function(ev){
+  var tr=ev.target;if(!tr.classList||!tr.classList.contains('track'))return;
+  var car=tr.parentNode, k=carAt(tr), t=car.getAttribute('data-t');
+  if(tcol[t]!==k){tcol[t]=k;carMark(car,k)}
+},true);
 /* a description with two sections or more opens one section at a time: the heading of the section stands in the header */
 function aboutPages(){
   var about=String((S.flow&&S.flow.about)||'').replace(/^\s*#{1,3}[ \t]+[^\n]*\n?/,''), out=[], cur={t:S.title,b:[]}, n=0;
@@ -486,6 +531,7 @@ function render(keepScroll){
     else if(P){if(pg>=P.length)pg=P.length-1;app.innerHTML=pagesView()}
     else app.innerHTML=(kick?'<p class="kick">'+esc(kick)+'</p>':'')+'<article class="doc">'+md(S.md)+'</article>'+answerBox();
     backBtn();
+    carRestore();
     if(mode==='ask'||mode==='paid'){var t=document.getElementById('q');if(t&&!busy){t.focus();t.setSelectionRange(t.value.length,t.value.length)}}
     if(keepScroll)window.scrollTo(0,y);
     arrow();
@@ -553,7 +599,7 @@ app.addEventListener('click',function(ev){
   if(a==='pg')return turn(+b.getAttribute('data-to'));
   if(a==='way')return go('way',+b.getAttribute('data-k'));
   if(a==='apg'){apg=+b.getAttribute('data-to')||0;mode='';err='';render();return window.scrollTo(0,0)}
-  if(a==='col'){tcol[+b.getAttribute('data-t')]=+b.getAttribute('data-k');return render(true)}
+  if(a==='col'){var ck=+b.getAttribute('data-k'), cr=b.closest('.car');tcol[cr.getAttribute('data-t')]=ck;return carGo(cr,ck,true)}
   if(a==='copy'){var mm=S.flow&&S.flow.methods[way], rr=mm&&mm.rows[+b.getAttribute('data-k')], cc=rr&&/`([^`]+)`/.exec(cut(rr.text));if(cc)copy(/^[\d\s]+$/.test(cc[1])?cc[1].replace(/\s+/g,''):cc[1],b);return}
   if(a==='ask'||a==='paid'){if(mode!==a)draft='';mode=a;err='';return render(true)}
   if(a==='ref'){mode='ref';err='';render();var ri=document.getElementById('rc');if(ri)ri.focus();return}
