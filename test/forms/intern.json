@@ -1,7 +1,7 @@
 {
   "id": "intern",
   "path": true,
-  "projects": [],
+  "projects": ["p-ecochakra"],
   "skin": "prooloog",
   "title": "Стажировка в Prooloog",
   "kicker": "Анкета стажёра · шаг 1",

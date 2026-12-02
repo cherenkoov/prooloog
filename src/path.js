@@ -371,7 +371,7 @@ async function pathsOf(user) {
   const out = [];
   for (const d of await db.listDocs('paths')) {
     const k = clean(d.data);
-    if (auth.manages(user, d.id) || (k.on && k.intern === user.id)) out.push({ id: d.id, intern: k.on && k.intern === user.id });
+    if (auth.manages(user, d.id) || (k.on && k.intern === user.id)) out.push({ id: d.id, on: k.on, intern: k.on && k.intern === user.id });
   }
   return out;
 }

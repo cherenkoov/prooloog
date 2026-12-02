@@ -4115,7 +4115,13 @@ test('the form of an intern: whoever fills it in becomes a member of the project
   assert.equal(r.status, 200);
   assert.equal(r.json.on, false);
   const tok = /start=join_([A-Za-z0-9_-]+)/.exec(r.json.invite)[1];
-  // it is never the team form of the project
+  // the bot gives the mentor a button to the page before the path begins
+  let k = tgCalls.length;
+  await update(msg(OWNER, { text: '/path путник' }));
+  assert.match(JSON.stringify(sinceMark(k, 'sendMessage').map((c) => c.params.reply_markup)), /Начать путь · Путник[\s\S]*\/path\/p-intern/);
+  // the form of an intern belongs to EcoChakra and to the projects that use it, and is never their team form
+  assert.ok(require('../src/join').serves(require('../src/join').form('intern'), 'p-ecochakra'));
+  assert.notEqual((require('../src/join').teamFormOf('p-ecochakra') || {}).id, 'intern');
   assert.notEqual((require('../src/join').teamFormOf('p-intern') || {}).id, 'intern');
   const f = require('../src/join').form('intern'), answers = {};
   f.steps.filter((s) => s.part === 'core').forEach((s) => s.qs.forEach((q) => { if (q.req) answers[q.id] = q.t === 'many' ? [q.opts[0]] : q.t === 'one' ? q.opts[0] : 'Ответ'; }));
