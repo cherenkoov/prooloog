@@ -1552,6 +1552,69 @@ test('invitation: a standing link with a QR code, a branching form, a card witho
   assert.equal(await join.migrateTeam(), 0, 'only once');
 });
 
+test('the club: the first places, a link of one\'s own, coins for those who came, «who invited you»', async () => {
+  const dbm = require('../src/db');
+  const ANN = { id: 777030, first_name: 'Ann', last_name: 'Lee', username: 'ann_lee' }, BEN = { id: 777031, first_name: 'Ben' };
+  const CAT = { id: 777032, first_name: 'Cat', username: 'cat_c' }, DAN = { id: 777033, first_name: 'Dan', username: 'dan_d' };
+  const post = (tok, path, json) => call('POST', '/api/join/' + tok + path, { json });
+  const base = {
+    '0.1': 'Участник клуба', '1.1': 'Гость', '1.2': '+995 555 00 00 02', '1.3': 'guest@example.com', '1.5': ['Telegram'],
+    '2.1': ['Путешественник / участник сети'], '2.2': 'Телесные практики', '3.1': 'Тбилиси, Грузия', '3.2': 'Нет, но хочу быть участником сети',
+    '4.1': ['Медиа и продвижение'], '9.3': ['Знания и обучение'], '5.1': ['Обучение и передача знаний'], '6.1': ['Участник сети / путешественник'],
+    '7.1': 'До 2', '8.1': ['Обсуждаемо'], '9.1': 'Пока затрудняюсь ответить', '10.5': 'Пока затрудняюсь ответить',
+  };
+  const fill = (who, extra) => post(tok, '/submit', { initData: initData(who), part: 'core', agree: true, answers: Object.assign({}, base, { '1.1': who.first_name }, extra) });
+  const club = async (who) => (await post(tok, '/me', { initData: initData(who) })).json.club;
+  await call('PUT', '/api/db/projects/p-circle', { token: ownerToken, json: { data: { name: 'Круг друзей', status: 'active', order: 71 } } });
+  const tok = await require('../src/join').linkFor('p-circle', 'ecochakra-club');
+  let n;
+  // before anybody: the owner sees the common counter, a stranger sees nothing of it before the form
+  assert.deepEqual(await club(OWNER), { first: 100, bonus: 100, invite: 10, unit: 'Эко-Коинов', total: 0, no: 0, founder: false, invited: [], coins: 0, link: '', by: '' });
+  assert.equal(await club(ANN), null);
+  // the first one: place №1, 100 coins, a link of her own; the bot says so
+  n = tgCalls.length;
+  assert.equal((await fill(ANN)).status, 200);
+  const a1 = await club(ANN);
+  assert.deepEqual([a1.no, a1.founder, a1.coins, a1.total], [1, true, 100, 1]);
+  const code = /^https:\/\/t\.me\/prooloog_test_bot\?start=jr_([0-9a-f]{8})$/.exec(a1.link)[1];
+  assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(ANN.id)).params.text, /участник №1 из первых 100: вам начислено 100 Эко-Коинов/);
+  assert.equal((await club(ANN)).link, a1.link, 'the link stays the same');
+  // Ben comes by her link: the bot names her, the form counts him to her, she hears «+1»
+  await update(msg(BEN, { text: '/start jr_' + code }));
+  assert.match(lastSay().params.text, /Вас пригласил\(а\) Ann/); assert.equal(lastSay().params.reply_markup.inline_keyboard[0][0].web_app.url, 'https://prooloog.test/join/' + tok);
+  assert.ok(await dbm.getDoc('clubrefs', 'ecochakra-club-' + BEN.id));
+  n = tgCalls.length;
+  await fill(BEN);
+  const toAnn = sinceMark(n, 'sendMessage').filter((c) => String(c.params.chat_id) === String(ANN.id)).map((c) => c.params.text);
+  assert.equal(toAnn.length, 1); assert.match(toAnn[0], /\+1: <b>Ben<\/b>[\s\S]*вам \+10 Эко-Коинов[\s\S]*Вы пригласили: 1\. У вас 110 Эко-Коинов/);
+  assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(OWNER.id)).params.text, /по приглашению <b>Ann Lee<\/b>[\s\S]*Участник клуба №2/);
+  assert.equal(await dbm.getDoc('clubrefs', 'ecochakra-club-' + BEN.id), null, 'the waiting link is used up');
+  assert.deepEqual([(await club(ANN)).coins, (await club(ANN)).invited, (await club(BEN)).by, (await club(BEN)).no], [110, ['Ben'], 'Ann Lee', 2]);
+  // Cat came by the common link and names Ann in the form: counted too
+  await fill(CAT, { '1.6': 'https://t.me/Ann_Lee' });
+  assert.deepEqual([(await club(ANN)).coins, (await club(CAT)).by], [120, 'Ann Lee']);
+  // counted once: Ben's own answer later does not move him to Cat; naming oneself or a stranger counts for nobody
+  n = tgCalls.length;
+  await fill(BEN, { '1.6': '@cat_c' });
+  assert.equal((await club(BEN)).by, 'Ann Lee'); assert.equal(sinceMark(n, 'sendMessage').length, 0, 'sending the form again tells nobody');
+  await fill(DAN, { '1.6': '@dan_d' });
+  await fill(DAN, { '1.6': '@nobody_here' });
+  assert.equal((await club(DAN)).by, '');
+  // a newcomer may not name somebody who came after them
+  assert.equal((await club(CAT)).invited.length, 0);
+  // her own link does not count her, a wrong code is refused
+  await update(msg(ANN, { text: '/start jr_' + code }));
+  assert.equal(await dbm.getDoc('clubrefs', 'ecochakra-club-' + ANN.id), null);
+  await update(msg(DAN, { text: '/start jr_00000000' }));
+  assert.match(lastSay().params.text, /больше не действует/);
+  // /coins: the club's coins with the place and the link, without the coins of invoices she has none of
+  await update(msg(ANN, { text: '/coins' }));
+  assert.match(lastSay().params.text, /Круг друзей: 120 Эко-Коинов[\s\S]*Участник №1 из первых 100: \+100[\s\S]*Вы пригласили: 2 \(\+10 за каждого\)[\s\S]*start=jr_/);
+  assert.doesNotMatch(lastSay().params.text, /1 коин = 1 \$/);
+  // a backup carries the waiting links
+  assert.ok(cfg().serverOnly.includes('clubrefs'));
+});
+
 test('call links: a Zoom link appears by itself when a meeting is made', async () => {
   const put = (path, data) => call('PUT', '/api/db/' + path, { token: ownerToken, json: { data } });
   const ev = async (id) => (await call('GET', '/api/db/events', { token: ownerToken })).json.docs.find((d) => d.id === id).data;
