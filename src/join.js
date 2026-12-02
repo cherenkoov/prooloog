@@ -107,7 +107,7 @@ async function loadEdits() {
 // its file names in "projects" (without the list, to every project) and to those that already use it.
 const serves = (f, project) => !!f && (own[f.id] ? own[f.id].project === project : !Array.isArray(f.projects) || f.projects.includes(project) || !!(bound[f.id] && bound[f.id].has(project)));
 // the project's own form first, then a file form that names the project, then one that serves every project
-const pickForm = (project, card) => { const l = forms().filter((f) => isCard(f) === card && serves(f, project)); return l.find((f) => own[f.id]) || l.find((f) => Array.isArray(f.projects)) || l[0] || null; };
+const pickForm = (project, card) => { const l = forms().filter((f) => isCard(f) === card && !isPath(f) && serves(f, project)); return l.find((f) => own[f.id]) || l.find((f) => Array.isArray(f.projects)) || l[0] || null; };
 const teamFormOf = (project) => pickForm(project, false);
 const cardFormOf = (project) => pickForm(project, true);
 const short = (s) => String(s || '').replace(/[?!.:]+$/, '').split(/\s+/).slice(0, 3).join(' ').slice(0, 24);
@@ -253,6 +253,9 @@ const questions = (f, part) => f.steps.filter((s) => !part || s.part === part).r
 // A form with "access": "card" is an invitation: the person becomes a contact of the project and sees its
 // showcase, nothing else. Any other form is a team form: it gives access to the project.
 const isCard = (f) => !!f && f.access === 'card';
+// A form with "path": true is the form of an intern: it gives access to the project like a team form, and whoever
+// fills it in becomes the intern of the project's path (src/path.js). It is never the project's team form.
+const isPath = (f) => !!f && f.path === true;
 
 // "when": {"q": id, "in": [options]} on a question or a step: it is asked only when that answer holds one of the options.
 const holds = (w, a) => {
@@ -484,6 +487,8 @@ function router(botName) {
     });
     if (part === 'core') {
       if (!c.owner && !isCard(c.f)) await grant(c.user, c.link.project);
+      // the form of an intern: she becomes the intern of the project's path, which starts by itself
+      if (!c.owner && isPath(c.f)) await require('./path').joined(c.link.project, c.user, c.link.token).catch((e) => console.error('[join] path:', e.message));
       await saveContact(c.f, c.link, c.user, d.data.answers, !(had && had.data.core));
       avatar.soon(c.user.id); // the Telegram photo for the card, without waiting for it
       if (!(had && had.data.core)) await welcome(c, d.data.answers).catch((e) => console.error('[join] notify failed:', e.message));
@@ -690,8 +695,8 @@ async function exportProject(project, format) {
 // The onboarding of one project as its owner sees it in the dashboard: the link, who came and what they
 // answered, how the polls stand.
 async function overview(project, botName) {
-  const all = forms().filter((x) => !isCard(x) && serves(x, project)), links = (await db.listJoinLinks()).filter((l) => l.project === project);
-  const link = links.find((l) => !isCard(form(l.form))) || null;
+  const all = forms().filter((x) => !isCard(x) && !isPath(x) && serves(x, project)), links = (await db.listJoinLinks()).filter((l) => l.project === project);
+  const link = links.find((l) => !isCard(form(l.form)) && !isPath(form(l.form))) || null;
   const out = { forms: all.map((x) => ({ id: x.id, title: x.title })), link: null, form: null, people: [], polls: [], invite: await inviteView(project, links, botName) };
   // the form of the live link; without a link, the form people of this project have already filled in
   let f = link ? form(link.form) : null;
@@ -761,4 +766,4 @@ async function migrateTeam() {
   return n;
 }
 
-module.exports = { tell, preview, loadEdits, editForm, resetForm, formProjects, exportProject, isCard, teamFormOf, cardFormOf, createForm, serves, inviteTexts, qrSvg, qrPng, migrateTeam, router, start, url, linkFor, votesText, csv, form, forms, clean, entries, tally, overview, announce, announceable, announceKb, teamOf };
+module.exports = { isPath, tell, preview, loadEdits, editForm, resetForm, formProjects, exportProject, isCard, teamFormOf, cardFormOf, createForm, serves, inviteTexts, qrSvg, qrPng, migrateTeam, router, start, url, linkFor, votesText, csv, form, forms, clean, entries, tally, overview, announce, announceable, announceKb, teamOf };

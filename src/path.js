@@ -19,6 +19,7 @@ const db = require('./db');
 const auth = require('./auth');
 const T = require('./telegram');
 const desk = require('./desk');
+const join = require('./join');
 
 const PAGE = path.join(__dirname, '..', 'public', 'path.html');
 const ID_RE = /^[A-Za-z0-9_-]{1,80}$/, DATE_RE = /^\d{4}-\d{2}-\d{2}$/, URL_RE = /^https:\/\/[^\s<>"']{3,500}$/;
@@ -28,6 +29,8 @@ const many = (s, n) => String(s == null ? '' : s).replace(/\u0000/g, '').replace
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const https = () => /^https:\/\//.test(cfg.baseUrl);
+let botName = () => '';
+const FORM = 'intern';
 const pageUrl = (project, tab) => cfg.baseUrl + '/path/' + encodeURIComponent(project) + (tab ? '#' + tab : '');
 
 // the sizes of a card: what it pays and how much XP it gives
@@ -137,12 +140,50 @@ async function stateOf(project, user, role) {
     on: k.on, intern, mentor: team[0] ? { name: team[0].name, username: team[0].username } : null,
     people: mentor ? people : [],
     steps, cards, events: k.events.slice().sort((a, b) => String(a.date).localeCompare(String(b.date))),
+    invite: mentor ? await formLink(project).catch(() => '') : '',
     payouts: k.payouts, money: money(k), ready: READY.map((t, i) => ({ t, ok: !!k.ready[i] })),
     sizes: SIZES, ranks: RANKS, log: mentor ? k.log.slice(-30).reverse() : [],
   };
 }
 
 /* ---------- changes ---------- */
+// the start of a path: the first steps open, the cards and the meetings of the first week
+function seed(s, at) {
+  ['form', 'spec', 'card1'].forEach((id) => { s.steps[id] = Object.assign({}, s.steps[id], { state: 'open', at }); });
+  s.cards = START.map((c) => Object.assign({ col: 'todo', at }, c));
+  s.events = START_EVENTS.map(([date, kind, t], i) => ({ id: 'e' + i + Date.now().toString(36), date, kind, t }));
+}
+
+// The form of an intern is filled in (src/join.js): she is a member of the project already. She becomes the intern
+// of its path, the path starts if it has not, the step of the form is passed, and both sides hear of it.
+async function joined(project, user, token) {
+  const id = String(user.id), at = new Date().toISOString(), name = auth.fullName(user) || (user.username ? '@' + user.username : 'Стажёр');
+  let started = false, other = false;
+  await db.mutateDoc('paths', project, (d) => {
+    const s = clean(d);
+    if (s.on && s.intern && s.intern !== id) { other = true; return d; }
+    if (!s.on && !s.cards.length) { seed(s, at); started = true; }
+    s.on = true; s.intern = id;
+    s.steps.form = Object.assign({}, s.steps.form, { state: 'done', at });
+    if (token && !s.steps.form.link) s.steps.form.link = cfg.baseUrl + '/join/' + token;
+    s.log.push({ at, by: name, text: started ? 'Анкета стажёра заполнена, путь начат: ' + name : 'Анкета стажёра заполнена: ' + name }); s.log = s.log.slice(-MAX_LOG);
+    return s;
+  });
+  const p = await db.getDoc('projects', project), pn = String((p && p.data.name) || '');
+  const team = await desk.teamOf(project);
+  for (const m of team) {
+    if (m.id === id) continue;
+    await notify(project, pn, { to: m.id, kind: other ? 'other' : 'joined', name, started }).catch((e) => console.error('[path] notify:', e.message));
+  }
+  if (!other) await notify(project, pn, { to: id, kind: 'welcome' }).catch((e) => console.error('[path] notify:', e.message));
+  return { started, other };
+}
+// the link a mentor sends the intern: the form of an intern for this project, through the bot
+async function formLink(project) {
+  if (!join.form(FORM) || !join.isPath(join.form(FORM)) || !botName() || !https()) return '';
+  return join.url(botName(), await join.linkFor(project, FORM));
+}
+
 function cardFrom(body, cur) {
   const c = Object.assign({}, cur || {});
   if (body.t !== undefined) c.t = one(body.t, 160);
@@ -180,12 +221,7 @@ async function change(project, user, role, body) {
       if (s.intern && s.intern !== who && s.on) note('Стажёр сменился: ' + internName() + ' → ' + people.find((x) => x.id === who).name);
       const first = !s.on && !s.cards.length;
       s.intern = who; s.on = true;
-      if (first) {
-        ['form', 'spec', 'card1'].forEach((id) => { s.steps[id] = { state: 'open', at }; });
-        s.cards = START.map((c) => Object.assign({ col: 'todo', at }, c));
-        s.events = START_EVENTS.map(([date, kind, t], i) => ({ id: 'e' + i + Date.now().toString(36), date, kind, t }));
-        note('Путь начат: ' + internName());
-      }
+      if (first) { seed(s, at); note('Путь начат: ' + internName()); }
       tell.push({ to: who, kind: 'welcome' });
     } else if (!s.on) {
       return fail('Путь ещё не начат: наставник выбирает стажёра');
@@ -316,7 +352,9 @@ async function notify(project, pn, m) {
   if (!cfg.botToken) return;
   const c = m.card || {}, size = c.size ? ' (' + c.size + ')' : '';
   let text = '', tab = 'board';
-  if (m.kind === 'welcome') { text = '🧭 Для тебя открыт путь стажёра в проекте «' + esc(pn) + '»: шаги, карточки с оплатой, календарь. Начни с первого шага.'; tab = 'path'; }
+  if (m.kind === 'joined') { text = '🧭 <b>' + esc(m.name) + '</b> заполнила анкету стажёра «' + esc(pn) + '» и стала участником проекта. ' + (m.started ? 'Путь стажёра начат: шаги, карточки первой недели и встречи на месте.' : 'Она стала стажёром пути.'); tab = 'path'; }
+  else if (m.kind === 'other') { text = '🧭 <b>' + esc(m.name) + '</b> заполнила анкету стажёра «' + esc(pn) + '» и стала участником проекта. У пути уже есть стажёр, поэтому её туда не записал: сменить можно на странице пути.'; tab = 'path'; }
+  else if (m.kind === 'welcome') { text = '🧭 Для тебя открыт путь стажёра в проекте «' + esc(pn) + '»: шаги, карточки с оплатой, календарь. Начни с первого шага.'; tab = 'path'; }
   else if (m.kind === 'step') { text = '🔓 Открыт новый шаг пути: <b>' + esc(m.step.t) + '</b> («' + esc(pn) + '»).'; tab = 'path'; }
   else if (m.kind === 'card') text = '📌 Новая карточка для тебя: <b>' + esc(c.t) + '</b>' + size + (c.due ? '\nСрок: ' + esc(c.due.split('-').reverse().join('.')) : '');
   else if (m.kind === 'submit') text = '📥 ' + esc(m.by) + ' сдал(а) карточку на приёмку: <b>' + esc(c.t) + '</b>' + size + (c.sub && c.sub.note ? '\n\n' + esc(c.sub.note.slice(0, 600)) : '');
@@ -339,7 +377,8 @@ async function pathsOf(user) {
 }
 
 /* ---------- routes ---------- */
-function routes(app, limiter) {
+function routes(app, limiter, bot) {
+  if (typeof bot === 'function') botName = bot;
   app.get('/path/:project', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Robots-Tag', 'noindex');
@@ -379,4 +418,4 @@ function routes(app, limiter) {
   });
 }
 
-module.exports = { routes, stateOf, change, pathsOf, pageUrl, SIZES, STEPS, START, READY };
+module.exports = { routes, joined, formLink, stateOf, change, pathsOf, pageUrl, SIZES, STEPS, START, READY };

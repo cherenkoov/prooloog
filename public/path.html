@@ -227,6 +227,7 @@ const mentor=()=>S&&S.me.role==='mentor';
 const step=id=>S.steps.find(s=>s.id===id);
 const card=id=>S.cards.find(c=>c.id===id);
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2800)}
+function copy(t){const ok=()=>{haptic();toast('Ссылка скопирована')};const old=()=>{const x=document.createElement('textarea');x.value=t;x.style.cssText='position:fixed;opacity:0';document.body.appendChild(x);x.select();let r=false;try{r=document.execCommand('copy')}catch(e){}x.remove();r?ok():toast('Не получилось скопировать')};if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(ok,old);else old()}
 function haptic(){try{tg&&tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred('success')}catch(e){}}
 function go(url){
   if(!url)return;
@@ -354,9 +355,9 @@ function setup(){
   $('msg').hidden=false;$('stats').hidden=true;$('nav').hidden=true;
   document.querySelectorAll('section.view').forEach(s=>s.hidden=true);
   if(!mentor()){$('msg').innerHTML='<h2>Путь ещё не начат</h2><p style="margin-top:10px">Наставник откроет его, и бот пришлёт сообщение.</p>';return}
-  $('msg').innerHTML=S.people.length
-    ?`<h2>Начать путь стажёра</h2><p style="margin-top:10px">Стажёр увидит шаги, карточки первой недели и календарь. Список нужд путника останется закрытым, пока вы не примете её первую карточку.</p><label class="f">Стажёр<select data-in="intern">${S.people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}${p.username?' · @'+esc(p.username):''}</option>`).join('')}</select></label><div class="acts"><button class="btn pri" type="button" data-act="setup">Начать путь</button></div>`
-    :`<h2>Начать путь стажёра</h2><p style="margin-top:10px">В проекте пока нет участников. Пусть стажёр заполнит анкету проекта или получит доступ к нему, тогда её можно будет выбрать здесь.</p>`;
+  const inv=S.invite?`<div class="c" style="margin:16px 0"><span class="tag">Ссылка на анкету стажёра</span><p style="margin:6px 0 10px;overflow-wrap:anywhere"><code>${esc(S.invite)}</code></p><p class="tag" style="margin:0 0 10px">Отправьте её стажёру. Она заполнит анкету в Telegram, сразу станет участником проекта, и путь начнётся сам: бот напишет вам и ей.</p><button class="btn pri" type="button" data-copy="${esc(S.invite)}">Скопировать ссылку</button></div>`:'<p class="tag">Ссылка на анкету стажёра появится, когда у сервера будет публичный адрес и бот.</p>';
+  const pick=S.people.length?`<h3 style="font-size:22px;margin-top:24px">Или выберите стажёра сами</h3><p class="tag" style="margin-top:6px">Если она уже участник проекта.</p><label class="f">Стажёр<select data-in="intern">${S.people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}${p.username?' · @'+esc(p.username):''}</option>`).join('')}</select></label><div class="acts"><button class="btn" type="button" data-act="setup">Начать путь</button></div>`:'';
+  $('msg').innerHTML=`<h2>Начать путь стажёра</h2><p style="margin-top:10px">Стажёр увидит шаги, карточки первой недели и календарь. Список нужд путника останется закрытым, пока вы не примете её первую карточку.</p>${inv}${pick}`;
 }
 function paint(){
   $('title').textContent=(S.project.name||'Проект')+' · путь';
@@ -412,6 +413,7 @@ function route(){
 const val=(root,k)=>{const e=root.querySelector('[data-in="'+k+'"]');return e?e.value.trim():''};
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
+  const cp=e.target.closest('[data-copy]');if(cp){copy(cp.dataset.copy);return}
   const st=e.target.closest('[data-step]');if(st){cur=st.dataset.step;paint();if(narrow())openDlg('step',cur);return}
   const ed=e.target.closest('[data-edit]');if(ed){openDlg('edit',ed.dataset.edit);return}
   const cd=e.target.closest('[data-card]');if(cd){openDlg('card',cd.dataset.card);return}

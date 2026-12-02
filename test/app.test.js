@@ -4106,3 +4106,36 @@ test('the path of an intern: steps open one by one, the reward stays on the serv
   await update(msg(INT, { text: '/path' }));
   assert.match(JSON.stringify(sinceMark(n, 'sendMessage').map((c) => c.params.reply_markup)), /\/path\/p-india/);
 });
+
+test('the form of an intern: whoever fills it in becomes a member of the project and the intern of its path', async () => {
+  const NEW = { id: 777431, first_name: 'Настя', username: 'nastya_new' }, LATE = { id: 777432, first_name: 'Лена' };
+  await call('PUT', '/api/db/projects/p-intern', { token: ownerToken, json: { data: { name: 'Путник', status: 'idea', order: 90 } } });
+  // the mentor gets the link to the form of an intern on the page of the path
+  let r = await call('POST', '/api/path/p-intern/state', { token: ownerToken, json: {} });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.on, false);
+  const tok = /start=join_([A-Za-z0-9_-]+)/.exec(r.json.invite)[1];
+  // it is never the team form of the project
+  assert.notEqual((require('../src/join').teamFormOf('p-intern') || {}).id, 'intern');
+  const f = require('../src/join').form('intern'), answers = {};
+  f.steps.filter((s) => s.part === 'core').forEach((s) => s.qs.forEach((q) => { if (q.req) answers[q.id] = q.t === 'many' ? [q.opts[0]] : q.t === 'one' ? q.opts[0] : 'Ответ'; }));
+  let n = tgCalls.length;
+  r = await call('POST', '/api/join/' + tok + '/submit', { json: { initData: initData(NEW), part: 'core', answers, agree: true } });
+  assert.equal(r.status, 200);
+  const m = await require('../src/db').getMember(String(NEW.id));
+  assert.ok(m && m.projects.includes('p-intern'), 'she is a member of the project');
+  r = await call('POST', '/api/path/p-intern/state', { json: { initData: initData(NEW) } });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.me.role, 'intern');
+  assert.ok(r.json.on && r.json.cards.length);
+  assert.equal(r.json.steps.find((s) => s.id === 'form').state, 'done');
+  assert.match(r.json.steps.find((s) => s.id === 'form').link, /\/join\//);
+  const told = sinceMark(n, 'sendMessage');
+  assert.ok(told.some((c) => String(c.params.chat_id) === String(NEW.id) && /путь стажёра/.test(c.params.text)), 'the intern hears her path is open');
+  assert.ok(told.some((c) => /заполнила анкету стажёра/.test(c.params.text)), 'the mentor hears of it');
+  // a second person by the same link joins the project but does not take the path over
+  n = tgCalls.length;
+  await call('POST', '/api/join/' + tok + '/submit', { json: { initData: initData(LATE), part: 'core', answers, agree: true } });
+  assert.equal((await call('POST', '/api/path/p-intern/state', { json: { initData: initData(LATE) } })).status, 403);
+  assert.ok(sinceMark(n, 'sendMessage').some((c) => /уже есть стажёр/.test(c.params.text)));
+});
