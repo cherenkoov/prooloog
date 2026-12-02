@@ -26,6 +26,7 @@ const attend = require('./attend');
 const offer = require('./offer');
 const coins = require('./coins');
 const pmap = require('./map');
+const kit = require('./kit');
 
 let botName = '', botId = 0, botReadsAll = false;
 
@@ -739,6 +740,9 @@ async function onMessage(m) {
   // «Открыть карту проекта» under a message in a work chat (src/map.js)
   const mp = cmd && cmd[1].toLowerCase() === 'start' ? /^mp_([A-Za-z0-9_-]{16})$/.exec((cmd[2] || '').trim()) : null;
   if (mp) return pmap.start(m, mp[1]);
+  // a kit handed to somebody outside the team: the page opens here, and what they write next goes to its project (src/kit.js)
+  const kt = cmd && cmd[1].toLowerCase() === 'start' ? /^kit_([a-z0-9-]{1,60})$/.exec((cmd[2] || '').trim()) : null;
+  if (kt) return kit.start(m, kt[1]);
   // The AI companion of a game: a player's own talk, whatever their level in the dashboard (src/companion.js).
   const gm = cmd && cmd[1].toLowerCase() === 'start' ? /^gm_([A-Za-z0-9_-]{1,60})$/.exec((cmd[2] || '').trim()) : null;
   if (gm) return companion.start(m, gm[1]);
@@ -750,6 +754,7 @@ async function onMessage(m) {
     if (cmd && cmd[1].toLowerCase() === 'end') { await companion.end(String(m.from.id)); return say(m.chat.id, 'Разговор с компаньоном завершён, я помню его до следующего раза. Вернуться: /companion.'); }
     if (!cmd && m.text && !m.forward_origin) return companion.say(m);
   }
+  if (!role && !cmd && (await kit.onGuestText(m).catch((e) => { console.error('[kit] guest text:', e.message); return false; }))) return;
   if (!role) return cmd ? onCommand(m, role, cmd[1].toLowerCase(), (cmd[2] || '').trim()) : say(m.chat.id, closedText(m.from));
   // from here on the bot knows who it works for: their level and their projects
   return actor.run(await actorOf(m.from, role), () => {

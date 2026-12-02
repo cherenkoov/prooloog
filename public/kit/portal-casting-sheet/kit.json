@@ -1,0 +1,14 @@
+{
+ "title": "Portal Dance Family: анкеты с сайта в Google Таблицу",
+ "lead": "Инструкция, как подключить свою Google Таблицу, чтобы анкеты кастинга с portaldancefamily.com приходили в неё сами.",
+ "project": "Portal Dance Family",
+ "tasks": [
+  {"id": "sheet", "date": "2026-12-03", "kind": "prep", "title": "Алина: открыть таблицу (свою или новую)", "ref": "s-1"},
+  {"id": "script", "date": "2026-12-03", "kind": "prep", "title": "Алина: вставить скрипт в Apps Script", "ref": "s-2"},
+  {"id": "deploy", "date": "2026-12-03", "kind": "prep", "title": "Алина: опубликовать скрипт как веб-приложение", "ref": "s-3"},
+  {"id": "send", "date": "2026-12-03", "kind": "prep", "title": "Алина: прислать ссылку /exec в бота", "ref": "s-4"},
+  {"id": "connect", "date": "2026-12-03", "kind": "prep", "title": "Олександр: подключить таблицу к сайту на Render", "ref": "s-4"},
+  {"id": "test", "date": "2026-12-04", "kind": "prep", "title": "Алина: отправить тестовую анкету и найти её в таблице", "ref": "s-5"},
+  {"id": "old", "date": "2026-12-04", "kind": "prep", "title": "Алина: перенести прошлые анкеты из Excel (по желанию)", "ref": "s-5"}
+ ]
+}
