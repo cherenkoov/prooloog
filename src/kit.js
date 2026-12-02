@@ -29,7 +29,7 @@ function planOf(name) {
   if (c && c.mtime === st.mtimeMs) return c.plan;
   let j;
   try { j = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { console.error('[kit]', name, 'kit.json:', e.message); return null; }
-  const plan = { title: one(j.title, 120), tasks: new Set((Array.isArray(j.tasks) ? j.tasks : []).map((t) => isObj(t) ? String(t.id) : '').filter((id) => TASK_RE.test(id))) };
+  const plan = { title: one(j.title, 120), lead: one(j.lead, 400), project: one(j.project, 120), tasks: new Set((Array.isArray(j.tasks) ? j.tasks : []).map((t) => isObj(t) ? String(t.id) : '').filter((id) => TASK_RE.test(id))) };
   plans.set(name, { mtime: st.mtimeMs, plan });
   return plan;
 }
@@ -51,6 +51,7 @@ async function change(name, plan, body, by) {
   const next = await db.mutateDoc('kits', name, (d) => {
     const s = view(d);
     s.log = Array.isArray(d.log) ? d.log : [];
+    if (Array.isArray(d.guests)) s.guests = d.guests; // who came by the bot's link (below): never shown on the page
     const note = (text) => { s.log.push({ at, by: by.name, text: one(text, 200) }); s.log = s.log.slice(-MAX_LOG); };
     if (body.op === 'mark') {
       const id = String(body.task || '');
@@ -123,4 +124,87 @@ function routes(app, limiter) {
   });
 }
 
-module.exports = { routes, planOf, change, stateOf, NAME_RE };
+/* ---------- the bot's link: /start kit_<name> ---------- */
+// A kit can be handed to somebody outside the team as a link to the bot: the bot opens the page inside Telegram and
+// keeps the chat. When kit.json names a project ("project": its id or its name), whatever that person then writes to
+// the bot lands in the project's messages for review, like any reply of a client, and those who run the project hear
+// of it at once. Such a person gets no access to the dashboard.
+const crypto = require('crypto');
+const cfg = require('./config');
+const T = require('./telegram');
+const hub = require('./realtime');
+const clock = require('./clock');
+const journal = require('./journal');
+const MAX_GUESTS = 50, MAX_TEXT = 3000;
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const say = (chat, html, markup) => T.tg('sendMessage', { chat_id: chat, text: html, parse_mode: 'HTML', link_preview_options: { is_disabled: true }, reply_markup: markup });
+const person = (u) => one(auth.fullName(u || {}) || (u && u.username ? '@' + u.username : ''), 60) || 'Без имени';
+const exists = (name) => NAME_RE.test(name) && fs.existsSync(path.join(ROOT, name, 'index.html'));
+
+// the project a kit belongs to: kit.json names it by id or by its name
+async function projectOf(plan) {
+  if (!plan || !plan.project) return null;
+  const byId = await db.getDoc('projects', plan.project).catch(() => null);
+  if (byId) return byId;
+  const want = plan.project.toLowerCase();
+  return (await db.listDocs('projects')).find((p) => String((p.data && p.data.name) || '').trim().toLowerCase() === want) || null;
+}
+
+async function start(m, name) {
+  const plan = exists(name) ? planOf(name) : null;
+  if (!plan) return say(m.chat.id, 'Эта страница больше не доступна. Попросите у организатора новую ссылку.');
+  const u = m.from, tg = String(u.id), at = new Date().toISOString();
+  let first = false;
+  await db.mutateDoc('kits', name, (d) => {
+    const list = Array.isArray(d.guests) ? d.guests : [];
+    const g = list.find((x) => x.tg === tg);
+    if (g) { g.at = at; g.name = person(u); } else { first = true; list.push({ tg, name: person(u), username: one(u.username, 40), at }); }
+    d.guests = list.slice(-MAX_GUESTS);
+    return d;
+  });
+  const p = await projectOf(plan);
+  const open = /^https:\/\//.test(cfg.baseUrl) ? { inline_keyboard: [[{ text: 'Открыть инструкцию', web_app: { url: cfg.baseUrl + '/kit/' + name } }]] } : undefined;
+  await say(m.chat.id, '<b>' + esc(plan.title) + '</b>' + (plan.lead ? '\n\n' + esc(plan.lead) : '') +
+    (open ? '\n\nОткройте её кнопкой ниже, она откроется прямо здесь, в Telegram.' : '\n\nУ сервера пока нет публичного адреса, страницу открыть нельзя.') +
+    (p ? '\n\nВопросы и ссылки пишите сюда, в этот чат: я передам их команде проекта.' : ''), open);
+  if (p && first && cfg.botToken) {
+    const nm = '<b>' + esc(person(u)) + '</b>' + (u.username ? ' (@' + esc(u.username) + ')' : '');
+    await require('./join').tell(p.id, tg, nm + ' открыл(а) инструкцию «' + esc(plan.title) + '». Всё, что человек напишет боту, придёт сюда и в сообщения проекта.').catch((e) => console.error('[kit] not told:', e.message));
+  }
+}
+
+// The kit the person came by last, with a project to send their words to; null when there is none.
+async function guestOf(tgId) {
+  const tg = String(tgId);
+  let best = null;
+  for (const d of await db.listDocs('kits')) {
+    const g = Array.isArray(d.data && d.data.guests) ? d.data.guests.find((x) => x.tg === tg) : null;
+    if (g && (!best || String(g.at) > String(best.g.at))) best = { name: d.id, g };
+  }
+  if (!best || !exists(best.name)) return null;
+  const plan = planOf(best.name), p = await projectOf(plan);
+  return p ? { name: best.name, plan, project: p } : null;
+}
+
+// A message from somebody who came by a kit's link: kept in the project's messages for review, the team told.
+// Returns false when the person came by no such link, so that the bot answers as it does to strangers.
+async function onGuestText(m) {
+  const text = String(m.text || m.caption || '').trim();
+  if (!text || /^\//.test(text)) return false;
+  const g = await guestOf(m.from.id);
+  if (!g) return false;
+  const u = m.from, tg = String(u.id), at = new Date().toISOString(), name = person(u), body = text.slice(0, MAX_TEXT);
+  const tz = await clock.appTz(), id = 'kt' + crypto.randomBytes(6).toString('hex');
+  const msg = await db.setDoc('messages', id, {
+    project: g.project.id, contact: '', from: name + (u.username ? ' (@' + one(u.username, 40) + ')' : ''), text: 'По инструкции «' + g.plan.title + '»: ' + body, summary: '',
+    date: clock.parts(Date.now(), tz).d, channel: 'tg', review: 'pending', proposal: null, applied: [], src: 'kit', u: at,
+  });
+  hub.publish('messages', id, msg.data, msg.version);
+  journal.note('add', 'messages', id, msg.data, null, 'бот');
+  const link = u.username ? '@' + esc(u.username) : '<a href="tg://user?id=' + tg + '">' + esc(name) + '</a>';
+  if (cfg.botToken) await require('./join').tell(g.project.id, tg, '<b>' + esc(name) + '</b> пишет по инструкции «' + esc(g.plan.title) + '»:\n<blockquote>' + esc(body) + '</blockquote>\nОтветить: ' + link).catch((e) => console.error('[kit] not told:', e.message));
+  await say(m.chat.id, 'Передал команде проекта. Ответ придёт в Telegram.');
+  return true;
+}
+
+module.exports = { routes, planOf, change, stateOf, start, onGuestText, NAME_RE };

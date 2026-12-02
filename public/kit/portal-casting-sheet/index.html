@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Анкеты в Google Таблицу</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@500;600;700&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+/* Kit: connect the casting form of portaldancefamily.com to Alina's Google Sheet (an Apps Script web app),
+   built on the «Чистый четверг» kit. Same layout: the instruction with copy buttons, the plan with ticks. */
+:root{
+  --bg:#eef0f6;--surface:#fff;--surface2:#f3f4f9;--ink:#151a2e;--mute:#5a6178;--line:#d7dbe8;
+  --accent:#24336e;--on-accent:#fff;--sun:#b8770c;--sun-bg:#fbf0d9;--ok:#1f7a4d;--ok-bg:#dcece2;--crit:#b3372c;
+  --display:"Geologica","Onest",system-ui,sans-serif;--body:"Onest",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--r:16px;
+  color-scheme:light;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);-webkit-text-size-adjust:100%;padding-bottom:env(safe-area-inset-bottom)}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+h1,h2,h3,p,ol,ul{margin:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top-in{max-width:640px;margin:0 auto;padding:12px 16px 10px;display:flex;flex-direction:column;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font:700 17px/1.1 var(--display)}
+.brand i{flex:none;width:28px;height:28px;border-radius:50%;background:#d9b864;box-shadow:inset 0 0 0 7px #24336e}
+.brand small{display:block;font:500 12px var(--body);color:var(--mute)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.seg button{min-height:40px;border-radius:10px;font-weight:600;font-size:15px;color:var(--mute)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+
+main{max-width:640px;margin:0 auto;padding:16px 16px 40px;display:flex;flex-direction:column;gap:16px}
+h1{font:700 26px/1.15 var(--display);letter-spacing:-.02em}
+h2{font:600 19px/1.25 var(--display);letter-spacing:-.01em}
+h3{font:600 15px/1.3 var(--body)}
+.lead{color:var(--mute)}
+.small{font-size:13px;color:var(--mute)}
+.kick{font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px;scroll-margin-top:130px}
+.step{display:flex;gap:12px;align-items:center}
+.step b{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;font:700 15px var(--display)}
+ol.how{padding-left:22px;display:flex;flex-direction:column;gap:6px}
+ol.how li::marker{color:var(--accent);font-weight:600}
+.note{padding:10px 12px;border-radius:12px;background:var(--sun-bg);color:#6e4a07;font-size:14px}
+
+/* the table: one row per field, value under the label, a copy button on the right */
+.rows{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px;background:var(--surface)}
+.row+.row{border-top:1px solid var(--line)}
+.row .k{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.row .v{white-space:pre-wrap;word-break:break-word;font-size:15px}
+.row .v.long{font-size:14px;line-height:1.45}
+.row.long{grid-template-columns:1fr}
+.row.long .btn{justify-self:start}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:14px;white-space:nowrap;color:var(--ink);text-decoration:none;transition:background-color .12s,border-color .12s,transform .06s}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.done{background:var(--ok-bg);border-color:var(--ok-bg);color:var(--ok)}
+.btn svg{width:16px;height:16px;flex:none}
+.btn.wide{width:100%}
+
+.media{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.thumb{display:flex;flex-direction:column;gap:6px}
+.thumb img,.thumb video{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;background:var(--surface2);border:1px solid var(--line);display:block}
+.thumb.tall img,.thumb.tall video{aspect-ratio:9/16}
+.thumb.sq img{aspect-ratio:1;border-radius:50%}
+.thumb span{font-size:12px;color:var(--mute);text-align:center}
+.vin{width:100%;min-height:40px;margin-top:6px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.vin:focus{outline:none;border-color:var(--accent)}
+.vid{display:grid;grid-template-columns:minmax(0,180px) 1fr;gap:12px;align-items:start}
+.vid video{width:100%;aspect-ratio:9/16;border-radius:12px;background:#000;display:block}
+@media (max-width:360px){.vid{grid-template-columns:1fr}}
+.pnum{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:99px;background:var(--surface2);font:700 14px var(--display)}
+.tag{display:inline-flex;align-items:center;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--surface2);color:var(--mute);white-space:nowrap}
+.tag.post{background:#e1e5f3;color:var(--accent)}.tag.reels{background:#f3e4ef;color:#8a2d6b}.tag.story{background:var(--sun-bg);color:var(--sun)}.tag.prep{background:#e4e9f3;color:#2d4a8a}
+.tag.ok{background:var(--ok-bg);color:var(--ok)}
+.sp{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+
+/* plan */
+.team{display:flex;gap:6px;flex-wrap:wrap}
+.chip{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-size:14px;font-weight:500}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chip .x{color:var(--mute);font-size:16px;line-height:1}
+.add{display:flex;gap:8px}
+.add input{flex:1;min-width:0;min-height:40px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.add input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.bar{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.bar span{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .wd{font-size:11px;color:var(--mute);text-align:center;text-transform:uppercase;padding-bottom:2px}
+.cal button{position:relative;aspect-ratio:1;min-height:40px;border-radius:12px;border:1px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:600 15px var(--display)}
+.cal button.out{color:#b5c2b9}
+.cal button.today{border-color:var(--sun)}
+.cal button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.cal .dots{display:flex;gap:2px;height:5px}
+.cal .dots i{width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.cal .dots i.d{background:#a9b3d6}
+.cal button[aria-pressed="true"] .dots i{background:#fff}
+.cal button[aria-pressed="true"] .dots i.d{background:#a9b3d6}
+.mhead{display:flex;align-items:center;justify-content:space-between}
+.mhead button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:18px}
+.filters{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
+.filters::-webkit-scrollbar{display:none}
+.day h3{font:600 16px var(--display);margin:4px 0 8px}
+.task{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.task+.task{margin-top:8px}
+.task.is-done{background:var(--surface2)}
+.task.is-done .tt{text-decoration:line-through;color:var(--mute)}
+.tick{width:28px;height:28px;border-radius:9px;border:2px solid #b9c9bd;background:var(--bg);display:grid;place-items:center;margin-top:1px}
+.tick svg{width:16px;height:16px;opacity:0}
+.task.is-done .tick{background:var(--accent);border-color:var(--accent)}
+.task.is-done .tick svg{opacity:1}
+.tt{font-weight:600;font-size:15px;line-height:1.35}
+.tmeta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.who{appearance:none;-webkit-appearance:none;min-height:32px;padding:0 28px 0 10px;border-radius:99px;border:1px solid var(--line);background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235a6b61' stroke-width='1.5'/%3E%3C/svg%3E") right 10px center/10px no-repeat;font-size:13px;font-weight:600;max-width:100%}
+.who.set{background-color:#e1e5f3;border-color:#c7cee6;color:var(--accent)}
+.lnk{font-size:13px;font-weight:600;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.by{font-size:12px;color:var(--mute);margin-top:4px}
+.empty{padding:18px;border:1px dashed var(--line);border-radius:14px;color:var(--mute);text-align:center;font-size:14px}
+.log li{font-size:13px;color:var(--mute);padding:6px 0;border-bottom:1px solid var(--line);list-style:none}
+.log li:last-child{border-bottom:0}
+.log{padding:0}
+
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:14px;font-weight:500;font-size:14px;max-width:min(92vw,420px);box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.dlg{position:fixed;inset:0;z-index:40;background:rgba(10,20,15,.45);display:flex;align-items:flex-end;justify-content:center}
+.dlg-in{background:var(--surface);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+@media (min-width:600px){.dlg{align-items:center}.dlg-in{border-radius:20px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="brand"><i aria-hidden="true"></i><div>Portal Dance Family: анкеты в таблицу<small>Инструкция в Prooloog</small></div></div>
+  <div class="seg" role="tablist"><button id="t-how" role="tab" aria-pressed="true">Инструкция</button><button id="t-plan" role="tab" aria-pressed="false">Контент-план</button></div>
+</div></header>
+
+<main id="how"></main>
+<main id="plan" hidden></main>
+<div id="dlg"></div>
+<div id="toast" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var TG=window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData?Telegram.WebApp:null;
+if(TG){try{TG.ready();TG.expand()}catch(e){}}
+var BASE=location.pathname.replace(/\/+$/,'');
+var IC={copy:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="5" width="8.5" height="8.5" rx="2"/><path d="M10.5 5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1H5"/></svg>',
+  dl:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10"/></svg>',
+  ok:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>'};
+
+/* ---------- content ---------- */
+// The script for Apps Script: the casting form of portaldancefamily.com posts every application to it as JSON
+var SCRIPT=["// Portal Dance Family: анкеты кастинга с сайта → строки этой таблицы", "const SHEET = 'Анкеты'; // имя листа (вкладки внизу), куда добавлять анкеты", "const COLUMNS = [", "  ['number', '№'], ['date', 'Дата'], ['kind', 'Анкета'],", "  ['name', 'Имя'], ['surname', 'Фамилия'], ['age', 'Возраст'],", "  ['height', 'Рост, см'], ['weight', 'Вес, кг'], ['nationality', 'Национальность'],", "  ['location', 'Местонахождение'], ['phone', 'Телефон'], ['instagram', 'Instagram'],", "  ['team', 'Танцевал(а) в команде'], ['contract', 'Был контракт'], ['years', 'Лет в танцах'],", "  ['styles', 'Стили / жанр'], ['portfolio', 'Фото и видео'],", "];", "", "function doPost(e) {", "  const data = JSON.parse(e.postData.contents);", "  const lock = LockService.getScriptLock();", "  lock.waitLock(20000);", "  try {", "    const book = SpreadsheetApp.getActiveSpreadsheet();", "    const sheet = book.getSheetByName(SHEET) || book.insertSheet(SHEET);", "    // колонки ищутся по заголовкам в первой строке; каких нет, добавляются справа", "    const width = sheet.getLastColumn();", "    const header = width ? sheet.getRange(1, 1, 1, width).getValues()[0].map((h) => String(h).trim()) : [];", "    for (const [, title] of COLUMNS) {", "      if (!header.includes(title)) {", "        header.push(title);", "        sheet.getRange(1, header.length).setValue(title).setFontWeight('bold');", "      }", "    }", "    sheet.setFrozenRows(1);", "    sheet.appendRow(header.map((h) => {", "      const column = COLUMNS.find((c) => c[1] === h);", "      return column ? (data[column[0]] ?? '') : '';", "    }));", "  } finally {", "    lock.releaseLock();", "  }", "  return ContentService.createTextOutput('ok');", "}"].join('\n');
+var COLS='№, Дата, Анкета (Танцор или Цирк), Имя, Фамилия, Возраст, Рост, Вес, Национальность, Местонахождение, Телефон, Instagram, Танцевал(а) в команде, Был контракт, Лет в танцах, Стили / жанр, Фото и видео';
+var KIND={post:'Пост',reels:'Reels',story:'Сторис',prep:'Задача'};
+var POSTS=[];var HL=[];var MODE='have';function vAcc(){}function vProf(){}
+
+/* ---------- copy and download ---------- */
+var CLIP={};var clipN=0;
+function clip(text){var id='c'+(++clipN);CLIP[id]=text;return id}
+function copyBtn(text,label){return '<button class="btn" data-copy="'+clip(text)+'" aria-label="Скопировать'+(label?': '+esc(label):'')+'">'+IC.copy+'<span>Копировать</span></button>'}
+function fileUrl(f,dl){return BASE+'/'+encodeURIComponent(f)+(dl?'?dl=1':'')}
+function dlBtn(f,label,wide){return '<button class="btn'+(wide?' wide':'')+'" data-dl="'+esc(f)+'">'+IC.dl+'<span>'+esc(label||'Скачать')+'</span></button>'}
+function copyText(text){
+  function fallback(){var t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();t.setSelectionRange(0,text.length);var ok=false;try{ok=document.execCommand('copy')}catch(e){}document.body.removeChild(t);return ok}
+  if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(text).then(function(){return true},function(){return fallback()});
+  return Promise.resolve(fallback());
+}
+function download(f){
+  var abs=location.origin+fileUrl(f,true);
+  if(TG&&TG.downloadFile&&TG.isVersionAtLeast&&TG.isVersionAtLeast('8.0')){try{TG.downloadFile({url:abs,file_name:f});return}catch(e){}}
+  var a=document.createElement('a');a.href=fileUrl(f,true);a.download=f;document.body.appendChild(a);a.click();a.remove();
+  toast(/iPhone|iPad/.test(navigator.userAgent)?'Файл в «Загрузках». Для галереи: удерживайте картинку → «Сохранить в Фото»':'Скачивание началось');
+}
+var tt;function toast(t){$('toast').innerHTML='<div class="toast">'+esc(t)+'</div>';clearTimeout(tt);tt=setTimeout(function(){$('toast').innerHTML=''},2600)}
+
+/* ---------- instruction ---------- */
+function step(n,title){return '<div class="step"><b>'+n+'</b><h2>'+esc(title)+'</h2></div>'}
+function row(k,v,long,noCopy){return '<div class="row'+(long?' long':'')+'"><div><div class="k">'+esc(k)+'</div><div class="v'+(long?' long':'')+'">'+esc(v)+'</div></div>'+(noCopy?'':copyBtn(v,k))+'</div>'}
+function fmtDay(s){var d=new Date(s+'T12:00:00');return d.getDate()+' '+['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][d.getMonth()]}
+function vHow(){
+  var h='<div><p class="kick">Инструкция</p><h1>Анкеты с сайта в Google Таблицу</h1><p class="lead" style="margin-top:6px">После настройки каждая анкета с кастинга на portaldancefamily.com сама добавляется строкой в твою Google Таблицу, обычно за пару секунд. Настройка занимает около 10 минут, делается один раз и ничего не стоит. Сделанные шаги отмечай во вкладке «Контент-план».</p></div>';
+  h+='<section class="card" id="s-1">'+step(1,'Открой таблицу')+
+    '<p class="small">Подойдёт любая твоя Google Таблица: уже существующая или новая.</p><ol class="how">'+
+    '<li><b>Таблица уже есть.</b> Открой её и переходи к шагу 2. В скрипте нужно будет поменять одну строку, SHEET: вписать в кавычки точное имя листа (вкладки внизу таблицы), куда добавлять анкеты.</li>'+
+    '<li><b>Таблицы ещё нет.</b> Открой <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a> и назови таблицу, например, «Portal — анкеты кастинга». Ничего в неё не вписывай: лист «Анкеты» с заголовками скрипт создаст сам при первой анкете.</li></ol>'+
+    '<div class="note">Колонки скрипт находит по заголовкам в первой строке, в любом порядке. Совпадающие по названию заполняет, недостающие добавляет справа. Твои собственные колонки, вроде «Статус» или «Комментарий», не трогает.</div>'+
+    '<div class="rows">'+row('Колонки анкеты',COLS,true,true)+'</div></section>';
+  h+='<section class="card" id="s-2">'+step(2,'Вставь скрипт')+'<ol class="how">'+
+    '<li>В таблице открой меню «Расширения» → «Apps Script». Редактор откроется во вкладке рядом.</li>'+
+    '<li>Выдели всё, что там написано (function myFunction() {…}), и удали.</li>'+
+    '<li>Нажми «Копировать» ниже и вставь код целиком. Если подключаешь существующую таблицу, поменяй в нём строку SHEET (шаг 1), остальное не трогай.</li>'+
+    '<li>Нажми значок дискеты «Сохранить проект» (или Ctrl+S).</li></ol>'+
+    '<div class="rows">'+row('Скрипт',SCRIPT,true)+'</div>'+
+    '<p class="small">Ссылку на веб-приложение из шага 3 никому, кроме Олександра, не пересылай: по ней можно добавлять строки в таблицу.</p></section>';
+  h+='<section class="card" id="s-3">'+step(3,'Опубликуй скрипт как веб-приложение')+'<ol class="how">'+
+    '<li>В редакторе Apps Script нажми синюю кнопку «Начать развертывание» (Deploy) справа вверху → «Новое развертывание».</li>'+
+    '<li>Нажми на шестерёнку рядом с «Выберите тип» → «Веб-приложение».</li>'+
+    '<li>Описание: «Анкеты с сайта». «Запуск от имени»: «Я». «У кого есть доступ»: «Все» (Anyone). Без этого сайт не сможет отправлять анкеты; смотреть и менять таблицу по ссылке никто не сможет.</li>'+
+    '<li>Нажми «Начать развертывание», затем «Предоставить доступ» и выбери свой аккаунт.</li>'+
+    '<li>Если появится «Google не проверил это приложение», это нормально для своего скрипта: «Дополнительные настройки» → «Перейти на страницу …» → «Разрешить».</li>'+
+    '<li>Скопируй «URL веб-приложения». Он выглядит так: https://script.google.com/macros/s/…/exec</li></ol></section>';
+  h+='<section class="card" id="s-4">'+step(4,'Пришли ссылку в бота')+
+    '<p class="small">Закрой эту страницу и отправь скопированный URL сообщением в этот чат с ботом. Его получит Олександр и подключит таблицу к сайту, это займёт пару минут. Сюда же можно писать любые вопросы по настройке.</p>'+
+    '<div class="note">Если позже поменяешь код скрипта: «Начать развертывание» → «Управление развертываниями» → карандаш → «Версия»: «Новая версия» → «Начать развертывание». Ссылка при этом не меняется.</div></section>';
+  h+='<section class="card" id="s-5">'+step(5,'Проверь')+'<ol class="how">'+
+    '<li>Когда Олександр напишет, что подключил, заполни тестовую анкету на <a href="https://portaldancefamily.com/casting" target="_blank" rel="noopener">portaldancefamily.com/casting</a>.</li>'+
+    '<li>В таблице появится строка с твоей анкетой (и лист «Анкеты», если таблица новая). Тестовую строку потом можно удалить.</li>'+
+    '<li>Анкеты, пришедшие раньше: в админке сайта раздел анкет → «↓ Download all as Excel». Строки из файла можно скопировать в таблицу.</li>'+
+    '<li>Если анкета не появилась, она всё равно сохранена на сайте и пришла в Telegram. Напиши в бота.</li></ol></section>';
+  $('how').innerHTML=h;
+}
+
+/* ---------- plan ---------- */
+var PLAN={tasks:[]},S={tasks:{},team:[],log:[]},F={day:'',filter:'all',month:'2026-12'};
+var ME=TG?'':(function(){try{return localStorage.getItem('kit.me')||''}catch(e){return ''}})();
+function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function tState(id){return S.tasks[id]||{}}
+function shown(){
+  return PLAN.tasks.filter(function(t){var s=tState(t.id);
+    if(F.filter==='open'&&s.done)return false;
+    if(F.filter==='done'&&!s.done)return false;
+    if(F.filter==='free'&&s.who)return false;
+    if(F.filter.indexOf('p:')===0&&s.who!==F.filter.slice(2))return false;
+    return true});
+}
+function calHtml(list){
+  var y=+F.month.slice(0,4),m=+F.month.slice(5,7)-1,first=new Date(y,m,1),start=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),td=todayStr(),h='';
+  ['пн','вт','ср','чт','пт','сб','вс'].forEach(function(w){h+='<div class="wd">'+w+'</div>'});
+  for(var i=0;i<start;i++)h+='<span></span>';
+  for(var d=1;d<=days;d++){
+    var ds=F.month+'-'+String(d).padStart(2,'0'),ts=list.filter(function(t){return t.date===ds}),dots=ts.slice(0,4).map(function(t){return '<i class="'+(tState(t.id).done?'d':'')+'"></i>'}).join('');
+    h+='<button data-day="'+ds+'" class="'+(ds===td?'today':'')+'" aria-pressed="'+(F.day===ds)+'" aria-label="'+fmtDay(ds)+', задач: '+ts.length+'"><span class="num">'+d+'</span><span class="dots">'+dots+'</span></button>';
+  }
+  return h;
+}
+function taskHtml(t){
+  var s=tState(t.id),opts='<option value="">Кто делает?</option>'+S.team.map(function(n){return '<option'+(s.who===n?' selected':'')+'>'+esc(n)+'</option>'}).join('');
+  return '<div class="task'+(s.done?' is-done':'')+'"><button class="tick" data-tick="'+t.id+'" aria-pressed="'+!!s.done+'" aria-label="'+(s.done?'Снять отметку':'Отметить сделанным')+': '+esc(t.title)+'">'+IC.ok.replace('currentColor','#fff')+'</button>'+
+    '<div><div class="tt">'+esc(t.title)+'</div><div class="tmeta"><span class="tag '+t.kind+'">'+KIND[t.kind]+'</span>'+
+    '<select class="who'+(s.who?' set':'')+'" data-who="'+t.id+'" aria-label="Ответственный">'+opts+'</select>'+
+    (t.ref?'<a class="lnk" href="#'+t.ref+'" data-go="'+t.ref+'">Материалы</a>':'')+'</div>'+
+    (s.by?'<div class="by">'+(s.done?'Отметил(а)':'Изменил(а)')+' '+esc(s.by)+', '+when(s.at)+'</div>':'')+'</div></div>';
+}
+function when(iso){if(!iso)return '';var d=new Date(iso);return fmtDay(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))+' в '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function vPlan(){
+  var all=PLAN.tasks,done=all.filter(function(t){return tState(t.id).done}).length,list=shown(),pct=all.length?Math.round(done/all.length*100):0;
+  var byDay={};(F.day?list.filter(function(t){return t.date===F.day}):list).forEach(function(t){(byDay[t.date]=byDay[t.date]||[]).push(t)});
+  var mName=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'][+F.month.slice(5,7)-1]+' '+F.month.slice(0,4);
+  var chip=function(v,l){return '<button class="chip" data-f="'+esc(v)+'" aria-pressed="'+(F.filter===v)+'">'+esc(l)+'</button>'};
+  var h='<div><p class="kick">Контент-план</p><h1>Подключение таблицы</h1><p class="lead" style="margin-top:6px">Выберите ответственного у каждой задачи и ставьте галочку, когда готово. Отметки видит вся команда.</p></div>';
+  h+='<section class="card"><div class="sp"><h2>Готово '+done+' из '+all.length+'</h2><span class="small num">'+pct+'%</span></div><div class="bar"><span style="width:'+pct+'%"></span></div></section>';
+  h+='<section class="card"><h2>Команда</h2><div class="team">'+(S.team.length?S.team.map(function(n){return '<span class="chip">'+esc(n)+'<button class="x" data-rm="'+esc(n)+'" aria-label="Убрать '+esc(n)+'">×</button></span>'}).join(''):'<span class="small">Добавьте Алину и Олександра, чтобы назначать задачи.</span>')+'</div>'+
+    '<form class="add" id="f-team"><input id="team-in" maxlength="40" placeholder="Имя" autocomplete="off" aria-label="Имя участника"><button class="btn pri" type="submit">Добавить</button></form>'+
+    (TG?'':'<p class="small">Вы отмечаете как: <b>'+(ME?esc(ME):'не указано')+'</b> · <button class="lnk" data-me>'+(ME?'изменить':'указать имя')+'</button></p>')+'</section>';
+  h+='<section class="card"><div class="mhead"><button data-mon="-1" aria-label="Предыдущий месяц">‹</button><h2>'+mName+'</h2><button data-mon="1" aria-label="Следующий месяц">›</button></div><div class="cal">'+calHtml(list)+'</div>'+
+    (F.day?'<button class="btn" data-day="">Показать все дни</button>':'<p class="small">Нажмите на день, чтобы увидеть только его задачи.</p>')+'</section>';
+  h+='<div class="filters">'+chip('all','Все')+chip('open','Не сделано')+chip('free','Без ответственного')+chip('done','Сделано')+S.team.map(function(n){return chip('p:'+n,n)}).join('')+'</div>';
+  var keys=Object.keys(byDay).sort();
+  h+=keys.length?keys.map(function(d){return '<section class="day"><h3>'+fmtDay(d)+(d===todayStr()?' · сегодня':'')+'</h3>'+byDay[d].map(taskHtml).join('')+'</section>'}).join(''):'<div class="empty">Задач по этому фильтру нет.</div>';
+  if(S.log.length)h+='<section class="card"><h2>Последние изменения</h2><ul class="log">'+S.log.slice(-8).reverse().map(function(l){return '<li>'+esc(l.by)+': '+esc(nice(l.text))+' · '+when(l.at)+'</li>'}).join('')+'</ul></section>';
+  $('plan').innerHTML=h;
+}
+function nice(text){return String(text).replace(/: ([a-z0-9-]+)$/,function(m,id){var t=PLAN.tasks.find(function(x){return x.id===id});return ': '+(t?t.title:id)})}
+
+/* ---------- server ---------- */
+var busy=false;
+function load(){return fetch(BASE+'/state',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j){S=j;if(!$('plan').hidden&&!busy&&!document.querySelector('.dlg')&&document.activeElement.tagName!=='SELECT'&&document.activeElement.tagName!=='INPUT')vPlan()}}).catch(function(){})}
+function send(body){
+  if(!TG&&!ME){askName(function(){send(body)});return}
+  busy=true;body.initData=TG?TG.initData:'';body.by=ME;
+  return fetch(BASE+'/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})}).then(function(x){
+    busy=false;if(x.ok){S=x.j;vPlan()}else{toast(x.j&&x.j.error||'Не сохранилось');vPlan()}
+  }).catch(function(){busy=false;toast('Нет связи с сервером, отметка не сохранилась');vPlan()});
+}
+function askName(then){
+  $('dlg').innerHTML='<div class="dlg" data-close><form class="dlg-in" id="f-me"><h2>Как вас зовут?</h2><p class="small">Имя увидят рядом с вашими отметками.</p>'+
+    (S.team.length?'<div class="team">'+S.team.map(function(n){return '<button type="button" class="chip" data-pick="'+esc(n)+'">'+esc(n)+'</button>'}).join('')+'</div>':'')+
+    '<div class="add"><input id="me-in" maxlength="40" placeholder="Имя" value="'+esc(ME)+'"><button class="btn pri" type="submit">Готово</button></div></form></div>';
+  var set=function(n){n=String(n||'').trim();if(!n)return;ME=n;try{localStorage.setItem('kit.me',n)}catch(e){}$('dlg').innerHTML='';vPlan();if(then)then()};
+  $('f-me').onsubmit=function(e){e.preventDefault();set($('me-in').value)};
+  $('dlg').querySelectorAll('[data-pick]').forEach(function(b){b.onclick=function(){set(b.getAttribute('data-pick'))}});
+  $('dlg').firstChild.onclick=function(e){if(e.target===this)$('dlg').innerHTML=''};
+}
+
+/* ---------- events ---------- */
+function tab(which){
+  $('how').hidden=which!=='how';$('plan').hidden=which!=='plan';
+  $('t-how').setAttribute('aria-pressed',which==='how');$('t-plan').setAttribute('aria-pressed',which==='plan');
+  if(which==='plan')vPlan();
+  try{history.replaceState(null,'',which==='plan'?'#plan':location.pathname)}catch(e){}
+  window.scrollTo(0,0);
+}
+$('t-how').onclick=function(){tab('how')};$('t-plan').onclick=function(){tab('plan')};
+document.addEventListener('click',function(e){
+  var b=e.target.closest('button,a');if(!b)return;
+  if(b.hasAttribute('data-copy')){var text=CLIP[b.getAttribute('data-copy')];copyText(text).then(function(ok){if(!ok){toast('Не скопировалось: выделите текст вручную');return}var s=b.querySelector('span'),was=s.textContent;b.classList.add('done');s.textContent='Скопировано';setTimeout(function(){b.classList.remove('done');s.textContent=was},1600)});return}
+  if(b.hasAttribute('data-dl')){download(b.getAttribute('data-dl'));return}
+  if(b.hasAttribute('data-dlall')){var k=b.getAttribute('data-dlall'),fs=k==='hl'?HL.map(function(x){return x[0]}):POSTS.find(function(p){return p.id===k}).files.map(function(f){return f[0]});fs.forEach(function(f,i){setTimeout(function(){download(f)},i*700)});return}
+  if(b.hasAttribute('data-go')){e.preventDefault();tab('how');var el=$(b.getAttribute('data-go'));if(el)setTimeout(function(){el.scrollIntoView({behavior:'smooth',block:'start'})},60);return}
+  if(b.hasAttribute('data-tick')){var id=b.getAttribute('data-tick');send({op:'mark',task:id,done:!tState(id).done});return}
+  if(b.hasAttribute('data-day')){F.day=b.getAttribute('data-day')===F.day?'':b.getAttribute('data-day');vPlan();return}
+  if(b.hasAttribute('data-mon')){var y=+F.month.slice(0,4),m=+F.month.slice(5,7)-1+(+b.getAttribute('data-mon'));var d=new Date(y,m,1);F.month=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');F.day='';vPlan();return}
+  if(b.hasAttribute('data-f')){F.filter=b.getAttribute('data-f');vPlan();return}
+  if(b.hasAttribute('data-rm')){var n=b.getAttribute('data-rm');if(confirmRm(n))send({op:'team',remove:n});return}
+  if(b.hasAttribute('data-me')){askName();return}
+  if(b.hasAttribute('data-mode')){MODE=b.getAttribute('data-mode');try{localStorage.setItem('kit.mode',MODE)}catch(e){}vAcc();vProf();return}
+  if(b.hasAttribute('data-acc-edit')){$('f-acc').hidden=false;$('acc-in').focus();return}
+});
+function confirmRm(n){var c=PLAN.tasks.filter(function(t){return tState(t.id).who===n}).length;return !c||window.confirm('У '+n+' задач: '+c+'. Убрать из команды? Задачи останутся без ответственного.')}
+document.addEventListener('change',function(e){var s=e.target.closest('select[data-who]');if(s)send({op:'mark',task:s.getAttribute('data-who'),who:s.value})});
+document.addEventListener('submit',function(e){if(e.target.id==='f-acc'){e.preventDefault();send({op:'account',username:$('acc-in').value});toast('Сохраняю');return}if(e.target.id==='f-team'){e.preventDefault();var v=$('team-in').value.trim();if(v)send({op:'team',add:v})}});
+
+vHow();
+fetch(BASE+'/kit.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(j){PLAN=j;var td=todayStr();if(td.slice(0,7)>='2026-12')F.month=td.slice(0,7);return load()}).then(function(){if(location.hash==='#plan')tab('plan')});
+setInterval(function(){if(!document.hidden)load()},15000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)load()});
+})();
+</script>
+</body>
+</html>

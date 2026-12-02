@@ -280,6 +280,46 @@ test('the bot: start, strangers, one-time browser link', async () => {
   assert.equal((await call('POST', '/api/auth/code', { json: { code: 'x'.repeat(32) } })).status, 401);
 });
 
+test('a kit by the bot: the page opens in Telegram, the guest\'s words go to the project', async () => {
+  const db = require('../src/db');
+  const WHO = { id: 777099, first_name: 'Alina', username: 'alina_guest' };
+  // a stranger before the link: the closed door, nothing kept
+  let n = tgCalls.length;
+  await update(msg(WHO, { text: 'Привет' }));
+  assert.match(lastSay().params.text, /закрытый дэшборд/);
+  // the link of a kit without its project yet: the page opens, words still go nowhere
+  await update(msg(WHO, { text: '/start kit_portal-casting-sheet' }));
+  let s = lastSay();
+  assert.match(s.params.text, /Google Таблицу/);
+  assert.equal(s.params.reply_markup.inline_keyboard[0][0].web_app.url, 'https://prooloog.test/kit/portal-casting-sheet');
+  assert.doesNotMatch(s.params.text, /передам их команде/);
+  await update(msg(WHO, { text: 'Привет' }));
+  assert.match(lastSay().params.text, /закрытый дэшборд/);
+  // the project kit.json names (by its name) appears: words land in its messages and the owner hears of them
+  await db.setDoc('projects', 'p-portal', { name: 'Portal Dance Family' });
+  await update(msg(WHO, { text: '/start kit_portal-casting-sheet' }));
+  assert.match(lastSay().params.text, /передам их команде/);
+  n = tgCalls.length;
+  await update(msg(WHO, { text: 'https://script.google.com/macros/s/abc/exec' }));
+  const told = sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(OWNER.id));
+  assert.ok(told, 'the owner is told');
+  assert.match(told.params.text, /script\.google\.com/);
+  assert.match(lastSay().params.text, /Передал команде/);
+  const m = (await db.listDocs('messages')).find((x) => x.data.src === 'kit');
+  assert.equal(m.data.project, 'p-portal');
+  assert.equal(m.data.review, 'pending');
+  assert.match(m.data.text, /script\.google\.com/);
+  // the page never shows who came by the link, and marks keep them
+  assert.equal((await call('GET', '/kit/portal-casting-sheet/state')).json.guests, undefined);
+  await call('POST', '/kit/portal-casting-sheet/state', { json: { op: 'team', add: 'Алина', by: 'Саша' } });
+  assert.equal((await db.getDoc('kits', 'portal-casting-sheet')).data.guests.length, 1);
+  // an unknown kit
+  await update(msg(WHO, { text: '/start kit_nothing-here' }));
+  assert.match(lastSay().params.text, /больше не доступна/);
+  await db.deleteDoc('projects', 'p-portal');
+  for (const x of (await db.listDocs('messages')).filter((y) => y.data.src === 'kit')) await db.deleteDoc('messages', x.id);
+});
+
 test('a client reply is saved for review and the project stays untouched', async () => {
   const db = require('../src/db');
   const before = await db.getDoc('projects', 'p-india');
