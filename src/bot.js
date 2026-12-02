@@ -767,7 +767,13 @@ async function onMessage(m) {
   if (m.successful_payment) return offer.paidStars(m);
   if (/^\/paysupport(?:@\w+)?\s*$/i.test(String(m.text || '').trim())) return say(m.chat.id, 'Вопросы по оплате звёздами решает организатор, от которого вы получили ссылку на счёт. Напишите ему дату и сумму платежа.');
   // the coins of anybody who has paid an invoice: the balance, the code of one's own, the last moves (src/coins.js)
-  if (/^\/coins(?:@\w+)?\s*$/i.test(String(m.text || '').trim())) return say(m.chat.id, await coins.text(m.from));
+  // A member of a club (a form with "club", src/join.js) sees the club's coins first; the coins of invoices follow
+  // only when the person has any, so that the two kinds are not mixed up.
+  if (/^\/coins(?:@\w+)?\s*$/i.test(String(m.text || '').trim())) {
+    const club = await join.clubText(m.from, botName).catch((e) => { console.error('[club] coins:', e.message); return ''; });
+    const paid = club && ((await coins.moves(m.from.id)).length || (await db.listDocs('refs')).some((d) => d.data.tg === String(m.from.id)));
+    return say(m.chat.id, !club ? await coins.text(m.from) : paid ? club + '\n\n' + await coins.text(m.from) : club);
+  }
   const role = await auth.roleOf(m.from);
   const cmd = /^\/([a-z_]+)(?:@\w+)?(?:\s+([\s\S]*))?$/i.exec(String(m.text || '').trim());
   // ev_<token>: the participant chooses the language; evru_<token>, even_<token>: the organizer has fixed it
@@ -777,6 +783,9 @@ async function onMessage(m) {
   if (inv) return inviteJoin(m, inv[1]);
   const jn = cmd && cmd[1].toLowerCase() === 'start' ? /^join_([A-Za-z0-9_-]+)$/.exec((cmd[2] || '').trim()) : null;
   if (jn) return join.start(m, jn[1]);
+  // jr_<code>: the personal link of a club member; whoever fills in the form by it is counted to them (src/join.js)
+  const jr = cmd && cmd[1].toLowerCase() === 'start' ? /^jr_([0-9a-f]{8})$/.exec((cmd[2] || '').trim()) : null;
+  if (jr) return join.startRef(m, jr[1]);
   // «Открыть документ» under a message in a work chat: a document the team answers (src/offer.js)
   const of = cmd && cmd[1].toLowerCase() === 'start' ? /^of_([A-Za-z0-9_-]{16})$/.exec((cmd[2] || '').trim()) : null;
   // the host's link of an invoice: the page of one paid call for whoever runs it (src/offer.js)
