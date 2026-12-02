@@ -5,6 +5,10 @@
 // - The people: every answer of the team forms of the project (collection `joins`), with buttons that open a chat
 //   with the person (Telegram, WhatsApp, a call, e-mail) and copy any answer. Next to each person the team keeps a
 //   stage of the work («Написали», «Созвон», …) and a note.
+// - Voice notes about a person: recorded on the page, kept as audio, turned into text by the speech-to-text
+//   service of src/stt.js (STT_API_KEY). The text can be wrong, so the audio stays to listen to.
+// - Learning: a short walk through the page that opens by itself until it is done (or switched off, which asks
+//   twice), and a set of first simple tasks a coordinator gives a newcomer in one go.
 // - The tasks: who does what and by when, about one of those people or not. Whoever a task is given to hears it
 //   from the bot; whoever gave it hears when it is done.
 //
@@ -19,6 +23,7 @@ const auth = require('./auth');
 const join = require('./join');
 const T = require('./telegram');
 const journal = require('./journal');
+const stt = require('./stt');
 
 const PAGE = path.join(__dirname, '..', 'public', 'desk.html');
 const ID_RE = /^[A-Za-z0-9_-]{1,80}$/, TASK_RE = /^d[a-z0-9]{4,24}$/, DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -35,8 +40,9 @@ const pageUrl = (project, tab) => cfg.baseUrl + '/desk/' + encodeURIComponent(pr
 /* ---------- who is asking ---------- */
 // The page inside Telegram sends initData; in a browser it sends the session of the dashboard (Bearer).
 async function userOf(req) {
-  const body = isObj(req.body) ? req.body : {};
-  const u = auth.checkInitData(body.initData);
+  const body = isObj(req.body) && !Buffer.isBuffer(req.body) ? req.body : {};
+  // a recording travels as the body itself: its initData comes in a header
+  const u = auth.checkInitData(body.initData || String(req.headers['x-telegram-init-data'] || ''));
   let id = u ? String(u.id) : '', role = null;
   if (u) role = await auth.roleOf(u);
   else {
@@ -113,6 +119,7 @@ const clean = (d) => ({
   people: isObj(d.people) ? d.people : {},
   tasks: Array.isArray(d.tasks) ? d.tasks.filter(isObj) : [],
   tpl: typeof d.tpl === 'string' ? d.tpl : '',
+  learn: isObj(d.learn) ? d.learn : {},
   log: Array.isArray(d.log) ? d.log.slice(-MAX_LOG) : [],
 });
 async function keptOf(project) { const doc = await db.getDoc('desks', project); return clean(doc ? doc.data : {}); }
@@ -120,11 +127,12 @@ async function keptOf(project) { const doc = await db.getDoc('desks', project); 
 async function stateOf(project, user) {
   const p = await db.getDoc('projects', project), team = await teamOf(project), k = await keptOf(project), { forms, people } = await peopleOf(project);
   const ids = new Set(people.map((x) => x.id));
-  people.forEach((x) => { const s = isObj(k.people[x.id]) ? k.people[x.id] : {}; x.stage = STAGES.includes(s.stage) ? s.stage : 'new'; x.note = s.note || ''; x.noteBy = s.by || ''; x.noteAt = s.at || ''; });
+  people.forEach((x) => { const s = isObj(k.people[x.id]) ? k.people[x.id] : {}; x.stage = STAGES.includes(s.stage) ? s.stage : 'new'; x.note = s.note || ''; x.noteBy = s.by || ''; x.noteAt = s.at || ''; x.voices = Array.isArray(s.voices) ? s.voices.map(voiceView) : []; });
   return {
     project: { id: project, name: String((p && p.data.name) || '') },
     me: { id: user.id, name: nameIn(team, user.id) || 'Вы', owner: user.role === 'owner' },
-    team, forms, people, tpl: k.tpl,
+    team, forms, people, tpl: k.tpl, stt: stt.enabled(),
+    learn: learnView(k.learn[user.id]), starters: STARTERS.map((x) => x.title),
     tasks: k.tasks.map((t) => Object.assign({}, t, { person: ids.has(t.person) ? t.person : '' })),
     log: k.log.slice(-30).reverse(),
   };
@@ -149,7 +157,7 @@ async function change(project, user, body) {
   const team = await teamOf(project), myName = nameIn(team, user.id) || 'Координатор', at = new Date().toISOString();
   const { people } = await peopleOf(project), personName = (id) => { const x = people.find((p) => p.id === id); return x ? x.name : ''; };
   let err = null;
-  const tell = [];
+  const tell = [], gone = [];
   await db.mutateDoc('desks', project, (d) => {
     const s = clean(d);
     s.log = Array.isArray(d.log) ? d.log : [];
@@ -188,6 +196,33 @@ async function change(project, user, body) {
       if (!t) { err = 'Задача уже удалена'; return d; }
       s.tasks = s.tasks.filter((x) => x.id !== body.id);
       note('Удалена задача: ' + t.title);
+    } else if (op === 'voice-del') {
+      const id = String(body.id || ''), cur = isObj(s.people[id]) ? s.people[id] : null;
+      const v = cur && Array.isArray(cur.voices) ? cur.voices.find((x) => x && x.id === body.voice) : null;
+      if (!v) { err = 'Заметка уже удалена'; return d; }
+      cur.voices = cur.voices.filter((x) => x !== v);
+      gone.push(v.file);
+      note(personName(id) + ': удалена голосовая заметка');
+    } else if (op === 'learn') {
+      const st = String(body.step || ''), off = body.off;
+      const me = isObj(s.learn[user.id]) ? s.learn[user.id] : { steps: {} };
+      if (!isObj(me.steps)) me.steps = {};
+      if (st) { if (!LEARN.includes(st)) { err = 'Непонятный шаг'; return d; } if (!me.steps[st]) me.steps[st] = at; }
+      if (typeof off === 'boolean' && off !== !!me.off) { me.off = off; note(off ? 'Обучение больше не показывается само' : 'Обучение снова показывается'); }
+      if (body.reset === true) { me.steps = {}; me.off = false; }
+      s.learn[user.id] = me;
+    } else if (op === 'starter') {
+      const w = String(body.who || '');
+      if (!team.some((x) => x.id === w)) { err = 'Этого человека нет среди координаторов проекта'; return d; }
+      const have = new Set(s.tasks.filter((t) => t.who === w && t.starter).map((t) => t.starter)), made = [];
+      STARTERS.forEach((x, i) => {
+        if (have.has(x.key) || s.tasks.length >= MAX_TASKS) return;
+        const t = { id: newId() + i, title: x.title, notes: x.notes, who: w, due: dayAhead(x.days), status: 'todo', person: '', starter: x.key, by: user.id, byName: myName, at, u: at };
+        s.tasks.push(t); made.push(t);
+      });
+      if (!made.length) { err = 'Задачи на знакомство у этого человека уже есть'; return d; }
+      note('Задачи на знакомство (' + made.length + ') → ' + nameIn(team, w));
+      if (w !== user.id) tell.push({ to: w, kind: 'starter', tasks: made });
     } else if (op === 'tpl') {
       s.tpl = many(body.tpl, 1500);
       note('Шаблон первого сообщения');
@@ -195,7 +230,78 @@ async function change(project, user, body) {
     return s;
   });
   if (err) return { error: err };
+  for (const f of gone) if (f) await db.deleteFile(f).catch((e) => console.error('[desk] voice file:', e.message));
   for (const m of tell) await notify(project, m, myName, team, personName).catch((e) => console.error('[desk] notify:', e.message));
+  return { state: await stateOf(project, user) };
+}
+
+/* ---------- learning ---------- */
+// the steps of the walk through the page; the page marks a step when the person really does it
+const LEARN = ['card', 'filter', 'write', 'stage', 'note', 'copy', 'task', 'done'];
+const learnView = (x) => ({ steps: isObj(x) && isObj(x.steps) ? x.steps : {}, off: !!(isObj(x) && x.off), all: LEARN });
+// first simple tasks for a newcomer: each one makes them use one part of the page for real
+const STARTERS = [
+  { key: 'learn', days: 1, title: 'Пройди обучение на рабочем столе', notes: 'Оно открывается само. Если закрыл(а): вкладка «Как работать» → «Начать обучение».' },
+  { key: 'card', days: 1, title: 'Открой карточку любого человека, скопируй всю анкету и пришли её мне в Telegram', notes: 'Кнопка «Скопировать всю анкету» внизу карточки.' },
+  { key: 'filter', days: 1, title: 'Найди фильтром всех мастеров и пришли мне их таблицу', notes: '«Все ответы» → «Ремесленник / мастер», затем «Скопировать таблицу». Вставь в чат или в Google Таблицу.' },
+  { key: 'write', days: 2, title: 'Напиши трём людям с этапом «Новый»', notes: 'Кнопка Telegram или WhatsApp в карточке. Проверь, что этап сам стал «Написали».' },
+  { key: 'self', days: 2, title: 'Поставь себе задачу «Перезвонить» по одному человеку со сроком на завтра', notes: 'В карточке человека: «Задача по этому человеку».' },
+  { key: 'voice', days: 3, title: 'После первого ответа запиши голосовую заметку с итогом разговора', notes: 'В карточке человека «Записать». Проверь расшифровку и добавь её в заметку кнопкой «В заметку». Поставь этап «Ответил(а)» или «Созвон».' },
+  { key: 'close', days: 3, title: 'Отметь сделанными все задачи на знакомство', notes: 'Кружок слева от задачи. Мне будет приходить сообщение о каждой.' },
+];
+// a date n days from today in the time zone of the app (APP_TZ), as YYYY-MM-DD
+function dayAhead(n) { return new Intl.DateTimeFormat('en-CA', { timeZone: cfg.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() + n * 86400000)); }
+
+/* ---------- voice notes ---------- */
+const MAX_AUDIO = '12mb', MAX_VOICES = 40, VOICE_RE = /^v[a-z0-9]{4,24}$/;
+const AUDIO = { 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mp4': 'mp4', 'audio/x-m4a': 'm4a', 'audio/m4a': 'm4a', 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/wave': 'wav', 'audio/flac': 'flac', 'video/webm': 'webm', 'video/mp4': 'mp4' };
+// the name the speech-to-text service gets: it knows a file by its extension
+const audioName = (mime) => 'audio.' + (AUDIO[String(mime || '').split(';')[0].trim().toLowerCase()] || 'webm');
+const voiceView = (v) => ({ id: v.id, file: v.file, at: v.at || '', by: v.by || '', sec: +v.sec || 0, text: v.text || '', error: v.error || '' });
+const STT_WORDS = { not_declared: 'Расшифровка не подключена на сервере', not_granted: 'Сервис расшифровки не принял ключ', rate_limited: 'Сервис расшифровки занят, попробуйте позже', too_large: 'Запись слишком длинная для расшифровки', empty: 'В записи не слышно слов', upstream: 'Сервис расшифровки не ответил' };
+
+async function addVoice(project, user, personId, type, buf, sec) {
+  const mime = String(type || '').split(';')[0].trim().toLowerCase();
+  if (!Buffer.isBuffer(buf) || buf.length < 600) return { error: 'Запись пустая' };
+  if (!AUDIO[mime]) return { error: 'Это не аудио' };
+  const { people } = await peopleOf(project), who = people.find((x) => x.id === personId);
+  if (!who) return { error: 'Такого человека нет в анкетах проекта' };
+  const team = await teamOf(project), myName = nameIn(team, user.id) || 'Координатор';
+  const file = await db.putFile(mime, buf, user.id);
+  const r = await stt.transcribe(buf, audioName(mime));
+  const at = new Date().toISOString(), v = { id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), file, at, by: myName, sec: Math.max(0, Math.min(3600, Math.round(sec) || 0)) };
+  if (r.text) v.text = r.text.slice(0, 6000); else v.error = r.error || 'upstream';
+  let full = false;
+  await db.mutateDoc('desks', project, (d) => {
+    const s = clean(d);
+    s.log = Array.isArray(d.log) ? d.log : [];
+    const cur = isObj(s.people[personId]) ? s.people[personId] : {};
+    const list = Array.isArray(cur.voices) ? cur.voices : [];
+    if (list.length >= MAX_VOICES) { full = true; return d; }
+    cur.voices = list.concat([v]);
+    s.people[personId] = cur;
+    s.log.push({ at, by: myName, text: one(who.name + ': голосовая заметка', 240) }); s.log = s.log.slice(-MAX_LOG);
+    return s;
+  });
+  if (full) { await db.deleteFile(file).catch(() => {}); return { error: 'У человека уже ' + MAX_VOICES + ' голосовых заметок: удалите старые' }; }
+  return { state: await stateOf(project, user) };
+}
+
+// a recording the service did not hear the first time (no key yet, the service was busy): try again
+async function voiceAgain(project, user, personId, voiceId) {
+  if (!VOICE_RE.test(voiceId)) return { error: 'Заметка уже удалена' };
+  const k = await keptOf(project), cur = isObj(k.people[personId]) ? k.people[personId] : {};
+  const v = Array.isArray(cur.voices) ? cur.voices.find((x) => x && x.id === voiceId) : null;
+  if (!v) return { error: 'Заметка уже удалена' };
+  const f = await db.getFile(v.file);
+  if (!f) return { error: 'Запись не нашлась' };
+  const r = await stt.transcribe(f.bytes, audioName(f.mime));
+  if (!r.text) return { error: STT_WORDS[r.error] || STT_WORDS.upstream };
+  await db.mutateDoc('desks', project, (d) => {
+    const s = clean(d), c = isObj(s.people[personId]) ? s.people[personId] : {};
+    (Array.isArray(c.voices) ? c.voices : []).forEach((x) => { if (x && x.id === voiceId) { x.text = r.text.slice(0, 6000); delete x.error; } });
+    return Object.assign({}, d, s);
+  });
   return { state: await stateOf(project, user) };
 }
 
@@ -205,7 +311,13 @@ const stageWord = (s) => WORDS[s] || WORDS.new;
 // The bot tells the person a task is theirs, or tells whoever gave it that it is done.
 async function notify(project, m, by, team, personName) {
   if (!cfg.botToken) return;
-  const p = await db.getDoc('projects', project), pn = String((p && p.data.name) || ''), t = m.task;
+  const p = await db.getDoc('projects', project), pn = String((p && p.data.name) || ''), t = m.task || {};
+  if (m.kind === 'starter') {
+    const text = '👋 <b>' + esc(by) + '</b> дал(а) тебе задачи на знакомство с рабочим столом проекта «' + esc(pn) + '»:\n\n' +
+      m.tasks.map((x, i) => (i + 1) + '. ' + esc(x.title)).join('\n') + '\n\nНачни с обучения: оно откроется само, когда ты зайдёшь на рабочий стол.';
+    const markup = https() ? { inline_keyboard: [[{ text: 'Открыть рабочий стол', web_app: { url: pageUrl(project, 'tasks') } }]] } : undefined;
+    return T.tg('sendMessage', { chat_id: m.to, text, parse_mode: 'HTML', link_preview_options: { is_disabled: true }, reply_markup: markup });
+  }
   const about = t.person && personName(t.person) ? '\nПо человеку: ' + esc(personName(t.person)) : '';
   const due = t.due ? '\nСрок: ' + esc(t.due.split('-').reverse().join('.')) : '';
   const text = m.kind === 'done'
@@ -249,6 +361,36 @@ function routes(app, limiter) {
       res.json(r.state);
     } catch (e) { next(e); }
   });
+  // a voice note about a person: the recording is the body (audio/*), the person is in the address
+  app.post('/api/desk/:project/voice/:person', limiter(30, 60000), express.raw({ type: () => true, limit: MAX_AUDIO }), async (req, res, next) => {
+    try {
+      const g = await gate(req, res); if (!g) return;
+      const r = await addVoice(g.id, g.user, String(req.params.person || ''), String(req.headers['content-type'] || ''), req.body, +req.headers['x-duration'] || 0);
+      if (r.error) return res.status(r.status || 400).json({ error: r.error });
+      res.json(r.state);
+    } catch (e) { next(e); }
+  });
+  // the recording to listen to: only for those who open the desk, and only a recording of this desk
+  app.post('/api/desk/:project/voice-file', limiter(120, 60000), json, async (req, res, next) => {
+    try {
+      const g = await gate(req, res); if (!g) return;
+      const file = String((req.body && req.body.file) || ''), k = await keptOf(g.id);
+      const ours = Object.values(k.people).some((x) => isObj(x) && Array.isArray(x.voices) && x.voices.some((v) => v && v.file === file));
+      const f = ours ? await db.getFile(file) : null;
+      if (!f) return res.status(404).json({ error: 'no_file' });
+      res.setHeader('Content-Type', f.mime);
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.send(f.bytes);
+    } catch (e) { next(e); }
+  });
+  app.post('/api/desk/:project/voice-again', limiter(30, 60000), json, async (req, res, next) => {
+    try {
+      const g = await gate(req, res); if (!g) return;
+      const r = await voiceAgain(g.id, g.user, String((req.body && req.body.person) || ''), String((req.body && req.body.voice) || ''));
+      if (r.error) return res.status(400).json({ error: r.error });
+      res.json(r.state);
+    } catch (e) { next(e); }
+  });
   // a copy of the answers: written down in the journal, like the files of the onboarding
   app.post('/api/desk/:project/copied', limiter(60, 60000), json, async (req, res, next) => {
     try {
@@ -261,4 +403,4 @@ function routes(app, limiter) {
   });
 }
 
-module.exports = { routes, stateOf, change, peopleOf, teamOf, contactOf, phoneOf, pageUrl, STAGES };
+module.exports = { routes, stateOf, change, peopleOf, teamOf, contactOf, phoneOf, pageUrl, addVoice, audioName, STAGES, LEARN, STARTERS };

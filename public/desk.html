@@ -148,6 +148,58 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:60
 .log li{font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}
 .log li:last-child{border:0}
 
+.voice{display:flex;flex-direction:column;gap:8px}
+.rec{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rec .btn.mic{background:var(--crit);border-color:var(--crit);color:#fff}
+.rec .live{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-variant-numeric:tabular-nums}
+.rec .live i{width:10px;height:10px;border-radius:50%;background:var(--crit);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+.vn{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--surface2);display:flex;flex-direction:column;gap:6px}
+.vn .vt{white-space:pre-wrap;word-break:break-word;text-align:left;display:block;width:100%}
+.vn .vt.err{color:var(--mute);font-style:italic}
+.vn .va{display:flex;gap:6px;flex-wrap:wrap}
+.vn audio{width:100%;height:36px}
+.btn.dng{border-color:var(--crit);color:var(--crit)}
+.lnk{color:var(--accent);font-weight:600}
+#learn{position:fixed;inset:0;z-index:15;background:rgba(10,12,18,.5);display:flex;align-items:flex-end;justify-content:center}
+#learn .lpane{background:var(--bg);width:100%;max-width:520px;max-height:92vh;overflow:auto;overscroll-behavior:contain;border-radius:22px 22px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+@media (min-width:600px){#learn{align-items:center}#learn .lpane{border-radius:22px}}
+.lhead{display:flex;align-items:flex-start;gap:10px}.lhead h2{flex:1;font-size:19px}
+.cprog{height:8px;border-radius:4px;background:var(--surface2);overflow:hidden}
+.cprog i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .4s}
+.lsteps{display:flex;flex-direction:column;gap:6px}
+.lsteps button{width:100%;display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--surface);text-align:left}
+.lsteps button.cur{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.lsteps button.ok b{color:var(--mute)}
+.lck{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--surface2)}
+.ok .lck{background:var(--accent);color:var(--on-accent)}
+.lck svg{width:14px;height:14px}
+.lnk-off{align-self:center;font-size:14px;color:var(--mute);text-decoration:underline;padding:6px}
+.lconf{background:var(--surface);border:1px solid var(--crit);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+#coach{position:fixed;left:0;right:0;bottom:calc(78px + env(safe-area-inset-bottom));z-index:12;padding:0 10px;display:flex;justify-content:center;pointer-events:none}
+.cbar{pointer-events:auto;width:100%;max-width:740px;background:var(--ink);color:var(--bg);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:15px}
+.cbar .small{color:inherit;opacity:.7}
+.cbar .btn{background:transparent;color:inherit;border-color:color-mix(in srgb,var(--bg) 35%,transparent)}
+.cbar .cprog{background:color-mix(in srgb,var(--bg) 22%,transparent)}
+body.coach #app{padding-bottom:calc(260px + env(safe-area-inset-bottom))}
+body.coach #sheet .pane{padding-bottom:220px}
+body.coach #toast{bottom:auto;top:calc(14px + env(safe-area-inset-top))}
+.spot{animation:spot 1s ease-in-out 3;border-radius:14px}
+@keyframes spot{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 60%,transparent)}}
+.lrow{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.lchips{display:flex;flex-wrap:wrap;gap:6px}
+.lchip{display:inline-flex;gap:6px;align-items:center;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:500;text-align:left}
+.lchip svg{width:14px;height:14px}
+.lchip .n{color:var(--mute);font-weight:700}
+.lchip.ok{border-color:var(--accent);color:var(--accent)}
+details.faq{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 12px}
+details.faq summary{cursor:pointer;min-height:48px;display:flex;align-items:center;gap:8px;font-weight:600;list-style:none}
+details.faq summary::-webkit-details-marker{display:none}
+details.faq summary::after{content:'+';margin-left:auto;font-size:20px;color:var(--mute)}
+details.faq[open] summary::after{content:'−'}
+details.faq .fb{padding:0 0 12px;display:flex;flex-direction:column;gap:8px}
+.card details.faq{background:var(--surface2);border-color:transparent}
+.help-ol{list-style:decimal;padding-left:20px;display:flex;flex-direction:column;gap:4px}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:500;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:90vw;text-align:center}
 </style>
 </head>
@@ -155,6 +207,8 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:60
 <div id="app" aria-live="polite"><p class="lead">Загружаю…</p></div>
 <nav id="tabs" hidden><div role="tablist"></div></nav>
 <div id="sheet" hidden><div class="pane" role="dialog" aria-modal="true"></div></div>
+<div id="learn" hidden><div class="lpane" role="dialog" aria-modal="true" aria-labelledby="l-h"></div></div>
+<div id="coach" hidden></div>
 <div id="toast" role="status" hidden></div>
 <script>
 (function(){
@@ -163,6 +217,7 @@ var tg=window.Telegram&&window.Telegram.WebApp, initData=(tg&&tg.initData)||'';
 var pid=decodeURIComponent((/\/desk\/([^/?#]+)/.exec(location.pathname)||[])[1]||'');
 var app=document.getElementById('app'), tabsEl=document.getElementById('tabs'), sheet=document.getElementById('sheet'), pane=sheet.querySelector('.pane'), toastEl=document.getElementById('toast');
 var S=null, tab='people', q='', stage='', ans='', tview='mine', open=null, busy=false, toastT=0;
+var rec=null, upload=null, plays={}; // a recording going on, a recording on its way to the server, recordings fetched to listen to
 var STAGES=[['new','Новый'],['wrote','Написали'],['replied','Ответил(а)'],['call','Созвон'],['deal','В деле'],['no','Не подходит']];
 var SW={};STAGES.forEach(function(s){SW[s[0]]=s[1]});
 var I={
@@ -179,6 +234,7 @@ var I={
   tasks:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
   help:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>',
   plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>',
   table:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>'
 };
 
@@ -196,7 +252,7 @@ function haptic(k){try{if(tg&&tg.HapticFeedback){if(k==='ok')tg.HapticFeedback.n
 function toast(t){toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){toastEl.hidden=true},1800)}
 function copy(text,what){
   text=String(text||'');if(!text)return;
-  var done=function(){haptic('ok');toast((what||'Текст')+' скопирован'+(/а$/.test(what||'')?'а':'')+'')};
+  var done=function(){haptic('ok');if(what!=='Шаблон')mark('copy');toast((what||'Текст')+' скопирован'+(/а$/.test(what||'')?'а':'')+'')};
   var old=function(){var t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');t.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(t);t.select();t.setSelectionRange(0,t.value.length);var ok=false;try{ok=document.execCommand('copy')}catch(e){}document.body.removeChild(t);if(ok)done();else toast('Не получилось скопировать')};
   if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(done,old);else old();
 }
@@ -275,6 +331,7 @@ function cardText(p){
   lines.push('Анкета: '+when(p.at)+(p.more?', с расширенной частью':''));
   lines.push('Этап: '+SW[p.stage]);
   if(p.note)lines.push('Заметка: '+p.note);
+  p.voices.forEach(function(v){if(v.text)lines.push('Голосовая заметка '+when(v.at)+' ('+v.by+'): '+v.text)});
   var f=byId(S.forms,p.form)||S.forms[0];
   (f?f.steps:[]).forEach(function(s){var rows=s.qs.filter(function(x){return flat(p.answers[x.id]).trim()});if(!rows.length)return;lines.push('');lines.push('— '+s.title+' —');rows.forEach(function(x){lines.push(x.label+': '+flat(p.answers[x.id]))})});
   return lines.join('\n');
@@ -301,8 +358,9 @@ function personSheet(p){
     (tpl?'<p class="small">'+(w?'В WhatsApp шаблон сообщения подставится сам. ':'')+(t?'Перед переходом в Telegram шаблон копируется: вставьте его в чат.':'')+'</p>':'')+
     '</div>';
   h+='<div class="card"><h3>Этап работы</h3><div class="stages" role="group" aria-label="Этап">'+STAGES.map(function(s){return '<button type="button" data-act="setstage" data-id="'+esc(p.id)+'" data-v="'+s[0]+'" aria-pressed="'+(p.stage===s[0])+'" style="--c:var(--s-'+s[0]+')"><span class="dot"></span>'+s[1]+'</button>'}).join('')+'</div>'+
-    '<label class="f">Заметка<textarea id="note" placeholder="О чём договорились, когда написать снова">'+esc(p.note)+'</textarea></label>'+
+    '<label class="f">Заметка<textarea id="note" data-orig="'+esc(p.note)+'" placeholder="О чём договорились, когда написать снова">'+esc(p.note)+'</textarea></label>'+
     '<div class="acts"><button type="button" class="btn sm pri" data-act="savenote" data-id="'+esc(p.id)+'">Сохранить заметку</button>'+(p.noteAt?'<span class="small" style="align-self:center">'+esc(p.noteBy)+', '+esc(when(p.noteAt))+'</span>':'')+'</div></div>';
+  h+=voiceBlock(p);
   var ts=S.tasks.filter(function(x){return x.person===p.id});
   h+='<div class="card"><h3>Задачи по человеку</h3>'+(ts.length?'<ul class="tasks">'+ts.map(taskRow).join('')+'</ul>':'<p class="small">Пока нет.</p>')+'<button type="button" class="btn sm" data-act="newtask" data-person="'+esc(p.id)+'">'+I.plus+'Задача по этому человеку</button></div>';
   h+='<div class="acts"><button type="button" class="btn sm" data-act="cpall" data-id="'+esc(p.id)+'" style="flex:1">'+I.copy+'Скопировать всю анкету</button></div>';
@@ -311,6 +369,63 @@ function personSheet(p){
       return '<button type="button" class="qa" data-act="cp" data-v="'+esc(v)+'" data-w="Ответ"'+(v?'':' disabled')+'><span class="q">'+esc(x.label)+'</span><span class="a'+(v?'':' none')+'">'+(v?esc(v):'нет ответа')+'</span></button>'}).join('');
   }).join(''):'')+'</div>';
   return h;
+}
+
+/* ---------- voice notes ---------- */
+function mmss(sec){sec=Math.max(0,Math.round(sec||0));return Math.floor(sec/60)+':'+('0'+sec%60).slice(-2)}
+var canRec=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
+function voiceBlock(p){
+  var h='<div class="card voice" id="voice"><h3>Голосовые заметки</h3>';
+  if(rec&&rec.person===p.id)h+='<div class="rec"><span class="live"><i></i><span id="rec-t">'+mmss(rec.sec)+'</span></span><button type="button" class="btn sm pri" data-act="recstop">Готово, отправить</button><button type="button" class="btn sm" data-act="reccancel">Отменить</button></div><p class="small">Говорите. Запись до 5 минут.</p>';
+  else if(upload&&upload.person===p.id)h+='<p class="small">'+(S.stt?'Отправляю и расшифровываю… Обычно это занимает несколько секунд.':'Отправляю запись…')+'</p>';
+  else h+='<div class="rec">'+(canRec?'<button type="button" class="btn sm mic" data-act="recstart" data-id="'+esc(p.id)+'">'+I.mic+'Записать</button>':'')+
+    '<label class="btn sm">'+(canRec?'Аудиофайл':I.mic+'Записать или выбрать аудио')+'<input type="file" accept="audio/*" capture data-act="recfile" data-id="'+esc(p.id)+'" hidden></label></div>'+
+    (S.stt?'':'<p class="small">Расшифровка на сервере не подключена: запись сохранится, текст можно будет получить позже.</p>');
+  h+=p.voices.slice().reverse().map(function(v){
+    var t=v.text?'<button type="button" class="vt" data-act="cp" data-v="'+esc(v.text)+'" data-w="Текст">'+esc(v.text)+'</button>':'<span class="vt err">'+esc(sttWord(v.error))+'</span>';
+    return '<div class="vn"><span class="small">'+esc(when(v.at))+' · '+esc(v.by)+(v.sec?' · '+mmss(v.sec):'')+'</span>'+t+(plays[v.file]?'<audio controls src="'+plays[v.file]+'"></audio>':'')+
+      '<div class="va">'+(plays[v.file]?'':'<button type="button" class="btn sm" data-act="vplay" data-file="'+esc(v.file)+'">Слушать</button>')+
+      (v.text?'<button type="button" class="btn sm" data-act="vnote" data-id="'+esc(p.id)+'" data-v="'+esc(v.id)+'">В заметку</button>':(S.stt?'<button type="button" class="btn sm" data-act="vagain" data-id="'+esc(p.id)+'" data-v="'+esc(v.id)+'">Расшифровать</button>':''))+
+      '<button type="button" class="btn sm" data-act="vdel" data-id="'+esc(p.id)+'" data-v="'+esc(v.id)+'">Удалить</button></div></div>';
+  }).join('');
+  return h+'</div>';
+}
+function sttWord(e){return {not_declared:'Без расшифровки: на сервере не подключён сервис распознавания речи.',not_granted:'Сервис расшифровки не принял ключ.',rate_limited:'Сервис расшифровки был занят. Нажмите «Расшифровать».',too_large:'Запись слишком длинная для расшифровки.',empty:'В записи не слышно слов.'}[e]||'Не расшифровалось. Нажмите «Расшифровать».'}
+function paintVoice(){var el=document.getElementById('voice'),p=open&&open.kind==='person'?person(open.id):null;if(el&&p)el.outerHTML=voiceBlock(p)}
+function recStart(pid){
+  if(rec||upload)return;
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+    var types=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'],type='';
+    for(var i=0;i<types.length;i++)if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(types[i])){type=types[i];break}
+    var mr=type?new MediaRecorder(stream,{mimeType:type}):new MediaRecorder(stream),chunks=[];
+    rec={person:pid,mr:mr,stream:stream,sec:0,t0:Date.now(),keep:true};
+    mr.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
+    mr.onstop=function(){
+      var r=rec;rec=null;clearInterval(r.timer);stream.getTracks().forEach(function(t){t.stop()});
+      if(!r.keep){paintVoice();return}
+      var blob=new Blob(chunks,{type:(mr.mimeType||type||'audio/webm').split(';')[0]});
+      sendVoice(pid,blob,(Date.now()-r.t0)/1000);
+    };
+    rec.timer=setInterval(function(){if(!rec)return;rec.sec=(Date.now()-rec.t0)/1000;var t=document.getElementById('rec-t');if(t)t.textContent=mmss(rec.sec);if(rec.sec>=300)recStop(true)},500);
+    mr.start(1000);haptic('ok');paintVoice();
+  },function(){toast('Нет доступа к микрофону. Разрешите его в настройках или выберите аудиофайл.')});
+}
+function recStop(keep){if(!rec)return;rec.keep=keep;try{rec.mr.stop()}catch(e){}}
+function sendVoice(who,blob,sec){
+  if(!blob||blob.size<600){toast('Запись пустая');paintVoice();return}
+  if(blob.size>12*1024*1024){toast('Файл больше 12 МБ');paintVoice();return}
+  upload={person:who};paintVoice();
+  var h={'Content-Type':blob.type||'audio/webm','X-Duration':String(Math.round(sec||0))},s=session();
+  if(initData)h['X-Telegram-Init-Data']=initData;else if(s)h.Authorization='Bearer '+s;
+  fetch('/api/desk/'+encodeURIComponent(pid)+'/voice/'+encodeURIComponent(who),{method:'POST',headers:h,body:blob}).then(function(r){
+    return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw {status:r.status,error:j.error||(r.status===413?'Файл слишком большой':'')};return j});
+  }).then(function(j){upload=null;S=j;render();paintSheet();var p=person(who),v=p&&p.voices[p.voices.length-1];toast(v&&v.text?'Заметка расшифрована':'Запись сохранена');haptic('ok');mark('note')},
+    function(e){upload=null;paintVoice();toast(words(e))});
+}
+
+function voiceFile(file){
+  var h={'Content-Type':'application/json'},s=session();if(!initData&&s)h.Authorization='Bearer '+s;
+  return fetch('/api/desk/'+encodeURIComponent(pid)+'/voice-file',{method:'POST',headers:h,body:JSON.stringify({initData:initData,file:file})}).then(function(r){if(!r.ok)throw {status:r.status};return r.blob()});
 }
 
 /* ---------- tasks ---------- */
@@ -352,32 +467,97 @@ function taskSheet(t,personId){
 }
 
 /* ---------- help ---------- */
+/* ---------- learning ---------- */
+// The walk through the page: a step is marked when the person really does it, the coach at the bottom says what to do
+// next and «Показать» brings the place to the eye. It opens by itself until done; switching that off asks twice.
+var LS=[
+  {k:'card',t:'Открыть карточку человека',d:'Нажмите на имя в списке «Люди»: откроется карточка со всеми ответами и кнопками связи.',go:function(){toTab('people');spot('.person .open')}},
+  {k:'write',t:'Написать человеку',d:'В карточке нажмите Telegram или WhatsApp: откроется переписка. У нового человека этап сам станет «Написали».',go:function(){openFirst();spot('.contact')}},
+  {k:'stage',t:'Поставить этап',d:'В карточке, блок «Этап работы»: Ответил(а), Созвон, В деле или Не подходит.',go:function(){openFirst();spot('.stages')}},
+  {k:'note',t:'Сохранить заметку',d:'Напишите итог разговора в «Заметку» и нажмите «Сохранить заметку» или запишите голосовую кнопкой «Записать».',go:function(){openFirst();spot('#note')}},
+  {k:'copy',t:'Скопировать',d:'Нажмите на любой ответ в карточке, на значок копирования у номера или «Скопировать таблицу» над списком.',go:function(){openFirst();spot('.ans .qa')}},
+  {k:'filter',t:'Найти людей',d:'Наберите в поиске город или ремесло, нажмите этап над списком или выберите вариант в «Все ответы».',go:function(){toTab('people');spot('.search')}},
+  {k:'task',t:'Создать задачу',d:'«Задачи» → «Новая задача» или в карточке «Задача по этому человеку». Исполнителем поставьте себя.',go:function(){toTab('tasks');spot('[data-act=newtask]')}},
+  {k:'done',t:'Закрыть задачу',d:'Нажмите на кружок слева от задачи. Тот, кто её дал, получит сообщение от бота.',go:function(){tview='mine';toTab('tasks');if(!spot('.task .ck'))spot('[data-act=newtask]')}}
+];
+var lu={mode:null,i:0,conf:0}, lDone={};
+function learned(k){return !!(lDone[k]||(S&&S.learn&&S.learn.steps[k]))}
+function nDone(){return LS.filter(function(x){return learned(x.k)}).length}
+function nextI(){for(var i=0;i<LS.length;i++)if(!learned(LS[i].k))return i;return -1}
+function mark(k){
+  if(!S||!S.learn||learned(k))return;
+  lDone[k]=1;
+  api('change',{op:'learn',step:k}).then(function(j){if(S)S.learn=j.learn},function(){});
+  var st=null;LS.forEach(function(x){if(x.k===k)st=x});
+  setTimeout(function(){toast('✓ Шаг обучения пройден: '+st.t)},900);
+  if(lu.mode){var n=nextI();if(n<0){lu.mode='modal';lu.conf=0}else lu.i=n;paintLearn()}
+  if(tab==='help')render();
+}
+function seen(){try{sessionStorage.setItem('desk.learn.'+pid,'1')}catch(e){}}
+function seenNow(){try{return !!sessionStorage.getItem('desk.learn.'+pid)}catch(e){return false}}
+function toTab(t){if(open)closeSheet();if(tab!==t){tab=t;if(history.replaceState)history.replaceState(null,'','#'+(tab==='people'?'':tab))}render();window.scrollTo(0,0)}
+function openFirst(){if(open&&open.kind==='person')return true;var l=shown(),x=l[0]||S.people[0];if(!x){toTab('people');return false}if(tab!=='people')toTab('people');openSheet({kind:'person',id:x.id});return true}
+// brings an element to the eye: scrolls to it and makes it pulse
+function spot(sel){
+  var el=(open&&pane.querySelector(sel))||document.querySelector('#app '+sel)||document.querySelector(sel);if(!el)return false;
+  try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){el.scrollIntoView()}
+  el.classList.remove('spot');void el.offsetWidth;el.classList.add('spot');setTimeout(function(){el.classList.remove('spot')},3300);
+  return true;
+}
+function prog(){var n=nDone();return '<div class="cprog" role="progressbar" aria-valuemin="0" aria-valuemax="'+LS.length+'" aria-valuenow="'+n+'"><i style="width:'+Math.round(n*100/LS.length)+'%"></i></div>'}
+function paintLearn(){
+  var L=document.getElementById('learn'),C=document.getElementById('coach');
+  if(!S||!lu.mode){L.hidden=true;C.hidden=true;document.body.classList.remove('coach');return}
+  var n=nDone(),all=LS.length;
+  if(lu.mode==='bar'){
+    var st=LS[lu.i];L.hidden=true;C.hidden=false;document.body.classList.add('coach');
+    C.innerHTML='<div class="cbar" role="status">'+prog()+'<p class="small">Обучение · шаг '+(lu.i+1)+' из '+all+(learned(st.k)?' · пройден':'')+'</p><p><b>'+esc(st.t)+'.</b> '+esc(st.d)+'</p>'+
+      '<div class="acts"><button type="button" class="btn sm" data-act="l-show">Показать ещё раз</button><button type="button" class="btn sm" data-act="l-modal">Все шаги</button><button type="button" class="btn sm" data-act="l-hide">Скрыть</button></div></div>';
+    return;
+  }
+  C.hidden=true;document.body.classList.remove('coach');L.hidden=false;
+  var done=n===all,h='<div class="lhead"><h2 id="l-h">'+(done?'Обучение пройдено 🎉':'Знакомство с рабочим столом')+'</h2><button type="button" class="x" data-act="l-close" aria-label="Закрыть">'+I.x+'</button></div>'+prog()+
+    '<p class="small">Пройдено '+n+' из '+all+'. Шаг отмечается сам, когда вы делаете это на странице.</p>';
+  if(lu.conf===0){
+    h+='<ol class="lsteps">'+LS.map(function(st,i){var cur=i===lu.i&&!done;return '<li><button type="button" data-act="l-step" data-i="'+i+'" class="'+(learned(st.k)?'ok':'')+(cur?' cur':'')+'"><span class="lck">'+(learned(st.k)?I.check:(i+1))+'</span><span><b>'+esc(st.t)+'</b>'+(cur?'<span class="small" style="display:block;margin-top:2px">'+esc(st.d)+'</span>':'')+'</span></button></li>'}).join('')+'</ol>';
+    h+=done?'<p>Дальше откройте «Задачи → Мои»: там задачи на знакомство, если вам их выдали.</p><div class="acts"><button type="button" class="btn pri" data-act="l-close" style="flex:1">Готово</button></div>'
+      :'<div class="acts"><button type="button" class="btn pri" data-act="l-show" style="flex:1">Показать, где это</button><button type="button" class="btn" data-act="l-close">Позже</button></div>';
+    if(!S.learn.off&&!done)h+='<button type="button" class="lnk-off" data-act="l-off">Больше не показывать обучение</button>';
+  }else if(lu.conf===1){
+    h+='<div class="lconf" role="alertdialog" aria-labelledby="lc1"><p id="lc1"><b>Отключить обучение?</b></p><p>Оно перестанет открываться само, когда вы заходите на рабочий стол. Вернуть его можно во вкладке «Как работать».</p>'+
+      '<div class="acts"><button type="button" class="btn dng" data-act="l-off1">Да, отключить</button><button type="button" class="btn" data-act="l-keep">Нет, оставить</button></div></div>';
+  }else{
+    h+='<div class="lconf" role="alertdialog" aria-labelledby="lc2"><p id="lc2"><b>Точно отключить?</b> Подтвердите ещё раз: обучение больше не будет показываться само.</p>'+
+      '<div class="acts"><button type="button" class="btn dng" data-act="l-off2">Отключить показ</button><button type="button" class="btn pri" data-act="l-keep">Оставить обучение</button></div></div>';
+  }
+  L.firstChild.innerHTML=h;
+}
+function learnStart(i){lu.i=i==null?(nextI()<0?0:nextI()):i;lu.mode='modal';lu.conf=0;paintLearn()}
+
+/* ---------- help ---------- */
 function helpView(){
-  var h='<div class="card help"><h2>Как работать со списком</h2>'+
-  '<p>Здесь все, кто заполнил командную анкету проекта «'+esc(S.project.name)+'». Новые люди появляются сами: страница обновляется каждую минуту.</p>'+
-  '<h3>Каждый день</h3><ol>'+
-  '<li>Откройте <b>Задачи → Мои</b>: там то, что поручили вам. Сделали — нажмите на кружок слева, тот, кто поручил, получит сообщение от бота.</li>'+
-  '<li>Откройте <b>Люди</b> и нажмите на этап <b>«Новый»</b>: это те, с кем ещё никто не связался.</li>'+
-  '<li>Нажмите на человека. Вверху кнопки связи: <b>Telegram</b>, <b>WhatsApp</b>, звонок, почта. Одно касание открывает переписку. Строка «Удобнее связаться» показывает, что человек выбрал в анкете: начинайте с этого.</li>'+
-  '<li>Когда вы впервые нажимаете Telegram, WhatsApp или почту у нового человека, этап сам становится <b>«Написали»</b>. Ответил — поставьте <b>«Ответил(а)»</b>, договорились о звонке — <b>«Созвон»</b>, человек включился в работу — <b>«В деле»</b>, не подходит или отказался — <b>«Не подходит»</b>.</li>'+
-  '<li>Итог разговора пишите в <b>Заметку</b> и нажимайте «Сохранить заметку»: её видят все координаторы.</li>'+
-  '<li>Если нужно сделать что-то позже (перезвонить, отправить материалы), нажмите «Задача по этому человеку» и поставьте срок.</li></ol>'+
-  '<h3>Копирование</h3><ul>'+
-  '<li>Любой ответ в карточке копируется одним касанием по нему.</li>'+
-  '<li>Значок копирования рядом с Telegram, WhatsApp, почтой копирует ник, номер или адрес.</li>'+
-  '<li>«Скопировать всю анкету» — вся карточка человека текстом, удобно переслать в чат.</li>'+
-  '<li>«Скопировать таблицу» — все, кто сейчас в списке (с учётом поиска и фильтров), со всеми ответами. Вставьте в Google Таблицы или Excel: колонки разложатся сами.</li></ul>'+
-  '<h3>Поиск и фильтры</h3><ul>'+
-  '<li>Поиск ищет по имени и по любому слову из анкеты: город, ремесло, навык.</li>'+
-  '<li>Под поиском этапы, а ниже «Все ответы»: выберите вариант ответа, например категорию «Ремесленник / мастер» или «20+» часов в неделю.</li></ul>'+
-  '<h3>Задачи</h3><ul>'+
-  '<li>«Новая задача»: что сделать, кто делает, срок, по какому человеку. Исполнителю бот сразу пишет в Telegram.</li>'+
-  '<li>Нажмите на название задачи, чтобы поменять срок, исполнителя или статус «В работе».</li>'+
-  '<li>Просроченный срок выделен красным.</li></ul>'+
-  '<h3>Если не открывается чат</h3><ul>'+
-  '<li>У человека нет ника в Telegram: кнопка открывает чат по номеру телефона. Если и так не открылось, у человека закрыт поиск по номеру — пишите в WhatsApp или звоните.</li>'+
-  '<li>Номер записан без кода страны: WhatsApp его не найдёт. Скопируйте номер и добавьте код вручную.</li></ul>'+
-  '<p class="small">Анкеты содержат телефоны и почту людей. Таблицы не пересылайте за пределы команды.</p></div>';
+  var n=nDone(),all=LS.length,cnt={};S.people.forEach(function(x){cnt[x.stage]=(cnt[x.stage]||0)+1});
+  var h='<div class="card"><div class="lrow"><div><h2>Обучение</h2><p class="small">Пройдено '+n+' из '+all+'. Нажмите на шаг, чтобы попробовать.</p></div>'+
+    '<button type="button" class="btn sm pri" data-act="'+(n===all?'l-reset':'l-start')+'">'+(n===0?'Начать':n===all?'Пройти заново':'Продолжить')+'</button></div>'+prog()+
+    '<div class="lchips">'+LS.map(function(st,i){return '<button type="button" class="lchip'+(learned(st.k)?' ok':'')+'" data-act="l-try" data-i="'+i+'">'+(learned(st.k)?I.check:'<span class="n">'+(i+1)+'</span>')+esc(st.t)+'</button>'}).join('')+'</div>'+
+    (S.learn.off?'<p class="small">Обучение не открывается само. <button type="button" class="lnk" data-act="l-on">Включить снова</button></p>':'')+'</div>';
+  var others=S.team.filter(function(m){return m.id!==S.me.id});
+  h+='<div class="card"><h2>Задачи на знакомство</h2><p class="small">Семь простых задач, по одной на каждую часть рабочего стола, со сроками на ближайшие три дня. Исполнителю бот пришлёт список.</p>'+
+    '<details class="faq"><summary>Какие задачи</summary><div class="fb"><ol class="help-ol">'+S.starters.map(function(t){return '<li>'+esc(t)+'</li>'}).join('')+'</ol></div></details>'+
+    '<div class="row-flt"><select class="flt" id="st-who" aria-label="Кому выдать">'+others.concat(S.team.filter(function(m){return m.id===S.me.id})).map(function(m){return '<option value="'+esc(m.id)+'">'+esc(m.id===S.me.id?m.name+' (себе)':m.name)+'</option>'}).join('')+'</select>'+
+    '<button type="button" class="btn sm pri" data-act="starter">Выдать задачи</button></div></div>';
+  var faq=function(q,body,btn){return '<details class="faq"><summary>'+q+'</summary><div class="fb">'+body+(btn||'')+'</div></details>'};
+  var show=function(attrs,label){return '<div class="acts"><button type="button" class="btn sm" '+attrs+'>'+(label||'Показать')+'</button></div>'};
+  h+='<div class="card"><h2>Как сделать</h2>'+
+    faq('Как написать человеку?','<p>Нажмите на человека в списке. Вверху карточки кнопки Telegram и WhatsApp открывают переписку одним касанием, ниже звонок и почта. Строка «Удобнее связаться» показывает, что человек выбрал в анкете: начинайте с этого. Значки справа копируют ник, номер или адрес.</p>',show('data-act="l-try" data-i="1"'))+
+    faq('Что значат этапы?','<p>Этап показывает, где вы с человеком. Нажмите этап, чтобы увидеть всех на нём:</p><div class="chips" style="flex-wrap:wrap">'+STAGES.map(function(st){return '<button type="button" class="chip" data-act="stagego" data-v="'+st[0]+'" style="--c:var(--s-'+st[0]+')"><span class="dot"></span>'+st[1]+' <span class="n">'+(cnt[st[0]]||0)+'</span></button>'}).join('')+'</div>'+
+      '<p class="small">Новый: ещё никто не писал. Написали: ждём ответа. Ответил(а): разговор идёт. Созвон: договорились поговорить. В деле: человек включился в работу. Не подходит: отказался или не наш.</p>')+
+    faq('Как найти нужных людей?','<p>Поиск ищет по имени и по любому слову из анкеты: город, ремесло, навык. «Все ответы» отбирает по варианту ответа, например «Ремесленник / мастер» или «20+» часов в неделю.</p>',show('data-act="l-try" data-i="5"'))+
+    faq('Как перенести список в Google Таблицы?','<p>Настройте поиск и фильтры, нажмите «Скопировать таблицу» и вставьте в пустую Google Таблицу или Excel: колонки разложатся сами. Таблица содержит телефоны и почту, не пересылайте её за пределы команды.</p>',show('data-act="spotgo" data-tab="people" data-sel="[data-act=table]"'))+
+    faq('Как записать голосовую заметку?','<p>В карточке человека нажмите «Записать», наговорите итог разговора и нажмите «Готово, отправить». Через несколько секунд появится текст: касание копирует его, «В заметку» добавляет в заметку. Расшифровка может ошибаться в именах, запись всегда можно послушать.</p>',show('data-act="spotgo" data-open="1" data-sel="#voice"'))+
+    faq('Как работают задачи?','<p>«Новая задача»: что сделать, кто делает, срок и по какому человеку. Исполнителю бот сразу пишет в Telegram. Сделали — кружок слева, тот, кто поручил, получит сообщение. Просроченный срок красный.</p>',show('data-act="l-try" data-i="6"'))+
+    faq('Чат не открывается. Что делать?','<p>У человека нет ника в Telegram: кнопка открывает чат по номеру. Если и так не открылось, у человека закрыт поиск по номеру: пишите в WhatsApp или звоните. Номер без кода страны WhatsApp не найдёт: скопируйте его и добавьте код вручную.</p>')+
+    '</div>';
   h+='<div class="card"><h2>Шаблон первого сообщения</h2><p class="small">{имя} заменяется на имя человека, {проект} на название проекта. В WhatsApp шаблон подставляется в сообщение, перед Telegram копируется.</p>'+
     '<textarea id="tpl" style="min-height:120px" placeholder="Здравствуйте, {имя}! Это команда {проект}. Спасибо, что заполнили анкету…">'+esc(S.tpl)+'</textarea>'+
     '<div class="acts"><button type="button" class="btn sm pri" data-act="savetpl">Сохранить шаблон</button></div></div>';
@@ -398,7 +578,7 @@ function render(){
 }
 function paintSheet(){
   if(!open)return;
-  if(open.kind==='person'){var p=person(open.id);if(!p){closeSheet();return}var note=document.getElementById('note'),draft=note&&note.value,st=pane.scrollTop;pane.innerHTML=personSheet(p);if(draft!=null&&draft!==p.note)document.getElementById('note').value=draft;pane.scrollTop=st}
+  if(open.kind==='person'){var p=person(open.id);if(!p){closeSheet();return}var note=document.getElementById('note'),draft=note&&note.value!==note.dataset.orig?note.value:null,st=pane.scrollTop;pane.innerHTML=personSheet(p);if(draft!=null&&draft!==p.note)document.getElementById('note').value=draft;pane.scrollTop=st}
   else if(open.kind==='task'){if(open.id&&!byId(S.tasks,open.id)){closeSheet();return}}
 }
 function openSheet(o){
@@ -410,6 +590,7 @@ function openSheet(o){
   if(o.kind==='person'&&history.replaceState)history.replaceState(null,'','#p='+encodeURIComponent(o.id));
 }
 function closeSheet(){
+  if(rec)recStop(false);
   var back=open&&open.back;open=null;sheet.hidden=true;document.body.classList.remove('locked');
   if(tg&&tg.BackButton){try{tg.BackButton.hide()}catch(e){}}
   if(history.replaceState)history.replaceState(null,'','#'+(tab==='people'?'':tab));
@@ -424,6 +605,7 @@ function contactGo(act,p){
   else if(act==='call')go('tel:'+c.phone.tel);
   else if(act==='mail')go('mailto:'+c.email);
   else if(act==='web')go(c.link);
+  if(act==='tg'||act==='wa'||act==='call'||act==='mail')mark('write');
   // the first touch moves a new person to «Написали»: what the team does most of the time
   if((act==='tg'||act==='wa'||act==='mail')&&p.stage==='new')setTimeout(function(){send({op:'person',id:p.id,stage:'wrote'},'Этап: Написали')},600);
 }
@@ -433,35 +615,59 @@ document.addEventListener('click',function(e){
   if(b.tagName==='SELECT'||b.tagName==='FORM')return;
   switch(a){
     case 'tab':tab=b.dataset.v;if(history.replaceState)history.replaceState(null,'','#'+(tab==='people'?'':tab));render();window.scrollTo(0,0);break;
-    case 'stage':stage=b.dataset.v;render();break;
-    case 'open':haptic();openSheet({kind:'person',id:id});break;
+    case 'stage':stage=b.dataset.v;render();mark('filter');break;
+    case 'open':haptic();openSheet({kind:'person',id:id});mark('card');break;
     case 'close':closeSheet();break;
     case 'tg':case 'wa':case 'call':case 'mail':case 'web':var p=person(id);if(p)contactGo(a,p);break;
     case 'cp':copy(b.dataset.v,b.dataset.w);break;
     case 'cpall':var pp=person(id);if(pp)copy(cardText(pp),'Анкета');break;
     case 'table':var l=shown();copy(tableText(l),'Таблица');api('copied',{n:l.length}).catch(function(){});break;
-    case 'setstage':send({op:'person',id:id,stage:b.dataset.v},'Этап: '+SW[b.dataset.v]);break;
-    case 'savenote':send({op:'person',id:id,note:document.getElementById('note').value},'Заметка сохранена');break;
+    case 'setstage':send({op:'person',id:id,stage:b.dataset.v},'Этап: '+SW[b.dataset.v]);mark('stage');break;
+    case 'savenote':send({op:'person',id:id,note:document.getElementById('note').value},'Заметка сохранена').then(function(ok){if(ok)mark('note')});break;
     case 'newtask':openSheet({kind:'task',person:b.dataset.person||'',back:open&&open.kind==='person'?open:null});break;
     case 'tedit':openSheet({kind:'task',id:id,back:open&&open.kind==='person'?open:null});break;
-    case 'tdone':var t=byId(S.tasks,id);if(t)send({op:'task-set',id:id,status:t.status==='done'?'todo':'done'},t.status==='done'?'Задача снова открыта':'Сделано');break;
+    case 'tdone':var t=byId(S.tasks,id);if(t){var wasDone=t.status==='done';send({op:'task-set',id:id,status:wasDone?'todo':'done'},wasDone?'Задача снова открыта':'Сделано').then(function(ok){if(ok&&!wasDone)mark('done')})}break;
     case 'tdel':if(confirm('Удалить задачу?')){var bk=open&&open.back;open=null;send({op:'task-del',id:id},'Задача удалена').then(function(){sheet.hidden=true;document.body.classList.remove('locked');if(bk)openSheet(bk)})}break;
     case 'tview':tview=b.dataset.v;render();break;
+    case 'recstart':recStart(id);break;
+    case 'recstop':recStop(true);break;
+    case 'reccancel':recStop(false);break;
+    case 'vplay':b.disabled=true;voiceFile(b.dataset.file).then(function(bl){plays[b.dataset.file]=URL.createObjectURL(bl);paintVoice();var a=document.querySelector('#voice audio[src="'+plays[b.dataset.file]+'"]');if(a)a.play().catch(function(){})},function(e){b.disabled=false;toast(words(e))});break;
+    case 'vnote':var vp=person(id),vv=vp&&byId(vp.voices,b.dataset.v);if(vv){var nt=document.getElementById('note'),cur=(nt?nt.value:vp.note).trim();send({op:'person',id:id,note:(cur?cur+'\n\n':'')+vv.text},'Текст добавлен в заметку')}break;
+    case 'vagain':b.disabled=true;b.textContent='Расшифровываю…';api('voice-again',{person:id,voice:b.dataset.v}).then(function(j){S=j;render();paintSheet();toast('Заметка расшифрована')},function(e){toast(words(e));paintVoice()});break;
+    case 'vdel':if(confirm('Удалить голосовую заметку?'))send({op:'voice-del',id:id,voice:b.dataset.v},'Голосовая заметка удалена');break;
+    case 'l-start':learnStart();break;
+    case 'l-reset':api('change',{op:'learn',reset:true}).then(function(j){S=j;lDone={};render();learnStart(0)},function(e){toast(words(e))});break;
+    case 'l-try':lu.i=+b.dataset.i;lu.mode='bar';lu.conf=0;paintLearn();LS[lu.i].go();break;
+    case 'l-show':lu.mode='bar';paintLearn();LS[lu.i].go();break;
+    case 'l-modal':lu.mode='modal';lu.conf=0;paintLearn();break;
+    case 'l-step':lu.i=+b.dataset.i;paintLearn();break;
+    case 'l-hide':case 'l-close':lu.mode=null;lu.conf=0;paintLearn();seen();break;
+    case 'l-off':lu.conf=1;paintLearn();break;
+    case 'l-off1':lu.conf=2;paintLearn();break;
+    case 'l-keep':lu.conf=0;paintLearn();break;
+    case 'l-off2':api('change',{op:'learn',off:true}).then(function(j){S.learn=j.learn;lu.mode=null;lu.conf=0;paintLearn();seen();toast('Обучение больше не будет открываться само');render()},function(e){toast(words(e))});break;
+    case 'l-on':api('change',{op:'learn',off:false}).then(function(j){S.learn=j.learn;render();toast('Обучение снова будет открываться само')},function(e){toast(words(e))});break;
+    case 'starter':var sw=document.getElementById('st-who');if(sw)send({op:'starter',who:sw.value},sw.value===S.me.id?'Задачи на знакомство в «Задачи → Мои»':'Задачи выданы, бот пришлёт список');break;
+    case 'stagego':stage=b.dataset.v;q='';ans='';toTab('people');mark('filter');break;
+    case 'spotgo':if(b.dataset.open){if(openFirst())spot(b.dataset.sel)}else{toTab(b.dataset.tab||tab);spot(b.dataset.sel)}break;
     case 'savetpl':send({op:'tpl',tpl:document.getElementById('tpl').value},'Шаблон сохранён');break;
   }
 });
 sheet.addEventListener('click',function(e){if(e.target===sheet)closeSheet()});
-document.addEventListener('input',function(e){if(e.target.id==='q'){q=e.target.value;render()}});
-document.addEventListener('change',function(e){if(e.target.dataset&&e.target.dataset.act==='ans'){ans=e.target.value;render()}});
+document.addEventListener('input',function(e){if(e.target.id==='q'){q=e.target.value;render();if(q.trim().length>1)mark('filter')}});
+document.addEventListener('change',function(e){if(e.target.dataset&&e.target.dataset.act==='ans'){ans=e.target.value;render();if(ans)mark('filter')}
+  if(e.target.dataset&&e.target.dataset.act==='recfile'&&e.target.files&&e.target.files[0]){var f=e.target.files[0],id=e.target.dataset.id;var au=document.createElement('audio');au.preload='metadata';au.onloadedmetadata=function(){sendVoice(id,f,isFinite(au.duration)?au.duration:0)};au.onerror=function(){sendVoice(id,f,0)};au.src=URL.createObjectURL(f)}});
 document.addEventListener('submit',function(e){
   if(e.target.id!=='tf')return;e.preventDefault();
   var f=e.target,fd={title:f.title.value,who:f.who.value,due:f.due.value,person:f.person.value,notes:f.notes.value},id=f.dataset.id;
   if(!fd.title.trim()){toast('Напишите, что нужно сделать');return}
   if(id&&f.status)fd.status=f.status.value;
   var back=open&&open.back;
-  send(Object.assign({op:id?'task-set':'task-add'},id?{id:id}:{},fd),id?'Задача сохранена':(fd.who&&fd.who!==S.me.id?'Задача создана, исполнителю придёт сообщение':'Задача создана')).then(function(ok){if(ok){open=null;sheet.hidden=true;document.body.classList.remove('locked');if(back)openSheet(back);else if(tg&&tg.BackButton)try{tg.BackButton.hide()}catch(x){}}});
+  send(Object.assign({op:id?'task-set':'task-add'},id?{id:id}:{},fd),id?'Задача сохранена':(fd.who&&fd.who!==S.me.id?'Задача создана, исполнителю придёт сообщение':'Задача создана')).then(function(ok){if(ok){if(!id)mark('task');if(fd.status==='done')mark('done');open=null;sheet.hidden=true;document.body.classList.remove('locked');if(back)openSheet(back);else if(tg&&tg.BackButton)try{tg.BackButton.hide()}catch(x){}}});
 });
-document.addEventListener('keydown',function(e){if(e.key==='Escape'&&open)closeSheet()});
+document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;if(lu.mode==='modal'){if(lu.conf)lu.conf=0;else{lu.mode=null;seen()}paintLearn()}else if(open)closeSheet()});
+document.getElementById('learn').addEventListener('click',function(e){if(e.target.id==='learn'){lu.mode=null;lu.conf=0;paintLearn();seen()}});
 
 /* ---------- start ---------- */
 if(tg){try{tg.ready();tg.expand();if(tg.colorScheme==='dark')document.documentElement.dataset.theme='dark';tg.BackButton.onClick(function(){if(open)closeSheet()})}catch(e){}}
@@ -469,10 +675,12 @@ else if(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)do
 var hs=location.hash.slice(1);
 if(hs==='tasks'||hs==='help')tab=hs;
 window.addEventListener('hashchange',function(){var h=location.hash.slice(1),t=h==='tasks'||h==='help'?h:h?null:'people';if(t&&t!==tab&&S){tab=t;render()}});
-load().then(function(){var m=/^p=(.+)$/.exec(hs);if(m&&S&&person(decodeURIComponent(m[1])))openSheet({kind:'person',id:decodeURIComponent(m[1])})});
+load().then(function(){var m=/^p=(.+)$/.exec(hs);if(m&&S&&person(decodeURIComponent(m[1])))openSheet({kind:'person',id:decodeURIComponent(m[1])});
+  // the walk opens by itself until it is done, once per visit, unless it was switched off
+  if(S&&S.learn&&!S.learn.off&&nextI()>=0&&!seenNow())learnStart()});
 // new answers and tasks of the others: read again every minute while the page is in front and nothing is being typed
 setInterval(function(){
-  if(document.hidden||busy||!S)return;
+  if(document.hidden||busy||!S||rec||upload)return;
   var a=document.activeElement;if(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'||a.tagName==='SELECT'))return;
   if(open&&open.kind==='task')return;
   api('state').then(function(j){S=j;render();paintSheet()},function(){});
