@@ -27,6 +27,7 @@ const offer = require('./offer');
 const coins = require('./coins');
 const pmap = require('./map');
 const desk = require('./desk');
+const phub = require('./hub');
 const kit = require('./kit');
 
 let botName = '', botId = 0, botReadsAll = false;
@@ -498,6 +499,18 @@ async function deskCmd(chat, arg) {
   return say(chat, '<b>Рабочий стол анкет</b>: все, кто заполнил командную анкету проекта, кнопки «Написать» в Telegram и WhatsApp, копирование ответов и задачи команды.' + (pick ? '' : '\n\nВыбери проект:'), kb(rows));
 }
 
+/* ---------- the page of a project: everything of the project for this person, cut to their role ---------- */
+// «/project», «/project название» or the link t.me/<bot>?start=p_<id>: a button that opens /p/<id> inside Telegram.
+async function projectCmd(chat, arg, id) {
+  if (!https()) return say(chat, 'У сервера нет публичного адреса https, страницу открыть не получится.');
+  const list = await projects(), q = String(arg || '').trim();
+  const pick = id ? list.find((p) => p.id === id) || null : q ? matchProject(q, list, false).best : list.length === 1 ? list[0] : null;
+  if ((id || q) && !pick) return say(chat, id ? 'Этого проекта нет среди твоих.' : 'Не нашёл проект «' + esc(q) + '». Напиши название точнее.');
+  const rows = (pick ? [pick] : list).slice(0, 12).map((p) => [{ text: pname(p), web_app: { url: phub.pageUrl(p.id) } }]);
+  if (!rows.length) return say(chat, 'У тебя пока нет проектов.');
+  return say(chat, (pick ? '<b>' + esc(pname(pick)) + '</b>: ' : '<b>Страница проекта</b>: ') + 'всё, что в нём есть для тебя: материалы, документы, задачи и встречи.' + (pick ? '' : '\n\nВыбери проект:'), kb(rows));
+}
+
 /* ---------- the invitation: a standing link and a QR code for meeting people in person ---------- */
 // «/club проект» gives the link, the QR code and two ready texts (for a guest and for a master);
 // «/club off проект» switches the link off. Whoever fills in the form becomes a contact of the project
@@ -578,11 +591,12 @@ async function setMenu(chat) {
 }
 function helpText(role) {
   const n = esc(cfg.appName);
-  if (role === 'viewer') return '<b>' + n + '</b>\n\nДэшборд открывается кнопкой ниже или кнопкой «' + n + '» рядом с полем ввода.\n/login — ссылка для входа в обычном браузере.';
+  if (role === 'viewer') return '<b>' + n + '</b>\n\nДэшборд открывается кнопкой ниже или кнопкой «' + n + '» рядом с полем ввода.\n/login — ссылка для входа в обычном браузере.\n/project — страница проекта: материалы, документы, задачи и встречи.';
   if (role === 'editor') return '<b>' + n + '</b> на связи.\n\n' +
     '• Дэшборд: кнопка ниже или кнопка «' + n + '» рядом с полем ввода.\n' +
     '• Ответ клиента или партнёра: перешли мне его сообщение или голосовое и выбери проект. Можно сразу написать «от имя, проект: текст». Я сохраню его в проект и напишу тем, кто проект ведёт.\n' +
     '• /login — ссылка для входа в обычном браузере.\n\n' +
+    '• /project — страница проекта: материалы, документы, задачи и встречи.\n\n' +
     'Сообщение я только сохраняю. Сам проект меняется после ревью: его подтверждают координаторы проекта.';
   if (role === 'manager') return '<b>' + n + '</b> на связи. Ты координатор: свои проекты ведёшь и в боте.\n\n' +
     '• Дэшборд: кнопка ниже или кнопка «' + n + '» рядом с полем ввода.\n' +
@@ -596,6 +610,7 @@ function helpText(role) {
     '• /invoice — счёт клиенту: файл .md или .txt с подписью «/invoice проект». Я дам ссылку для клиента; в конце счёта кнопки «Я оплатил(а)» с номером перевода и «Есть вопрос». Строка «Оплата звёздами: 900» в файле добавляет оплату звёздами Telegram, раздел «## После оплаты» я отправляю оплатившему звёздами.\n' +
     '• /map — карта проекта для команды: обзор (что сейчас есть), опрос и обучение на одной странице. Пришли файл .json с подписью «/map проект», я отправлю ссылку в чат команды; новый файл обновляет карту, ссылка остаётся.\n' +
     '• /login — ссылка для входа в обычном браузере.\n\n' +
+    '• /project — страница проекта: материалы, документы, задачи и встречи.\n\n' +
     'Ответ клиента я только сохраняю. Сам проект меняется после ревью в дэшборде: подтвердить можешь ты или другой координатор.';
   return '<b>' + n + '</b> на связи.\n\n' +
     '• Дэшборд: кнопка ниже или кнопка «' + n + '» рядом с полем ввода.\n' +
@@ -603,6 +618,7 @@ function helpText(role) {
     '• Заметка: любой текст можно отправить во входящие.\n' +
     '• Рабочий чат: добавь меня в группу и выбери проект. Буду сохранять переписку на ревью, отвечать участникам по кнопкам и принимать от них задачи.\n' +
     '• /login — ссылка для входа в обычном браузере.\n' +
+    '• /project — страница проекта: материалы, документы, задачи, встречи и свои страницы, которые видит команда.\n' +
     '• /ask — сессия с Claude: пишешь как в обычном чате, он видит проекты, назначает встречи, ставит и закрывает задачи. Завершается кнопкой под ответом, командой /end или после 30 минут тишины; главное сохраняется в память (/memory).\n' +
     '• /backup — копия всех данных файлом.\n' +
     '• /connect — адрес коннектора для Claude, /usage — расход API за месяц.\n' +
@@ -622,6 +638,9 @@ async function onCommand(m, role, cmd, arg) {
   const chat = m.chat.id, uid = m.from.id;
   if (!role) return say(chat, closedText(m.from));
   const owner = role === 'owner';
+  // t.me/<bot>?start=p_<id>: the page of a project, for whoever is in its team
+  const pj = cmd === 'start' ? /^p_([A-Za-z0-9_-]{1,80})$/.exec(arg) : null;
+  if (pj) return projectCmd(chat, '', pj[1]);
   if (cmd === 'start' || cmd === 'help') {
     if (cmd === 'start') await setMenu(chat);
     const b = openBtn('Открыть ' + cfg.appName);
@@ -633,6 +652,7 @@ async function onCommand(m, role, cmd, arg) {
     return say(chat, 'Ссылка для входа в браузере. Она срабатывает один раз и действует 10 минут. Никому её не пересылай.', kb([[{ text: 'Войти в браузере', url: cfg.baseUrl + '/?k=' + code }]]));
   }
   if (cmd === 'cancel') { await db.setState(uid, {}); return say(chat, 'Отменил.'); }
+  if (cmd === 'project' || cmd === 'p') return projectCmd(chat, arg);
   // what belongs to a project is for everybody who runs it; what belongs to the whole dashboard is the owner's
   const LEAD = ['digest', 'onboard', 'club', 'announce', 'votes', 'answers', 'members', 'offer', 'map', 'invoice', 'desk'];
   const WHOLE = ['ask', 'end', 'memory', 'forget', 'connect', 'usage', 'google', 'notes', 'backup', 'restore', 'invite', 'remove', 'admin'];
@@ -939,15 +959,15 @@ async function setup() {
     if (!https()) { console.warn('[bot] no public https address: the webhook is not set'); return false; }
     await T.tg('setWebhook', { url: cfg.baseUrl + '/tg/' + cfg.webhookPath, secret_token: cfg.webhookSecret, allowed_updates: ['message', 'edited_message', 'callback_query', 'my_chat_member', 'pre_checkout_query'] });
     // the menu everybody sees holds what everybody can do; the owner's chat gets the owner's commands on top
-    const base = [{ command: 'start', description: 'Открыть ' + cfg.appName }, { command: 'login', description: 'Ссылка для входа в браузере' }, { command: 'help', description: 'Что умеет бот' }];
+    const base = [{ command: 'start', description: 'Открыть ' + cfg.appName }, { command: 'login', description: 'Ссылка для входа в браузере' }, { command: 'project', description: 'Страница проекта' }, { command: 'help', description: 'Что умеет бот' }];
     await T.tg('setMyCommands', { commands: base });
     const boss = await auth.ownerId();
-    if (boss) await T.tg('setMyCommands', { scope: { type: 'chat', chat_id: boss }, commands: base.slice(0, 2).concat([
+    if (boss) await T.tg('setMyCommands', { scope: { type: 'chat', chat_id: boss }, commands: base.slice(0, 3).concat([
       { command: 'ask', description: 'Сессия с Claude' },
       { command: 'digest', description: 'Лента проекта из переписки' },
       { command: 'desk', description: 'Рабочий стол анкет и задачи' },
       { command: 'backup', description: 'Копия данных файлом' },
-    ], base.slice(2)) }).catch((e) => console.warn('[bot] the owner\'s commands are not set:', e.message));
+    ], base.slice(3)) }).catch((e) => console.warn('[bot] the owner\'s commands are not set:', e.message));
     await T.tg('setMyCommands', { scope: { type: 'all_group_chats' }, commands: [
       { command: 'project', description: 'Что сейчас по проекту' },
       { command: 'task', description: 'Предложить задачу' },

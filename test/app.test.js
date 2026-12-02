@@ -4025,3 +4025,103 @@ test('the desk of a project: the people of the team form for its coordinators, s
   await update(msg(ARJ, { text: '/desk' }));
   assert.match(JSON.stringify(sinceMark(n, 'sendMessage').map((c) => c.params.reply_markup)), /\/desk\/p-india/);
 });
+
+test('the page of a project: its pages and what is going on, cut to the role of whoever opens it', async () => {
+  const db = require('../src/db');
+  const LEAD = { id: 777511, first_name: 'Лена', username: 'lena_hub' }, MEM = { id: 777512, first_name: 'Миша' }, LOOK = { id: 777513, first_name: 'Вера' }, OTHER = { id: 777514, first_name: 'Гоша' };
+  await db.upsertMember(String(LEAD.id), 'lena_hub', 'Лена', 'manager'); await db.setMemberAccess(String(LEAD.id), 'manager', ['p-india']);
+  await db.upsertMember(String(MEM.id), '', 'Миша', 'editor'); await db.setMemberAccess(String(MEM.id), 'editor', ['p-india']);
+  await db.upsertMember(String(LOOK.id), '', 'Вера', 'viewer'); await db.setMemberAccess(String(LOOK.id), 'viewer', ['p-india']);
+  await db.upsertMember(String(OTHER.id), '', 'Гоша', 'editor'); await db.setMemberAccess(String(OTHER.id), 'editor', ['p-blog']);
+  const at = new Date().toISOString(), soon = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+  await db.setDoc('offers', 'ofhub0000001', { project: 'p-india', title: 'Условия кастинга', token: 'hubOfferToken001', answers: [{ kind: 'yes', tg: '1' }, { kind: 'ask', tg: '2' }], at });
+  await db.setDoc('offers', 'ofhub0000002', { project: 'p-india', title: 'Счёт за съёмку', token: 'hubInvoiceTok001', kind: 'invoice', answers: [], at });
+  await db.setDoc('offers', 'ofhub0000003', { project: 'p-blog', title: 'Чужой документ', token: 'hubOtherToken001', answers: [], at });
+  await db.setDoc('tasks', 'thub1', { project: 'p-india', title: 'Смонтировать визитку', status: 'todo', due: soon });
+  await db.setDoc('tasks', 'thub2', { project: 'p-india', title: 'Готовая задача', status: 'done' });
+  await db.setDoc('events', 'ehub1', { project: 'p-india', title: 'Созвон команды', date: soon, time: '18:00' });
+  const before = (await db.listDocs('messages')).filter((m) => m.data.project === 'p-india' && m.data.review === 'pending').length;
+  await db.setDoc('messages', 'mhub1', { project: 'p-india', text: 'ответ клиента', review: 'pending' });
+  const hub = (who, body) => call('POST', '/api/hub/p-india', { json: Object.assign({ initData: initData(who) }, body || {}) });
+  const urls = (v) => v.sections.flatMap((s) => s.items.map((x) => x.url));
+  const ownOf = (v) => (v.sections.find((s) => s.key === 'own') || { items: [] }).items;
+
+  assert.equal((await call('GET', '/p/p-india')).status, 200);
+  assert.equal((await call('POST', '/api/hub/p-india', { json: {} })).status, 401);
+  assert.equal((await hub(OTHER)).status, 404, 'a project outside the list is not there');
+  assert.equal((await call('POST', '/api/hub/p-nothing', { token: ownerToken, json: {} })).status, 404);
+
+  // the coordinator: the desk, the invoice with its payments, what waits for review, the preview
+  let r = await hub(LEAD);
+  assert.equal(r.status, 200);
+  assert.equal(r.json.role, 'manager');
+  assert.equal(r.json.review, before + 1);
+  assert.equal(r.json.canPreview, true);
+  assert.ok(urls(r.json).includes('/desk/p-india'));
+  assert.ok(urls(r.json).includes('/o/hubInvoiceTok001'));
+  assert.ok(!urls(r.json).includes('/o/hubOtherToken001'), 'documents of other projects stay out');
+  const doc = r.json.sections.flatMap((s) => s.items).find((x) => x.url === '/o/hubOfferToken001');
+  assert.equal(doc.sub, 'Согласны: 1 · вопросов: 1');
+  assert.equal(doc.tg, 'https://t.me/prooloog_test_bot?start=of_hubOfferToken001');
+  assert.ok(r.json.tasks.list.some((t) => t.title === 'Смонтировать визитку'));
+  assert.ok(!r.json.tasks.list.some((t) => t.title === 'Готовая задача'));
+  assert.ok(r.json.events.some((e) => e.title === 'Созвон команды' && e.time === '18:00'));
+
+  // a member: the document without its answers, no desk, no invoice, nothing about the review
+  r = await hub(MEM);
+  assert.equal(r.json.role, 'editor');
+  assert.equal(r.json.review, undefined);
+  assert.equal(r.json.canPreview, undefined);
+  assert.ok(!urls(r.json).includes('/desk/p-india'));
+  assert.ok(!urls(r.json).includes('/o/hubInvoiceTok001'));
+  assert.equal(r.json.sections.flatMap((s) => s.items).find((x) => x.url === '/o/hubOfferToken001').sub, 'Документ на согласование');
+  assert.equal(r.json.sections.some((s) => s.key === 'own'), false, 'an empty list of own pages is shown only to those who run the project');
+  // a member cannot ask to see the page as somebody else, and cannot add pages
+  assert.equal((await hub(MEM, { as: 'viewer' })).json.role, 'editor');
+  assert.equal((await call('POST', '/api/hub/p-india/page', { json: { initData: initData(MEM), op: 'add', title: 'X', url: 'https://example.com' } })).status, 403);
+
+  // pages of their own: for the team only, or for everybody
+  assert.equal((await call('POST', '/api/hub/p-india/page', { json: { initData: initData(LEAD), op: 'add', title: 'Таблица', url: 'javascript:alert(1)' } })).status, 400);
+  r = await call('POST', '/api/hub/p-india/page', { json: { initData: initData(LEAD), op: 'add', title: 'Таблица кастинга', url: 'https://docs.example.com/sheet', roles: ['editor'] } });
+  assert.equal(r.status, 200);
+  r = await call('POST', '/api/hub/p-india/page', { json: { initData: initData(LEAD), op: 'add', title: 'Kit команды', url: '/kit/portal-casting-sheet', note: 'для всех', roles: ['editor', 'viewer'] } });
+  const own = ownOf(r.json);
+  assert.deepEqual(own.map((x) => x.title), ['Таблица кастинга', 'Kit команды']);
+  assert.deepEqual(own[0].roles.slice().sort(), ['editor', 'manager', 'owner']);
+  assert.deepEqual(ownOf((await hub(MEM)).json).map((x) => x.title), ['Таблица кастинга', 'Kit команды']);
+  const seen = (await hub(LOOK)).json;
+  assert.equal(seen.role, 'viewer');
+  assert.deepEqual(ownOf(seen).map((x) => x.title), ['Kit команды']);
+  assert.equal(ownOf(seen)[0].roles, undefined, 'who sees a page is for those who run the project');
+  // the coordinator looks as a viewer: the same as the viewer gets
+  r = await hub(LEAD, { as: 'viewer' });
+  assert.equal(r.json.role, 'viewer');
+  assert.equal(r.json.preview, 'viewer');
+  assert.deepEqual(ownOf(r.json).map((x) => x.title), ['Kit команды']);
+  assert.ok(!urls(r.json).includes('/desk/p-india'));
+  // removing
+  r = await call('POST', '/api/hub/p-india/page', { json: { initData: initData(LEAD), op: 'remove', id: own[0].id } });
+  assert.deepEqual(ownOf(r.json).map((x) => x.title), ['Kit команды']);
+  assert.equal((await call('POST', '/api/hub/p-india/page', { json: { initData: initData(LEAD), op: 'remove', id: own[0].id } })).status, 400);
+
+  // a kit whose kit.json names the project appears on its page by itself
+  await db.setDoc('projects', 'p-portal', { name: 'Portal Dance Family', status: 'active' });
+  r = await call('POST', '/api/hub/p-portal', { token: ownerToken, json: {} });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.role, 'owner');
+  assert.ok(r.json.sections.find((s) => s.key === 'work').items.some((x) => x.url === '/kit/portal-casting-sheet'), 'the kit is on the page of its project');
+  assert.equal((await call('POST', '/api/hub/p-portal', { json: { initData: initData(LEAD) } })).status, 404);
+
+  // the bot: /project gives the button, a project outside the list is refused
+  let n = tgCalls.length;
+  await update(msg(LEAD, { text: '/project' }));
+  assert.equal(sinceMark(n, 'sendMessage').pop().params.reply_markup.inline_keyboard[0][0].web_app.url, 'https://prooloog.test/p/p-india');
+  n = tgCalls.length;
+  await update(msg(LEAD, { text: '/start p_p-blog' }));
+  assert.match(sinceMark(n, 'sendMessage').pop().params.text, /нет среди твоих/);
+  n = tgCalls.length;
+  await update(msg(MEM, { text: '/start p_p-india' }));
+  assert.equal(sinceMark(n, 'sendMessage').pop().params.reply_markup.inline_keyboard[0][0].web_app.url, 'https://prooloog.test/p/p-india');
+  for (const id of ['ofhub0000001', 'ofhub0000002', 'ofhub0000003']) await db.deleteDoc('offers', id);
+  for (const [c, id] of [['tasks', 'thub1'], ['tasks', 'thub2'], ['events', 'ehub1'], ['messages', 'mhub1'], ['projects', 'p-portal'], ['hubs', 'p-india']]) await db.deleteDoc(c, id);
+});

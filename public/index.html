@@ -1241,6 +1241,8 @@ function drawTop(){
   var h='<button class="sw only-m" data-act="switch" aria-label="Выбрать проект"><i class="dot" style="--pc:'+(p?pc(p.id):'var(--ink)')+'"></i><span class="sw-n">'+esc(p?p.name:'Все проекты')+'</span>'+ICON.chev+'</button>';
   h+='<div class="ttl-w only-d"><h1 class="ttl">'+esc(p?p.name:'Все проекты')+'</h1><div class="sub">'+esc(p?((p.area||'Без группы')+' · '+(ST[p.status]||'')):(act+' в работе · '+S.projects.length+' всего'))+'</div></div>';
   h+='<div class="vt only-d" role="tablist">'+views().map(function(v){return '<button role="tab" aria-selected="'+(ui.view===v)+'" class="'+(ui.view===v?'on':'')+'" data-act="view" data-v="'+v+'">'+VIEWS[v]+'</button>'}).join('')+'</div>';
+  // the page of the project (/p/<id>): its pages and what is going on, as each one of the team sees it
+  if(p)h+='<a class="btn help" href="/p/'+encodeURIComponent(p.id)+'" aria-label="Страница проекта" title="Страница проекта: материалы, документы, задачи, как их видит команда" style="text-decoration:none;color:inherit">↗</a>';
   h+='<button class="btn help" data-act="tour" aria-label="Обучение: как пользоваться" title="Как пользоваться">?</button>';
   h+='<button class="btn pri add w" data-act="add" aria-label="Добавить">'+ICON.plus+'<span class="only-d">Добавить</span></button>';
   $('#top').innerHTML=h;
@@ -5488,6 +5490,8 @@ function start(){
   try{var om=/[?&]open=msg-([\w-]{1,64})/.exec(location.search||'');if(om)ui.open=om[1]}catch(e){}
   // «Открыть разбор» from the bot: ?open=ev-<event>&day=<date>
   try{var oe=/[?&]open=ev-([\w-]{1,64})/.exec(location.search||''),od=/[?&]day=(\d{4}-\d{2}-\d{2})/.exec(location.search||'');if(oe)ui.openEv={id:oe[1],day:od?od[1]:''}}catch(e){}
+  // ?project=<id>: the page of a project (/p/<id>) opens the dashboard on that project
+  try{var op=/[?&]project=([\w-]{1,80})/.exec(location.search||'');if(op)ui.openProj=op[1]}catch(e){}
   try{var sp=localStorage.getItem('dash.project');if(sp)ui.project=sp}catch(e){}
   draw();
   setInterval(meetTick,30000);
@@ -5507,6 +5511,7 @@ function start(){
         if(CORE.every(function(n){return loaded[n]})){clearTimeout(timer);ui.mode='ready'}
         render();
         if(ui.open&&loaded.messages&&ui.mode==='ready'){var om=byId(S.messages,ui.open);ui.open='';if(om)setTimeout(function(){viewMessage(om.id)},60)}
+        if(ui.openProj&&ui.mode==='ready'){var opj=ui.openProj;ui.openProj='';if(P(opj)){ui.project=opj;render()}}
         if(ui.openEv&&loaded.events&&ui.mode==='ready'){var oe=ui.openEv;ui.openEv=null;if(byId(S.events,oe.id))setTimeout(function(){if(oe.day)viewNotes(oe.id,oe.day);else formEvent(oe.id)},60)}
       },function(){if(CORE.indexOf(k)<0){S[k]=[];loaded[k]=true;render();return}clearTimeout(timer);ui.mode='error';render()});
     });
