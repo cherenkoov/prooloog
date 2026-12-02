@@ -1,0 +1,25 @@
+{
+ "title": "Чистый четверг: анонс открытой лекции",
+ "tasks": [
+  {"id": "time", "date": "2026-12-02", "kind": "prep", "title": "Узнать у Михаила время лекции и вписать его на странице", "ref": "s-prep"},
+  {"id": "platform", "date": "2026-12-02", "kind": "prep", "title": "Выбрать площадку эфира: Zoom, YouTube или Telegram", "ref": "s-prep"},
+  {"id": "event", "date": "2026-12-02", "kind": "prep", "title": "Создать встречу в Prooloog и вписать «Ссылку для участника»", "ref": "s-prep"},
+  {"id": "wake", "date": "2026-12-02", "kind": "prep", "title": "Не дать серверу уснуть: пингер на /healthz или платный тариф Render", "ref": "s-prep"},
+  {"id": "approve", "date": "2026-12-02", "kind": "prep", "title": "Отправить посты Михаилу и Анастасии на одобрение", "ref": "s-approve"},
+  {"id": "post-goroh", "date": "2026-12-02", "kind": "post", "title": "Михаил: пост в Telegram-канале", "ref": "p-goroh"},
+  {"id": "post-ana", "date": "2026-12-02", "kind": "post", "title": "Анастасия: карусель в Instagram", "ref": "p-ana"},
+  {"id": "story-ana", "date": "2026-12-02", "kind": "story", "title": "Анастасия: сторис со ссылкой на запись", "ref": "p-ana-story"},
+  {"id": "post-ana-tg", "date": "2026-12-02", "kind": "post", "title": "Анастасия: пост в Telegram-канале", "ref": "p-ana-tg"},
+  {"id": "post-alex", "date": "2026-12-02", "kind": "post", "title": "Александр: пост в личном аккаунте", "ref": "p-alex"},
+  {"id": "dm-1", "date": "2026-12-02", "kind": "prep", "title": "Ответить в директ всем, кто написал «+»", "ref": "p-dm"},
+  {"id": "dm-2", "date": "2026-12-03", "kind": "prep", "title": "Ответить в директ новым «+» до начала лекции", "ref": "p-dm"},
+  {"id": "story-today", "date": "2026-12-03", "kind": "story", "title": "Сторис «Сегодня» у Анастасии и Михаила", "ref": "p-today"},
+  {"id": "reminders", "date": "2026-12-03", "kind": "prep", "title": "Проверить, что напоминания за день и за час дошли", "ref": "s-day"},
+  {"id": "test-call", "date": "2026-12-03", "kind": "prep", "title": "За 30 минут: тестовый созвон с Михаилом", "ref": "s-day"},
+  {"id": "lecture", "date": "2026-12-03", "kind": "prep", "title": "Лекция: впускать людей, собирать вопросы, вести запись", "ref": "s-day"},
+  {"id": "thanks", "date": "2026-12-04", "kind": "post", "title": "Пост-благодарность после лекции", "ref": "p-thanks"},
+  {"id": "record", "date": "2026-12-04", "kind": "prep", "title": "Передать запись Claude на расшифровку и разбор", "ref": "s-after"},
+  {"id": "questions", "date": "2026-12-04", "kind": "prep", "title": "Собрать вопросы слушателей в один список", "ref": "s-after"},
+  {"id": "results", "date": "2026-12-04", "kind": "prep", "title": "Итоги: сколько записались и пришли — в чат команды", "ref": "s-after"}
+ ]
+}
