@@ -28,6 +28,7 @@ const offer = require('./offer');
 const pmap = require('./map');
 const kit = require('./kit');
 const desk = require('./desk');
+const phub = require('./hub');
 
 const PUBLIC = path.join(__dirname, '..', 'public');
 const SEED = cfg.seedFile || path.join(__dirname, '..', 'seed', 'initial.json');
@@ -41,7 +42,7 @@ function page() {
   // The page itself is the same one that runs inside Claude. On the server it gets a small adapter
   // (shim.js) that stands in for the platform: data, sign-in, files.
   html = html.replace(/<title>[\s\S]*?<\/title>/, '<title>' + cfg.appName.replace(/[<>&]/g, '') + '</title>');
-  html = html.replace('</head>', '<script src="https://telegram.org/js/telegram-web-app.js"></script>\n<script src="/shim.js"></script>\n</head>');
+  html = html.replace('</head>', '<script src="https://telegram.org/js/telegram-web-app.js"></script>\n<script src="/shim.js"></script>\n<script src="/back.js" data-bar="off"></script>\n</head>');
   pageCache = html;
   return html;
 }
@@ -83,6 +84,7 @@ function build() {
 
   app.get('/healthz', (req, res) => res.type('text').send('ok'));
   app.get('/', (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.type('html').send(page()); });
+  app.get('/back.js', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(PUBLIC, 'back.js')); });
   app.get('/shim.js', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(PUBLIC, 'shim.js')); });
   // The onboarding page: a form that ends with the person attached to a project.
   app.get('/join/:token', (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.sendFile(path.join(PUBLIC, 'join.html')); });
@@ -110,6 +112,8 @@ function build() {
   kit.routes(app, limiter);
   // the desk of a project: the people of its team form and the tasks of that work, for those who run it
   desk.routes(app, limiter);
+  // the page of a project: its pages and what is going on, cut to the role of whoever opens it (src/hub.js)
+  phub.routes(app, limiter, () => bot.name());
   // The portfolio of the owner: Prooloog first, then the other products. A document links to it under its answer.
   app.get('/works', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(PUBLIC, 'works.html')); });
   app.use('/works', express.static(path.join(PUBLIC, 'works'), { maxAge: '7d', index: false, fallthrough: true }));

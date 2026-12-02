@@ -423,4 +423,4 @@ function routes(app, limiter) {
   });
 }
 
-module.exports = { routes, stateOf, change, peopleOf, teamOf, contactOf, phoneOf, pageUrl, addVoice, audioName, STAGES, LEARN, STARTERS };
+module.exports = { routes, userOf, stateOf, change, peopleOf, teamOf, contactOf, phoneOf, pageUrl, addVoice, audioName, STAGES, LEARN, STARTERS };

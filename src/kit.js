@@ -29,7 +29,9 @@ function planOf(name) {
   if (c && c.mtime === st.mtimeMs) return c.plan;
   let j;
   try { j = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { console.error('[kit]', name, 'kit.json:', e.message); return null; }
-  const plan = { title: one(j.title, 120), lead: one(j.lead, 400), project: one(j.project, 120), tasks: new Set((Array.isArray(j.tasks) ? j.tasks : []).map((t) => isObj(t) ? String(t.id) : '').filter((id) => TASK_RE.test(id))) };
+  // roles: who of the project's team sees the kit on the page of the project (src/hub.js); without it, everybody
+  const roles = (Array.isArray(j.roles) ? j.roles : []).filter((r) => ['owner', 'manager', 'editor', 'viewer'].includes(r));
+  const plan = { title: one(j.title, 120), lead: one(j.lead, 400), project: one(j.project, 120), roles: roles.length ? roles : null, tasks: new Set((Array.isArray(j.tasks) ? j.tasks : []).map((t) => isObj(t) ? String(t.id) : '').filter((id) => TASK_RE.test(id))) };
   plans.set(name, { mtime: st.mtimeMs, plan });
   return plan;
 }
@@ -99,7 +101,9 @@ function routes(app, limiter) {
   app.get('/kit/:name', folder, (req, res) => {
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('X-Robots-Tag', 'noindex');
-    res.sendFile(path.join(ROOT, req.kit, 'index.html'));
+    // The way back to the page of the project (public/back.js); added here so the kit files stay as they are.
+    const html = fs.readFileSync(path.join(ROOT, req.kit, 'index.html'), 'utf8');
+    res.type('html').send(html.replace('</head>', '<script src="/back.js"></script>\n</head>'));
   });
   app.get('/kit/:name/state', folder, async (req, res, next) => {
     try { res.setHeader('Cache-Control', 'no-store'); res.json(await stateOf(req.kit)); } catch (e) { next(e); }
@@ -207,4 +211,7 @@ async function onGuestText(m) {
   return true;
 }
 
-module.exports = { routes, planOf, change, stateOf, start, onGuestText, NAME_RE };
+// the names of all kits: the folders of public/kit with a page
+const names = () => { try { return fs.readdirSync(ROOT).filter(exists).sort(); } catch (e) { return []; } };
+
+module.exports = { routes, planOf, change, stateOf, start, onGuestText, projectOf, names, NAME_RE };

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Проект</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@500;600;700&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+/* The page of a project (src/hub.js). One column for a phone: the name and your role on top, what waits for you,
+   then the pages of the project in groups (each a row that opens it), the open tasks and the next meetings.
+   Those who run the project also add pages of their own and look at the page as a member or a viewer sees it. */
+:root{
+  --bg:#eef2ec;--surface:#fff;--surface2:#f4f7f2;--ink:#15241c;--mute:#5a6b61;--line:#d6dfd5;
+  --accent:#1f6b4a;--on-accent:#fff;--sun:#b8770c;--sun-bg:#fbf0d9;--ok:#1f7a4d;--ok-bg:#dcece2;--crit:#b3372c;--crit-bg:#f8e3e0;
+  --display:"Geologica","Onest",system-ui,sans-serif;--body:"Onest",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--r:16px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1713;--surface:#17211b;--surface2:#1d2922;--ink:#e6eee8;--mute:#93a59a;--line:#2a3830;
+  --accent:#4fb183;--on-accent:#0b130f;--sun:#e2a64a;--sun-bg:#2c2414;--ok:#5cc08f;--ok-bg:#183126;--crit:#e5796d;--crit-bg:#341b18;color-scheme:dark}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);-webkit-text-size-adjust:100%;padding-bottom:env(safe-area-inset-bottom)}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+h1,h2,h3,p,ul{margin:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+[hidden]{display:none!important}
+main{max-width:640px;margin:0 auto;padding:18px 16px 48px;display:flex;flex-direction:column;gap:16px}
+h1{font:700 26px/1.15 var(--display);letter-spacing:-.02em}
+h2{font:600 18px/1.25 var(--display);letter-spacing:-.01em}
+.small{font-size:13px;color:var(--mute)}
+.kick{font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.head{display:flex;flex-direction:column;gap:8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:99px;font-size:13px;font-weight:600;background:var(--surface);border:1px solid var(--line);color:var(--mute)}
+.chip.role{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px}
+.note{padding:12px 14px;border-radius:14px;background:var(--sun-bg);color:var(--ink);font-size:14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.note b{color:var(--sun)}
+.next{font-size:15px}
+.list{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.item{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;background:var(--surface);text-align:left;width:100%;text-decoration:none;color:inherit;min-height:64px}
+.item+.item{border-top:1px solid var(--line)}
+button.item:hover,a.item:hover{background:var(--surface2)}
+.ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--ok-bg);color:var(--accent)}
+.ic svg{width:20px;height:20px}
+.ic.k-offer,.ic.k-invoice{background:var(--sun-bg);color:var(--sun)}
+.ic.k-join,.ic.k-invite{background:var(--surface2);color:var(--ink)}
+.it{font-weight:600;font-size:15px;line-height:1.3}
+.is{font-size:13px;color:var(--mute);margin-top:2px}
+.go{color:var(--mute);font-size:20px;line-height:1}
+.tgonly{font-size:11px;font-weight:600;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:1px 7px;margin-left:6px;white-space:nowrap;vertical-align:1px}
+.acts{display:flex;gap:6px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:14px;white-space:nowrap;color:var(--ink);text-decoration:none}
+.btn.sm{min-height:34px;padding:0 10px;font-size:13px}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.done{background:var(--ok-bg);border-color:var(--ok-bg);color:var(--ok)}
+.btn.x{color:var(--crit)}
+.btn.wide{width:100%}
+.empty{padding:14px;border:1px dashed var(--line);border-radius:14px;color:var(--mute);font-size:14px;text-align:center}
+.rows{display:flex;flex-direction:column;gap:2px}
+.row{display:flex;gap:10px;align-items:baseline;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.row:last-child{border-bottom:0}
+.row .d{flex:none;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.row .d.late{color:var(--crit);font-weight:600}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--sun);margin-right:6px;vertical-align:1px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.seg button{min-height:36px;border-radius:10px;font-weight:600;font-size:13px;color:var(--mute)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.form{display:flex;flex-direction:column;gap:8px}
+.form input[type=text]{width:100%;min-height:42px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.form input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.checks{display:flex;gap:14px;flex-wrap:wrap;font-size:14px}
+.checks label{display:flex;gap:6px;align-items:center}
+.checks input{width:18px;height:18px;accent-color:var(--accent)}
+.vis{font-size:12px;color:var(--mute)}
+.state{padding:40px 8px;text-align:center;color:var(--mute);display:flex;flex-direction:column;gap:12px;align-items:center}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:14px;font-weight:500;font-size:14px;max-width:min(92vw,420px);box-shadow:0 8px 30px rgba(0,0,0,.25)}
+</style>
+</head>
+<body>
+<main id="app"><div class="state">Загружаю страницу проекта…</div></main>
+<div id="toast" aria-live="polite"></div>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var tg=window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData?Telegram.WebApp:null,initData=tg?tg.initData:'';
+if(tg){try{tg.ready();tg.expand()}catch(e){}}
+var pid=decodeURIComponent(location.pathname.replace(/\/+$/,'').split('/').pop()||'');
+var V=null,AS='',busy=false;
+var IC={
+  desk:'<path d="M4 5h16v4H4zM6 9v10M18 9v10M9 13h6"/>',
+  kit:'<path d="M4 6h16v12H4z"/><path d="M4 14l4-4 4 4 3-3 5 5"/>',
+  map:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  offer:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
+  invoice:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  join:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M17 8v6M14 11h6"/>',
+  invite:'<path d="M4 7h16v10H4z"/><path d="m4 7 8 6 8-6"/>',
+  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'};
+function icon(k){return '<span class="ic k-'+k+'" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(IC[k]||IC.link)+'</svg></span>'}
+var tt;function toast(t){$('toast').innerHTML='<div class="toast">'+esc(t)+'</div>';clearTimeout(tt);tt=setTimeout(function(){$('toast').innerHTML=''},2600)}
+function session(){try{return localStorage.getItem('prooloog.session')||''}catch(e){return ''}}
+function api(path,body){
+  var h={'Content-Type':'application/json'},s=session();
+  if(!initData&&s)h.Authorization='Bearer '+s;
+  return fetch('/api/hub/'+encodeURIComponent(pid)+path,{method:'POST',headers:h,cache:'no-store',body:JSON.stringify(Object.assign({initData:initData},body||{}))})
+    .then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw {status:r.status,error:j.error};return j})});
+}
+var MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+function day(s){var d=new Date(s+'T12:00:00');return d.getDate()+' '+MON[d.getMonth()]}
+function plural(n,a,b,c){var m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:c}
+
+/* ---------- opening a page ---------- */
+// Inside Telegram the pages of this server open in the same window (Telegram keeps who you are); in a browser the
+// pages that work only in Telegram (map, documents) open through the bot.
+function open(it){
+  var u=it.url;
+  if(tg){
+    if(/^https:\/\/t\.me\//.test(u)){tg.openTelegramLink(u);return}
+    if(/^https?:\/\//.test(u)&&u.indexOf(location.origin)!==0){tg.openLink(u);return}
+    location.href=u;return;
+  }
+  if(it.tg){window.open(it.tg,'_blank','noopener');return}
+  if(/^https?:\/\//.test(u)&&u.indexOf(location.origin)!==0){window.open(u,'_blank','noopener');return}
+  location.href=u;
+}
+function copy(text,b){
+  var done=function(){if(!b)return;var w=b.textContent;b.classList.add('done');b.textContent='Скопировано';setTimeout(function(){b.classList.remove('done');b.textContent=w},1600)};
+  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(done,function(){toast('Не скопировалось')});return}
+  var t=document.createElement('textarea');t.value=text;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');done()}catch(e){toast('Не скопировалось')}t.remove();
+}
+
+/* ---------- the page ---------- */
+var ROLEW={owner:'владелец',manager:'координатор',editor:'участник команды',viewer:'наблюдатель'};
+var VIS={editor:'команда',viewer:'наблюдатели'};
+function itemHtml(it,i,sec){
+  var lead=V.lead&&sec==='own'&&it.roles;
+  var vis=lead?'<div class="vis">Видят: '+(it.roles.indexOf('viewer')>=0?'все':it.roles.indexOf('editor')>=0?'команда без наблюдателей':'только те, кто ведёт проект')+'</div>':'';
+  var right=it.copy?'<span class="acts"><button class="btn sm" data-copy="'+i+'">Копировать</button></span>'
+    :lead?'<span class="acts"><button class="btn sm x" data-rm="'+esc(it.id)+'" aria-label="Убрать страницу «'+esc(it.title)+'»">Убрать</button></span>':'<span class="go" aria-hidden="true">›</span>';
+  var tag=it.tg&&!tg?'<span class="tgonly">в Telegram</span>':'';
+  var inner=icon(it.kind)+'<span><div class="it">'+esc(it.title)+tag+'</div>'+(it.sub?'<div class="is">'+esc(it.sub)+'</div>':'')+vis+'</span>'+right;
+  return it.copy||lead?'<div class="item" role="button" tabindex="0" data-open="'+i+'">'+inner+'</div>':'<button class="item" data-open="'+i+'">'+inner+'</button>';
+}
+var ITEMS=[];
+function render(){
+  var v=V,p=v.project,h='';ITEMS=[];
+  document.title=p.name;
+  try{sessionStorage.setItem("prooloog.back",JSON.stringify({url:"/p/"+encodeURIComponent(p.id),name:p.name,at:Date.now()}))}catch(e){}
+  h+='<header class="head"><p class="kick">Страница проекта</p><h1>'+esc(p.name)+'</h1><div class="chips"><span class="chip role">Вы: '+esc(ROLEW[v.role]||v.role)+'</span>'+(p.area?'<span class="chip">'+esc(p.area)+'</span>':'')+'</div></header>';
+  if(v.canPreview)h+='<section class="card"><div class="small">Посмотреть страницу так, как её видят другие:</div><div class="seg" role="group" aria-label="Как видят страницу">'+
+    [['','Как я'],['editor','Участник'],['viewer','Наблюдатель']].map(function(x){return '<button data-as="'+x[0]+'" aria-pressed="'+(AS===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>'+
+    (AS?'<p class="small">Так страницу видит '+(AS==='editor'?'участник команды':'наблюдатель')+'. Ничего не меняется.</p>':'')+'</section>';
+  if(v.lead&&v.review)h+='<div class="note"><span><b>Ждут ревью:</b> '+v.review+' '+plural(v.review,'сообщение','сообщения','сообщений')+' по проекту</span><a class="btn sm" href="'+esc(v.dashboard)+'">Открыть</a></div>';
+  if(p.next)h+='<section class="card"><p class="kick">Следующий шаг</p><p class="next">'+esc(p.next)+'</p></section>';
+  v.sections.forEach(function(s){
+    h+='<section class="card"><h2>'+esc(s.title)+'</h2>';
+    if(s.items.length)h+='<div class="list">'+s.items.map(function(it){ITEMS.push(it);return itemHtml(it,ITEMS.length-1,s.key)}).join('')+'</div>';
+    else if(s.key==='own')h+='<div class="empty">Здесь будут страницы, которые вы добавите: таблица, папка с материалами, сайт, другой kit.</div>';
+    if(s.key==='own'&&v.lead&&!AS)h+=addForm();
+    h+='</section>';
+  });
+  if(!v.sections.length)h+='<div class="empty">У проекта пока нет страниц для вас.</div>';
+  // the tasks and the meetings
+  h+='<section class="card"><h2>Открытые задачи'+(v.tasks.open?' · '+v.tasks.open:'')+'</h2>'+(v.tasks.list.length?'<div class="rows">'+v.tasks.list.map(function(t){return '<div class="row"><span>'+(t.doing?'<span class="dot" title="В работе"></span>':'')+esc(t.title)+'</span>'+(t.due?'<span class="d'+(t.due<v.today?' late':'')+'">'+day(t.due)+'</span>':'')+'</div>'}).join('')+'</div>'+(v.tasks.open>v.tasks.list.length?'<p class="small">И ещё '+(v.tasks.open-v.tasks.list.length)+' в дэшборде.</p>':''):'<p class="small">Открытых задач нет.</p>')+'</section>';
+  h+='<section class="card"><h2>Ближайшие встречи</h2>'+(v.events.length?'<div class="rows">'+v.events.map(function(e){return '<div class="row"><span>'+esc(e.title)+(e.weekly?' <span class="small">· каждую неделю</span>':'')+'</span><span class="d">'+(e.date===v.today?'сегодня':day(e.date))+(e.time?', '+e.time:'')+'</span></div>'}).join('')+'</div>':'<p class="small">Встреч не назначено.</p>')+'</section>';
+  h+='<a class="btn wide" href="'+esc(v.dashboard)+'">Открыть проект в дэшборде</a>';
+  $('app').innerHTML=h;
+}
+function addForm(){
+  return '<form class="form" id="f-add"><h2 style="font-size:16px;margin-top:4px">Добавить страницу</h2>'+
+    '<input type="text" id="a-title" maxlength="80" placeholder="Название, например «Таблица участников»" aria-label="Название страницы" required>'+
+    '<input type="text" inputmode="url" autocapitalize="off" id="a-url" maxlength="500" placeholder="https://… или /kit/…" aria-label="Ссылка" required>'+
+    '<input type="text" id="a-note" maxlength="160" placeholder="Пояснение (необязательно)" aria-label="Пояснение">'+
+    '<div class="checks" role="group" aria-label="Кто видит"><span class="small">Кто видит:</span><label><input type="checkbox" id="a-ed" checked> команда</label><label><input type="checkbox" id="a-vw" checked> наблюдатели</label></div>'+
+    '<p class="small">Владелец и координаторы видят все страницы.</p><button class="btn pri" type="submit">Добавить</button></form>';
+}
+
+/* ---------- loading ---------- */
+function fail(e){
+  var m=e&&e.status===401?(tg?'Telegram не подтвердил, кто вы. Закройте окно и откройте страницу снова.':'Откройте эту страницу в Telegram: у бота команда /project. Или сначала войдите в дэшборд в этом браузере.')
+    :e&&e.status===404?'Этого проекта нет среди ваших.':'Не получилось загрузить страницу. Проверьте связь.';
+  $('app').innerHTML='<div class="state"><p>'+esc(m)+'</p>'+(e&&e.status===401&&!tg?'<a class="btn" href="/">Открыть дэшборд</a>':'<button class="btn" data-reload>Попробовать снова</button>')+'</div>';
+}
+function load(){return api('',{as:AS}).then(function(j){V=j;render()},fail)}
+
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-copy],[data-rm],[data-open],[data-as],[data-reload]');if(!b)return;
+  if(b.hasAttribute('data-reload')){load();return}
+  if(b.hasAttribute('data-as')){AS=b.getAttribute('data-as');load();return}
+  if(b.hasAttribute('data-copy')){e.stopPropagation();copy(ITEMS[+b.getAttribute('data-copy')].url,b);return}
+  if(b.hasAttribute('data-rm')){e.stopPropagation();if(busy||!confirm('Убрать эту страницу со страницы проекта?'))return;busy=true;
+    api('/page',{op:'remove',id:b.getAttribute('data-rm')}).then(function(j){busy=false;V=j;render();toast('Страница убрана')},function(x){busy=false;toast(x&&x.error||'Не получилось')});return}
+  if(b.hasAttribute('data-open'))open(ITEMS[+b.getAttribute('data-open')]);
+});
+document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('div.item[data-open]')){e.preventDefault();open(ITEMS[+e.target.getAttribute('data-open')])}});
+document.addEventListener('submit',function(e){
+  if(e.target.id!=='f-add')return;e.preventDefault();if(busy)return;
+  var roles=['owner','manager'];if($('a-ed').checked)roles.push('editor');if($('a-vw').checked)roles.push('viewer');
+  busy=true;api('/page',{op:'add',title:$('a-title').value,url:$('a-url').value.trim(),note:$('a-note').value,roles:roles}).then(function(j){busy=false;V=j;render();toast('Страница добавлена')},function(x){busy=false;toast(x&&x.error||'Не получилось')});
+});
+document.addEventListener('change',function(e){if(e.target.id==='a-vw'&&e.target.checked)$('a-ed').checked=true;if(e.target.id==='a-ed'&&!e.target.checked)$('a-vw').checked=false});
+load();
+})();
+</script>
+</body>
+</html>
