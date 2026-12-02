@@ -27,6 +27,7 @@ const notes = require('./notes');
 const offer = require('./offer');
 const pmap = require('./map');
 const kit = require('./kit');
+const desk = require('./desk');
 
 const PUBLIC = path.join(__dirname, '..', 'public');
 const SEED = cfg.seedFile || path.join(__dirname, '..', 'seed', 'initial.json');
@@ -107,6 +108,8 @@ function build() {
   });
   // A kit a team publishes from: a page with texts to copy, files to download and a plan the team marks (src/kit.js).
   kit.routes(app, limiter);
+  // the desk of a project: the people of its team form and the tasks of that work, for those who run it
+  desk.routes(app, limiter);
   // The portfolio of the owner: Prooloog first, then the other products. A document links to it under its answer.
   app.get('/works', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(PUBLIC, 'works.html')); });
   app.use('/works', express.static(path.join(PUBLIC, 'works'), { maxAge: '7d', index: false, fallthrough: true }));

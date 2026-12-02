@@ -26,6 +26,7 @@ const attend = require('./attend');
 const offer = require('./offer');
 const coins = require('./coins');
 const pmap = require('./map');
+const desk = require('./desk');
 const kit = require('./kit');
 
 let botName = '', botId = 0, botReadsAll = false;
@@ -485,6 +486,18 @@ async function onboardLink(chat, p) {
     ((f.polls || []).length ? ' После анкеты можно ' + esc(f.pollsNote || 'проголосовать') + ': видно, кто за что проголосовал.' : '') + '\n\n' + link);
 }
 
+/* ---------- the desk: the people of a team form and the tasks of that work ---------- */
+// «/desk» or «/desk проект» gives a button that opens the page inside Telegram, for those who run the project.
+async function deskCmd(chat, arg) {
+  if (!https()) return say(chat, 'У сервера нет публичного адреса https, страницу открыть не получится.');
+  const list = (await projects()).filter((p) => join.teamFormOf(p.id)), q = String(arg || '').trim();
+  const pick = q ? matchProject(q, list, false).best : list.length === 1 ? list[0] : null;
+  if (q && !pick) return say(chat, 'Не нашёл проект «' + esc(q) + '» с командной анкетой. Напиши название точнее.');
+  const rows = (pick ? [pick] : list).slice(0, 12).map((p) => [{ text: pname(p), web_app: { url: desk.pageUrl(p.id) } }]);
+  if (!rows.length) return say(chat, 'Ни у одного твоего проекта пока нет командной анкеты.');
+  return say(chat, '<b>Рабочий стол анкет</b>: все, кто заполнил командную анкету проекта, кнопки «Написать» в Telegram и WhatsApp, копирование ответов и задачи команды.' + (pick ? '' : '\n\nВыбери проект:'), kb(rows));
+}
+
 /* ---------- the invitation: a standing link and a QR code for meeting people in person ---------- */
 // «/club проект» gives the link, the QR code and two ready texts (for a guest and for a master);
 // «/club off проект» switches the link off. Whoever fills in the form becomes a contact of the project
@@ -576,6 +589,7 @@ function helpText(role) {
     '• Ответ клиента: перешли мне его сообщение или голосовое и выбери проект. Можно сразу написать «от имя, проект: текст».\n' +
     '• /onboard проект — ссылка-анкета для командного чата. /club проект — приглашение для личных встреч с QR-кодом.\n' +
     '• /answers проект и /answers json проект — ответы анкет файлом, /votes — итоги голосований.\n' +
+    '• /desk — рабочий стол анкет: все, кто заполнил анкету, кнопки «Написать», этапы работы с каждым и задачи команды.\n' +
     '• /announce — разослать встречу команде проекта: у каждого своя кнопка входа, по ней видно, кто пришёл. /members — у кого есть доступ к твоим проектам.\n' +
     '• /digest проект — лента проекта из переписки рабочего чата, с предложениями на ревью.\n' +
     '• /offer — документ на согласование: пришли файл .md или .txt с подписью «/offer проект», я отправлю его в чат команды сразу или в назначенное время («Отправить позже»). В конце документа кнопки «Согласен с условиями» и «Хочу уточнить»; ответы приходят сюда.\n' +
@@ -597,6 +611,7 @@ function helpText(role) {
     '• /onboard проект — ссылка-анкета для командного чата: человек заполняет её и сразу попадает в проект. /answers — ответы таблицей (все анкеты), /answers проект и /answers json проект — выгрузка одного проекта в CSV или JSON, /votes — голоса.\n' +
     '• /digest проект — лента проекта: что нового в переписке рабочего чата и в голосовых, сжато и по дням, с предложениями на ревью. /digest all проект — по всей переписке. В рабочем чате мне нужны права администратора: /admin в чате повторяет просьбу о них.\n' +
     '• /club проект — приглашение для личных встреч: постоянная ссылка, QR-код и тексты для участника и мастера. Человек заполняет анкету и попадает в контакты проекта.\n' +
+    '• /desk — рабочий стол анкет: все, кто заполнил командную анкету, кнопки «Написать», этапы и задачи, которые ты даёшь координаторам.\n' +
     '• /offer — документ на согласование: пришли файл .md или .txt с подписью «/offer проект», я отправлю его в чат команды сразу или в назначенное время («Отправить позже»). В конце документа кнопки «Согласен с условиями» и «Хочу уточнить»; ответы приходят сюда.\n' +
     '• /invoice — счёт клиенту: файл .md или .txt с подписью «/invoice проект». Я дам ссылку для клиента; в конце счёта кнопки «Я оплатил(а)» с номером перевода и «Есть вопрос». Строка «Оплата звёздами: 900» в файле добавляет оплату звёздами Telegram, раздел «## После оплаты» я отправляю оплатившему звёздами.\n' +
     '• /map — карта проекта для команды: обзор (что сейчас есть), опрос и обучение на одной странице. Пришли файл .json с подписью «/map проект», я отправлю ссылку в чат команды; новый файл обновляет карту, ссылка остаётся.\n' +
@@ -619,7 +634,7 @@ async function onCommand(m, role, cmd, arg) {
   }
   if (cmd === 'cancel') { await db.setState(uid, {}); return say(chat, 'Отменил.'); }
   // what belongs to a project is for everybody who runs it; what belongs to the whole dashboard is the owner's
-  const LEAD = ['digest', 'onboard', 'club', 'announce', 'votes', 'answers', 'members', 'offer', 'map', 'invoice'];
+  const LEAD = ['digest', 'onboard', 'club', 'announce', 'votes', 'answers', 'members', 'offer', 'map', 'invoice', 'desk'];
   const WHOLE = ['ask', 'end', 'memory', 'forget', 'connect', 'usage', 'google', 'notes', 'backup', 'restore', 'invite', 'remove', 'admin'];
   if (!owner && WHOLE.includes(cmd)) return say(chat, WHOLE_ONLY);
   if (!owner && LEAD.includes(cmd) && role !== 'manager') return say(chat, LEADS_ONLY);
@@ -647,6 +662,7 @@ async function onCommand(m, role, cmd, arg) {
         : 'В этом месяце запросов к Claude с сервера ещё не было.');
   }
   if (cmd === 'onboard') return onboard(chat, arg);
+  if (cmd === 'desk') return deskCmd(chat, arg);
   if (cmd === 'club') return club(chat, arg);
   if (cmd === 'google') return googleCmd(chat, arg);
   if (cmd === 'notes') return notesCmd(chat);
@@ -929,6 +945,7 @@ async function setup() {
     if (boss) await T.tg('setMyCommands', { scope: { type: 'chat', chat_id: boss }, commands: base.slice(0, 2).concat([
       { command: 'ask', description: 'Сессия с Claude' },
       { command: 'digest', description: 'Лента проекта из переписки' },
+      { command: 'desk', description: 'Рабочий стол анкет и задачи' },
       { command: 'backup', description: 'Копия данных файлом' },
     ], base.slice(2)) }).catch((e) => console.warn('[bot] the owner\'s commands are not set:', e.message));
     await T.tg('setMyCommands', { scope: { type: 'all_group_chats' }, commands: [
