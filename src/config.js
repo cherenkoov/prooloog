@@ -63,7 +63,7 @@ cfg.ownerOnly = new Set(['money', 'contacts', 'messages', 'subs', 'activity', 'c
 // these, and only the records of their projects.
 cfg.managed = new Set(['money', 'contacts', 'messages', 'subs', 'clients', 'chats', 'audit']);
 // Kept by the server alone (onboarding answers, the desks of projects, edits of the forms, documents a team answers, maps of projects, referral codes, the journal of coins): the page never reads them, but backups carry them.
-cfg.serverOnly = ['joins', 'forms', 'transcripts', 'offers', 'maps', 'refs', 'coins', 'desks'];
+cfg.serverOnly = ['joins', 'forms', 'transcripts', 'offers', 'maps', 'refs', 'coins', 'desks', 'paths'];
 // what a backup restores: the data and the server's own records, without the journal
 cfg.allCollections = cfg.dataCollections.concat(cfg.serverOnly);
 

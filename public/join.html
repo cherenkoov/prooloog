@@ -139,6 +139,37 @@ textarea{min-height:110px;resize:vertical;line-height:1.4}
 .edm select{width:100%;min-height:50px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font:inherit;color:inherit}
 .edm input[type=number]{width:120px;min-height:50px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
 .edm .acts{display:flex;gap:10px}
+
+/* Skin «prooloog» (form.skin): the Prooloog brand — cream paper and navy ink (navy at night), a lime marker for
+   what is chosen, Fyodor for headings and Fliege Mono for small labels, the fonts of /works. */
+@font-face{font-family:"Fyodor";src:url(/works/fonts/Fyodor-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Fliege Mono";src:url(/works/fonts/FliegeMono-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+:root[data-skin="prooloog"]{
+  --bg:#F6F7ED; --surface:#ffffff; --surface2:#eef0e2; --ink:#001F3F; --mute:rgba(0,31,63,.62); --line:rgba(0,31,63,.16);
+  --accent:#001F3F; --on-accent:#F6F7ED; --crit:#c2362b; --pl-lime:#DBE64C; --pl-green:#74C365;
+  --display:"Fyodor","Golos Text",Impact,sans-serif; --mono:"Fliege Mono",ui-monospace,Consolas,monospace;
+}
+:root[data-skin="prooloog"][data-theme="dark"]{
+  --bg:#001428; --surface:#00284f; --surface2:#06305a; --ink:#F6F7ED; --mute:rgba(246,247,237,.66); --line:rgba(246,247,237,.18);
+  --accent:#DBE64C; --on-accent:#001F3F; --crit:#f2766a;
+}
+[data-skin="prooloog"] .kick,[data-skin="prooloog"] .tag,[data-skin="prooloog"] .q-of{font:400 12px/1.4 var(--mono);letter-spacing:0;text-transform:none;color:var(--mute)}
+[data-skin="prooloog"] .h1{font:700 clamp(36px,11vw,52px)/1 var(--display);letter-spacing:0;overflow-wrap:normal;text-wrap:balance}
+[data-skin="prooloog"] .h2{font:700 30px/1.05 var(--display);letter-spacing:0}
+[data-skin="prooloog"] .card h3,[data-skin="prooloog"] .po-n{font-family:var(--display);font-weight:700}
+[data-skin="prooloog"] .q-l .req{color:var(--pl-green)}
+[data-skin="prooloog"] .facts,[data-skin="prooloog"] .card,[data-skin="prooloog"] .o,[data-skin="prooloog"] .agree,
+[data-skin="prooloog"] input[type=text],[data-skin="prooloog"] input[type=tel],[data-skin="prooloog"] input[type=email],[data-skin="prooloog"] input[type=url],[data-skin="prooloog"] textarea{border-radius:16px;border-width:1.5px}
+[data-skin="prooloog"] .fact b{background:var(--pl-lime);color:#001F3F;font-family:var(--mono)}
+[data-skin="prooloog"] .btn{border-radius:999px}
+[data-skin="prooloog"] .btn.pri{font-family:var(--mono);font-weight:400;font-size:15px}
+[data-skin="prooloog"] .o.on,[data-skin="prooloog"] .agree.on{border-color:var(--pl-green);background:color-mix(in srgb,var(--pl-lime) 28%,var(--surface))}
+[data-skin="prooloog"] .o.on .mk,[data-skin="prooloog"] .agree.on .mk{background:var(--pl-green);border-color:var(--pl-green);color:#001F3F}
+[data-skin="prooloog"] .opts.row .o.on{background:var(--pl-lime);border-color:var(--pl-lime);color:#001F3F}
+[data-skin="prooloog"][data-theme="dark"] .o.on,[data-skin="prooloog"][data-theme="dark"] .agree.on{background:rgba(219,230,76,.16)}
+[data-skin="prooloog"] .seg.on i{background:var(--pl-green)}
+[data-skin="prooloog"] .seg.cur i{background:var(--pl-lime);box-shadow:inset 0 0 0 1px var(--ink)}
+[data-skin="prooloog"] .ok{background:var(--pl-lime);color:#001F3F}
 </style>
 </head>
 <body>
@@ -292,7 +323,7 @@ function hello(){
   var polls=(F.polls||[]).length?(F.pollsNote||'проголосовать'):'';
   return '<div class="body pad-b"><p class="kick">'+esc(F.kicker||'Анкета')+'</p><h1 class="h1">'+esc(F.title)+'</h1><p class="lead">'+(first?esc(first)+', здравствуйте! ':'')+esc(F.intro||'')+'</p>'+
     '<div class="facts"><div class="fact"><b>1</b><span>'+n+' '+plural(n,'вопрос','вопроса','вопросов')+', '+esc(F.coreTime||'пара минут')+'. Почти везде достаточно нажать на вариант.</span></div>'+
-    '<div class="fact"><b>2</b><span>'+(card?'Некоторые ответы раскрываются парой уточняющих вопросов. После отправки откроется страница о проекте «'+esc(info.project)+'».':'Сразу после отправки вы в проекте «'+esc(info.project)+'»: видите задачи команды и можете вести свои.')+'</span></div>'+
+    '<div class="fact"><b>2</b><span>'+(card?'Некоторые ответы раскрываются парой уточняющих вопросов. После отправки откроется страница о проекте «'+esc(info.project)+'».':F.after?esc(F.after):'Сразу после отправки вы в проекте «'+esc(info.project)+'»: видите задачи команды и можете вести свои.')+'</span></div>'+
     (polls?'<div class="fact"><b>3</b><span>В конце можно '+esc(polls)+'.</span></div>':'')+'</div>'+
     edBtn('form','','Изменить заголовок и тексты')+
     (preview?'<button class="link" data-act="pv-home">Показать, что человек видит после анкеты</button>':'')+
@@ -519,6 +550,7 @@ function fail(e){
 if(!token){note='В ссылке нет кода анкеты.';scr='error';render()}
 else api('GET','').then(function(j){
   info=j;F=j.form;card=j.access==='card';document.title=F.title;
+  if(/^[a-z-]{1,24}$/.test(F.skin||''))document.documentElement.setAttribute('data-skin',F.skin);
   if(preview){me=j.me;A={};agreed=false;scr='hello';render();return tell()}
   if(!initData){scr='gate';return render()}
   return api('POST','/me',{initData:initData}).then(function(m){
