@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Чистый четверг: анонс</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@500;600;700&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+/* Kit for the announcement of the open lecture «Чистый четверг» (Буковы), built on the EcoChakra kit.
+   Layout idea: one column for a phone. A sticky header with two tabs: the instruction (steps as cards, every
+   field a row with its own copy button, every picture with its own download button) and the plan (the team,
+   a month of tasks, then the tasks of the chosen day or of the whole plan with who does it and a tick). */
+:root{
+  --bg:#eef0f6;--surface:#fff;--surface2:#f3f4f9;--ink:#151a2e;--mute:#5a6178;--line:#d7dbe8;
+  --accent:#24336e;--on-accent:#fff;--sun:#b8770c;--sun-bg:#fbf0d9;--ok:#1f7a4d;--ok-bg:#dcece2;--crit:#b3372c;
+  --display:"Geologica","Onest",system-ui,sans-serif;--body:"Onest",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--r:16px;
+  color-scheme:light;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);-webkit-text-size-adjust:100%;padding-bottom:env(safe-area-inset-bottom)}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+h1,h2,h3,p,ol,ul{margin:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top-in{max-width:640px;margin:0 auto;padding:12px 16px 10px;display:flex;flex-direction:column;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font:700 17px/1.1 var(--display)}
+.brand i{flex:none;width:28px;height:28px;border-radius:50%;background:#d9b864;box-shadow:inset 0 0 0 7px #24336e}
+.brand small{display:block;font:500 12px var(--body);color:var(--mute)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.seg button{min-height:40px;border-radius:10px;font-weight:600;font-size:15px;color:var(--mute)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+
+main{max-width:640px;margin:0 auto;padding:16px 16px 40px;display:flex;flex-direction:column;gap:16px}
+h1{font:700 26px/1.15 var(--display);letter-spacing:-.02em}
+h2{font:600 19px/1.25 var(--display);letter-spacing:-.01em}
+h3{font:600 15px/1.3 var(--body)}
+.lead{color:var(--mute)}
+.small{font-size:13px;color:var(--mute)}
+.kick{font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px;scroll-margin-top:130px}
+.step{display:flex;gap:12px;align-items:center}
+.step b{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;font:700 15px var(--display)}
+ol.how{padding-left:22px;display:flex;flex-direction:column;gap:6px}
+ol.how li::marker{color:var(--accent);font-weight:600}
+.note{padding:10px 12px;border-radius:12px;background:var(--sun-bg);color:#6e4a07;font-size:14px}
+
+/* the table: one row per field, value under the label, a copy button on the right */
+.rows{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px;background:var(--surface)}
+.row+.row{border-top:1px solid var(--line)}
+.row .k{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.row .v{white-space:pre-wrap;word-break:break-word;font-size:15px}
+.row .v.long{font-size:14px;line-height:1.45}
+.row.long{grid-template-columns:1fr}
+.row.long .btn{justify-self:start}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:14px;white-space:nowrap;color:var(--ink);text-decoration:none;transition:background-color .12s,border-color .12s,transform .06s}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.done{background:var(--ok-bg);border-color:var(--ok-bg);color:var(--ok)}
+.btn svg{width:16px;height:16px;flex:none}
+.btn.wide{width:100%}
+
+.media{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.thumb{display:flex;flex-direction:column;gap:6px}
+.thumb img,.thumb video{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;background:var(--surface2);border:1px solid var(--line);display:block}
+.thumb.tall img,.thumb.tall video{aspect-ratio:9/16}
+.thumb.sq img{aspect-ratio:1;border-radius:50%}
+.thumb span{font-size:12px;color:var(--mute);text-align:center}
+.vin{width:100%;min-height:40px;margin-top:6px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.vin:focus{outline:none;border-color:var(--accent)}
+.vid{display:grid;grid-template-columns:minmax(0,180px) 1fr;gap:12px;align-items:start}
+.vid video{width:100%;aspect-ratio:9/16;border-radius:12px;background:#000;display:block}
+@media (max-width:360px){.vid{grid-template-columns:1fr}}
+.pnum{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:99px;background:var(--surface2);font:700 14px var(--display)}
+.tag{display:inline-flex;align-items:center;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--surface2);color:var(--mute);white-space:nowrap}
+.tag.post{background:#e1e5f3;color:var(--accent)}.tag.reels{background:#f3e4ef;color:#8a2d6b}.tag.story{background:var(--sun-bg);color:var(--sun)}.tag.prep{background:#e4e9f3;color:#2d4a8a}
+.tag.ok{background:var(--ok-bg);color:var(--ok)}
+.sp{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+
+/* plan */
+.team{display:flex;gap:6px;flex-wrap:wrap}
+.chip{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-size:14px;font-weight:500}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chip .x{color:var(--mute);font-size:16px;line-height:1}
+.add{display:flex;gap:8px}
+.add input{flex:1;min-width:0;min-height:40px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.add input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.bar{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.bar span{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .wd{font-size:11px;color:var(--mute);text-align:center;text-transform:uppercase;padding-bottom:2px}
+.cal button{position:relative;aspect-ratio:1;min-height:40px;border-radius:12px;border:1px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:600 15px var(--display)}
+.cal button.out{color:#b5c2b9}
+.cal button.today{border-color:var(--sun)}
+.cal button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.cal .dots{display:flex;gap:2px;height:5px}
+.cal .dots i{width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.cal .dots i.d{background:#a9b3d6}
+.cal button[aria-pressed="true"] .dots i{background:#fff}
+.cal button[aria-pressed="true"] .dots i.d{background:#a9b3d6}
+.mhead{display:flex;align-items:center;justify-content:space-between}
+.mhead button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:18px}
+.filters{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
+.filters::-webkit-scrollbar{display:none}
+.day h3{font:600 16px var(--display);margin:4px 0 8px}
+.task{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.task+.task{margin-top:8px}
+.task.is-done{background:var(--surface2)}
+.task.is-done .tt{text-decoration:line-through;color:var(--mute)}
+.tick{width:28px;height:28px;border-radius:9px;border:2px solid #b9c9bd;background:var(--bg);display:grid;place-items:center;margin-top:1px}
+.tick svg{width:16px;height:16px;opacity:0}
+.task.is-done .tick{background:var(--accent);border-color:var(--accent)}
+.task.is-done .tick svg{opacity:1}
+.tt{font-weight:600;font-size:15px;line-height:1.35}
+.tmeta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.who{appearance:none;-webkit-appearance:none;min-height:32px;padding:0 28px 0 10px;border-radius:99px;border:1px solid var(--line);background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235a6b61' stroke-width='1.5'/%3E%3C/svg%3E") right 10px center/10px no-repeat;font-size:13px;font-weight:600;max-width:100%}
+.who.set{background-color:#e1e5f3;border-color:#c7cee6;color:var(--accent)}
+.lnk{font-size:13px;font-weight:600;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.by{font-size:12px;color:var(--mute);margin-top:4px}
+.empty{padding:18px;border:1px dashed var(--line);border-radius:14px;color:var(--mute);text-align:center;font-size:14px}
+.log li{font-size:13px;color:var(--mute);padding:6px 0;border-bottom:1px solid var(--line);list-style:none}
+.log li:last-child{border-bottom:0}
+.log{padding:0}
+
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:14px;font-weight:500;font-size:14px;max-width:min(92vw,420px);box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.dlg{position:fixed;inset:0;z-index:40;background:rgba(10,20,15,.45);display:flex;align-items:flex-end;justify-content:center}
+.dlg-in{background:var(--surface);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+@media (min-width:600px){.dlg{align-items:center}.dlg-in{border-radius:20px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="brand"><i aria-hidden="true"></i><div>Чистый четверг: анонс лекции<small>Набор для публикации в Prooloog</small></div></div>
+  <div class="seg" role="tablist"><button id="t-how" role="tab" aria-pressed="true">Инструкция</button><button id="t-plan" role="tab" aria-pressed="false">Контент-план</button></div>
+</div></header>
+
+<main id="how"></main>
+<main id="plan" hidden></main>
+<div id="dlg"></div>
+<div id="toast" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var TG=window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData?Telegram.WebApp:null;
+if(TG){try{TG.ready();TG.expand()}catch(e){}}
+var BASE=location.pathname.replace(/\/+$/,'');
+var IC={copy:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="5" width="8.5" height="8.5" rx="2"/><path d="M10.5 5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1H5"/></svg>',
+  dl:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10"/></svg>',
+  ok:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>'};
+
+/* ---------- content ---------- */
+// [ВРЕМЯ] and [ССЫЛКА] are filled from the fields of step 1 (kept in this browser) before a text is shown or copied
+var V=(function(){try{return JSON.parse(localStorage.getItem('kit.v')||'{}')||{}}catch(e){return {}}})();
+function fill(t){return String(t).replace(/\[ВРЕМЯ\]/g,V.time||'[ВРЕМЯ]').replace(/\[ССЫЛКА\]/g,V.link||'[ССЫЛКА]')}
+var TAGS='#всеясветнаяграмота #буковник #царьгорох #чистыйчетверг #открытыйурок';
+var POSTS=[
+ {n:1,id:'p-goroh',kind:'post',who:'Михаил · Telegram-канал',title:'Пост в канале',date:'2026-12-02',files:[['afisha_tg.png','Афиша'],['goroh_svet.jpg','Плакат «Свет»']],
+  hint:'Одна картинка на выбор: афиша или плакат Михаила «Этот и Тот Свет».',
+  text:'Чистый четверг. Очищаем разум светом знаний\n\nВ четверг, 3 декабря, в [ВРЕМЯ] по Москве проведу открытую лекцию по ВсеЯСветной Грамоте.\n\nРасскажу, с чего начинать, если ты только открываешь Грамоту, и как подступиться к Буковнику, если он давно лежит на полке. Отвечу на вопросы вживую: и тем, кто делает первые шаги, и тем, кто изучает давно.\n\nПриходи сам и зови тех, кому пора.\n\nЗаписаться: [ССЫЛКА]\nБот пришлёт ссылку на эфир и напомнит перед началом.',tags:''},
+ {n:2,id:'p-ana',kind:'post',who:'Анастасия · Instagram',title:'Карусель «Изучаем Буковник вживую»',date:'2026-12-02',files:[['karusel_1.png','Слайд 1'],['karusel_2.png','Слайд 2'],['karusel_3.png','Слайд 3'],['karusel_4.png','Слайд 4'],['karusel_5.png','Слайд 5']],
+  hint:'Если карусель не нужна, вместо неё подойдёт одна афиша из шага «Сторис».',
+  text:'Чистый четверг ✨ Очищаем разум светом знаний\n\nВы часто спрашиваете меня, с чего начать Грамоту, как читать Буковник и откуда вести линию, когда пишешь Букову.\n\nВ четверг, 3 декабря, в [ВРЕМЯ] по Москве Михаил Корбашов, Царь Горох, проведёт открытую лекцию. Больше 20 лет он изучает и передаёт ВсеЯСветную Грамоту, издаёт Буковник. Можно прийти со своими вопросами и задать их вживую.\n\nПодойдёт и тем, кто только начинает, и тем, кто купил Буковник и отложил до лучших времён. Это время пришло 🕊️\n\nНапишите «+» в комментариях, и я пришлю ссылку на запись.',tags:TAGS},
+ {n:3,id:'p-ana-story',kind:'story',who:'Анастасия · сторис',title:'Сторис со ссылкой',date:'2026-12-02',files:[['afisha.png','Афиша']],
+  hint:'Афишу положить фоном, текст ниже вписать поверх или не писать вовсе: на афише всё уже есть. Наклейка «Ссылка» ведёт на запись. После публикации сохранить в хайлайт.',
+  text:'Чистый четверг\nОчищаем разум светом знаний\nОткрытая лекция Царя Гороха\n3 декабря, [ВРЕМЯ] МСК\nЗапись по ссылке 👇',tags:'',link:true},
+ {n:4,id:'p-ana-tg',kind:'post',who:'Анастасия · Telegram-канал',title:'Пост в канале',date:'2026-12-02',files:[['afisha_tg.png','Афиша']],
+  text:'Чистый четверг. Очищаем разум светом знаний 🕊️\n\n3 декабря, [ВРЕМЯ] по Москве: открытая лекция Михаила Корбашова, Царя Гороха, по ВсеЯСветной Грамоте.\n\nС чего начинать, как читать Буковник, ответы на ваши вопросы вживую. Для тех, кто только пробуждается, и для тех, кто давно в пути.\n\nЗаписаться: [ССЫЛКА]',tags:''},
+ {n:5,id:'p-alex',kind:'post',who:'Александр · личный аккаунт',title:'Пост от организатора',date:'2026-12-02',files:[['svet_znaniy.jpg','Рисунок'],['afisha_tg.png','Афиша']],
+  hint:'Рисунок взят из сети, автор неизвестен. Если не хочется рисковать, ставьте афишу.',
+  text:'Чистый четверг. Очищаем разум светом знаний\n\nПару месяцев назад я познакомился с ВсеЯСветной Грамотой и понял, что хочу не просто читать о ней, а учиться у тех, кто передаёт её живым словом.\n\nВ четверг, 3 декабря, в [ВРЕМЯ] по Москве Михаил Корбашов, Царь Горох, проведёт открытую лекцию. Я помогаю её организовать: регистрацию, напоминания и запись лекции беру на себя.\n\nЕсли вам интересно, откуда пришли наши буквы и что в них скрыто, приходите. Можно задать свои вопросы.\n\nЗаписаться: [ССЫЛКА]',tags:''},
+ {n:6,id:'p-dm',kind:'prep',who:'Анастасия · директ',title:'Ответ тем, кто написал «+»',date:'2026-12-02',files:[],
+  hint:'Отвечать в директ каждому, кто оставил «+» под каруселью. Последний раз перед самой лекцией.',
+  text:'Спасибо! Записаться на лекцию можно здесь: [ССЫЛКА]\nБот пришлёт ссылку на эфир и напомнит перед началом. До встречи в четверг 🕊️',tags:''},
+ {n:7,id:'p-today',kind:'story',who:'Анастасия и Михаил · сторис',title:'Сторис «Сегодня»',date:'2026-12-03',files:[['afisha_tg.png','Афиша']],
+  hint:'Утром в день лекции. Наклейка «Ссылка» на запись.',
+  text:'Сегодня, [ВРЕМЯ] МСК\nЧистый четверг: открытая лекция Царя Гороха\nНовичок и знающая — на одном уроке\nЗапись по ссылке 👇',tags:'',link:true},
+ {n:8,id:'p-thanks',kind:'post',who:'Все три аккаунта',title:'Спасибо после лекции',date:'2026-12-04',files:[],
+  warn:'Сначала спросить Михаила, можно ли делиться записью лекции.',
+  text:'Спасибо всем, кто пришёл на «Чистый четверг» 🕊️\n\nМихаил отвечал и тем, кто только открывает Грамоту, и тем, кто изучает её давно. Если не успели прийти, напишите «+», и мы пришлём запись.\n\nСледующие встречи будут здесь же. Расскажите в комментариях, какой вопрос разобрать в следующий раз.',tags:''}
+];
+var KIND={post:'Пост',reels:'Reels',story:'Сторис',prep:'Задача'};
+var HL=[];var MODE='have';function vAcc(){}function vProf(){}
+
+/* ---------- copy and download ---------- */
+var CLIP={};var clipN=0;
+function clip(text){var id='c'+(++clipN);CLIP[id]=text;return id}
+function copyBtn(text,label){return '<button class="btn" data-copy="'+clip(text)+'" aria-label="Скопировать'+(label?': '+esc(label):'')+'">'+IC.copy+'<span>Копировать</span></button>'}
+function fileUrl(f,dl){return BASE+'/'+encodeURIComponent(f)+(dl?'?dl=1':'')}
+function dlBtn(f,label,wide){return '<button class="btn'+(wide?' wide':'')+'" data-dl="'+esc(f)+'">'+IC.dl+'<span>'+esc(label||'Скачать')+'</span></button>'}
+function copyText(text){
+  function fallback(){var t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();t.setSelectionRange(0,text.length);var ok=false;try{ok=document.execCommand('copy')}catch(e){}document.body.removeChild(t);return ok}
+  if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(text).then(function(){return true},function(){return fallback()});
+  return Promise.resolve(fallback());
+}
+function download(f){
+  var abs=location.origin+fileUrl(f,true);
+  if(TG&&TG.downloadFile&&TG.isVersionAtLeast&&TG.isVersionAtLeast('8.0')){try{TG.downloadFile({url:abs,file_name:f});return}catch(e){}}
+  var a=document.createElement('a');a.href=fileUrl(f,true);a.download=f;document.body.appendChild(a);a.click();a.remove();
+  toast(/iPhone|iPad/.test(navigator.userAgent)?'Файл в «Загрузках». Для галереи: удерживайте картинку → «Сохранить в Фото»':'Скачивание началось');
+}
+var tt;function toast(t){$('toast').innerHTML='<div class="toast">'+esc(t)+'</div>';clearTimeout(tt);tt=setTimeout(function(){$('toast').innerHTML=''},2600)}
+
+/* ---------- instruction ---------- */
+function step(n,title){return '<div class="step"><b>'+n+'</b><h2>'+esc(title)+'</h2></div>'}
+function row(k,v,long,noCopy){return '<div class="row'+(long?' long':'')+'"><div><div class="k">'+esc(k)+'</div><div class="v'+(long?' long':'')+'">'+esc(v)+'</div></div>'+(noCopy?'':copyBtn(v,k))+'</div>'}
+function fmtDay(s){var d=new Date(s+'T12:00:00');return d.getDate()+' '+['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][d.getMonth()]}
+function field(id,label,ph,val){return '<label class="row" style="grid-template-columns:1fr"><span class="k">'+esc(label)+'</span><input id="'+id+'" class="vin" placeholder="'+esc(ph)+'" value="'+esc(val||'')+'" autocomplete="off" autocapitalize="off"></label>'}
+function vHow(){
+  var miss=[!V.time&&'время',!V.link&&'ссылка'].filter(Boolean);
+  var h='<div><p class="kick">Инструкция</p><h1>Анонс лекции «Чистый четверг»</h1><p class="lead" style="margin-top:6px">Открытая лекция Михаила Корбашова, Царя Гороха, в четверг, 3 декабря. Анонс выходит с трёх аккаунтов: Михаила, Анастасии и Александра. Тексты копируются кнопкой, картинки скачиваются прямо отсюда. Что и когда делать — во вкладке «Контент-план».</p></div>';
+  h+='<section class="card" id="s-prep">'+step(1,'Подготовка')+
+    '<p class="small">Впишите время и ссылку: они сами подставятся во все тексты на этой странице. Поля хранятся в этом браузере, поэтому каждому из команды нужно вписать их у себя.</p>'+
+    '<div class="rows">'+field('v-time','Время по Москве','например, 20:30',V.time)+field('v-link','Ссылка для участника','t.me/<бот>?start=ev_…',V.link)+'</div>'+
+    (miss.length?'<div class="note">Пока не вписано: '+miss.join(' и ')+'. В текстах вместо них стоят [ВРЕМЯ] и [ССЫЛКА].</div>':'')+
+    '<ol class="how"><li>Узнать у Михаила время. Про пятницу он писал «не раньше 20:30».</li>'+
+    '<li>Выбрать площадку. Бесплатный Zoom обрывает встречу через 40 минут, поэтому нужен Zoom Pro, Zoom Михаила, YouTube-эфир или видеочат в Telegram.</li>'+
+    '<li>Prooloog → проект «Буковы» → новое событие: название «Чистый четверг. Открытая лекция», 3 декабря, время, пояс «Москва», ссылка на созвон. Напоминания за 1 день и за 1 час.</li>'+
+    '<li>Скопировать «Ссылку для участника» и вписать её в поле выше.</li>'+
+    '<li>Бесплатный Render засыпает через 15 минут, и напоминания не уходят. Включить пингер (например, cron-job.org раз в 10 минут на prooloog.onrender.com/healthz) или платный тариф.</li></ol></section>';
+  var page=location.origin+location.pathname;
+  var ask='Михаил, Анастасия, вот анонс лекции в четверг: тексты и картинки для каждого аккаунта и план по дням. Посмотрите, пожалуйста, и напишите, что поправить.\n'+page;
+  h+='<section class="card" id="s-approve">'+step(2,'Согласовать')+'<p class="small">Отправьте Михаилу и Анастасии ссылку на эту страницу. Публикуем после их «да».</p><div class="rows">'+row('Сообщение',ask,true)+'</div></section>';
+  h+='<section class="card" id="s-posts">'+step(3,'Выложить анонс')+'<ol class="how">'+
+    '<li>Instagram, карусель: «+» → «Публикация» → значок с двумя квадратами → слайды по порядку 1→5. Значком рамки оставьте формат 4:5. Вставьте подпись и хэштеги → «Поделиться».</li>'+
+    '<li>Сторис: «+» → «История» → афиша → наклейка «Ссылка» → вставьте ссылку для участника.</li>'+
+    '<li>Telegram-канал: скрепка → картинка → вставьте текст в подпись → «Отправить». Если текст длиннее подписи, отправьте картинку и текст двумя сообщениями.</li>'+
+    '<li>После публикации отметьте задачу во вкладке «Контент-план».</li></ol></section>';
+  POSTS.forEach(function(p){
+    var text=fill(p.text);
+    h+='<section class="card" id="'+p.id+'"><div class="sp"><div class="step"><span class="pnum">'+p.n+'</span><div><p class="small">'+esc(p.who)+'</p><h2>'+esc(p.title)+'</h2></div></div><span class="tag '+p.kind+'">'+KIND[p.kind]+' · '+fmtDay(p.date)+'</span></div>'+
+      (p.warn?'<div class="note">'+esc(p.warn)+'</div>':'')+(p.hint?'<p class="small">'+esc(p.hint)+'</p>':'')+
+      (p.files.length?'<div class="media">'+p.files.map(function(f){return '<div class="thumb"><img src="'+fileUrl(f[0])+'" alt="'+esc(p.title+', '+f[1])+'" loading="lazy">'+dlBtn(f[0],f[1])+'</div>'}).join('')+'</div>'+(p.files.length>2?'<button class="btn pri wide" data-dlall="'+esc(p.id)+'">'+IC.dl+'<span>Скачать все '+p.files.length+'</span></button>':''):'')+
+      '<div class="rows">'+row(p.kind==='story'?'Текст на сторис':p.kind==='prep'?'Текст ответа':'Подпись',text,true)+(p.tags?row('Хэштеги',p.tags,true):'')+(p.link?row('Ссылка для наклейки',V.link||'[ССЫЛКА]'):'')+'</div>'+
+      (p.tags?copyBtn(text+'\n\n'+p.tags,'Подпись и хэштеги').replace('class="btn"','class="btn pri wide"').replace('<span>Копировать</span>','<span>Копировать подпись и хэштеги</span>'):'')+'</section>';
+  });
+  h+='<section class="card" id="s-day">'+step(4,'День лекции')+'<ol class="how">'+
+    '<li>Днём проверьте, что напоминания за день и за час пришли (запишитесь по ссылке сами).</li>'+
+    '<li>За 30 минут: тестовый созвон с Михаилом. Звук, камера, демонстрация экрана, если нужна.</li>'+
+    '<li>Ведущий — соорганизатор созвона: впускает людей, выключает лишние микрофоны, собирает вопросы из чата.</li>'+
+    '<li>Включите запись в самом начале.</li></ol></section>';
+  h+='<section class="card" id="s-after">'+step(5,'После лекции')+'<ol class="how">'+
+    '<li>Запись (видео или только звук) передайте Claude: расшифровка делается локально, затем разбор лекции и черновик первого урока.</li>'+
+    '<li>Соберите вопросы слушателей в один список: из них станет понятно, с чего начинать курс.</li>'+
+    '<li>Итоги в чат команды: сколько записались по ссылке, сколько пришло, сколько «+» под каруселью.</li></ol></section>';
+  $('how').innerHTML=h;
+}
+document.addEventListener('change',function(e){
+  if(e.target.id!=='v-time'&&e.target.id!=='v-link')return;
+  V.time=$('v-time').value.trim();V.link=$('v-link').value.trim();
+  try{localStorage.setItem('kit.v',JSON.stringify(V))}catch(x){}
+  var y=window.scrollY;vHow();window.scrollTo(0,y);toast('Подставлено во все тексты');
+});
+
+/* ---------- plan ---------- */
+var PLAN={tasks:[]},S={tasks:{},team:[],log:[]},F={day:'',filter:'all',month:'2026-12'};
+var ME=TG?'':(function(){try{return localStorage.getItem('kit.me')||''}catch(e){return ''}})();
+function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function tState(id){return S.tasks[id]||{}}
+function shown(){
+  return PLAN.tasks.filter(function(t){var s=tState(t.id);
+    if(F.filter==='open'&&s.done)return false;
+    if(F.filter==='done'&&!s.done)return false;
+    if(F.filter==='free'&&s.who)return false;
+    if(F.filter.indexOf('p:')===0&&s.who!==F.filter.slice(2))return false;
+    return true});
+}
+function calHtml(list){
+  var y=+F.month.slice(0,4),m=+F.month.slice(5,7)-1,first=new Date(y,m,1),start=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),td=todayStr(),h='';
+  ['пн','вт','ср','чт','пт','сб','вс'].forEach(function(w){h+='<div class="wd">'+w+'</div>'});
+  for(var i=0;i<start;i++)h+='<span></span>';
+  for(var d=1;d<=days;d++){
+    var ds=F.month+'-'+String(d).padStart(2,'0'),ts=list.filter(function(t){return t.date===ds}),dots=ts.slice(0,4).map(function(t){return '<i class="'+(tState(t.id).done?'d':'')+'"></i>'}).join('');
+    h+='<button data-day="'+ds+'" class="'+(ds===td?'today':'')+'" aria-pressed="'+(F.day===ds)+'" aria-label="'+fmtDay(ds)+', задач: '+ts.length+'"><span class="num">'+d+'</span><span class="dots">'+dots+'</span></button>';
+  }
+  return h;
+}
+function taskHtml(t){
+  var s=tState(t.id),opts='<option value="">Кто делает?</option>'+S.team.map(function(n){return '<option'+(s.who===n?' selected':'')+'>'+esc(n)+'</option>'}).join('');
+  return '<div class="task'+(s.done?' is-done':'')+'"><button class="tick" data-tick="'+t.id+'" aria-pressed="'+!!s.done+'" aria-label="'+(s.done?'Снять отметку':'Отметить сделанным')+': '+esc(t.title)+'">'+IC.ok.replace('currentColor','#fff')+'</button>'+
+    '<div><div class="tt">'+esc(t.title)+'</div><div class="tmeta"><span class="tag '+t.kind+'">'+KIND[t.kind]+'</span>'+
+    '<select class="who'+(s.who?' set':'')+'" data-who="'+t.id+'" aria-label="Ответственный">'+opts+'</select>'+
+    (t.ref?'<a class="lnk" href="#'+t.ref+'" data-go="'+t.ref+'">Материалы</a>':'')+'</div>'+
+    (s.by?'<div class="by">'+(s.done?'Отметил(а)':'Изменил(а)')+' '+esc(s.by)+', '+when(s.at)+'</div>':'')+'</div></div>';
+}
+function when(iso){if(!iso)return '';var d=new Date(iso);return fmtDay(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))+' в '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function vPlan(){
+  var all=PLAN.tasks,done=all.filter(function(t){return tState(t.id).done}).length,list=shown(),pct=all.length?Math.round(done/all.length*100):0;
+  var byDay={};(F.day?list.filter(function(t){return t.date===F.day}):list).forEach(function(t){(byDay[t.date]=byDay[t.date]||[]).push(t)});
+  var mName=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'][+F.month.slice(5,7)-1]+' '+F.month.slice(0,4);
+  var chip=function(v,l){return '<button class="chip" data-f="'+esc(v)+'" aria-pressed="'+(F.filter===v)+'">'+esc(l)+'</button>'};
+  var h='<div><p class="kick">Контент-план</p><h1>До и после лекции</h1><p class="lead" style="margin-top:6px">Выберите ответственного у каждой задачи и ставьте галочку, когда готово. Отметки видит вся команда.</p></div>';
+  h+='<section class="card"><div class="sp"><h2>Готово '+done+' из '+all.length+'</h2><span class="small num">'+pct+'%</span></div><div class="bar"><span style="width:'+pct+'%"></span></div></section>';
+  h+='<section class="card"><h2>Команда</h2><div class="team">'+(S.team.length?S.team.map(function(n){return '<span class="chip">'+esc(n)+'<button class="x" data-rm="'+esc(n)+'" aria-label="Убрать '+esc(n)+'">×</button></span>'}).join(''):'<span class="small">Добавьте Михаила, Анастасию и Александра, чтобы назначать задачи.</span>')+'</div>'+
+    '<form class="add" id="f-team"><input id="team-in" maxlength="40" placeholder="Имя" autocomplete="off" aria-label="Имя участника"><button class="btn pri" type="submit">Добавить</button></form>'+
+    (TG?'':'<p class="small">Вы отмечаете как: <b>'+(ME?esc(ME):'не указано')+'</b> · <button class="lnk" data-me>'+(ME?'изменить':'указать имя')+'</button></p>')+'</section>';
+  h+='<section class="card"><div class="mhead"><button data-mon="-1" aria-label="Предыдущий месяц">‹</button><h2>'+mName+'</h2><button data-mon="1" aria-label="Следующий месяц">›</button></div><div class="cal">'+calHtml(list)+'</div>'+
+    (F.day?'<button class="btn" data-day="">Показать все дни</button>':'<p class="small">Нажмите на день, чтобы увидеть только его задачи.</p>')+'</section>';
+  h+='<div class="filters">'+chip('all','Все')+chip('open','Не сделано')+chip('free','Без ответственного')+chip('done','Сделано')+S.team.map(function(n){return chip('p:'+n,n)}).join('')+'</div>';
+  var keys=Object.keys(byDay).sort();
+  h+=keys.length?keys.map(function(d){return '<section class="day"><h3>'+fmtDay(d)+(d===todayStr()?' · сегодня':'')+'</h3>'+byDay[d].map(taskHtml).join('')+'</section>'}).join(''):'<div class="empty">Задач по этому фильтру нет.</div>';
+  if(S.log.length)h+='<section class="card"><h2>Последние изменения</h2><ul class="log">'+S.log.slice(-8).reverse().map(function(l){return '<li>'+esc(l.by)+': '+esc(nice(l.text))+' · '+when(l.at)+'</li>'}).join('')+'</ul></section>';
+  $('plan').innerHTML=h;
+}
+function nice(text){return String(text).replace(/: ([a-z0-9-]+)$/,function(m,id){var t=PLAN.tasks.find(function(x){return x.id===id});return ': '+(t?t.title:id)})}
+
+/* ---------- server ---------- */
+var busy=false;
+function load(){return fetch(BASE+'/state',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j){S=j;if(!$('plan').hidden&&!busy&&!document.querySelector('.dlg')&&document.activeElement.tagName!=='SELECT'&&document.activeElement.tagName!=='INPUT')vPlan()}}).catch(function(){})}
+function send(body){
+  if(!TG&&!ME){askName(function(){send(body)});return}
+  busy=true;body.initData=TG?TG.initData:'';body.by=ME;
+  return fetch(BASE+'/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})}).then(function(x){
+    busy=false;if(x.ok){S=x.j;vPlan()}else{toast(x.j&&x.j.error||'Не сохранилось');vPlan()}
+  }).catch(function(){busy=false;toast('Нет связи с сервером, отметка не сохранилась');vPlan()});
+}
+function askName(then){
+  $('dlg').innerHTML='<div class="dlg" data-close><form class="dlg-in" id="f-me"><h2>Как вас зовут?</h2><p class="small">Имя увидят рядом с вашими отметками.</p>'+
+    (S.team.length?'<div class="team">'+S.team.map(function(n){return '<button type="button" class="chip" data-pick="'+esc(n)+'">'+esc(n)+'</button>'}).join('')+'</div>':'')+
+    '<div class="add"><input id="me-in" maxlength="40" placeholder="Имя" value="'+esc(ME)+'"><button class="btn pri" type="submit">Готово</button></div></form></div>';
+  var set=function(n){n=String(n||'').trim();if(!n)return;ME=n;try{localStorage.setItem('kit.me',n)}catch(e){}$('dlg').innerHTML='';vPlan();if(then)then()};
+  $('f-me').onsubmit=function(e){e.preventDefault();set($('me-in').value)};
+  $('dlg').querySelectorAll('[data-pick]').forEach(function(b){b.onclick=function(){set(b.getAttribute('data-pick'))}});
+  $('dlg').firstChild.onclick=function(e){if(e.target===this)$('dlg').innerHTML=''};
+}
+
+/* ---------- events ---------- */
+function tab(which){
+  $('how').hidden=which!=='how';$('plan').hidden=which!=='plan';
+  $('t-how').setAttribute('aria-pressed',which==='how');$('t-plan').setAttribute('aria-pressed',which==='plan');
+  if(which==='plan')vPlan();
+  try{history.replaceState(null,'',which==='plan'?'#plan':location.pathname)}catch(e){}
+  window.scrollTo(0,0);
+}
+$('t-how').onclick=function(){tab('how')};$('t-plan').onclick=function(){tab('plan')};
+document.addEventListener('click',function(e){
+  var b=e.target.closest('button,a');if(!b)return;
+  if(b.hasAttribute('data-copy')){var text=CLIP[b.getAttribute('data-copy')];copyText(text).then(function(ok){if(!ok){toast('Не скопировалось: выделите текст вручную');return}var s=b.querySelector('span'),was=s.textContent;b.classList.add('done');s.textContent='Скопировано';setTimeout(function(){b.classList.remove('done');s.textContent=was},1600)});return}
+  if(b.hasAttribute('data-dl')){download(b.getAttribute('data-dl'));return}
+  if(b.hasAttribute('data-dlall')){var k=b.getAttribute('data-dlall'),fs=k==='hl'?HL.map(function(x){return x[0]}):POSTS.find(function(p){return p.id===k}).files.map(function(f){return f[0]});fs.forEach(function(f,i){setTimeout(function(){download(f)},i*700)});return}
+  if(b.hasAttribute('data-go')){e.preventDefault();tab('how');var el=$(b.getAttribute('data-go'));if(el)setTimeout(function(){el.scrollIntoView({behavior:'smooth',block:'start'})},60);return}
+  if(b.hasAttribute('data-tick')){var id=b.getAttribute('data-tick');send({op:'mark',task:id,done:!tState(id).done});return}
+  if(b.hasAttribute('data-day')){F.day=b.getAttribute('data-day')===F.day?'':b.getAttribute('data-day');vPlan();return}
+  if(b.hasAttribute('data-mon')){var y=+F.month.slice(0,4),m=+F.month.slice(5,7)-1+(+b.getAttribute('data-mon'));var d=new Date(y,m,1);F.month=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');F.day='';vPlan();return}
+  if(b.hasAttribute('data-f')){F.filter=b.getAttribute('data-f');vPlan();return}
+  if(b.hasAttribute('data-rm')){var n=b.getAttribute('data-rm');if(confirmRm(n))send({op:'team',remove:n});return}
+  if(b.hasAttribute('data-me')){askName();return}
+  if(b.hasAttribute('data-mode')){MODE=b.getAttribute('data-mode');try{localStorage.setItem('kit.mode',MODE)}catch(e){}vAcc();vProf();return}
+  if(b.hasAttribute('data-acc-edit')){$('f-acc').hidden=false;$('acc-in').focus();return}
+});
+function confirmRm(n){var c=PLAN.tasks.filter(function(t){return tState(t.id).who===n}).length;return !c||window.confirm('У '+n+' задач: '+c+'. Убрать из команды? Задачи останутся без ответственного.')}
+document.addEventListener('change',function(e){var s=e.target.closest('select[data-who]');if(s)send({op:'mark',task:s.getAttribute('data-who'),who:s.value})});
+document.addEventListener('submit',function(e){if(e.target.id==='f-acc'){e.preventDefault();send({op:'account',username:$('acc-in').value});toast('Сохраняю');return}if(e.target.id==='f-team'){e.preventDefault();var v=$('team-in').value.trim();if(v)send({op:'team',add:v})}});
+
+vHow();
+fetch(BASE+'/kit.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(j){PLAN=j;var td=todayStr();if(td.slice(0,7)>='2026-12')F.month=td.slice(0,7);return load()}).then(function(){if(location.hash==='#plan')tab('plan')});
+setInterval(function(){if(!document.hidden)load()},15000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)load()});
+})();
+</script>
+</body>
+</html>
