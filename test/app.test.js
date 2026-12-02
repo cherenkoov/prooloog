@@ -144,6 +144,12 @@ test('a kit: the page, its files and the marks of the team', async () => {
   assert.equal(pic.status, 200);
   assert.match(pic.headers.get('content-disposition') || '', /attachment/);
   assert.equal((await call('GET', '/kit/ecochakra-instagram/index.js')).status, 404);
+  // a kit to read, without tasks: the page opens, its plan is empty, a mark has nothing to land on
+  const app = await call('GET', '/kit/ecochakra-app');
+  assert.equal(app.status, 200);
+  assert.match(app.text, /Три видения/);
+  assert.match(app.text, /Этапы и идея/);
+  assert.equal((await call('POST', '/kit/ecochakra-app/state', { json: { op: 'mark', task: 'any', done: true } })).status, 400);
   assert.equal((await call('GET', '/kit/nothing-here')).status, 404);
   assert.equal((await call('GET', '/kit/..%2Fserver')).status, 404);
   assert.equal((await call('GET', '/kit/ecochakra-instagram/..%2F..%2Fpackage.json')).status, 404);
