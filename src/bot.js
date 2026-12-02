@@ -804,6 +804,8 @@ async function onMessage(m) {
   // «Открыть разбор» under a message about a call in a work chat
   const nt = cmd && cmd[1].toLowerCase() === 'start' ? /^nt_([A-Za-z0-9_-]{1,50})_(\d{8})$/.exec((cmd[2] || '').trim()) : null;
   if (nt) return notes.open(m.from, m.chat.id, nt[1], nt[2]);
+  // the reply to the one question the bot asked after the form (src/join.js, "welcome" of a form)
+  if (!cmd && (await join.onReply(m).catch((e) => { console.error('[join] reply failed:', e.message); return false; }))) return;
   if (cmd && /^(companion|hero)$/i.test(cmd[1])) return companion.start(m, '');
   if ((await companion.active(m.from.id)) && !(role === 'owner' && (await asks.active()))) {
     if (cmd && cmd[1].toLowerCase() === 'end') { await companion.end(String(m.from.id)); return say(m.chat.id, 'Разговор с компаньоном завершён, я помню его до следующего раза. Вернуться: /companion.'); }
