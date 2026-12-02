@@ -3939,3 +3939,89 @@ test('a master: own Google and Zoom per project, sessions never take the owner\'
     srvx.close();
   }
 });
+
+test('the desk of a project: the people of the team form for its coordinators, stages, tasks the bot tells about', async () => {
+  const db = require('../src/db');
+  const ARJ = { id: 777411, first_name: 'Арджун', username: 'arjun_desk' }, ED = { id: 777412, first_name: 'Эд' };
+  await db.upsertMember(String(ARJ.id), 'arjun_desk', 'Арджун', 'manager'); await db.setMemberAccess(String(ARJ.id), 'manager', ['p-india']);
+  await db.upsertMember(String(ED.id), '', 'Эд', 'editor'); await db.setMemberAccess(String(ED.id), 'editor', ['p-india']);
+  const at = new Date().toISOString();
+  await db.setDoc('joins', 'ecochakra-900501', { form: 'ecochakra', project: 'p-india', tg: '900501', username: '', name: 'Мария', at, u: at, core: true,
+    answers: { '1.1': 'Мария Лесная', '1.2': '8 999 555 44 33', '1.3': 'm@example.com', '1.4': 'instagram.com/maria', '1.5': ['WhatsApp'], '3.1': 'Тбилиси' } });
+  await db.setDoc('joins', 'ecochakra-club-900502', { form: 'ecochakra-club', project: 'p-india', tg: '900502', name: 'Гость', at, answers: {} });
+  // the page opens for anybody; the data only for those who run the project
+  assert.equal((await call('GET', '/desk/p-india')).status, 200);
+  assert.equal((await call('POST', '/api/desk/p-india/state', { json: {} })).status, 401);
+  assert.equal((await call('POST', '/api/desk/p-india/state', { json: { initData: initData(ED) } })).status, 403);
+  assert.equal((await call('POST', '/api/desk/p-blog/state', { json: { initData: initData(ARJ) } })).status, 403);
+  let r = await call('POST', '/api/desk/p-india/state', { json: { initData: initData(ARJ) } });
+  assert.equal(r.status, 200);
+  const p = r.json.people.find((x) => x.id === 'ecochakra-900501');
+  assert.ok(p, 'the person of the team form is on the desk');
+  assert.equal(r.json.people.some((x) => x.id === 'ecochakra-club-900502'), false, 'an invitation is not');
+  assert.equal(p.stage, 'new');
+  assert.equal(p.contact.phone.digits, '79995554433', 'a number written with 8 goes to WhatsApp with 7');
+  assert.equal(p.contact.email, 'm@example.com');
+  assert.equal(p.contact.link, 'https://instagram.com/maria');
+  assert.deepEqual(r.json.team.map((x) => x.id).sort(), [String(ARJ.id), String(OWNER.id)].sort());
+  // the owner reads it with the session of the dashboard
+  assert.equal((await call('POST', '/api/desk/p-india/state', { token: ownerToken, json: {} })).status, 200);
+  // a stage and a note
+  r = await call('POST', '/api/desk/p-india/change', { json: { initData: initData(ARJ), op: 'person', id: 'ecochakra-900501', stage: 'call', note: 'Созвон в пятницу' } });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.people.find((x) => x.id === 'ecochakra-900501').stage, 'call');
+  assert.equal((await call('POST', '/api/desk/p-india/change', { json: { initData: initData(ARJ), op: 'person', id: 'ecochakra-900501', stage: 'lost' } })).status, 400);
+  // the owner gives a task: the bot tells Arjun, with a button to the tasks
+  let n = tgCalls.length;
+  r = await call('POST', '/api/desk/p-india/change', { token: ownerToken, json: { op: 'task-add', title: 'Позвонить Марии', who: String(ARJ.id), due: '2026-12-10', person: 'ecochakra-900501' } });
+  assert.equal(r.status, 200);
+  const t = r.json.tasks.find((x) => x.title === 'Позвонить Марии');
+  assert.equal(t.who, String(ARJ.id));
+  let told = sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(ARJ.id));
+  assert.match(told.params.text, /Новая задача[\s\S]*Позвонить Марии[\s\S]*10\.12\.2026[\s\S]*Мария/);
+  assert.match(JSON.stringify(told.params.reply_markup), /\/desk\/p-india#tasks/);
+  // a task goes only to somebody who runs the project
+  assert.equal((await call('POST', '/api/desk/p-india/change', { token: ownerToken, json: { op: 'task-add', title: 'x', who: String(ED.id) } })).status, 400);
+  // Arjun marks it done: the owner hears it
+  n = tgCalls.length;
+  r = await call('POST', '/api/desk/p-india/change', { json: { initData: initData(ARJ), op: 'task-set', id: t.id, status: 'done' } });
+  assert.equal(r.json.tasks.find((x) => x.id === t.id).status, 'done');
+  told = sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(OWNER.id));
+  assert.match(told.params.text, /Арджун[\s\S]*сделанной[\s\S]*Позвонить Марии/);
+  // a voice note: the recording is kept, the text comes from the speech-to-text service, only the desk hands it out
+  sttCalls.length = 0; sttAnswer = { text: 'Мария готова вести мастер-класс' };
+  const rv = await fetch(BASE + '/api/desk/p-india/voice/ecochakra-900501', { method: 'POST', headers: { 'content-type': 'audio/webm', 'x-telegram-init-data': initData(ARJ), 'x-duration': '12' }, body: Buffer.alloc(2000, 1) });
+  assert.equal(rv.status, 200);
+  const v = (await rv.json()).people.find((x) => x.id === 'ecochakra-900501').voices[0];
+  assert.equal(v.text, 'Мария готова вести мастер-класс');
+  assert.equal(v.sec, 12);
+  assert.equal(sttCalls.length, 1);
+  assert.equal((await fetch(BASE + '/api/desk/p-india/voice/ecochakra-900501', { method: 'POST', headers: { 'content-type': 'text/plain', 'x-telegram-init-data': initData(ARJ) }, body: Buffer.alloc(2000, 1) })).status, 400);
+  assert.equal((await fetch(BASE + '/api/desk/p-india/voice/ecochakra-900501', { method: 'POST', headers: { 'content-type': 'audio/webm', 'x-telegram-init-data': initData(ED) }, body: Buffer.alloc(2000, 1) })).status, 403);
+  const file = await call('POST', '/api/desk/p-india/voice-file', { json: { initData: initData(ARJ), file: v.file } });
+  assert.equal(file.status, 200);
+  assert.equal((await call('POST', '/api/desk/p-india/voice-file', { json: { initData: initData(ARJ), file: 'someoneelsesfile' } })).status, 404);
+  r = await call('POST', '/api/desk/p-india/change', { json: { initData: initData(ARJ), op: 'voice-del', id: 'ecochakra-900501', voice: v.id } });
+  assert.equal(r.json.people.find((x) => x.id === 'ecochakra-900501').voices.length, 0);
+  // learning: steps are marked, switching the walk off is kept per person
+  r = await call('POST', '/api/desk/p-india/change', { json: { initData: initData(ARJ), op: 'learn', step: 'card' } });
+  assert.ok(r.json.learn.steps.card);
+  assert.equal((await call('POST', '/api/desk/p-india/change', { json: { initData: initData(ARJ), op: 'learn', step: 'fly' } })).status, 400);
+  r = await call('POST', '/api/desk/p-india/change', { json: { initData: initData(ARJ), op: 'learn', off: true } });
+  assert.equal(r.json.learn.off, true);
+  assert.equal((await call('POST', '/api/desk/p-india/state', { token: ownerToken, json: {} })).json.learn.off, false, 'the owner has a walk of their own');
+  // first tasks for a newcomer: seven at once, one message from the bot, never twice
+  n = tgCalls.length;
+  r = await call('POST', '/api/desk/p-india/change', { token: ownerToken, json: { op: 'starter', who: String(ARJ.id) } });
+  assert.equal(r.json.tasks.filter((x) => x.who === String(ARJ.id) && x.starter).length, 7);
+  const sent = sinceMark(n, 'sendMessage').filter((c) => String(c.params.chat_id) === String(ARJ.id));
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].params.text, /задачи на знакомство[\s\S]*1\. Пройди обучение/);
+  assert.equal((await call('POST', '/api/desk/p-india/change', { token: ownerToken, json: { op: 'starter', who: String(ARJ.id) } })).status, 400);
+  // a backup carries the desk
+  assert.ok(cfg().serverOnly.includes('desks'));
+  // the bot gives the coordinator a button to the page
+  n = tgCalls.length;
+  await update(msg(ARJ, { text: '/desk' }));
+  assert.match(JSON.stringify(sinceMark(n, 'sendMessage').map((c) => c.params.reply_markup)), /\/desk\/p-india/);
+});
