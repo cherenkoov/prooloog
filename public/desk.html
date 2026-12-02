@@ -112,6 +112,8 @@ select.flt{min-height:38px;border-radius:11px;border:1px solid var(--line);backg
 .qb.tg{color:var(--tg)} .qb.wa{color:var(--wa)}
 .pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--c);white-space:nowrap}
 .pill .dot{background:var(--c)}
+.fbadge{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--sun-bg);color:var(--sun);white-space:nowrap}
+.fchips .chip[aria-pressed="true"]{background:var(--sun-bg);border-color:var(--sun);color:var(--sun)}
 .empty{color:var(--mute);text-align:center;padding:28px 10px}
 
 /* the sheet of one person and the task editor */
@@ -252,7 +254,7 @@ details.faq .fb{padding:0 0 12px;display:flex;flex-direction:column;gap:8px}
 var tg=window.Telegram&&window.Telegram.WebApp, initData=(tg&&tg.initData)||'';
 var pid=decodeURIComponent((/\/desk\/([^/?#]+)/.exec(location.pathname)||[])[1]||'');
 var app=document.getElementById('app'), tabsEl=document.getElementById('tabs'), sheet=document.getElementById('sheet'), pane=sheet.querySelector('.pane'), toastEl=document.getElementById('toast');
-var S=null, tab='people', q='', stage='', ans='', tview='mine', open=null, busy=false, toastT=0;
+var S=null, tab='people', q='', stage='', ans='', fsel='', tview='mine', open=null, busy=false, toastT=0;
 var rec=null, upload=null, plays={}; // a recording going on, a recording on its way to the server, recordings fetched to listen to
 var STAGES=[['new','Новый'],['wrote','Написали'],['replied','Ответил(а)'],['call','Созвон'],['deal','В деле'],['no','Не подходит']];
 var SW={};STAGES.forEach(function(s){SW[s[0]]=s[1]});
@@ -331,25 +333,37 @@ function send(body,ok){
 
 /* ---------- people ---------- */
 function person(id){return S?byId(S.people,id):null}
-function qlist(){var out=[];S.forms.forEach(function(f){f.steps.forEach(function(s){s.qs.forEach(function(x){out.push(x)})})});return out}
-function choiceQs(){var seen={},out=[];S.forms.forEach(function(f){f.steps.forEach(function(s){s.qs.forEach(function(x){if((x.t==='one'||x.t==='many')&&!seen[x.id]){seen[x.id]=1;out.push(x)}})})});return out}
-function optsOf(qid){var m={};S.people.forEach(function(p){var v=p.answers[qid];(Array.isArray(v)?v:v?[v]:[]).forEach(function(o){o=String(o);m[o]=(m[o]||0)+1})});return Object.keys(m).sort(function(a,b){return m[b]-m[a]}).map(function(o){return [o,m[o]]})}
+// the same question id means different things in different forms, so questions always go with their form
+function qsOf(f){var out=[];(f?f.steps:[]).forEach(function(s){s.qs.forEach(function(x){out.push(x)})});return out}
+function formOf(p){return byId(S.forms,p.form)||S.forms[0]}
+function many(){return S.forms.length>1}
+function shortF(f){return f?(f.short||f.title):''}
+function choiceQs(){var out=[];S.forms.forEach(function(f){if(fsel&&f.id!==fsel)return;qsOf(f).forEach(function(x){if(x.t==='one'||x.t==='many')out.push({f:f,x:x})})});return out}
+function optsOf(f,qid){var m={};S.people.forEach(function(p){if(p.form!==f.id)return;var v=p.answers[qid];(Array.isArray(v)?v:v?[v]:[]).forEach(function(o){o=String(o);m[o]=(m[o]||0)+1})});return Object.keys(m).sort(function(a,b){return m[b]-m[a]}).map(function(o){return [o,m[o]]})}
 function hay(p){return (p.name+' '+p.username+' '+p.note+' '+Object.keys(p.answers).map(function(k){return flat(p.answers[k])}).join(' ')).toLowerCase()}
-function hasAns(p){if(!ans)return true;var i=ans.indexOf('|'),qid=ans.slice(0,i),o=ans.slice(i+1),v=p.answers[qid];return Array.isArray(v)?v.indexOf(o)>=0:String(v||'')===o}
-function shown(){var w=q.trim().toLowerCase();return S.people.filter(function(p){return (!stage||p.stage===stage)&&hasAns(p)&&(!w||hay(p).indexOf(w)>=0)})}
+function hasAns(p){if(!ans)return true;var a=ans.split('|'),fid=a[0],qid=a[1],o=a.slice(2).join('|');if(p.form!==fid)return false;var v=p.answers[qid];return Array.isArray(v)?v.indexOf(o)>=0:String(v||'')===o}
+function shown(){var w=q.trim().toLowerCase();return S.people.filter(function(p){return (!fsel||p.form===fsel)&&(!stage||p.stage===stage)&&hasAns(p)&&(!w||hay(p).indexOf(w)>=0)})}
 // a line under the name: what the person is and where, from the answers that say it best
-function subOf(p){var a=p.answers,bits=[];['2.1','3.1','2.2'].forEach(function(k){var v=flat(a[k]).trim();if(v&&bits.length<2)bits.push(v.length>60?v.slice(0,58)+'…':v)});return bits.join(' · ')}
+// the team form says it in 2.1, 3.1, 2.2; another form: its first short answers that are not a name or a contact
+function subOf(p){
+  var a=p.answers,bits=[],f=formOf(p),keys=f===S.forms[0]&&!f.card?['2.1','3.1','2.2']:qsOf(f).filter(function(x){return ['one','many','text'].indexOf(x.t)>=0}).map(function(x){return x.id});
+  keys.forEach(function(k){var v=flat(a[k]).trim();if(v&&v!==p.name&&bits.length<2)bits.push(v.length>60?v.slice(0,58)+'…':v)});
+  return bits.join(' · ');
+}
 function tgUrl(c){if(c.tg)return 'https://t.me/'+c.tg;if(c.phone)return 'https://t.me/+'+c.phone.digits;return c.tgId?'tg://user?id='+c.tgId:''}
 function waUrl(c,text){return c.phone?'https://wa.me/'+c.phone.digits+(text?'?text='+encodeURIComponent(text):''):''}
 function tplFor(p){var t=S.tpl||'';if(!t)return '';var first=String(p.name||'').split(/\s+/)[0]||'';return t.replace(/\{имя\}/g,first).replace(/\{проект\}/g,S.project.name)}
 
 function peopleView(){
-  var list=shown(),cnt={};S.people.forEach(function(p){cnt[p.stage]=(cnt[p.stage]||0)+1});
-  var chips='<button type="button" class="chip" data-act="stage" data-v="" aria-pressed="'+(!stage)+'">Все <span class="n">'+S.people.length+'</span></button>'+
+  var list=shown(),cnt={},fc={};S.people.forEach(function(p){fc[p.form]=(fc[p.form]||0)+1;if(!fsel||p.form===fsel)cnt[p.stage]=(cnt[p.stage]||0)+1});
+  var all=fsel?(fc[fsel]||0):S.people.length;
+  var fchips=many()?'<div class="chips fchips" role="group" aria-label="Анкета"><button type="button" class="chip" data-act="form" data-v="" aria-pressed="'+(!fsel)+'">Все анкеты <span class="n">'+S.people.length+'</span></button>'+
+    S.forms.map(function(f){return '<button type="button" class="chip" data-act="form" data-v="'+esc(f.id)+'" aria-pressed="'+(fsel===f.id)+'">'+esc(shortF(f))+' <span class="n">'+(fc[f.id]||0)+'</span></button>'}).join('')+'</div>':'';
+  var chips='<button type="button" class="chip" data-act="stage" data-v="" aria-pressed="'+(!stage)+'">Все этапы <span class="n">'+all+'</span></button>'+
     STAGES.map(function(s){return '<button type="button" class="chip" data-act="stage" data-v="'+s[0]+'" aria-pressed="'+(stage===s[0])+'" style="--c:var(--s-'+s[0]+')"><span class="dot"></span>'+s[1]+' <span class="n">'+(cnt[s[0]]||0)+'</span></button>'}).join('');
-  var sel='<select class="flt" data-act="ans" aria-label="Фильтр по ответу"><option value="">Все ответы</option>'+choiceQs().map(function(x){return '<optgroup label="'+esc(x.label.length>60?x.label.slice(0,58)+'…':x.label)+'">'+optsOf(x.id).map(function(o){var v=x.id+'|'+o[0];return '<option value="'+esc(v)+'"'+(ans===v?' selected':'')+'>'+esc(o[0].length>70?o[0].slice(0,68)+'…':o[0])+' ('+o[1]+')</option>'}).join('')+'</optgroup>'}).join('')+'</select>';
+  var sel='<select class="flt" data-act="ans" aria-label="Фильтр по ответу"><option value="">Все ответы</option>'+choiceQs().map(function(c){var x=c.x,lb=(many()&&!fsel?shortF(c.f)+': ':'')+x.label,os=optsOf(c.f,x.id);if(!os.length)return '';return '<optgroup label="'+esc(lb.length>60?lb.slice(0,58)+'…':lb)+'">'+os.map(function(o){var v=c.f.id+'|'+x.id+'|'+o[0];return '<option value="'+esc(v)+'"'+(ans===v?' selected':'')+'>'+esc(o[0].length>70?o[0].slice(0,68)+'…':o[0])+' ('+o[1]+')</option>'}).join('')+'</optgroup>'}).join('')+'</select>';
   var h='<div class="bar"><label class="search">'+I.search+'<input type="search" id="q" placeholder="Имя, город, навык, любое слово из анкеты" value="'+esc(q)+'" autocomplete="off"></label>'+
-    '<div class="chips" role="group" aria-label="Этап">'+chips+'</div>'+
+    fchips+'<div class="chips" role="group" aria-label="Этап">'+chips+'</div>'+
     '<div class="row-flt">'+sel+'<button type="button" class="btn sm" data-act="table">'+I.table+'Скопировать таблицу ('+list.length+')</button></div></div>';
   if(!S.people.length)return h+'<p class="empty">Анкету пока никто не заполнил. Ссылку на анкету даёт бот: /onboard</p>';
   if(!list.length)return h+'<p class="empty">Никого не нашлось. Снимите фильтр или измените поиск.</p>';
@@ -358,7 +372,7 @@ function peopleView(){
     return '<li class="person"><span class="ava" style="--c:'+colorOf(p.id)+'">'+esc(initials(p.name))+'</span>'+
       '<button type="button" class="open" data-act="open" data-id="'+esc(p.id)+'"><span class="nm">'+esc(p.name)+'</span></button>'+
       '<div class="quick">'+(t?'<button type="button" class="qb tg" data-act="tg" data-id="'+esc(p.id)+'" aria-label="Написать в Telegram: '+esc(p.name)+'">'+I.tg+'</button>':'')+(w?'<button type="button" class="qb wa" data-act="wa" data-id="'+esc(p.id)+'" aria-label="Написать в WhatsApp: '+esc(p.name)+'">'+I.wa+'</button>':'')+'</div>'+
-      '<button type="button" class="sub" data-act="open" data-id="'+esc(p.id)+'" style="text-align:left"><span class="pill" style="--c:var(--s-'+p.stage+')"><span class="dot"></span>'+SW[p.stage]+'</span>'+(subOf(p)?' · '+esc(subOf(p)):'')+'</button></li>';
+      '<button type="button" class="sub" data-act="open" data-id="'+esc(p.id)+'" style="text-align:left">'+(many()&&!fsel?'<span class="fbadge">'+esc(shortF(formOf(p)))+'</span> ':'')+'<span class="pill" style="--c:var(--s-'+p.stage+')"><span class="dot"></span>'+SW[p.stage]+'</span>'+(subOf(p)?' · '+esc(subOf(p)):'')+'</button></li>';
   }).join('')+'</ul>';
 }
 
@@ -366,26 +380,29 @@ function peopleView(){
 function cardText(p){
   var lines=[p.name];
   if(p.contact.tg)lines.push('Telegram: @'+p.contact.tg);
-  lines.push('Анкета: '+when(p.at)+(p.more?', с расширенной частью':''));
+  lines.push('Анкета'+(many()?' «'+shortF(formOf(p))+'»':'')+': '+when(p.at)+(p.more?', с расширенной частью':''));
   lines.push('Этап: '+SW[p.stage]);
   if(p.note)lines.push('Заметка: '+p.note);
   p.voices.forEach(function(v){if(v.text)lines.push('Голосовая заметка '+when(v.at)+' ('+v.by+'): '+v.text)});
-  var f=byId(S.forms,p.form)||S.forms[0];
+  var f=formOf(p);
   (f?f.steps:[]).forEach(function(s){var rows=s.qs.filter(function(x){return flat(p.answers[x.id]).trim()});if(!rows.length)return;lines.push('');lines.push('— '+s.title+' —');rows.forEach(function(x){lines.push(x.label+': '+flat(p.answers[x.id]))})});
   return lines.join('\n');
 }
 function tableText(list){
-  var qs=qlist(),seen={};qs=qs.filter(function(x){if(seen[x.id])return false;seen[x.id]=1;return true});
+  // the columns of every form that has someone in the list, each answer under its own form's question
+  var fs=S.forms.filter(function(f){return list.some(function(p){return p.form===f.id})}),cols=[],two=fs.length>1;
+  fs.forEach(function(f){qsOf(f).forEach(function(x){cols.push({f:f.id,x:x,label:(two?shortF(f)+': ':'')+x.label})})});
   var cell=function(v){return String(v==null?'':v).replace(/[\t\r\n]+/g,' ').trim()};
-  var rows=[['Имя','Telegram','Этап','Заметка','Дата анкеты'].concat(qs.map(function(x){return x.label})).map(cell).join('\t')];
-  list.forEach(function(p){rows.push([p.name,p.contact.tg?'@'+p.contact.tg:'',SW[p.stage],p.note,when(p.at)].concat(qs.map(function(x){return flat(p.answers[x.id])})).map(cell).join('\t'))});
+  var rows=[['Имя','Telegram','Анкета','Этап','Заметка','Дата анкеты'].concat(cols.map(function(c){return c.label})).map(cell).join('\t')];
+  list.forEach(function(p){rows.push([p.name,p.contact.tg?'@'+p.contact.tg:'',shortF(formOf(p)),SW[p.stage],p.note,when(p.at)].concat(cols.map(function(c){return c.f===p.form?flat(p.answers[c.x.id]):''})).map(cell).join('\t'))});
   return rows.join('\n');
 }
 
 function personSheet(p){
-  var c=p.contact,t=tgUrl(c),w=waUrl(c),f=byId(S.forms,p.form)||S.forms[0],tpl=tplFor(p);
+  var c=p.contact,t=tgUrl(c),w=waUrl(c),f=formOf(p),tpl=tplFor(p);
   var line=function(act,cls,icon,label,val,copyVal,what){return '<div class="cline"><button type="button" class="btn go '+cls+'" data-act="'+act+'" data-id="'+esc(p.id)+'">'+icon+label+'<small>'+esc(val)+'</small></button><button type="button" class="cp" data-act="cp" data-v="'+esc(copyVal)+'" data-w="'+esc(what)+'" aria-label="Скопировать: '+esc(what)+'">'+I.copy+'</button></div>'};
   var h='<div class="top"><span class="ava" style="--c:'+colorOf(p.id)+';grid-row:auto">'+esc(initials(p.name))+'</span><h2>'+esc(p.name)+'<span class="small" style="display:block;font:400 13px/1.4 var(--body);margin-top:2px">Анкета '+esc(when(p.at))+(p.more?', заполнена расширенная часть':'')+'</span></h2><button type="button" class="x" data-act="close" aria-label="Закрыть">'+I.x+'</button></div>';
+  if(many())h+='<p class="small" style="margin-top:-6px">Анкета: <span class="fbadge">'+esc(shortF(f))+'</span></p>';
   h+='<div class="contact">'+
     (t?line('tg','tg',I.tg,'Telegram',c.tg?'@'+c.tg:(c.phone?c.phone.text:''),c.tg?'@'+c.tg:'',c.tg?'Ник':'Номер'):'')+
     (w?line('wa','wa',I.wa,'WhatsApp',c.phone.text,c.phone.text,'Номер'):'')+
@@ -659,6 +676,7 @@ document.addEventListener('click',function(e){
   if(b.tagName==='SELECT'||b.tagName==='FORM')return;
   switch(a){
     case 'tab':tab=b.dataset.v;if(history.replaceState)history.replaceState(null,'','#'+(tab==='people'?'':tab));render();window.scrollTo(0,0);break;
+    case 'form':fsel=b.dataset.v;if(ans&&fsel&&ans.split('|')[0]!==fsel)ans='';render();mark('filter');break;
     case 'stage':stage=b.dataset.v;render();mark('filter');break;
     case 'open':haptic();openSheet({kind:'person',id:id});mark('card');break;
     case 'close':closeSheet();break;
@@ -695,7 +713,7 @@ document.addEventListener('click',function(e){
     case 'l-off2':api('change',{op:'learn',off:true}).then(function(j){S.learn=j.learn;lu.mode=null;lu.conf=0;paintLearn();seen();toast('Обучение больше не будет открываться само');render()},function(e){toast(words(e))});break;
     case 'l-on':api('change',{op:'learn',off:false}).then(function(j){S.learn=j.learn;render();toast('Обучение снова будет открываться само')},function(e){toast(words(e))});break;
     case 'starter':var sw=document.getElementById('st-who');if(sw)send({op:'starter',who:sw.value},sw.value===S.me.id?'Задачи на знакомство в «Задачи → Мои»':'Задачи выданы, бот пришлёт список');break;
-    case 'stagego':stage=b.dataset.v;q='';ans='';toTab('people');mark('filter');break;
+    case 'stagego':stage=b.dataset.v;q='';ans='';fsel='';toTab('people');mark('filter');break;
     case 'spotgo':if(b.dataset.open){if(openFirst())spot(b.dataset.sel)}else{toTab(b.dataset.tab||tab);spot(b.dataset.sel)}break;
     case 'savetpl':send({op:'tpl',tpl:document.getElementById('tpl').value},'Шаблон сохранён');break;
   }

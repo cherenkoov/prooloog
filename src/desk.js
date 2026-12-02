@@ -98,13 +98,33 @@ function contactOf(f, a, x) {
     prefer: prefer && Array.isArray(a[prefer.id]) ? a[prefer.id].map((v) => one(v, 40)) : [],
   };
 }
+// Every form of the project's family: the forms that serve it (the team form and the card form) and the forms whose
+// id starts the same way (ecochakra, ecochakra-club, ecochakra-invest…), which may serve another project of the same brand.
+const familyOf = (f) => String(f.id).split('-')[0];
+function formsOf(project) {
+  const all = join.forms(), mine = all.filter((f) => join.serves(f, project)), fam = new Set(mine.map(familyOf));
+  const list = all.filter((f) => join.serves(f, project) || fam.has(familyOf(f)));
+  // the team form first, then the other forms of the project, then the rest of the family
+  const rank = (f) => (!join.isCard(f) && join.serves(f, project) ? 0 : join.serves(f, project) ? 1 : 2);
+  return list.sort((x, y) => rank(x) - rank(y));
+}
+// a short name of a form for the chips: its "short", else the part after «:» in its title, with its kicker when two forms share a title
+function shortOf(f, list) {
+  if (f.short) return String(f.short).slice(0, 40);
+  const t = String(f.title || f.id), i = t.indexOf(':'), base = i >= 0 ? t.slice(i + 1).trim() : 'Основная анкета';
+  const name = base.charAt(0).toUpperCase() + base.slice(1);
+  if (list.filter((x) => x.title === f.title).length < 2 || !f.kicker) return name;
+  return name + ' · ' + String(f.kicker).replace(/^Анкета\s+/i, '');
+}
 async function peopleOf(project) {
-  const forms = join.forms().filter((f) => !join.isCard(f) && join.serves(f, project));
+  const forms = formsOf(project);
   const out = [], used = [];
   for (const f of forms) {
-    const list = (await join.entries(f)).filter((d) => d.data.project === project);
+    const own = join.serves(f, project);
+    // a form of this project: its answers given for this project; a form of the family elsewhere: all its answers
+    const list = (await join.entries(f)).filter((d) => (own ? d.data.project === project || !d.data.project : true) && isObj(d.data.answers) && Object.keys(d.data.answers).length);
     if (!list.length && used.length) continue;
-    used.push({ id: f.id, title: f.title, steps: f.steps.map((s) => ({ title: s.title || '', part: s.part || '', qs: s.qs.map((q) => ({ id: q.id, label: q.label, t: q.t })) })) });
+    used.push({ id: f.id, title: f.title, short: shortOf(f, forms), card: join.isCard(f), steps: f.steps.map((s) => ({ title: s.title || '', part: s.part || '', qs: s.qs.map((q) => ({ id: q.id, label: q.label, t: q.t })) })) });
     for (const d of list) {
       const x = d.data, a = isObj(x.answers) ? x.answers : {};
       out.push({ id: d.id, form: f.id, tg: String(x.tg || ''), name: one(x.name || flat(a['1.1']) || (x.username ? '@' + x.username : 'Без имени'), 120), username: x.username || '',
