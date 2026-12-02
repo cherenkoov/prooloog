@@ -7,24 +7,30 @@
 <title>Рабочий стол анкет</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@500;600;700&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-/* The desk of a project: the people of its team form and the tasks of that work. Same palette and type as the map and the form. */
+/* The desk of a project: the people of its team form and the tasks of that work. EcoChakra look: forest green and sun gold,
+   the ring mark, Geologica for headings and Onest for text (the same as the EcoChakra kit). */
 :root{
-  --bg:#eceef3; --surface:#ffffff; --surface2:#f3f4f8; --ink:#14161c; --mute:#5f6575; --line:#dcdfe8;
-  --accent:#1c8556; --on-accent:#ffffff; --crit:#c2362b;
-  --s-new:#5f6575; --s-wrote:#2f6fd6; --s-replied:#7a5bd0; --s-call:#c2702b; --s-deal:#1c8556; --s-no:#9a3b33;
+  --bg:#eef2ec; --surface:#ffffff; --surface2:#f4f7f2; --ink:#15241c; --mute:#5a6b61; --line:#d6dfd5;
+  --accent:#1f6b4a; --on-accent:#ffffff; --crit:#b3372c;
+  --sun:#b8770c; --sun-bg:#fbf0d9; --leaf:#58c391; --gold:#f0b44c;
+  --grad:linear-gradient(90deg,#2f9a68,#58c391 45%,#f0b44c);
+  --hero:#0f1c15; --hero-ink:#f3f7f2; --hero-mute:#a9bcae;
+  --s-new:#5a6b61; --s-wrote:#2a74b8; --s-replied:#6f5bc0; --s-call:#b8770c; --s-deal:#1f7a4d; --s-no:#a3392f;
   --tg:#2a9bd8; --wa:#1f9d55;
-  --display:"Unbounded","Golos Text",system-ui,sans-serif;
-  --body:"Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --display:"Geologica","Onest",system-ui,sans-serif;
+  --body:"Onest",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   color-scheme:light;
 }
 :root[data-theme="dark"]{
-  --bg:#0e1015; --surface:#171a22; --surface2:#1e222c; --ink:#eceef4; --mute:#9aa1b2; --line:#2b303c;
-  --accent:#4fc48c; --on-accent:#06281a; --crit:#f2766a;
-  --s-new:#9aa1b2; --s-wrote:#7aa7f5; --s-replied:#ab94f2; --s-call:#f0a15e; --s-deal:#4fc48c; --s-no:#f2766a;
-  --tg:#5cb8ea; --wa:#4fc48c;
+  --bg:#0b130e; --surface:#132019; --surface2:#1a2a21; --ink:#eaf2ec; --mute:#97ab9d; --line:#26382d;
+  --accent:#58c391; --on-accent:#08261a; --crit:#f07a6c;
+  --sun:#f0b44c; --sun-bg:#2e2410;
+  --hero:#08100b; --hero-mute:#8fa596;
+  --s-new:#97ab9d; --s-wrote:#7ab4ec; --s-replied:#ab9cf0; --s-call:#f0b44c; --s-deal:#58c391; --s-no:#f07a6c;
+  --tg:#5cb8ea; --wa:#58c391;
   color-scheme:dark;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -41,14 +47,29 @@ a{color:var(--accent)}
 
 #app{max-width:760px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 14px calc(100px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
 .kick{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+/* the dark hero at the top, like the EcoChakra cover: glows of leaf and sun over a faint dot grid */
+.hero{position:relative;overflow:hidden;border-radius:24px;padding:16px 16px 18px;color:var(--hero-ink);background:
+  radial-gradient(120% 90% at 0% 0%,rgba(88,195,145,.34),transparent 55%),
+  radial-gradient(90% 80% at 100% 100%,rgba(240,180,76,.26),transparent 60%),
+  radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.3px) 0 0/14px 14px,var(--hero);
+  display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 28px -14px rgba(10,30,20,.55)}
+.hero .brand{display:flex;align-items:center;gap:10px}
+.mark{flex:none;width:30px;height:30px;border-radius:50%;background:conic-gradient(from 210deg,#58c391,#f0b44c,#58c391);-webkit-mask:radial-gradient(circle,#000 0 30%,transparent 31% 50%,#000 51% 70%,transparent 71%);mask:radial-gradient(circle,#000 0 30%,transparent 31% 50%,#000 51% 70%,transparent 71%)}
+.hero .wm{font:700 18px/1 var(--display);letter-spacing:-.01em}
+.hero .tagp{margin-left:auto;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 60%,transparent);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.hero h1{color:#fff}
+.hero .hsub{font-size:14px;color:var(--hero-mute)}
+.hstats{display:flex;gap:6px;flex-wrap:wrap}
+.hstats span{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--hero-ink);border:1px solid rgba(255,255,255,.1)}
+.hstats b{color:var(--gold);font-variant-numeric:tabular-nums}
 h1{font:600 26px/1.15 var(--display);letter-spacing:-.02em;text-wrap:balance}
 h2{font:600 17px/1.25 var(--display);letter-spacing:-.01em}
 h3{font:600 15px/1.3 var(--body)}
 .lead{color:var(--mute);font-size:16px}
 .small{font-size:13px;color:var(--mute)}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:0 1px 0 rgba(21,36,28,.03);padding:14px;display:flex;flex-direction:column;gap:10px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font-weight:600;text-align:center;text-decoration:none;color:inherit}
-.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent);box-shadow:inset 0 -2px 0 rgba(0,0,0,.12)}
 .btn.sm{min-height:36px;padding:0 12px;border-radius:11px;font-size:14px}
 .btn[disabled]{opacity:.55}
 .btn svg{width:18px;height:18px;flex:none}
@@ -60,7 +81,8 @@ h3{font:600 15px/1.3 var(--body)}
 #tabs div{max-width:760px;margin:0 auto;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
 #tabs button{min-height:52px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:600;color:var(--mute);position:relative}
 #tabs button svg{width:22px;height:22px}
-#tabs button[aria-selected="true"]{background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--accent)}
+#tabs button[aria-selected="true"]{background:color-mix(in srgb,var(--accent) 13%,var(--surface));color:var(--accent)}
+#tabs button[aria-selected="true"]::before{content:'';position:absolute;top:-9px;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--grad)}
 #tabs .badge{position:absolute;top:4px;right:calc(50% - 26px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--crit);color:#fff;font-size:11px;line-height:18px;text-align:center}
 
 /* search and filters */
@@ -71,7 +93,7 @@ h3{font:600 15px/1.3 var(--body)}
 .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:14px;font-weight:500;white-space:nowrap}
-.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .chip .n{opacity:.65;font-variant-numeric:tabular-nums}
 .dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--c,var(--mute))}
 select.flt{min-height:38px;border-radius:11px;border:1px solid var(--line);background:var(--surface);padding:0 10px;font-size:14px;max-width:100%}
@@ -79,7 +101,7 @@ select.flt{min-height:38px;border-radius:11px;border:1px solid var(--line);backg
 
 /* the list of people */
 .people{display:flex;flex-direction:column;gap:8px}
-.person{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center}
+.person{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center}
 .ava{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:var(--c,#8a90a0);grid-row:span 2;font-size:16px}
 .person .nm{font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-align:left}
 .person .sub{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;grid-column:2;min-width:0}
@@ -90,6 +112,8 @@ select.flt{min-height:38px;border-radius:11px;border:1px solid var(--line);backg
 .qb.tg{color:var(--tg)} .qb.wa{color:var(--wa)}
 .pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--c);white-space:nowrap}
 .pill .dot{background:var(--c)}
+.fbadge{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--sun-bg);color:var(--sun);white-space:nowrap}
+.fchips .chip[aria-pressed="true"]{background:var(--sun-bg);border-color:var(--sun);color:var(--sun)}
 .empty{color:var(--mute);text-align:center;padding:28px 10px}
 
 /* the sheet of one person and the task editor */
@@ -139,6 +163,7 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:60
 .tm .late{color:var(--crit);font-weight:600}
 .tm a,.tm button.lnk{color:var(--accent);text-decoration:none;font-weight:500}
 .tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--surface2)}
+.tag.sun{background:var(--sun-bg);color:var(--sun)}
 .tag.doing{background:color-mix(in srgb,var(--s-wrote) 18%,var(--surface));color:var(--s-wrote)}
 
 /* help */
@@ -166,10 +191,10 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:60
 @media (min-width:600px){#learn{align-items:center}#learn .lpane{border-radius:22px}}
 .lhead{display:flex;align-items:flex-start;gap:10px}.lhead h2{flex:1;font-size:19px}
 .cprog{height:8px;border-radius:4px;background:var(--surface2);overflow:hidden}
-.cprog i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .4s}
+.cprog i{display:block;height:100%;background:var(--grad);border-radius:4px;transition:width .4s}
 .lsteps{display:flex;flex-direction:column;gap:6px}
 .lsteps button{width:100%;display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--surface);text-align:left}
-.lsteps button.cur{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.lsteps button.cur{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--surface))}
 .lsteps button.ok b{color:var(--mute)}
 .lck{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--surface2)}
 .ok .lck{background:var(--accent);color:var(--on-accent)}
@@ -177,10 +202,23 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:60
 .lnk-off{align-self:center;font-size:14px;color:var(--mute);text-decoration:underline;padding:6px}
 .lconf{background:var(--surface);border:1px solid var(--crit);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
 #coach{position:fixed;left:0;right:0;bottom:calc(78px + env(safe-area-inset-bottom));z-index:12;padding:0 10px;display:flex;justify-content:center;pointer-events:none}
-.cbar{pointer-events:auto;width:100%;max-width:740px;background:var(--ink);color:var(--bg);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:15px}
+.cbar{pointer-events:auto;width:100%;max-width:740px;background:radial-gradient(90% 120% at 0 0,rgba(88,195,145,.22),transparent 60%),var(--hero);color:var(--hero-ink);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:15px}
 .cbar .small{color:inherit;opacity:.7}
-.cbar .btn{background:transparent;color:inherit;border-color:color-mix(in srgb,var(--bg) 35%,transparent)}
-.cbar .cprog{background:color-mix(in srgb,var(--bg) 22%,transparent)}
+.cbar .btn{background:transparent;color:inherit;border-color:rgba(255,255,255,.22)}
+.cbar .btn.pri{background:var(--gold);border-color:var(--gold);color:#2a1d04}
+.cbar .cprog{background:rgba(255,255,255,.14)}
+.chd{display:flex;align-items:center;gap:8px}.chd .small{flex:1}
+.cfold{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.22);flex:none}
+.cfold svg{width:18px;height:18px}
+/* folded: a small pill at the right that leaves the page free; one touch opens the hint again */
+#coach.min{justify-content:flex-end}
+.cpill{pointer-events:auto;display:flex;align-items:center;gap:8px;max-width:min(320px,86vw);min-height:46px;padding:6px 14px 6px 6px;border-radius:999px;background:var(--hero);color:var(--hero-ink);border:1px solid rgba(255,255,255,.1);box-shadow:0 8px 24px rgba(0,0,0,.28);font-size:14px;font-weight:600;animation:pop .25s ease-out}
+.cpill .ring{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:radial-gradient(circle,var(--hero) 0 56%,transparent 57%),conic-gradient(var(--gold) calc(var(--p)*1%),rgba(255,255,255,.16) 0)}
+.cpill .tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cpill svg{width:16px;height:16px;flex:none;opacity:.8}
+@keyframes pop{from{transform:translateY(8px);opacity:0}}
+body.coach.cmin #app{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+body.coach.cmin #sheet .pane{padding-bottom:110px}
 body.coach #app{padding-bottom:calc(260px + env(safe-area-inset-bottom))}
 body.coach #sheet .pane{padding-bottom:220px}
 body.coach #toast{bottom:auto;top:calc(14px + env(safe-area-inset-top))}
@@ -191,7 +229,7 @@ body.coach #toast{bottom:auto;top:calc(14px + env(safe-area-inset-top))}
 .lchip{display:inline-flex;gap:6px;align-items:center;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:500;text-align:left}
 .lchip svg{width:14px;height:14px}
 .lchip .n{color:var(--mute);font-weight:700}
-.lchip.ok{border-color:var(--accent);color:var(--accent)}
+.lchip.ok{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
 details.faq{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 12px}
 details.faq summary{cursor:pointer;min-height:48px;display:flex;align-items:center;gap:8px;font-weight:600;list-style:none}
 details.faq summary::-webkit-details-marker{display:none}
@@ -200,7 +238,7 @@ details.faq[open] summary::after{content:'−'}
 details.faq .fb{padding:0 0 12px;display:flex;flex-direction:column;gap:8px}
 .card details.faq{background:var(--surface2);border-color:transparent}
 .help-ol{list-style:decimal;padding-left:20px;display:flex;flex-direction:column;gap:4px}
-#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:500;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:90vw;text-align:center}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;background:var(--hero);color:var(--hero-ink);border:1px solid rgba(255,255,255,.1);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:500;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:90vw;text-align:center}
 </style>
 </head>
 <body>
@@ -216,7 +254,7 @@ details.faq .fb{padding:0 0 12px;display:flex;flex-direction:column;gap:8px}
 var tg=window.Telegram&&window.Telegram.WebApp, initData=(tg&&tg.initData)||'';
 var pid=decodeURIComponent((/\/desk\/([^/?#]+)/.exec(location.pathname)||[])[1]||'');
 var app=document.getElementById('app'), tabsEl=document.getElementById('tabs'), sheet=document.getElementById('sheet'), pane=sheet.querySelector('.pane'), toastEl=document.getElementById('toast');
-var S=null, tab='people', q='', stage='', ans='', tview='mine', open=null, busy=false, toastT=0;
+var S=null, tab='people', q='', stage='', ans='', fsel='', tview='mine', open=null, busy=false, toastT=0;
 var rec=null, upload=null, plays={}; // a recording going on, a recording on its way to the server, recordings fetched to listen to
 var STAGES=[['new','Новый'],['wrote','Написали'],['replied','Ответил(а)'],['call','Созвон'],['deal','В деле'],['no','Не подходит']];
 var SW={};STAGES.forEach(function(s){SW[s[0]]=s[1]});
@@ -233,6 +271,8 @@ var I={
   people:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>',
   tasks:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
   help:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>',
+  up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>',
+  down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
   plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>',
   table:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>'
@@ -245,7 +285,7 @@ function byId(list,id){for(var i=0;i<list.length;i++)if(list[i].id===id)return l
 function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function dmy(s){return s?s.split('-').reverse().join('.'):''}
 function when(iso){if(!iso)return '';var d=new Date(iso);if(isNaN(d))return '';return ('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2)+'.'+String(d.getFullYear()).slice(2)}
-var COLORS=['#2f6fd6','#7a5bd0','#c2702b','#1c8556','#b0457a','#2a8a9a','#8a6d1f','#5a64c8'];
+var COLORS=['#1f6b4a','#2f9a68','#b8770c','#3d7d8c','#8a5a2b','#5b7a3a','#6a5aa8','#a2574a'];
 function colorOf(s){var h=0;s=String(s||'');for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return COLORS[Math.abs(h)%COLORS.length]}
 function initials(n){var p=String(n||'?').replace(/[@"«»]/g,'').trim().split(/\s+/);return ((p[0]||'?')[0]+((p[1]||'')[0]||'')).toUpperCase()}
 function haptic(k){try{if(tg&&tg.HapticFeedback){if(k==='ok')tg.HapticFeedback.notificationOccurred('success');else tg.HapticFeedback.selectionChanged()}}catch(e){}}
@@ -293,25 +333,37 @@ function send(body,ok){
 
 /* ---------- people ---------- */
 function person(id){return S?byId(S.people,id):null}
-function qlist(){var out=[];S.forms.forEach(function(f){f.steps.forEach(function(s){s.qs.forEach(function(x){out.push(x)})})});return out}
-function choiceQs(){var seen={},out=[];S.forms.forEach(function(f){f.steps.forEach(function(s){s.qs.forEach(function(x){if((x.t==='one'||x.t==='many')&&!seen[x.id]){seen[x.id]=1;out.push(x)}})})});return out}
-function optsOf(qid){var m={};S.people.forEach(function(p){var v=p.answers[qid];(Array.isArray(v)?v:v?[v]:[]).forEach(function(o){o=String(o);m[o]=(m[o]||0)+1})});return Object.keys(m).sort(function(a,b){return m[b]-m[a]}).map(function(o){return [o,m[o]]})}
+// the same question id means different things in different forms, so questions always go with their form
+function qsOf(f){var out=[];(f?f.steps:[]).forEach(function(s){s.qs.forEach(function(x){out.push(x)})});return out}
+function formOf(p){return byId(S.forms,p.form)||S.forms[0]}
+function many(){return S.forms.length>1}
+function shortF(f){return f?(f.short||f.title):''}
+function choiceQs(){var out=[];S.forms.forEach(function(f){if(fsel&&f.id!==fsel)return;qsOf(f).forEach(function(x){if(x.t==='one'||x.t==='many')out.push({f:f,x:x})})});return out}
+function optsOf(f,qid){var m={};S.people.forEach(function(p){if(p.form!==f.id)return;var v=p.answers[qid];(Array.isArray(v)?v:v?[v]:[]).forEach(function(o){o=String(o);m[o]=(m[o]||0)+1})});return Object.keys(m).sort(function(a,b){return m[b]-m[a]}).map(function(o){return [o,m[o]]})}
 function hay(p){return (p.name+' '+p.username+' '+p.note+' '+Object.keys(p.answers).map(function(k){return flat(p.answers[k])}).join(' ')).toLowerCase()}
-function hasAns(p){if(!ans)return true;var i=ans.indexOf('|'),qid=ans.slice(0,i),o=ans.slice(i+1),v=p.answers[qid];return Array.isArray(v)?v.indexOf(o)>=0:String(v||'')===o}
-function shown(){var w=q.trim().toLowerCase();return S.people.filter(function(p){return (!stage||p.stage===stage)&&hasAns(p)&&(!w||hay(p).indexOf(w)>=0)})}
+function hasAns(p){if(!ans)return true;var a=ans.split('|'),fid=a[0],qid=a[1],o=a.slice(2).join('|');if(p.form!==fid)return false;var v=p.answers[qid];return Array.isArray(v)?v.indexOf(o)>=0:String(v||'')===o}
+function shown(){var w=q.trim().toLowerCase();return S.people.filter(function(p){return (!fsel||p.form===fsel)&&(!stage||p.stage===stage)&&hasAns(p)&&(!w||hay(p).indexOf(w)>=0)})}
 // a line under the name: what the person is and where, from the answers that say it best
-function subOf(p){var a=p.answers,bits=[];['2.1','3.1','2.2'].forEach(function(k){var v=flat(a[k]).trim();if(v&&bits.length<2)bits.push(v.length>60?v.slice(0,58)+'…':v)});return bits.join(' · ')}
+// the team form says it in 2.1, 3.1, 2.2; another form: its first short answers that are not a name or a contact
+function subOf(p){
+  var a=p.answers,bits=[],f=formOf(p),keys=f===S.forms[0]&&!f.card?['2.1','3.1','2.2']:qsOf(f).filter(function(x){return ['one','many','text'].indexOf(x.t)>=0}).map(function(x){return x.id});
+  keys.forEach(function(k){var v=flat(a[k]).trim();if(v&&v!==p.name&&bits.length<2)bits.push(v.length>60?v.slice(0,58)+'…':v)});
+  return bits.join(' · ');
+}
 function tgUrl(c){if(c.tg)return 'https://t.me/'+c.tg;if(c.phone)return 'https://t.me/+'+c.phone.digits;return c.tgId?'tg://user?id='+c.tgId:''}
 function waUrl(c,text){return c.phone?'https://wa.me/'+c.phone.digits+(text?'?text='+encodeURIComponent(text):''):''}
 function tplFor(p){var t=S.tpl||'';if(!t)return '';var first=String(p.name||'').split(/\s+/)[0]||'';return t.replace(/\{имя\}/g,first).replace(/\{проект\}/g,S.project.name)}
 
 function peopleView(){
-  var list=shown(),cnt={};S.people.forEach(function(p){cnt[p.stage]=(cnt[p.stage]||0)+1});
-  var chips='<button type="button" class="chip" data-act="stage" data-v="" aria-pressed="'+(!stage)+'">Все <span class="n">'+S.people.length+'</span></button>'+
+  var list=shown(),cnt={},fc={};S.people.forEach(function(p){fc[p.form]=(fc[p.form]||0)+1;if(!fsel||p.form===fsel)cnt[p.stage]=(cnt[p.stage]||0)+1});
+  var all=fsel?(fc[fsel]||0):S.people.length;
+  var fchips=many()?'<div class="chips fchips" role="group" aria-label="Анкета"><button type="button" class="chip" data-act="form" data-v="" aria-pressed="'+(!fsel)+'">Все анкеты <span class="n">'+S.people.length+'</span></button>'+
+    S.forms.map(function(f){return '<button type="button" class="chip" data-act="form" data-v="'+esc(f.id)+'" aria-pressed="'+(fsel===f.id)+'">'+esc(shortF(f))+' <span class="n">'+(fc[f.id]||0)+'</span></button>'}).join('')+'</div>':'';
+  var chips='<button type="button" class="chip" data-act="stage" data-v="" aria-pressed="'+(!stage)+'">Все этапы <span class="n">'+all+'</span></button>'+
     STAGES.map(function(s){return '<button type="button" class="chip" data-act="stage" data-v="'+s[0]+'" aria-pressed="'+(stage===s[0])+'" style="--c:var(--s-'+s[0]+')"><span class="dot"></span>'+s[1]+' <span class="n">'+(cnt[s[0]]||0)+'</span></button>'}).join('');
-  var sel='<select class="flt" data-act="ans" aria-label="Фильтр по ответу"><option value="">Все ответы</option>'+choiceQs().map(function(x){return '<optgroup label="'+esc(x.label.length>60?x.label.slice(0,58)+'…':x.label)+'">'+optsOf(x.id).map(function(o){var v=x.id+'|'+o[0];return '<option value="'+esc(v)+'"'+(ans===v?' selected':'')+'>'+esc(o[0].length>70?o[0].slice(0,68)+'…':o[0])+' ('+o[1]+')</option>'}).join('')+'</optgroup>'}).join('')+'</select>';
+  var sel='<select class="flt" data-act="ans" aria-label="Фильтр по ответу"><option value="">Все ответы</option>'+choiceQs().map(function(c){var x=c.x,lb=(many()&&!fsel?shortF(c.f)+': ':'')+x.label,os=optsOf(c.f,x.id);if(!os.length)return '';return '<optgroup label="'+esc(lb.length>60?lb.slice(0,58)+'…':lb)+'">'+os.map(function(o){var v=c.f.id+'|'+x.id+'|'+o[0];return '<option value="'+esc(v)+'"'+(ans===v?' selected':'')+'>'+esc(o[0].length>70?o[0].slice(0,68)+'…':o[0])+' ('+o[1]+')</option>'}).join('')+'</optgroup>'}).join('')+'</select>';
   var h='<div class="bar"><label class="search">'+I.search+'<input type="search" id="q" placeholder="Имя, город, навык, любое слово из анкеты" value="'+esc(q)+'" autocomplete="off"></label>'+
-    '<div class="chips" role="group" aria-label="Этап">'+chips+'</div>'+
+    fchips+'<div class="chips" role="group" aria-label="Этап">'+chips+'</div>'+
     '<div class="row-flt">'+sel+'<button type="button" class="btn sm" data-act="table">'+I.table+'Скопировать таблицу ('+list.length+')</button></div></div>';
   if(!S.people.length)return h+'<p class="empty">Анкету пока никто не заполнил. Ссылку на анкету даёт бот: /onboard</p>';
   if(!list.length)return h+'<p class="empty">Никого не нашлось. Снимите фильтр или измените поиск.</p>';
@@ -320,7 +372,7 @@ function peopleView(){
     return '<li class="person"><span class="ava" style="--c:'+colorOf(p.id)+'">'+esc(initials(p.name))+'</span>'+
       '<button type="button" class="open" data-act="open" data-id="'+esc(p.id)+'"><span class="nm">'+esc(p.name)+'</span></button>'+
       '<div class="quick">'+(t?'<button type="button" class="qb tg" data-act="tg" data-id="'+esc(p.id)+'" aria-label="Написать в Telegram: '+esc(p.name)+'">'+I.tg+'</button>':'')+(w?'<button type="button" class="qb wa" data-act="wa" data-id="'+esc(p.id)+'" aria-label="Написать в WhatsApp: '+esc(p.name)+'">'+I.wa+'</button>':'')+'</div>'+
-      '<button type="button" class="sub" data-act="open" data-id="'+esc(p.id)+'" style="text-align:left"><span class="pill" style="--c:var(--s-'+p.stage+')"><span class="dot"></span>'+SW[p.stage]+'</span>'+(subOf(p)?' · '+esc(subOf(p)):'')+'</button></li>';
+      '<button type="button" class="sub" data-act="open" data-id="'+esc(p.id)+'" style="text-align:left">'+(many()&&!fsel?'<span class="fbadge">'+esc(shortF(formOf(p)))+'</span> ':'')+'<span class="pill" style="--c:var(--s-'+p.stage+')"><span class="dot"></span>'+SW[p.stage]+'</span>'+(subOf(p)?' · '+esc(subOf(p)):'')+'</button></li>';
   }).join('')+'</ul>';
 }
 
@@ -328,26 +380,29 @@ function peopleView(){
 function cardText(p){
   var lines=[p.name];
   if(p.contact.tg)lines.push('Telegram: @'+p.contact.tg);
-  lines.push('Анкета: '+when(p.at)+(p.more?', с расширенной частью':''));
+  lines.push('Анкета'+(many()?' «'+shortF(formOf(p))+'»':'')+': '+when(p.at)+(p.more?', с расширенной частью':''));
   lines.push('Этап: '+SW[p.stage]);
   if(p.note)lines.push('Заметка: '+p.note);
   p.voices.forEach(function(v){if(v.text)lines.push('Голосовая заметка '+when(v.at)+' ('+v.by+'): '+v.text)});
-  var f=byId(S.forms,p.form)||S.forms[0];
+  var f=formOf(p);
   (f?f.steps:[]).forEach(function(s){var rows=s.qs.filter(function(x){return flat(p.answers[x.id]).trim()});if(!rows.length)return;lines.push('');lines.push('— '+s.title+' —');rows.forEach(function(x){lines.push(x.label+': '+flat(p.answers[x.id]))})});
   return lines.join('\n');
 }
 function tableText(list){
-  var qs=qlist(),seen={};qs=qs.filter(function(x){if(seen[x.id])return false;seen[x.id]=1;return true});
+  // the columns of every form that has someone in the list, each answer under its own form's question
+  var fs=S.forms.filter(function(f){return list.some(function(p){return p.form===f.id})}),cols=[],two=fs.length>1;
+  fs.forEach(function(f){qsOf(f).forEach(function(x){cols.push({f:f.id,x:x,label:(two?shortF(f)+': ':'')+x.label})})});
   var cell=function(v){return String(v==null?'':v).replace(/[\t\r\n]+/g,' ').trim()};
-  var rows=[['Имя','Telegram','Этап','Заметка','Дата анкеты'].concat(qs.map(function(x){return x.label})).map(cell).join('\t')];
-  list.forEach(function(p){rows.push([p.name,p.contact.tg?'@'+p.contact.tg:'',SW[p.stage],p.note,when(p.at)].concat(qs.map(function(x){return flat(p.answers[x.id])})).map(cell).join('\t'))});
+  var rows=[['Имя','Telegram','Анкета','Этап','Заметка','Дата анкеты'].concat(cols.map(function(c){return c.label})).map(cell).join('\t')];
+  list.forEach(function(p){rows.push([p.name,p.contact.tg?'@'+p.contact.tg:'',shortF(formOf(p)),SW[p.stage],p.note,when(p.at)].concat(cols.map(function(c){return c.f===p.form?flat(p.answers[c.x.id]):''})).map(cell).join('\t'))});
   return rows.join('\n');
 }
 
 function personSheet(p){
-  var c=p.contact,t=tgUrl(c),w=waUrl(c),f=byId(S.forms,p.form)||S.forms[0],tpl=tplFor(p);
+  var c=p.contact,t=tgUrl(c),w=waUrl(c),f=formOf(p),tpl=tplFor(p);
   var line=function(act,cls,icon,label,val,copyVal,what){return '<div class="cline"><button type="button" class="btn go '+cls+'" data-act="'+act+'" data-id="'+esc(p.id)+'">'+icon+label+'<small>'+esc(val)+'</small></button><button type="button" class="cp" data-act="cp" data-v="'+esc(copyVal)+'" data-w="'+esc(what)+'" aria-label="Скопировать: '+esc(what)+'">'+I.copy+'</button></div>'};
   var h='<div class="top"><span class="ava" style="--c:'+colorOf(p.id)+';grid-row:auto">'+esc(initials(p.name))+'</span><h2>'+esc(p.name)+'<span class="small" style="display:block;font:400 13px/1.4 var(--body);margin-top:2px">Анкета '+esc(when(p.at))+(p.more?', заполнена расширенная часть':'')+'</span></h2><button type="button" class="x" data-act="close" aria-label="Закрыть">'+I.x+'</button></div>';
+  if(many())h+='<p class="small" style="margin-top:-6px">Анкета: <span class="fbadge">'+esc(shortF(f))+'</span></p>';
   h+='<div class="contact">'+
     (t?line('tg','tg',I.tg,'Telegram',c.tg?'@'+c.tg:(c.phone?c.phone.text:''),c.tg?'@'+c.tg:'',c.tg?'Ник':'Номер'):'')+
     (w?line('wa','wa',I.wa,'WhatsApp',c.phone.text,c.phone.text,'Номер'):'')+
@@ -480,7 +535,7 @@ var LS=[
   {k:'task',t:'Создать задачу',d:'«Задачи» → «Новая задача» или в карточке «Задача по этому человеку». Исполнителем поставьте себя.',go:function(){toTab('tasks');spot('[data-act=newtask]')}},
   {k:'done',t:'Закрыть задачу',d:'Нажмите на кружок слева от задачи. Тот, кто её дал, получит сообщение от бота.',go:function(){tview='mine';toTab('tasks');if(!spot('.task .ck'))spot('[data-act=newtask]')}}
 ];
-var lu={mode:null,i:0,conf:0}, lDone={};
+var lu={mode:null,i:0,conf:0,min:false}, lDone={};
 function learned(k){return !!(lDone[k]||(S&&S.learn&&S.learn.steps[k]))}
 function nDone(){return LS.filter(function(x){return learned(x.k)}).length}
 function nextI(){for(var i=0;i<LS.length;i++)if(!learned(LS[i].k))return i;return -1}
@@ -490,7 +545,7 @@ function mark(k){
   api('change',{op:'learn',step:k}).then(function(j){if(S)S.learn=j.learn},function(){});
   var st=null;LS.forEach(function(x){if(x.k===k)st=x});
   setTimeout(function(){toast('✓ Шаг обучения пройден: '+st.t)},900);
-  if(lu.mode){var n=nextI();if(n<0){lu.mode='modal';lu.conf=0}else lu.i=n;paintLearn()}
+  if(lu.mode){var n=nextI();if(n<0){lu.mode='modal';lu.conf=0}else{lu.i=n;lu.min=false}paintLearn()}
   if(tab==='help')render();
 }
 function seen(){try{sessionStorage.setItem('desk.learn.'+pid,'1')}catch(e){}}
@@ -507,15 +562,16 @@ function spot(sel){
 function prog(){var n=nDone();return '<div class="cprog" role="progressbar" aria-valuemin="0" aria-valuemax="'+LS.length+'" aria-valuenow="'+n+'"><i style="width:'+Math.round(n*100/LS.length)+'%"></i></div>'}
 function paintLearn(){
   var L=document.getElementById('learn'),C=document.getElementById('coach');
-  if(!S||!lu.mode){L.hidden=true;C.hidden=true;document.body.classList.remove('coach');return}
+  if(!S||!lu.mode){L.hidden=true;C.hidden=true;document.body.classList.remove('coach','cmin');return}
   var n=nDone(),all=LS.length;
   if(lu.mode==='bar'){
-    var st=LS[lu.i];L.hidden=true;C.hidden=false;document.body.classList.add('coach');
-    C.innerHTML='<div class="cbar" role="status">'+prog()+'<p class="small">Обучение · шаг '+(lu.i+1)+' из '+all+(learned(st.k)?' · пройден':'')+'</p><p><b>'+esc(st.t)+'.</b> '+esc(st.d)+'</p>'+
-      '<div class="acts"><button type="button" class="btn sm" data-act="l-show">Показать ещё раз</button><button type="button" class="btn sm" data-act="l-modal">Все шаги</button><button type="button" class="btn sm" data-act="l-hide">Скрыть</button></div></div>';
+    var st=LS[lu.i];L.hidden=true;C.hidden=false;document.body.classList.add('coach');document.body.classList.toggle('cmin',lu.min);C.classList.toggle('min',lu.min);
+    if(lu.min){C.innerHTML='<button type="button" class="cpill" data-act="l-max" aria-label="Открыть подсказку обучения"><span class="ring" style="--p:'+Math.round(n*100/all)+'">'+(lu.i+1)+'/'+all+'</span><span class="tx">'+esc(st.t)+'</span>'+I.up+'</button>';return}
+    C.innerHTML='<div class="cbar" role="status"><div class="chd"><p class="small">Обучение · шаг '+(lu.i+1)+' из '+all+(learned(st.k)?' · пройден':'')+'</p><button type="button" class="cfold" data-act="l-min" aria-label="Свернуть подсказку">'+I.down+'</button></div>'+prog()+'<p><b>'+esc(st.t)+'.</b> '+esc(st.d)+'</p>'+
+      '<div class="acts"><button type="button" class="btn sm pri" data-act="l-show">Показать</button><button type="button" class="btn sm" data-act="l-modal">Все шаги</button><button type="button" class="btn sm" data-act="l-hide">Выйти</button></div></div>';
     return;
   }
-  C.hidden=true;document.body.classList.remove('coach');L.hidden=false;
+  C.hidden=true;document.body.classList.remove('coach','cmin');L.hidden=false;
   var done=n===all,h='<div class="lhead"><h2 id="l-h">'+(done?'Обучение пройдено 🎉':'Знакомство с рабочим столом')+'</h2><button type="button" class="x" data-act="l-close" aria-label="Закрыть">'+I.x+'</button></div>'+prog()+
     '<p class="small">Пройдено '+n+' из '+all+'. Шаг отмечается сам, когда вы делаете это на странице.</p>';
   if(lu.conf===0){
@@ -570,7 +626,10 @@ function render(){
   if(!S)return;
   var keep=document.activeElement&&document.activeElement.id==='q',pos=keep?document.activeElement.selectionStart:0;
   var mine=S.tasks.filter(function(t){return t.who===S.me.id&&t.status!=='done'}).length;
-  var head='<div><p class="kick">Рабочий стол · '+esc(S.project.name)+'</p><h1>'+(tab==='people'?'Люди из анкеты':tab==='tasks'?'Задачи':'Как работать')+'</h1></div>';
+  var eco=/eco\s*-?\s*chakra/i.test(S.project.name+' '+pid),cnt={};S.people.forEach(function(x){cnt[x.stage]=(cnt[x.stage]||0)+1});
+  var head='<header class="hero"><div class="brand">'+(eco?'<i class="mark" aria-hidden="true"></i><span class="wm">EcoChakra</span>':'<span class="wm">'+esc(S.project.name)+'</span>')+'<span class="tagp">Рабочий стол</span></div>'+
+    '<h1>'+(tab==='people'?'Люди из анкеты':tab==='tasks'?'Задачи':'Как работать')+'</h1>'+
+    '<div class="hstats"><span><b>'+S.people.length+'</b> в анкете</span><span><b>'+(cnt['new']||0)+'</b> новых</span><span><b>'+((cnt.replied||0)+(cnt.call||0)+(cnt.deal||0))+'</b> на связи</span>'+(mine?'<span><b>'+mine+'</b> задач у меня</span>':'')+'</div></header>';
   app.innerHTML=head+(tab==='people'?peopleView():tab==='tasks'?tasksView():helpView());
   tabsEl.hidden=false;
   tabsEl.firstChild.innerHTML=[['people','Люди',''],['tasks','Задачи',mine?String(mine):''],['help','Как работать','']].map(function(t){return '<button type="button" role="tab" data-act="tab" data-v="'+t[0]+'" aria-selected="'+(tab===t[0])+'">'+I[t[0]]+t[1]+(t[2]?'<span class="badge">'+t[2]+'</span>':'')+'</button>'}).join('');
@@ -609,12 +668,15 @@ function contactGo(act,p){
   // the first touch moves a new person to «Написали»: what the team does most of the time
   if((act==='tg'||act==='wa'||act==='mail')&&p.stage==='new')setTimeout(function(){send({op:'person',id:p.id,stage:'wrote'},'Этап: Написали')},600);
 }
+// touching the page while the hint is open folds it, so the place to tap is never covered
+document.addEventListener('pointerdown',function(e){if(lu.mode==='bar'&&!lu.min&&!e.target.closest('#coach')){lu.min=true;paintLearn()}},true);
 document.addEventListener('click',function(e){
   var b=e.target.closest('[data-act]');if(!b)return;
   var a=b.dataset.act,id=b.dataset.id;
   if(b.tagName==='SELECT'||b.tagName==='FORM')return;
   switch(a){
     case 'tab':tab=b.dataset.v;if(history.replaceState)history.replaceState(null,'','#'+(tab==='people'?'':tab));render();window.scrollTo(0,0);break;
+    case 'form':fsel=b.dataset.v;if(ans&&fsel&&ans.split('|')[0]!==fsel)ans='';render();mark('filter');break;
     case 'stage':stage=b.dataset.v;render();mark('filter');break;
     case 'open':haptic();openSheet({kind:'person',id:id});mark('card');break;
     case 'close':closeSheet();break;
@@ -638,8 +700,10 @@ document.addEventListener('click',function(e){
     case 'vdel':if(confirm('Удалить голосовую заметку?'))send({op:'voice-del',id:id,voice:b.dataset.v},'Голосовая заметка удалена');break;
     case 'l-start':learnStart();break;
     case 'l-reset':api('change',{op:'learn',reset:true}).then(function(j){S=j;lDone={};render();learnStart(0)},function(e){toast(words(e))});break;
-    case 'l-try':lu.i=+b.dataset.i;lu.mode='bar';lu.conf=0;paintLearn();LS[lu.i].go();break;
-    case 'l-show':lu.mode='bar';paintLearn();LS[lu.i].go();break;
+    case 'l-try':lu.i=+b.dataset.i;lu.mode='bar';lu.conf=0;lu.min=true;paintLearn();LS[lu.i].go();break;
+    case 'l-show':lu.mode='bar';lu.min=true;paintLearn();LS[lu.i].go();break;
+    case 'l-min':lu.min=true;paintLearn();break;
+    case 'l-max':lu.min=false;paintLearn();break;
     case 'l-modal':lu.mode='modal';lu.conf=0;paintLearn();break;
     case 'l-step':lu.i=+b.dataset.i;paintLearn();break;
     case 'l-hide':case 'l-close':lu.mode=null;lu.conf=0;paintLearn();seen();break;
@@ -649,7 +713,7 @@ document.addEventListener('click',function(e){
     case 'l-off2':api('change',{op:'learn',off:true}).then(function(j){S.learn=j.learn;lu.mode=null;lu.conf=0;paintLearn();seen();toast('Обучение больше не будет открываться само');render()},function(e){toast(words(e))});break;
     case 'l-on':api('change',{op:'learn',off:false}).then(function(j){S.learn=j.learn;render();toast('Обучение снова будет открываться само')},function(e){toast(words(e))});break;
     case 'starter':var sw=document.getElementById('st-who');if(sw)send({op:'starter',who:sw.value},sw.value===S.me.id?'Задачи на знакомство в «Задачи → Мои»':'Задачи выданы, бот пришлёт список');break;
-    case 'stagego':stage=b.dataset.v;q='';ans='';toTab('people');mark('filter');break;
+    case 'stagego':stage=b.dataset.v;q='';ans='';fsel='';toTab('people');mark('filter');break;
     case 'spotgo':if(b.dataset.open){if(openFirst())spot(b.dataset.sel)}else{toTab(b.dataset.tab||tab);spot(b.dataset.sel)}break;
     case 'savetpl':send({op:'tpl',tpl:document.getElementById('tpl').value},'Шаблон сохранён');break;
   }
