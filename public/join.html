@@ -139,6 +139,66 @@ textarea{min-height:110px;resize:vertical;line-height:1.4}
 .edm select{width:100%;min-height:50px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font:inherit;color:inherit}
 .edm input[type=number]{width:120px;min-height:50px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
 .edm .acts{display:flex;gap:10px}
+
+/* Skin «lifegame» (form.skin): the Life Game look — night sky, glowing orbs of violet and orange, a wireframe
+   landscape below, a frame of corner marks, wide display type and spaced capitals. Always dark. */
+:root[data-skin="lifegame"]{
+  --bg:#0b0710; --surface:rgba(255,255,255,.055); --surface2:rgba(255,255,255,.08); --ink:#f4ede4; --mute:rgba(244,237,228,.62);
+  --line:rgba(244,237,228,.16); --accent:#ff7a2f; --on-accent:#140a12; --crit:#ff6b6b; --lg-violet:#7b3cf0; --lg-lime:#c9e34a;
+  color-scheme:dark;
+}
+[data-skin="lifegame"] body{
+  background:
+    radial-gradient(34vmax 34vmax at 78% 14%,rgba(255,106,26,.55),rgba(123,60,240,.45) 45%,transparent 70%),
+    radial-gradient(60vmax 45vmax at 85% -10%,rgba(123,60,240,.55),transparent 60%),
+    radial-gradient(40vmax 34vmax at 8% 18%,rgba(255,106,26,.32),transparent 62%),
+    radial-gradient(30vmax 40vmax at 104% 62%,rgba(201,227,74,.22),transparent 60%),
+    radial-gradient(50vmax 30vmax at 30% 100%,rgba(196,40,160,.28),transparent 65%),
+    var(--bg);
+  background-attachment:fixed;
+}
+/* grain and the corner marks of a viewfinder */
+[data-skin="lifegame"] body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;mix-blend-mode:overlay;
+  background:
+    linear-gradient(var(--ink),var(--ink)) 14px 14px/22px 1px no-repeat,linear-gradient(var(--ink),var(--ink)) 14px 14px/1px 22px no-repeat,
+    linear-gradient(var(--ink),var(--ink)) calc(100% - 14px) 14px/22px 1px no-repeat,linear-gradient(var(--ink),var(--ink)) calc(100% - 14px) 14px/1px 22px no-repeat,
+    linear-gradient(var(--ink),var(--ink)) 14px calc(100% - 14px)/22px 1px no-repeat,linear-gradient(var(--ink),var(--ink)) 14px calc(100% - 14px)/1px 22px no-repeat,
+    linear-gradient(var(--ink),var(--ink)) calc(100% - 14px) calc(100% - 14px)/22px 1px no-repeat,linear-gradient(var(--ink),var(--ink)) calc(100% - 14px) calc(100% - 14px)/1px 22px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+}
+/* the wireframe landscape at the bottom */
+[data-skin="lifegame"] body::after{
+  content:"";position:fixed;left:-50%;right:-50%;bottom:0;height:75vh;z-index:0;pointer-events:none;
+  background:
+    repeating-linear-gradient(90deg,rgba(170,120,255,.75) 0 1px,transparent 1px 46px),
+    repeating-linear-gradient(0deg,rgba(170,120,255,.75) 0 1px,transparent 1px 40px);
+  transform:perspective(420px) rotateX(52deg);transform-origin:50% 100%;
+  -webkit-mask-image:linear-gradient(to top,#000 25%,transparent 70%);mask-image:linear-gradient(to top,#000 25%,transparent 70%);
+}
+[data-skin="lifegame"] #app{position:relative;z-index:1}
+[data-skin="lifegame"] .kick,[data-skin="lifegame"] .tag,[data-skin="lifegame"] .q-of{color:var(--ink);font-weight:500;letter-spacing:.32em;font-size:11px}
+[data-skin="lifegame"] .h1{font-weight:600;font-size:clamp(26px,8vw,46px);line-height:1.04;letter-spacing:-.01em;text-transform:uppercase;overflow-wrap:normal;text-wrap:balance}
+[data-skin="lifegame"] .h1::after{content:"✦     ♡     △";display:block;margin-top:18px;font:300 20px/1 var(--body);letter-spacing:.2em;color:var(--ink);opacity:.85;white-space:pre}
+[data-skin="lifegame"] .h2{text-transform:uppercase;letter-spacing:.02em}
+[data-skin="lifegame"] .q-l .req{color:var(--lg-lime)}
+[data-skin="lifegame"] .facts,[data-skin="lifegame"] .card,[data-skin="lifegame"] .o,[data-skin="lifegame"] .agree,
+[data-skin="lifegame"] input[type=text],[data-skin="lifegame"] input[type=tel],[data-skin="lifegame"] input[type=email],[data-skin="lifegame"] input[type=url],[data-skin="lifegame"] textarea{
+  background:var(--surface);border-color:var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-radius:18px;
+}
+[data-skin="lifegame"] input::placeholder,[data-skin="lifegame"] textarea::placeholder{color:rgba(244,237,228,.4)}
+[data-skin="lifegame"] .fact b{background:transparent;border:1px solid var(--ink);color:var(--ink)}
+[data-skin="lifegame"] .btn{border-radius:999px;background:var(--surface)}
+[data-skin="lifegame"] .btn.pri{background:linear-gradient(100deg,#ff7a2f,#d0379f 55%,var(--lg-violet));border:0;color:#fff;letter-spacing:.14em;text-transform:uppercase;font-size:14px;box-shadow:0 8px 28px rgba(208,55,159,.35)}
+[data-skin="lifegame"] .o.on,[data-skin="lifegame"] .agree.on{border-color:var(--accent);background:linear-gradient(100deg,rgba(255,122,47,.18),rgba(123,60,240,.18));box-shadow:0 0 0 1px var(--accent),0 0 22px rgba(255,122,47,.25)}
+[data-skin="lifegame"] .o.on .mk,[data-skin="lifegame"] .agree.on .mk{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+[data-skin="lifegame"] .opts.row .o.on{background:linear-gradient(100deg,#ff7a2f,#d0379f);color:#fff}
+[data-skin="lifegame"] .seg i{background:rgba(244,237,228,.14)}
+[data-skin="lifegame"] .seg.on i{background:rgba(255,122,47,.5)}
+[data-skin="lifegame"] .seg.cur i{background:linear-gradient(90deg,#ff7a2f,var(--lg-violet));box-shadow:0 0 12px rgba(255,122,47,.6)}
+[data-skin="lifegame"] .top,[data-skin="lifegame"] .foot{background:rgba(11,7,16,.6)}
+[data-skin="lifegame"] .ok{background:linear-gradient(135deg,#ff7a2f,var(--lg-violet));color:#fff}
+[data-skin="lifegame"] .link{color:var(--mute)}
 </style>
 </head>
 <body>
@@ -292,7 +352,7 @@ function hello(){
   var polls=(F.polls||[]).length?(F.pollsNote||'проголосовать'):'';
   return '<div class="body pad-b"><p class="kick">'+esc(F.kicker||'Анкета')+'</p><h1 class="h1">'+esc(F.title)+'</h1><p class="lead">'+(first?esc(first)+', здравствуйте! ':'')+esc(F.intro||'')+'</p>'+
     '<div class="facts"><div class="fact"><b>1</b><span>'+n+' '+plural(n,'вопрос','вопроса','вопросов')+', '+esc(F.coreTime||'пара минут')+'. Почти везде достаточно нажать на вариант.</span></div>'+
-    '<div class="fact"><b>2</b><span>'+(card?'Некоторые ответы раскрываются парой уточняющих вопросов. После отправки откроется страница о проекте «'+esc(info.project)+'».':'Сразу после отправки вы в проекте «'+esc(info.project)+'»: видите задачи команды и можете вести свои.')+'</span></div>'+
+    '<div class="fact"><b>2</b><span>'+(card?'Некоторые ответы раскрываются парой уточняющих вопросов. После отправки откроется страница о проекте «'+esc(info.project)+'».':F.after?esc(F.after):'Сразу после отправки вы в проекте «'+esc(info.project)+'»: видите задачи команды и можете вести свои.')+'</span></div>'+
     (polls?'<div class="fact"><b>3</b><span>В конце можно '+esc(polls)+'.</span></div>':'')+'</div>'+
     edBtn('form','','Изменить заголовок и тексты')+
     (preview?'<button class="link" data-act="pv-home">Показать, что человек видит после анкеты</button>':'')+
@@ -519,6 +579,7 @@ function fail(e){
 if(!token){note='В ссылке нет кода анкеты.';scr='error';render()}
 else api('GET','').then(function(j){
   info=j;F=j.form;card=j.access==='card';document.title=F.title;
+  if(/^[a-z-]{1,24}$/.test(F.skin||''))document.documentElement.setAttribute('data-skin',F.skin);
   if(preview){me=j.me;A={};agreed=false;scr='hello';render();return tell()}
   if(!initData){scr='gate';return render()}
   return api('POST','/me',{initData:initData}).then(function(m){
