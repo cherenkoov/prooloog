@@ -42,7 +42,7 @@ function page() {
   // The page itself is the same one that runs inside Claude. On the server it gets a small adapter
   // (shim.js) that stands in for the platform: data, sign-in, files.
   html = html.replace(/<title>[\s\S]*?<\/title>/, '<title>' + cfg.appName.replace(/[<>&]/g, '') + '</title>');
-  html = html.replace('</head>', '<script src="https://telegram.org/js/telegram-web-app.js"></script>\n<script src="/shim.js"></script>\n</head>');
+  html = html.replace('</head>', '<script src="https://telegram.org/js/telegram-web-app.js"></script>\n<script src="/shim.js"></script>\n<script src="/back.js" data-bar="off"></script>\n</head>');
   pageCache = html;
   return html;
 }
@@ -84,6 +84,7 @@ function build() {
 
   app.get('/healthz', (req, res) => res.type('text').send('ok'));
   app.get('/', (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.type('html').send(page()); });
+  app.get('/back.js', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(PUBLIC, 'back.js')); });
   app.get('/shim.js', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(PUBLIC, 'shim.js')); });
   // The onboarding page: a form that ends with the person attached to a project.
   app.get('/join/:token', (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.sendFile(path.join(PUBLIC, 'join.html')); });

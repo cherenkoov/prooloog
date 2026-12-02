@@ -101,7 +101,9 @@ function routes(app, limiter) {
   app.get('/kit/:name', folder, (req, res) => {
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('X-Robots-Tag', 'noindex');
-    res.sendFile(path.join(ROOT, req.kit, 'index.html'));
+    // The way back to the page of the project (public/back.js); added here so the kit files stay as they are.
+    const html = fs.readFileSync(path.join(ROOT, req.kit, 'index.html'), 'utf8');
+    res.type('html').send(html.replace('</head>', '<script src="/back.js"></script>\n</head>'));
   });
   app.get('/kit/:name/state', folder, async (req, res, next) => {
     try { res.setHeader('Cache-Control', 'no-store'); res.json(await stateOf(req.kit)); } catch (e) { next(e); }

@@ -4112,6 +4112,12 @@ test('the page of a project: its pages and what is going on, cut to the role of 
   assert.ok(r.json.sections.find((s) => s.key === 'work').items.some((x) => x.url === '/kit/portal-casting-sheet'), 'the kit is on the page of its project');
   assert.equal((await call('POST', '/api/hub/p-portal', { json: { initData: initData(LEAD) } })).status, 404);
 
+  // the way back to the page of the project: the script is served and the pages opened from it carry it
+  assert.match((await call('GET', '/back.js')).text, /prooloog\.back/);
+  assert.match((await call('GET', '/kit/portal-casting-sheet')).text, /<script src="\/back\.js"><\/script>\s*<\/head>/);
+  assert.match((await call('GET', '/p/p-portal')).text, /prooloog\.back/);
+  assert.match((await call('GET', '/')).text, /<script src="\/back\.js" data-bar="off">/);
+
   // the bot: /project gives the button, a project outside the list is refused
   let n = tgCalls.length;
   await update(msg(LEAD, { text: '/project' }));

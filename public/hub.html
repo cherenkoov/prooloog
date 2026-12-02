@@ -153,6 +153,7 @@ var ITEMS=[];
 function render(){
   var v=V,p=v.project,h='';ITEMS=[];
   document.title=p.name;
+  try{sessionStorage.setItem("prooloog.back",JSON.stringify({url:"/p/"+encodeURIComponent(p.id),name:p.name,at:Date.now()}))}catch(e){}
   h+='<header class="head"><p class="kick">Страница проекта</p><h1>'+esc(p.name)+'</h1><div class="chips"><span class="chip role">Вы: '+esc(ROLEW[v.role]||v.role)+'</span>'+(p.area?'<span class="chip">'+esc(p.area)+'</span>':'')+'</div></header>';
   if(v.canPreview)h+='<section class="card"><div class="small">Посмотреть страницу так, как её видят другие:</div><div class="seg" role="group" aria-label="Как видят страницу">'+
     [['','Как я'],['editor','Участник'],['viewer','Наблюдатель']].map(function(x){return '<button data-as="'+x[0]+'" aria-pressed="'+(AS===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>'+
