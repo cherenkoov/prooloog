@@ -31,6 +31,10 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>]/g, (c) => ({ '&': '
 const https = () => /^https:\/\//.test(cfg.baseUrl);
 let botName = () => '';
 const FORM = 'intern';
+// the spec of the internship: docs/intern, served at /intern/; the spec step opens it until the mentor sets another link
+const SPEC = path.join(__dirname, '..', 'docs', 'intern', 'index.html'), FONTS = path.join(__dirname, '..', 'public', 'works', 'fonts');
+const SPEC_FONTS = ['FliegeMono-Light.woff2', 'FliegeMono-Regular.woff2', 'Fyodor-Bold.woff2'];
+const specUrl = () => cfg.baseUrl + '/intern/';
 const pageUrl = (project, tab) => cfg.baseUrl + '/path/' + encodeURIComponent(project) + (tab ? '#' + tab : '');
 
 // the sizes of a card: what it pays and how much XP it gives
@@ -126,7 +130,7 @@ async function stateOf(project, user, role) {
     const st = stateOfStep(k, s.id), kept = isObj(k.steps[s.id]) ? k.steps[s.id] : {};
     const out = { id: s.id, t: s.t, k: s.k, when: s.when, state: st, at: kept.at || '', reward: !!s.reward, prep: !!s.prep };
     // a closed step shows the intern only its name and when it opens
-    if (st !== 'locked' || mentor) Object.assign(out, { p: s.p, facts: s.facts || [], card: s.card || '', btn: s.btn || '', link: kept.link || '' });
+    if (st !== 'locked' || mentor) Object.assign(out, { p: s.p, facts: s.facts || [], card: s.card || '', btn: s.btn || '', link: kept.link || (s.id === 'spec' ? specUrl() : '') });
     return out;
   });
   const cards = k.cards.map((c) => {
@@ -378,6 +382,9 @@ async function pathsOf(user) {
 
 /* ---------- routes ---------- */
 function routes(app, limiter, bot) {
+  // /intern and /intern/ are one route for express; the page's fonts are relative, so it has to end in a slash
+  app.get('/intern/', (req, res) => (req.originalUrl.split('?')[0].endsWith('/') ? res.sendFile(SPEC) : res.redirect(301, '/intern/')));
+  app.get('/intern/fonts/:f', (req, res) => (SPEC_FONTS.includes(req.params.f) ? res.sendFile(path.join(FONTS, req.params.f)) : res.status(404).end()));
   if (typeof bot === 'function') botName = bot;
   app.get('/path/:project', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
