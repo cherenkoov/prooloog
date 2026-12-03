@@ -783,6 +783,9 @@ async function onMessage(m) {
   if (inv) return inviteJoin(m, inv[1]);
   const jn = cmd && cmd[1].toLowerCase() === 'start' ? /^join_([A-Za-z0-9_-]+)$/.exec((cmd[2] || '').trim()) : null;
   if (jn) return join.start(m, jn[1]);
+  // js_<channel>_<token>: the same form's link tagged with where it was posted (Instagram, a channel, a chat), for the desk's path
+  const js = cmd && cmd[1].toLowerCase() === 'start' ? /^js_([a-z]{2,6})_([A-Za-z0-9_-]{12,40})$/.exec((cmd[2] || '').trim()) : null;
+  if (js) return join.start(m, js[2], '', js[1]);
   // jr_<code>: the personal link of a club member; whoever fills in the form by it is counted to them (src/join.js)
   const jr = cmd && cmd[1].toLowerCase() === 'start' ? /^jr_([0-9a-f]{8})$/.exec((cmd[2] || '').trim()) : null;
   if (jr) return join.startRef(m, jr[1]);
@@ -804,6 +807,8 @@ async function onMessage(m) {
   // «Открыть разбор» under a message about a call in a work chat
   const nt = cmd && cmd[1].toLowerCase() === 'start' ? /^nt_([A-Za-z0-9_-]{1,50})_(\d{8})$/.exec((cmd[2] || '').trim()) : null;
   if (nt) return notes.open(m.from, m.chat.id, nt[1], nt[2]);
+  // the reply to the one question the bot asked after the form (src/join.js, "welcome" of a form)
+  if (!cmd && (await join.onReply(m).catch((e) => { console.error('[join] reply failed:', e.message); return false; }))) return;
   if (cmd && /^(companion|hero)$/i.test(cmd[1])) return companion.start(m, '');
   if ((await companion.active(m.from.id)) && !(role === 'owner' && (await asks.active()))) {
     if (cmd && cmd[1].toLowerCase() === 'end') { await companion.end(String(m.from.id)); return say(m.chat.id, 'Разговор с компаньоном завершён, я помню его до следующего раза. Вернуться: /companion.'); }

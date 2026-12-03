@@ -118,7 +118,8 @@ function shortOf(f, list) {
 }
 async function peopleOf(project) {
   const forms = formsOf(project);
-  const out = [], used = [];
+  const out = [], used = [], opens = {};
+  for (const d of await db.listDocs('joinopens')) opens[d.id] = d.data;
   for (const f of forms) {
     const own = join.serves(f, project);
     // a form of this project: its answers given for this project; a form of the family elsewhere: all its answers
@@ -128,11 +129,41 @@ async function peopleOf(project) {
     for (const d of list) {
       const x = d.data, a = isObj(x.answers) ? x.answers : {};
       out.push({ id: d.id, form: f.id, tg: String(x.tg || ''), name: one(x.name || flat(a['1.1']) || (x.username ? '@' + x.username : 'Без имени'), 120), username: x.username || '',
-        at: x.at || '', u: x.u || '', more: !!x.more, answers: a, contact: contactOf(f, a, x) });
+        at: x.at || '', u: x.u || '', more: !!x.more, answers: a, contact: contactOf(f, a, x), path: pathOf(f, x, a, opens[d.id], list) });
     }
   }
   return { forms: used, people: out.sort((p, q) => String(q.at).localeCompare(String(p.at))) };
 }
+
+/* ---------- the path of a person ---------- */
+// Where a person came from and what happened since: the channel (see src/join.js), the bot opened by the form's link,
+// the form, the word of the bot after it, the one question and the reply.
+const chName = (id) => { const c = join.CHANNELS.find((x) => x[0] === id); return c ? c[1] : ''; };
+function pathOf(f, x, a, open, list) {
+  const host = x.by ? list.find((d) => d.data.tg === x.by) : null, ask = isObj(x.ask) ? x.ask : null;
+  const ch = x.by ? 'ppl' : (open && open.src) || join.channelOf(f, a);
+  return {
+    ch, chName: chName(ch), by: host ? one(host.data.name || (host.data.username ? '@' + host.data.username : ''), 80) : '',
+    opened: open ? open.at || '' : '', opens: open ? +open.n || 0 : 0,
+    hi: x.hiAt || '', hiText: f.welcome && typeof f.welcome.text === 'string' ? one(f.welcome.text.split('\n')[0], 160) : '',
+    ask: ask && ask.q ? { q: one(ask.q, 400), at: ask.at || '', a: many(ask.a || '', 2000), aAt: ask.aAt || '' } : null,
+  };
+}
+// The whole way in for the project: those who opened the bot and stopped before the form, and the tagged links to post.
+async function flowOf(project, forms, people) {
+  const fam = new Set(forms.map((f) => f.id)), done = new Set(people.map((p) => p.id));
+  const stuck = (await db.listDocs('joinopens')).filter((d) => fam.has(d.data.form) && !done.has(d.id) && (d.data.project === project || !join.serves(join.form(d.data.form), project)))
+    .map((d) => ({ id: d.id, form: d.data.form, name: one(d.data.name || (d.data.username ? '@' + d.data.username : 'Без имени'), 120), username: d.data.username || '', at: d.data.at || '', u: d.data.u || '', n: +d.data.n || 0, ch: CH_OK.includes(d.data.src) ? d.data.src : '' }))
+    .sort((p, q) => String(q.u).localeCompare(String(p.u)));
+  const bot = botName(), links = [];
+  if (bot) for (const l of (await db.listJoinLinks()).filter((x) => x.project === project && fam.has(x.form))) {
+    links.push({ form: l.form, plain: 'https://t.me/' + bot + '?start=join_' + l.token,
+      tagged: join.CHANNELS.filter((c) => c[0] !== 'ppl' && c[0] !== 'other').map((c) => ({ ch: c[0], name: c[1], url: 'https://t.me/' + bot + '?start=js_' + c[0] + '_' + l.token })) });
+  }
+  return { channels: join.CHANNELS.map((c) => ({ id: c[0], name: c[1] })), stuck, links };
+}
+const CH_OK = join.CHANNELS.map((c) => c[0]);
+let botName = () => '';
 
 /* ---------- what the team keeps ---------- */
 const clean = (d) => ({
@@ -151,7 +182,7 @@ async function stateOf(project, user) {
   return {
     project: { id: project, name: String((p && p.data.name) || '') },
     me: { id: user.id, name: nameIn(team, user.id) || 'Вы', owner: user.role === 'owner' },
-    team, forms, people, tpl: k.tpl, stt: stt.enabled(),
+    team, forms, people, tpl: k.tpl, stt: stt.enabled(), flow: await flowOf(project, forms, people),
     learn: learnView(k.learn[user.id]), starters: STARTERS.map((x) => x.title),
     tasks: k.tasks.map((t) => Object.assign({}, t, { person: ids.has(t.person) ? t.person : '' })),
     log: k.log.slice(-30).reverse(),
@@ -348,7 +379,8 @@ async function notify(project, m, by, team, personName) {
 }
 
 /* ---------- routes ---------- */
-function routes(app, limiter) {
+function routes(app, limiter, nameOfBot) {
+  if (nameOfBot) botName = nameOfBot;
   app.get('/desk/:project', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Robots-Tag', 'noindex');

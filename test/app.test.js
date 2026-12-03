@@ -1259,7 +1259,10 @@ test('onboarding: a link for a chat, the form, access to one project, a poll', a
   assert.equal(done.status, 200); assert.equal(done.json.joined, true); assert.equal(done.json.people, 1);
   assert.equal(done.json.answers.junk, undefined); assert.equal(done.json.answers['8.2'], undefined);
   const said = sinceMark(n, 'sendMessage').map((c) => [String(c.params.chat_id), c.params.text]);
-  assert.match(said.find((x) => x[0] === String(FAY.id))[1], /вы в проекте <b>Сеть мастеров/);
+  assert.match(said.find((x) => x[0] === String(FAY.id))[1], /^Добро пожаловать в «ЭкоЧакру»![\s\S]*вы в проекте <b>Сеть мастеров/);
+  // then one question about the answers: the first whose condition holds and whose answers are all there
+  const toFay = said.filter((x) => x[0] === String(FAY.id)).map((x) => x[1]);
+  assert.equal(toFay.length, 2); assert.equal(toFay[1], 'Вы отметили: Владелец пространства / хаба, гончар. С чего начнёте?');
   assert.match(said.find((x) => x[0] === String(OWNER.id))[1], /Fay Mason<\/b> \(@fay_hub\)[\s\S]*Сеть мастеров[\s\S]*Город: Батуми, Грузия[\s\S]*Роль: Амбассадор; Эксперт-консультант/);
   const f = await call('POST', '/api/auth/telegram', { json: { initData: initData(FAY) } });
   assert.equal(f.json.role, 'editor'); assert.deepEqual(f.json.projects, ['p-net']);
@@ -1281,6 +1284,20 @@ test('onboarding: a link for a chat, the form, access to one project, a poll', a
   assert.equal(sinceMark(n, 'sendMessage').length, 0);
   const c2 = (await call('GET', '/api/db/contacts', { token: ownerToken })).json.docs.filter((d) => /^jn-/.test(d.id));
   assert.equal(c2.length, 1); assert.equal((c2[0].data.notes.match(/Анкета «ЭкоЧакра»/g) || []).length, 1); assert.match(c2[0].data.notes, /Керамика и чай/);
+  // the next message is the reply to that question: on the card, told to the owner, thanked; only once
+  n = tgCalls.length;
+  await update(msg(FAY, { text: 'С гончарной мастерской <для гостей>' }));
+  const rep = sinceMark(n, 'sendMessage').map((c) => [String(c.params.chat_id), c.params.text]);
+  assert.equal(rep.find((x) => x[0] === String(FAY.id))[1], 'Спасибо! Ответ у команды.');
+  assert.match(rep.find((x) => x[0] === String(OWNER.id))[1], /Fay Mason<\/b> ответил\(а\) на вопрос после анкеты «ЭкоЧакра»[\s\S]*С чего начнёте\?[\s\S]*<blockquote>С гончарной мастерской &lt;для гостей&gt;<\/blockquote>[\s\S]*@fay_hub/);
+  const c3 = (await call('GET', '/api/db/contacts', { token: ownerToken })).json.docs.find((d) => d.id === 'jn-' + FAY.id);
+  assert.match(c3.data.notes, /Вопрос после анкеты: Вы отметили[\s\S]*Ответ: С гончарной мастерской <для гостей>/);
+  n = tgCalls.length;
+  await update(msg(FAY, { text: 'Ещё одна мысль' }));
+  assert.doesNotMatch(sinceMark(n, 'sendMessage').map((c) => c.params.text).join('\n'), /ответил\(а\) на вопрос после анкеты/);
+  // sending the form again keeps the reply on the card
+  await post(tok, '/submit', { initData: initData(FAY), part: 'core', answers: Object.assign({}, core, { '2.2': 'Керамика и чай' }) });
+  assert.match((await call('GET', '/api/db/contacts', { token: ownerToken })).json.docs.find((d) => d.id === 'jn-' + FAY.id).data.notes, /Ответ: С гончарной мастерской/);
   // the extended part: everything optional, saved step by step, core answers stay
   const more = await post(tok, '/submit', { initData: initData(FAY), part: 'more', answers: { '3.3': 'Да, по договорённости', '10.2': ['Генерирую идеи', 'Обучаю других'], '11.6': 'керамика' } });
   assert.equal(more.json.more, true); assert.equal(more.json.answers['1.1'], 'Fay Mason'); assert.deepEqual(more.json.answers['10.2'], ['Генерирую идеи', 'Обучаю других']);
@@ -4027,6 +4044,20 @@ test('the desk of a project: the people of the team form for its coordinators, s
   assert.equal(p.contact.email, 'm@example.com');
   assert.equal(p.contact.link, 'https://instagram.com/maria');
   assert.deepEqual(r.json.team.map((x) => x.id).sort(), [String(ARJ.id), String(OWNER.id)].sort());
+  // the path: the channel from «where did you hear about us», what the bot said and the reply
+  assert.deepEqual([p.path.ch, p.path.opened, p.path.ask], ['', '', null]);
+  await db.mutateDoc('joins', 'ecochakra-900501', (x) => Object.assign({}, x, { hiAt: at, ask: { q: 'С чего начнёте?', at, a: 'С керамики', aAt: at }, answers: Object.assign({}, x.answers, { '1.8': 'Рассказал знакомый' }) }));
+  // a tagged link: whoever opens the bot by it is seen on the desk with the channel, before the form too
+  const tok = await db.createJoinLink('p-india', 'ecochakra'), VIK = { id: 900503, first_name: 'Вика', username: 'vika_ig' };
+  await update(msg(VIK, { text: '/start js_ig_' + tok }));
+  assert.match(lastSay().params.reply_markup.inline_keyboard[0][0].web_app.url, new RegExp('/join/' + tok + '$'));
+  await update(msg(VIK, { text: '/start join_' + tok }));
+  r = await call('POST', '/api/desk/p-india/state', { json: { initData: initData(ARJ) } });
+  const pp = r.json.people.find((x) => x.id === 'ecochakra-900501').path;
+  assert.deepEqual([pp.ch, pp.hi, pp.ask.q, pp.ask.a], ['ppl', at, 'С чего начнёте?', 'С керамики']);
+  const vk = r.json.flow.stuck.find((x) => x.id === 'ecochakra-900503');
+  assert.deepEqual([vk.ch, vk.n, vk.username], ['ig', 2, 'vika_ig'], 'the first channel stays, every open is counted');
+  assert.equal(r.json.flow.links.find((l) => l.form === 'ecochakra').tagged.find((t) => t.ch === 'ig').url, 'https://t.me/prooloog_test_bot?start=js_ig_' + tok);
   // the owner reads it with the session of the dashboard
   assert.equal((await call('POST', '/api/desk/p-india/state', { token: ownerToken, json: {} })).status, 200);
   // a stage and a note
