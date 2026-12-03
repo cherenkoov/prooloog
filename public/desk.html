@@ -116,6 +116,36 @@ select.flt{min-height:38px;border-radius:11px;border:1px solid var(--line);backg
 .fchips .chip[aria-pressed="true"]{background:var(--sun-bg);border-color:var(--sun);color:var(--sun)}
 .empty{color:var(--mute);text-align:center;padding:28px 10px}
 
+/* the path: from the channels through the bot to the form and the bot's question */
+.fun{display:flex;flex-direction:column;gap:8px}
+.fun li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline}
+.fun .lb{font-size:14px;font-weight:500}
+.fun .nb{font:600 16px/1 var(--display);font-variant-numeric:tabular-nums}
+.fun .nb small{font:500 12px var(--body);color:var(--mute);margin-left:4px}
+.fun .fb{grid-column:1/-1;height:8px;border-radius:4px;background:var(--surface2);overflow:hidden}
+.fun .fb i{display:block;height:100%;border-radius:4px;background:var(--grad)}
+.chs{display:flex;flex-direction:column;gap:6px}
+.chs button{display:grid;grid-template-columns:1fr;gap:3px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
+.chs button[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--surface))}
+.chs .cn{font-weight:600}
+.chs .cs{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.chs .cb{height:6px;border-radius:3px;background:var(--surface2);overflow:hidden}
+.chs .cb i{display:block;height:100%;background:var(--leaf)}
+.steps{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+.steps span{font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:var(--surface2);color:var(--mute)}
+.steps span.on{background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--accent)}
+.chtag{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--tg) 14%,var(--surface));color:var(--tg);white-space:nowrap}
+.tl{display:flex;flex-direction:column;gap:0}
+.tl li{position:relative;padding:0 0 12px 22px}
+.tl li::before{content:'';position:absolute;left:5px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--line)}
+.tl li.on::before{background:var(--accent)}
+.tl li:not(:last-child)::after{content:'';position:absolute;left:9px;top:18px;bottom:0;width:2px;background:var(--line)}
+.tl .tt{font-size:13px;color:var(--mute)}
+.tl .tx{font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.tl blockquote{margin:4px 0 0;padding:8px 10px;border-left:3px solid var(--leaf);background:var(--surface2);border-radius:0 10px 10px 0;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.lnks{display:flex;flex-direction:column;gap:6px}
+.lnks .cline .go{min-height:44px}
+
 /* the sheet of one person and the task editor */
 #sheet{position:fixed;inset:0;z-index:10;background:rgba(10,12,18,.45);display:flex;align-items:flex-end;justify-content:center}
 #sheet .pane{background:var(--bg);width:100%;max-width:760px;max-height:94vh;border-radius:22px 22px 0 0;overflow:auto;overscroll-behavior:contain;padding:0 14px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
@@ -254,7 +284,7 @@ details.faq .fb{padding:0 0 12px;display:flex;flex-direction:column;gap:8px}
 var tg=window.Telegram&&window.Telegram.WebApp, initData=(tg&&tg.initData)||'';
 var pid=decodeURIComponent((/\/desk\/([^/?#]+)/.exec(location.pathname)||[])[1]||'');
 var app=document.getElementById('app'), tabsEl=document.getElementById('tabs'), sheet=document.getElementById('sheet'), pane=sheet.querySelector('.pane'), toastEl=document.getElementById('toast');
-var S=null, tab='people', q='', stage='', ans='', fsel='', tview='mine', open=null, busy=false, toastT=0;
+var S=null, tab='people', q='', stage='', ans='', fsel='', chsel=null, tview='mine', open=null, busy=false, toastT=0;
 var rec=null, upload=null, plays={}; // a recording going on, a recording on its way to the server, recordings fetched to listen to
 var STAGES=[['new','Новый'],['wrote','Написали'],['replied','Ответил(а)'],['call','Созвон'],['deal','В деле'],['no','Не подходит']];
 var SW={};STAGES.forEach(function(s){SW[s[0]]=s[1]});
@@ -270,6 +300,7 @@ var I={
   check:'<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 6.5l2.6 2.6L10 3.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   people:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>',
   tasks:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+  flow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="3"/><circle cx="18" cy="5" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/></svg>',
   help:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>',
   up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>',
   down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
@@ -412,6 +443,7 @@ function personSheet(p){
     (c.prefer.length?'<p class="pref">Удобнее связаться: <b>'+esc(c.prefer.join(', '))+'</b></p>':'')+
     (tpl?'<p class="small">'+(w?'В WhatsApp шаблон сообщения подставится сам. ':'')+(t?'Перед переходом в Telegram шаблон копируется: вставьте его в чат.':'')+'</p>':'')+
     '</div>';
+  h+=pathCard(p);
   h+='<div class="card"><h3>Этап работы</h3><div class="stages" role="group" aria-label="Этап">'+STAGES.map(function(s){return '<button type="button" data-act="setstage" data-id="'+esc(p.id)+'" data-v="'+s[0]+'" aria-pressed="'+(p.stage===s[0])+'" style="--c:var(--s-'+s[0]+')"><span class="dot"></span>'+s[1]+'</button>'}).join('')+'</div>'+
     '<label class="f">Заметка<textarea id="note" data-orig="'+esc(p.note)+'" placeholder="О чём договорились, когда написать снова">'+esc(p.note)+'</textarea></label>'+
     '<div class="acts"><button type="button" class="btn sm pri" data-act="savenote" data-id="'+esc(p.id)+'">Сохранить заметку</button>'+(p.noteAt?'<span class="small" style="align-self:center">'+esc(p.noteBy)+', '+esc(when(p.noteAt))+'</span>':'')+'</div></div>';
@@ -481,6 +513,60 @@ function sendVoice(who,blob,sec){
 function voiceFile(file){
   var h={'Content-Type':'application/json'},s=session();if(!initData&&s)h.Authorization='Bearer '+s;
   return fetch('/api/desk/'+encodeURIComponent(pid)+'/voice-file',{method:'POST',headers:h,body:JSON.stringify({initData:initData,file:file})}).then(function(r){if(!r.ok)throw {status:r.status};return r.blob()});
+}
+
+/* ---------- the path ---------- */
+// Where people come from and how far they got: the channel, the bot opened by the form's link, the form, the word of
+// the bot after it, its one question and the reply. Those who opened the bot and stopped before the form are here too.
+function fl(){return S.flow||{channels:[],stuck:[],links:[]}}
+function chLabel(id){var c=byId(fl().channels,id);return c?c.name:'Не указан'}
+function inForm(x){return !fsel||x.form===fsel}
+function pathSteps(p){var a=p.path||{};return [['Бот',true],['Анкета',true],['Расширенная',p.more],['Сообщение бота',!!(a.hi||a.ask)],['Вопрос',!!a.ask],['Ответ',!!(a.ask&&a.ask.a)]]}
+function flowView(){
+  var ppl=S.people.filter(inForm),stuck=fl().stuck.filter(inForm),chOf=function(x){return x.path?x.path.ch||'':x.ch||''};
+  var n={open:ppl.length+stuck.length,form:ppl.length,more:0,hi:0,ask:0,ans:0};
+  ppl.forEach(function(p){var a=p.path||{};if(p.more)n.more++;if(a.hi||a.ask)n.hi++;if(a.ask)n.ask++;if(a.ask&&a.ask.a)n.ans++});
+  var top=Math.max(1,n.open),pct=function(v){return Math.round(v*100/top)};
+  var row=function(lb,v){return '<li><span class="lb">'+lb+'</span><span class="nb">'+v+(v&&top&&v!==top?'<small>'+pct(v)+'%</small>':'')+'</span><span class="fb"><i style="width:'+pct(v)+'%"></i></span></li>'};
+  var h=many()?'<div class="chips fchips" role="group" aria-label="Анкета"><button type="button" class="chip" data-act="form" data-v="" aria-pressed="'+(!fsel)+'">Все анкеты</button>'+S.forms.map(function(f){return '<button type="button" class="chip" data-act="form" data-v="'+esc(f.id)+'" aria-pressed="'+(fsel===f.id)+'">'+esc(shortF(f))+'</button>'}).join('')+'</div>':'';
+  h+='<div class="card"><h2>Воронка</h2><p class="small">От канала до ответа на вопрос бота. Проценты от тех, кто открыл бота по ссылке анкеты.</p><ul class="fun">'+
+    row('Открыли бота по ссылке анкеты',n.open)+row('Заполнили анкету',n.form)+row('Заполнили расширенную часть',n.more)+row('Бот написал приветствие',n.hi)+row('Бот задал вопрос по анкете',n.ask)+row('Ответили на вопрос',n.ans)+'</ul></div>';
+  // the channels: how many came by each and how far they got
+  var cs={};fl().channels.concat([{id:'',name:'Не указан'}]).forEach(function(c){cs[c.id]={id:c.id,name:c.name,open:0,form:0,ans:0}});
+  ppl.forEach(function(p){var c=cs[chOf(p)]||cs[''];c.open++;c.form++;if(p.path&&p.path.ask&&p.path.ask.a)c.ans++});
+  stuck.forEach(function(x){var c=cs[chOf(x)]||cs[''];c.open++});
+  var cl=Object.keys(cs).map(function(k){return cs[k]}).filter(function(c){return c.open}).sort(function(a,b){return b.open-a.open});
+  h+='<div class="card"><h2>Каналы</h2>'+(cl.length?'<p class="small">Нажмите на канал, чтобы оставить в списке ниже только его людей.</p><div class="chs" role="group" aria-label="Канал">'+cl.map(function(c){
+    return '<button type="button" data-act="ch" data-v="'+esc(c.id)+'" aria-pressed="'+(chsel===c.id)+'"><span class="cn">'+esc(c.name)+'</span><span class="cs">в боте: '+c.open+' · анкет: '+c.form+' · ответов: '+c.ans+'</span><span class="cb"><i style="width:'+Math.round(c.open*100/top)+'%"></i></span></button>'}).join('')+'</div>':'<p class="small">Пока никто не приходил.</p>')+
+    '<p class="small">Канал берётся из личной ссылки участника клуба, из ссылки с меткой (ниже) или из ответа «Откуда вы узнали».</p></div>';
+  // the people, freshest first
+  var items=ppl.map(function(p){var a=p.path||{};return {p:p,t:[p.u,p.at,a.aAt,a.at].filter(Boolean).sort().pop()||''}}).concat(stuck.map(function(x){return {s:x,t:x.u||x.at}}))
+    .filter(function(it){return chsel===null||chOf(it.p||it.s)===chsel}).sort(function(a,b){return String(b.t).localeCompare(String(a.t))});
+  h+='<div class="card"><h2>Путь людей'+(chsel!==null?' · '+esc(chLabel(chsel)):'')+'</h2>'+(items.length?'<ul class="people">'+items.slice(0,60).map(function(it){
+    if(it.s){var x=it.s;return '<li class="person"><span class="ava" style="--c:#8a90a0">'+esc(initials(x.name))+'</span><span class="open"><span class="nm">'+esc(x.name)+'</span></span><div class="quick">'+(x.username?'<button type="button" class="qb tg" data-act="tgu" data-v="'+esc(x.username)+'" aria-label="Написать в Telegram: '+esc(x.name)+'">'+I.tg+'</button>':'')+'</div>'+
+      '<span class="sub" style="white-space:normal"><span class="chtag">'+esc(chLabel(x.ch))+'</span> · открыл(а) бота '+esc(when(x.at))+(x.n>1?', '+x.n+' раза':'')+', анкету не заполнил(а)</span></li>'}
+    var p=it.p,a=p.path||{};
+    return '<li class="person"><span class="ava" style="--c:'+colorOf(p.id)+'">'+esc(initials(p.name))+'</span><button type="button" class="open" data-act="open" data-id="'+esc(p.id)+'"><span class="nm">'+esc(p.name)+'</span></button><div class="quick"></div>'+
+      '<button type="button" class="sub" data-act="open" data-id="'+esc(p.id)+'" style="text-align:left;white-space:normal"><span class="chtag">'+esc(a.by?'от '+a.by:chLabel(a.ch||''))+'</span> '+(many()&&!fsel?'<span class="fbadge">'+esc(shortF(formOf(p)))+'</span> ':'')+
+      '<span class="steps">'+pathSteps(p).map(function(s){return '<span class="'+(s[1]?'on':'')+'">'+s[0]+'</span>'}).join('')+'</span></button></li>'}).join('')+'</ul>':'<p class="small">Никого.</p>')+'</div>';
+  // the links with a tag of the channel
+  var ls=fl().links.filter(inForm);
+  if(ls.length)h+='<div class="card"><h2>Ссылки с меткой канала</h2><p class="small">Ставьте в каждом канале свою ссылку: в шапке Instagram ссылку Instagram, в Telegram-канале ссылку канала. Так здесь будет видно, откуда пришёл человек, даже если он не ответил на вопрос «Откуда вы узнали».</p>'+
+    ls.map(function(l){var f=byId(S.forms,l.form);return (many()?'<h3>'+esc(shortF(f)||l.form)+'</h3>':'')+'<div class="lnks">'+l.tagged.map(function(t){return '<div class="cline"><button type="button" class="btn go" data-act="cp" data-v="'+esc(t.url)+'" data-w="Ссылка">'+esc(t.name)+'<small>'+esc(t.url.replace('https://',''))+'</small></button><button type="button" class="cp" data-act="cp" data-v="'+esc(t.url)+'" data-w="Ссылка" aria-label="Скопировать ссылку: '+esc(t.name)+'">'+I.copy+'</button></div>'}).join('')+'</div>'}).join('')+'</div>';
+  return h;
+}
+// the path of one person, for their sheet
+function pathCard(p){
+  var a=p.path;if(!a)return '';
+  var li=function(on,t,body){return '<li class="'+(on?'on':'')+'"><div class="tt">'+t+'</div>'+(body||'')+'</li>'};
+  var ch=a.by?'Пригласил(а) '+esc(a.by):a.ch?esc(a.chName||chLabel(a.ch)):'Не указан';
+  return '<div class="card"><h3>Путь</h3><ul class="tl">'+
+    li(!!a.ch||!!a.by,'Откуда','<div class="tx">'+ch+'</div>')+
+    li(true,'Открыл(а) бота'+(a.opened?' · '+esc(when(a.opened)):'')+(a.opens>1?' · '+a.opens+' раза':''),'')+
+    li(true,'Заполнил(а) анкету · '+esc(when(p.at))+(p.more?', и расширенную часть':''),'')+
+    li(!!a.hi,'Сообщение бота'+(a.hi?' · '+esc(when(a.hi)):''),a.hiText?'<div class="tx">'+esc(a.hiText)+'</div>':(a.hi?'<div class="tx">Анкета принята</div>':'<div class="tx small">не отмечено</div>'))+
+    (a.ask?li(true,'Вопрос бота · '+esc(when(a.ask.at)),'<div class="tx">'+esc(a.ask.q)+'</div>')+li(!!a.ask.a,a.ask.a?'Ответ · '+esc(when(a.ask.aAt)):'Ответа пока нет',a.ask.a?'<blockquote>'+esc(a.ask.a)+'</blockquote>':''):'')+
+    '</ul></div>';
 }
 
 /* ---------- tasks ---------- */
@@ -628,11 +714,11 @@ function render(){
   var mine=S.tasks.filter(function(t){return t.who===S.me.id&&t.status!=='done'}).length;
   var eco=/eco\s*-?\s*chakra/i.test(S.project.name+' '+pid),cnt={};S.people.forEach(function(x){cnt[x.stage]=(cnt[x.stage]||0)+1});
   var head='<header class="hero"><div class="brand">'+(eco?'<i class="mark" aria-hidden="true"></i><span class="wm">EcoChakra</span>':'<span class="wm">'+esc(S.project.name)+'</span>')+'<span class="tagp">Рабочий стол</span></div>'+
-    '<h1>'+(tab==='people'?'Люди из анкеты':tab==='tasks'?'Задачи':'Как работать')+'</h1>'+
+    '<h1>'+(tab==='people'?'Люди из анкеты':tab==='flow'?'Путь людей':tab==='tasks'?'Задачи':'Как работать')+'</h1>'+
     '<div class="hstats"><span><b>'+S.people.length+'</b> в анкете</span><span><b>'+(cnt['new']||0)+'</b> новых</span><span><b>'+((cnt.replied||0)+(cnt.call||0)+(cnt.deal||0))+'</b> на связи</span>'+(mine?'<span><b>'+mine+'</b> задач у меня</span>':'')+'</div></header>';
-  app.innerHTML=head+(tab==='people'?peopleView():tab==='tasks'?tasksView():helpView());
+  app.innerHTML=head+(tab==='people'?peopleView():tab==='flow'?flowView():tab==='tasks'?tasksView():helpView());
   tabsEl.hidden=false;
-  tabsEl.firstChild.innerHTML=[['people','Люди',''],['tasks','Задачи',mine?String(mine):''],['help','Как работать','']].map(function(t){return '<button type="button" role="tab" data-act="tab" data-v="'+t[0]+'" aria-selected="'+(tab===t[0])+'">'+I[t[0]]+t[1]+(t[2]?'<span class="badge">'+t[2]+'</span>':'')+'</button>'}).join('');
+  tabsEl.firstChild.innerHTML=[['people','Люди',''],['flow','Путь',''],['tasks','Задачи',mine?String(mine):''],['help','Помощь','']].map(function(t){return '<button type="button" role="tab" data-act="tab" data-v="'+t[0]+'" aria-selected="'+(tab===t[0])+'">'+I[t[0]]+t[1]+(t[2]?'<span class="badge">'+t[2]+'</span>':'')+'</button>'}).join('');
   if(keep){var i=document.getElementById('q');if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(e){}}}
 }
 function paintSheet(){
@@ -682,6 +768,8 @@ document.addEventListener('click',function(e){
     case 'close':closeSheet();break;
     case 'tg':case 'wa':case 'call':case 'mail':case 'web':var p=person(id);if(p)contactGo(a,p);break;
     case 'cp':copy(b.dataset.v,b.dataset.w);break;
+    case 'ch':chsel=chsel===b.dataset.v?null:b.dataset.v;render();break;
+    case 'tgu':go('https://t.me/'+b.dataset.v);break;
     case 'cpall':var pp=person(id);if(pp)copy(cardText(pp),'Анкета');break;
     case 'table':var l=shown();copy(tableText(l),'Таблица');api('copied',{n:l.length}).catch(function(){});break;
     case 'setstage':send({op:'person',id:id,stage:b.dataset.v},'Этап: '+SW[b.dataset.v]);mark('stage');break;
@@ -737,8 +825,8 @@ document.getElementById('learn').addEventListener('click',function(e){if(e.targe
 if(tg){try{tg.ready();tg.expand();if(tg.colorScheme==='dark')document.documentElement.dataset.theme='dark';tg.BackButton.onClick(function(){if(open)closeSheet()})}catch(e){}}
 else if(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';
 var hs=location.hash.slice(1);
-if(hs==='tasks'||hs==='help')tab=hs;
-window.addEventListener('hashchange',function(){var h=location.hash.slice(1),t=h==='tasks'||h==='help'?h:h?null:'people';if(t&&t!==tab&&S){tab=t;render()}});
+if(hs==='tasks'||hs==='help'||hs==='flow')tab=hs;
+window.addEventListener('hashchange',function(){var h=location.hash.slice(1),t=h==='tasks'||h==='help'||h==='flow'?h:h?null:'people';if(t&&t!==tab&&S){tab=t;render()}});
 load().then(function(){var m=/^p=(.+)$/.exec(hs);if(m&&S&&person(decodeURIComponent(m[1])))openSheet({kind:'person',id:decodeURIComponent(m[1])});
   // the walk opens by itself until it is done, once per visit, unless it was switched off
   if(S&&S.learn&&!S.learn.off&&nextI()>=0&&!seenNow())learnStart()});

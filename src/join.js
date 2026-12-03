@@ -510,7 +510,7 @@ async function startRef(m, code) {
   if (!link) return say(m.chat.id, 'Эта ссылка-приглашение больше не действует. Попросите у того, кто её прислал, новую.');
   const tg = String(m.from.id), id = docId(f, tg), had = await db.getDoc('joins', id);
   if (tg !== host.data.tg && !(had && had.data.core)) await db.setDoc('clubrefs', id, { form: f.id, project: host.data.project, tg, by: host.data.tg, at: new Date().toISOString() });
-  return start(m, link.token, tg === host.data.tg ? '' : who(host));
+  return start(m, link.token, tg === host.data.tg ? '' : who(host), tg === host.data.tg ? '' : 'ppl');
 }
 // The coins of the clubs a person is in, for «/coins»: '' when they are in none
 async function clubText(user, botName) {
@@ -621,6 +621,36 @@ function router(botName) {
   return r;
 }
 
+/* ---------- the path of a person: where they came from, the bot, the form ---------- */
+// The desk of a project shows each person's way in (src/desk.js): the channel, the bot opened, the form, what the bot
+// said and what they answered. The channel is, in this order: the member whose personal link it was, the channel of a
+// tagged link (t.me/<bot>?start=js_<channel>_<token>, made on the desk for Instagram, a Telegram channel, a chat…),
+// the answer to the form's question «where did you hear about us» (a question with "src": a channel for each option).
+// Opening the bot by a form's link is kept in `joinopens` (<form>-<tg>), so that those who opened it and did not
+// fill in the form are seen too; the first channel stays.
+const CHANNELS = [['ig', 'Instagram'], ['tg', 'Telegram-канал'], ['chat', 'Чаты и сообщества'], ['ppl', 'Знакомые и приглашения'], ['event', 'Встречи и события'], ['other', 'Другое']];
+const CH = CHANNELS.map((c) => c[0]);
+function channelOf(f, a) {
+  for (const q of questions(f)) {
+    if (!Array.isArray(q.src) || a[q.id] === undefined) continue;
+    const v = Array.isArray(a[q.id]) ? a[q.id][0] : a[q.id], i = (q.opts || []).indexOf(v);
+    if (i >= 0 && CH.includes(q.src[i])) return q.src[i];
+    if (String(v || '').startsWith(OTHER)) return 'other';
+  }
+  return '';
+}
+async function noteOpen(f, project, user, src) {
+  if (!user) return;
+  const now = new Date().toISOString(), ch = CH.includes(src) ? src : '';
+  await db.mutateDoc('joinopens', docId(f, user.id), (cur) => Object.assign({ form: f.id, project, tg: String(user.id), at: now, n: 0 }, cur,
+    { src: cur.src || ch, username: user.username || '', name: auth.fullName(user), u: now, n: (cur.n || 0) + 1 }));
+}
+// the word to the person after the form went out: noted for the path
+async function said1(c, sending) {
+  const ok = await Promise.resolve(sending).then(() => true, () => false);
+  if (ok) await db.mutateDoc('joins', docId(c.f, c.user.id), (cur) => Object.assign({}, cur, { hiAt: cur.hiAt || new Date().toISOString() })).catch(() => {});
+}
+
 /* ---------- the word after the form ---------- */
 // A form may carry "welcome": {"text", "ask": [{"when", "text"}], "thanks"}. The first time through the form the person
 // gets `text` above the usual word, and then one question about their answers: the first of `ask` whose condition holds
@@ -677,7 +707,7 @@ async function welcome(c, a) {
     const clubLine = cl ? '\n\nВы участник №' + cl.no + (cl.founder && cl.bonus ? ' из первых ' + cl.first + ': вам начислено ' + cl.bonus + ' ' + esc(cl.unit) + '.' : '.') +
       ' Там же ваша ссылка для приглашений' + (cl.invite ? ': за каждого, кто заполнит анкету по ней, +' + cl.invite + ' ' + esc(cl.unit) : '') + '.' : '';
     if (!c.owner) {
-      await say(c.user.id, hi + 'Анкета принята, спасибо! Мы свяжемся с вами в Telegram.\n\nЧто такое «' + esc(pn) + '», можно посмотреть по кнопке ниже. Там же можно изменить ответы.' + clubLine, appBtn('О проекте «' + pn.slice(0, 40) + '»', '/join/' + c.link.token)).catch(() => {});
+      await said1(c, say(c.user.id, hi + 'Анкета принята, спасибо! Мы свяжемся с вами в Telegram.\n\nЧто такое «' + esc(pn) + '», можно посмотреть по кнопке ниже. Там же можно изменить ответы.' + clubLine, appBtn('О проекте «' + pn.slice(0, 40) + '»', '/join/' + c.link.token)));
       await sendAsk(c, a).catch((e) => console.error('[join] question not sent:', e.message));
     }
     {
@@ -688,7 +718,7 @@ async function welcome(c, a) {
   }
   if (!c.owner) {
     if (https()) await T.tg('setChatMenuButton', { chat_id: c.user.id, menu_button: { type: 'web_app', text: cfg.appName, web_app: { url: cfg.baseUrl + '/' } } }).catch(() => {});
-    await say(c.user.id, hi + 'Анкета принята, вы в проекте <b>' + esc(pn) + '</b>. Проект открывается кнопкой ниже: там задачи, вёрсты и комментарии команды.', appBtn('Открыть ' + cfg.appName, '/')).catch(() => {});
+    await said1(c, say(c.user.id, hi + 'Анкета принята, вы в проекте <b>' + esc(pn) + '</b>. Проект открывается кнопкой ниже: там задачи, вёрсты и комментарии команды.', appBtn('Открыть ' + cfg.appName, '/')));
     await sendAsk(c, a).catch((e) => console.error('[join] question not sent:', e.message));
   }
   {
@@ -763,10 +793,12 @@ async function announceable() {
 /* ---------- the bot's side ---------- */
 // «/start join_<token>»: anyone may come in by this link.
 // from: the name of the member whose personal link brought the person (startRef)
-async function start(m, token, from) {
+// src: the channel the link was tagged with (js_<channel>_<token>), 'ppl' for a member's own link
+async function start(m, token, from, src) {
   const link = TOKEN_RE.test(token) ? await db.getJoinLink(token) : null;
   const f = link && form(link.form), p = link && await db.getDoc('projects', link.project);
   if (!f || !p) return say(m.chat.id, 'Эта ссылка больше не действует. Попросите у организатора новую.');
+  await noteOpen(f, link.project, m.from, src).catch((e) => console.error('[join] open not noted:', e.message));
   const polls = (f.polls || []).length ? f.pollsNote || 'проголосовать' : '';
   if (isCard(f)) return say(m.chat.id, '<b>' + esc(f.title) + '</b>\n' + esc(f.kicker || 'Анкета') + '\n\n' + (from ? 'Вас пригласил(а) ' + esc(from) + '. ' : '') + esc(f.hello || 'Рады знакомству!') + ' Анкета занимает ' + esc(f.coreTime || 'пару минут') + ': вопросы с вариантами ответа, прямо здесь, в Telegram.' +
     (https() ? '' : '\n\nУ сервера пока нет публичного адреса, анкету открыть нельзя.'), appBtn('Заполнить анкету', '/join/' + token));
@@ -925,4 +957,4 @@ async function migrateTeam() {
   return n;
 }
 
-module.exports = { onReply, askOf, isPath, clubOf, startRef, clubText, tell, preview, loadEdits, editForm, resetForm, formProjects, exportProject, isCard, teamFormOf, cardFormOf, createForm, serves, inviteTexts, qrSvg, qrPng, migrateTeam, router, start, url, linkFor, votesText, csv, form, forms, clean, entries, tally, overview, announce, announceable, announceKb, teamOf };
+module.exports = { CHANNELS, channelOf, onReply, askOf, isPath, clubOf, startRef, clubText, tell, preview, loadEdits, editForm, resetForm, formProjects, exportProject, isCard, teamFormOf, cardFormOf, createForm, serves, inviteTexts, qrSvg, qrPng, migrateTeam, router, start, url, linkFor, votesText, csv, form, forms, clean, entries, tally, overview, announce, announceable, announceKb, teamOf };

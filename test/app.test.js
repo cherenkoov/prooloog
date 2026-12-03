@@ -4044,6 +4044,20 @@ test('the desk of a project: the people of the team form for its coordinators, s
   assert.equal(p.contact.email, 'm@example.com');
   assert.equal(p.contact.link, 'https://instagram.com/maria');
   assert.deepEqual(r.json.team.map((x) => x.id).sort(), [String(ARJ.id), String(OWNER.id)].sort());
+  // the path: the channel from «where did you hear about us», what the bot said and the reply
+  assert.deepEqual([p.path.ch, p.path.opened, p.path.ask], ['', '', null]);
+  await db.mutateDoc('joins', 'ecochakra-900501', (x) => Object.assign({}, x, { hiAt: at, ask: { q: 'С чего начнёте?', at, a: 'С керамики', aAt: at }, answers: Object.assign({}, x.answers, { '1.8': 'Рассказал знакомый' }) }));
+  // a tagged link: whoever opens the bot by it is seen on the desk with the channel, before the form too
+  const tok = await db.createJoinLink('p-india', 'ecochakra'), VIK = { id: 900503, first_name: 'Вика', username: 'vika_ig' };
+  await update(msg(VIK, { text: '/start js_ig_' + tok }));
+  assert.match(lastSay().params.reply_markup.inline_keyboard[0][0].web_app.url, new RegExp('/join/' + tok + '$'));
+  await update(msg(VIK, { text: '/start join_' + tok }));
+  r = await call('POST', '/api/desk/p-india/state', { json: { initData: initData(ARJ) } });
+  const pp = r.json.people.find((x) => x.id === 'ecochakra-900501').path;
+  assert.deepEqual([pp.ch, pp.hi, pp.ask.q, pp.ask.a], ['ppl', at, 'С чего начнёте?', 'С керамики']);
+  const vk = r.json.flow.stuck.find((x) => x.id === 'ecochakra-900503');
+  assert.deepEqual([vk.ch, vk.n, vk.username], ['ig', 2, 'vika_ig'], 'the first channel stays, every open is counted');
+  assert.equal(r.json.flow.links.find((l) => l.form === 'ecochakra').tagged.find((t) => t.ch === 'ig').url, 'https://t.me/prooloog_test_bot?start=js_ig_' + tok);
   // the owner reads it with the session of the dashboard
   assert.equal((await call('POST', '/api/desk/p-india/state', { token: ownerToken, json: {} })).status, 200);
   // a stage and a note

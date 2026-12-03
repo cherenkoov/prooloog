@@ -783,6 +783,9 @@ async function onMessage(m) {
   if (inv) return inviteJoin(m, inv[1]);
   const jn = cmd && cmd[1].toLowerCase() === 'start' ? /^join_([A-Za-z0-9_-]+)$/.exec((cmd[2] || '').trim()) : null;
   if (jn) return join.start(m, jn[1]);
+  // js_<channel>_<token>: the same form's link tagged with where it was posted (Instagram, a channel, a chat), for the desk's path
+  const js = cmd && cmd[1].toLowerCase() === 'start' ? /^js_([a-z]{2,6})_([A-Za-z0-9_-]{12,40})$/.exec((cmd[2] || '').trim()) : null;
+  if (js) return join.start(m, js[2], '', js[1]);
   // jr_<code>: the personal link of a club member; whoever fills in the form by it is counted to them (src/join.js)
   const jr = cmd && cmd[1].toLowerCase() === 'start' ? /^jr_([0-9a-f]{8})$/.exec((cmd[2] || '').trim()) : null;
   if (jr) return join.startRef(m, jr[1]);
