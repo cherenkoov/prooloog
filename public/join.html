@@ -98,6 +98,26 @@ textarea{min-height:110px;resize:vertical;line-height:1.4}
 .agree.bad{border-color:var(--crit)}
 .show ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 .show p{white-space:pre-line}
+/* the club: the common counter of the first ones, then one's own place, coins and link */
+.cnt{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.cnt b{font:600 40px/1 var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.cnt span{color:var(--mute)}
+.bar{height:10px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .6s ease}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats div{display:flex;flex-direction:column;gap:2px;padding:12px 10px;border-radius:12px;background:var(--surface2);min-width:0}
+.stats b{font:600 22px/1.1 var(--display);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stats span{font-size:12px;color:var(--mute)}
+.stats .main{background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--accent)}
+.stats .main span{color:inherit}
+.calc{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.calc div{display:flex;justify-content:space-between;gap:12px}
+.calc .sum{color:var(--ink);font-weight:600;border-top:1px solid var(--line);padding-top:6px}
+.mylink{width:100%;min-height:46px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);font-size:14px;color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fresh{animation:fresh 1.2s ease}
+@keyframes fresh{0%{background:color-mix(in srgb,var(--accent) 30%,var(--surface))}}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}.fresh{animation:none}}
 .tag{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
 .o.nope{animation:nope .3s}
 @keyframes nope{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
@@ -139,6 +159,37 @@ textarea{min-height:110px;resize:vertical;line-height:1.4}
 .edm select{width:100%;min-height:50px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font:inherit;color:inherit}
 .edm input[type=number]{width:120px;min-height:50px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
 .edm .acts{display:flex;gap:10px}
+
+/* Skin «prooloog» (form.skin): the Prooloog brand — cream paper and navy ink (navy at night), a lime marker for
+   what is chosen, Fyodor for headings and Fliege Mono for small labels, the fonts of /works. */
+@font-face{font-family:"Fyodor";src:url(/works/fonts/Fyodor-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Fliege Mono";src:url(/works/fonts/FliegeMono-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+:root[data-skin="prooloog"]{
+  --bg:#F6F7ED; --surface:#ffffff; --surface2:#eef0e2; --ink:#001F3F; --mute:rgba(0,31,63,.62); --line:rgba(0,31,63,.16);
+  --accent:#001F3F; --on-accent:#F6F7ED; --crit:#c2362b; --pl-lime:#DBE64C; --pl-green:#74C365;
+  --display:"Fyodor","Golos Text",Impact,sans-serif; --mono:"Fliege Mono",ui-monospace,Consolas,monospace;
+}
+:root[data-skin="prooloog"][data-theme="dark"]{
+  --bg:#001428; --surface:#00284f; --surface2:#06305a; --ink:#F6F7ED; --mute:rgba(246,247,237,.66); --line:rgba(246,247,237,.18);
+  --accent:#DBE64C; --on-accent:#001F3F; --crit:#f2766a;
+}
+[data-skin="prooloog"] .kick,[data-skin="prooloog"] .tag,[data-skin="prooloog"] .q-of{font:400 12px/1.4 var(--mono);letter-spacing:0;text-transform:none;color:var(--mute)}
+[data-skin="prooloog"] .h1{font:700 clamp(36px,11vw,52px)/1 var(--display);letter-spacing:0;overflow-wrap:normal;text-wrap:balance}
+[data-skin="prooloog"] .h2{font:700 30px/1.05 var(--display);letter-spacing:0}
+[data-skin="prooloog"] .card h3,[data-skin="prooloog"] .po-n{font-family:var(--display);font-weight:700}
+[data-skin="prooloog"] .q-l .req{color:var(--pl-green)}
+[data-skin="prooloog"] .facts,[data-skin="prooloog"] .card,[data-skin="prooloog"] .o,[data-skin="prooloog"] .agree,
+[data-skin="prooloog"] input[type=text],[data-skin="prooloog"] input[type=tel],[data-skin="prooloog"] input[type=email],[data-skin="prooloog"] input[type=url],[data-skin="prooloog"] textarea{border-radius:16px;border-width:1.5px}
+[data-skin="prooloog"] .fact b{background:var(--pl-lime);color:#001F3F;font-family:var(--mono)}
+[data-skin="prooloog"] .btn{border-radius:999px}
+[data-skin="prooloog"] .btn.pri{font-family:var(--mono);font-weight:400;font-size:15px}
+[data-skin="prooloog"] .o.on,[data-skin="prooloog"] .agree.on{border-color:var(--pl-green);background:color-mix(in srgb,var(--pl-lime) 28%,var(--surface))}
+[data-skin="prooloog"] .o.on .mk,[data-skin="prooloog"] .agree.on .mk{background:var(--pl-green);border-color:var(--pl-green);color:#001F3F}
+[data-skin="prooloog"] .opts.row .o.on{background:var(--pl-lime);border-color:var(--pl-lime);color:#001F3F}
+[data-skin="prooloog"][data-theme="dark"] .o.on,[data-skin="prooloog"][data-theme="dark"] .agree.on{background:rgba(219,230,76,.16)}
+[data-skin="prooloog"] .seg.on i{background:var(--pl-green)}
+[data-skin="prooloog"] .seg.cur i{background:var(--pl-lime);box-shadow:inset 0 0 0 1px var(--ink)}
+[data-skin="prooloog"] .ok{background:var(--pl-lime);color:#001F3F}
 </style>
 </head>
 <body>
@@ -292,7 +343,7 @@ function hello(){
   var polls=(F.polls||[]).length?(F.pollsNote||'проголосовать'):'';
   return '<div class="body pad-b"><p class="kick">'+esc(F.kicker||'Анкета')+'</p><h1 class="h1">'+esc(F.title)+'</h1><p class="lead">'+(first?esc(first)+', здравствуйте! ':'')+esc(F.intro||'')+'</p>'+
     '<div class="facts"><div class="fact"><b>1</b><span>'+n+' '+plural(n,'вопрос','вопроса','вопросов')+', '+esc(F.coreTime||'пара минут')+'. Почти везде достаточно нажать на вариант.</span></div>'+
-    '<div class="fact"><b>2</b><span>'+(card?'Некоторые ответы раскрываются парой уточняющих вопросов. После отправки откроется страница о проекте «'+esc(info.project)+'».':'Сразу после отправки вы в проекте «'+esc(info.project)+'»: видите задачи команды и можете вести свои.')+'</span></div>'+
+    '<div class="fact"><b>2</b><span>'+(card?'Некоторые ответы раскрываются парой уточняющих вопросов. После отправки откроется страница о проекте «'+esc(info.project)+'».':F.after?esc(F.after):'Сразу после отправки вы в проекте «'+esc(info.project)+'»: видите задачи команды и можете вести свои.')+'</span></div>'+
     (polls?'<div class="fact"><b>3</b><span>В конце можно '+esc(polls)+'.</span></div>':'')+'</div>'+
     edBtn('form','','Изменить заголовок и тексты')+
     (preview?'<button class="link" data-act="pv-home">Показать, что человек видит после анкеты</button>':'')+
@@ -340,6 +391,7 @@ function home(){
     var sw=me.show;
     h+='<div class="card show"><p class="kick">О проекте</p><h3>'+esc(sw.title)+'</h3>'+(sw.text?'<p>'+esc(sw.text)+'</p>':'')+((sw.points||[]).length?'<ul>'+sw.points.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>':'')+'</div>';
   }
+  if(me.club)h+=clubCards(me.club);
   (me.polls||[]).forEach(function(p){
     var max=Math.max.apply(null,p.opts.map(function(o){return o.n}).concat([1])), tail=(p.closed?'Голосование закрыто.':p.mine.length?'Ваш голос учтён. Его можно изменить.':p.multi?'Нажмите на все подходящие варианты.':'Нажмите на подходящий вариант.')+' Проголосовали: '+p.voters+'.';
     h+='<div class="card"><h3>'+esc(p.title)+'</h3><p class="small">'+esc(p.q||'')+'</p>';
@@ -365,6 +417,54 @@ function home(){
   h+='<button class="link" data-act="edit">'+(me.joined?'Изменить основные ответы':'Заполнить анкету')+'</button></div></div>';
   return h;
 }
+
+/* ---------- the club ---------- */
+// The common counter of the first places, then (after the form) one's own place, coins and personal link.
+// The numbers come from the server every few seconds while the page is open (clubTick), so a newcomer shows at once.
+function clubCards(c){
+  var left=Math.max(0,c.first-c.total), pct=Math.min(100,Math.round(c.total/Math.max(1,c.first)*100)), h='';
+  h+='<div class="card" id="club-first"><p class="kick">Первые '+c.first+'</p><div class="cnt"><b id="club-total">'+Math.min(c.total,c.first)+'</b><span>из '+c.first+' мест занято</span></div>'+
+    '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="'+c.first+'" aria-valuenow="'+Math.min(c.total,c.first)+'" aria-label="Занято мест"><i style="width:'+pct+'%"></i></div>'+
+    '<p class="small">'+(left?(c.bonus?'Каждый из первых '+c.first+' участников получает '+c.bonus+' '+esc(c.unit)+'. Осталось мест: '+left+'.':'Осталось мест: '+left+'.'):'Первые '+c.first+' мест заняты. Участников клуба: '+c.total+'.')+'</p></div>';
+  if(!c.no)return h;
+  var inv=c.invited.length;
+  h+='<div class="card" id="club-me"><p class="kick">Ваш счёт</p><div class="stats">'+
+    '<div><b>№'+c.no+'</b><span>ваш номер</span></div><div><b id="club-inv">'+inv+'</b><span>'+plural(inv,'пришёл','пришли','пришли')+' от вас</span></div><div class="main"><b id="club-coins">'+c.coins+'</b><span>'+esc(c.unit)+'</span></div></div>'+
+    '<div class="calc">'+(c.founder&&c.bonus?'<div><span>Место в первой сотне</span><span>+'+c.bonus+'</span></div>':'')+
+    (c.invite?'<div><span>Приглашённые: '+inv+' × '+c.invite+'</span><span>+'+inv*c.invite+'</span></div>':'')+'<div class="sum"><span>Итого</span><span>'+c.coins+' '+esc(c.unit)+'</span></div></div>'+
+    (inv?'<p class="small">По вашей ссылке: '+esc(c.invited.join(', '))+'.</p>':'')+(c.by?'<p class="small">Вас пригласил(а) '+esc(c.by)+'.</p>':'')+'</div>';
+  if(c.link)h+='<div class="card"><h3>Ваша ссылка для приглашений</h3><p class="small">Отправьте её друзьям или поставьте в сторис. Кто заполнит анкету по ней, засчитается вам'+(c.invite?': +'+c.invite+' '+esc(c.unit)+' за каждого':'')+'.</p>'+
+    '<input class="mylink" id="club-link" type="text" readonly value="'+esc(c.link)+'" aria-label="Ваша ссылка" data-act="sel">'+
+    '<div class="two"><button class="btn wide" type="button" data-act="club-copy">Скопировать</button><button class="btn pri wide" type="button" data-act="club-share">Отправить</button></div>'+
+    '<p class="small" id="club-note" role="status"></p></div>';
+  return h;
+}
+function clubCopy(){
+  var c=me&&me.club, el=document.getElementById('club-note');if(!c||!c.link)return;
+  var done=function(){if(el)el.textContent='Ссылка скопирована.';haptic('ok')}, fall=function(){var i=document.getElementById('club-link');if(i){i.focus();i.select()}if(el)el.textContent='Ссылка выделена: скопируйте её.'};
+  try{navigator.clipboard.writeText(c.link).then(done,fall)}catch(e){fall()}
+}
+function clubShare(){
+  var c=me&&me.club;if(!c||!c.link)return;
+  var u='https://t.me/share/url?url='+encodeURIComponent(c.link)+'&text='+encodeURIComponent('Приглашаю в клуб «'+info.project+'». Анкета занимает несколько минут, прямо в Telegram.');
+  try{if(tg&&tg.openTelegramLink){tg.openTelegramLink(u);return}}catch(e){}
+  window.open(u,'_blank','noopener');
+}
+// Live: while the home screen is open and visible, ask for the numbers again; redraw only when they changed.
+var clubKey='';
+function clubTick(){
+  if(preview||!initData||scr!=='home'||busy||document.hidden||!me||!me.club)return;
+  api('POST','/me',{initData:initData}).then(function(m){
+    if(scr!=='home'||busy||!m||!m.club)return;
+    var k=JSON.stringify(m.club);if(k===clubKey)return;
+    var grew=me.club&&(m.club.coins>me.club.coins||m.club.total>me.club.total);
+    clubKey=k;me.club=m.club;me.people=m.people;
+    var y=window.scrollY;render();window.scrollTo(0,y);
+    if(grew){['club-coins','club-total','club-inv'].forEach(function(id){var e=document.getElementById(id);if(e&&e.parentNode){e.parentNode.classList.add('fresh')}});haptic('ok')}
+  },function(){});
+}
+setInterval(clubTick,8000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)clubTick()});
 
 /* ---------- answers ---------- */
 // the poll's hours are in one zone; a device in another zone gets a line with its own clock
@@ -497,6 +597,9 @@ app.addEventListener('click',function(e){
   else if(a==='ed-tog'){if(ed){var ef=t.getAttribute('data-f');ed.d[ef]=!ed.d[ef];var es=(app.querySelector('.edm')||{}).scrollTop||0;render();var em=app.querySelector('.edm');if(em)em.scrollTop=es}}
   else if(a==='pv-home'){me.joined=true;if(card)me.show=info.show;scr='home';render();window.scrollTo(0,0)}
   else if(a==='reload')location.reload();
+  else if(a==='club-copy')clubCopy();
+  else if(a==='club-share')clubShare();
+  else if(a==='sel'){try{t.select()}catch(x){}}
 });
 app.addEventListener('input',function(e){
   var t=e.target, id=t.getAttribute('data-in'), oid=t.getAttribute('data-oth'), edf=t.getAttribute('data-ed');
@@ -519,6 +622,7 @@ function fail(e){
 if(!token){note='В ссылке нет кода анкеты.';scr='error';render()}
 else api('GET','').then(function(j){
   info=j;F=j.form;card=j.access==='card';document.title=F.title;
+  if(/^[a-z-]{1,24}$/.test(F.skin||''))document.documentElement.setAttribute('data-skin',F.skin);
   if(preview){me=j.me;A={};agreed=false;scr='hello';render();return tell()}
   if(!initData){scr='gate';return render()}
   return api('POST','/me',{initData:initData}).then(function(m){

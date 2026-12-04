@@ -144,6 +144,12 @@ test('a kit: the page, its files and the marks of the team', async () => {
   assert.equal(pic.status, 200);
   assert.match(pic.headers.get('content-disposition') || '', /attachment/);
   assert.equal((await call('GET', '/kit/ecochakra-instagram/index.js')).status, 404);
+  // a kit to read, without tasks: the page opens, its plan is empty, a mark has nothing to land on
+  const app = await call('GET', '/kit/ecochakra-app');
+  assert.equal(app.status, 200);
+  assert.match(app.text, /Три видения/);
+  assert.match(app.text, /Этапы и идея/);
+  assert.equal((await call('POST', '/kit/ecochakra-app/state', { json: { op: 'mark', task: 'any', done: true } })).status, 400);
   assert.equal((await call('GET', '/kit/nothing-here')).status, 404);
   assert.equal((await call('GET', '/kit/..%2Fserver')).status, 404);
   assert.equal((await call('GET', '/kit/ecochakra-instagram/..%2F..%2Fpackage.json')).status, 404);
@@ -278,6 +284,46 @@ test('the bot: start, strangers, one-time browser link', async () => {
   assert.equal(a.status, 200); assert.equal(a.json.role, 'owner');
   assert.equal((await call('POST', '/api/auth/code', { json: { code } })).status, 401, 'the link works once');
   assert.equal((await call('POST', '/api/auth/code', { json: { code: 'x'.repeat(32) } })).status, 401);
+});
+
+test('a kit by the bot: the page opens in Telegram, the guest\'s words go to the project', async () => {
+  const db = require('../src/db');
+  const WHO = { id: 777099, first_name: 'Alina', username: 'alina_guest' };
+  // a stranger before the link: the closed door, nothing kept
+  let n = tgCalls.length;
+  await update(msg(WHO, { text: 'Привет' }));
+  assert.match(lastSay().params.text, /закрытый дэшборд/);
+  // the link of a kit without its project yet: the page opens, words still go nowhere
+  await update(msg(WHO, { text: '/start kit_portal-casting-sheet' }));
+  let s = lastSay();
+  assert.match(s.params.text, /Google Таблицу/);
+  assert.equal(s.params.reply_markup.inline_keyboard[0][0].web_app.url, 'https://prooloog.test/kit/portal-casting-sheet');
+  assert.doesNotMatch(s.params.text, /передам их команде/);
+  await update(msg(WHO, { text: 'Привет' }));
+  assert.match(lastSay().params.text, /закрытый дэшборд/);
+  // the project kit.json names (by its name) appears: words land in its messages and the owner hears of them
+  await db.setDoc('projects', 'p-portal', { name: 'Portal Dance Family' });
+  await update(msg(WHO, { text: '/start kit_portal-casting-sheet' }));
+  assert.match(lastSay().params.text, /передам их команде/);
+  n = tgCalls.length;
+  await update(msg(WHO, { text: 'https://script.google.com/macros/s/abc/exec' }));
+  const told = sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(OWNER.id));
+  assert.ok(told, 'the owner is told');
+  assert.match(told.params.text, /script\.google\.com/);
+  assert.match(lastSay().params.text, /Передал команде/);
+  const m = (await db.listDocs('messages')).find((x) => x.data.src === 'kit');
+  assert.equal(m.data.project, 'p-portal');
+  assert.equal(m.data.review, 'pending');
+  assert.match(m.data.text, /script\.google\.com/);
+  // the page never shows who came by the link, and marks keep them
+  assert.equal((await call('GET', '/kit/portal-casting-sheet/state')).json.guests, undefined);
+  await call('POST', '/kit/portal-casting-sheet/state', { json: { op: 'team', add: 'Алина', by: 'Саша' } });
+  assert.equal((await db.getDoc('kits', 'portal-casting-sheet')).data.guests.length, 1);
+  // an unknown kit
+  await update(msg(WHO, { text: '/start kit_nothing-here' }));
+  assert.match(lastSay().params.text, /больше не доступна/);
+  await db.deleteDoc('projects', 'p-portal');
+  for (const x of (await db.listDocs('messages')).filter((y) => y.data.src === 'kit')) await db.deleteDoc('messages', x.id);
 });
 
 test('a client reply is saved for review and the project stays untouched', async () => {
@@ -1213,7 +1259,10 @@ test('onboarding: a link for a chat, the form, access to one project, a poll', a
   assert.equal(done.status, 200); assert.equal(done.json.joined, true); assert.equal(done.json.people, 1);
   assert.equal(done.json.answers.junk, undefined); assert.equal(done.json.answers['8.2'], undefined);
   const said = sinceMark(n, 'sendMessage').map((c) => [String(c.params.chat_id), c.params.text]);
-  assert.match(said.find((x) => x[0] === String(FAY.id))[1], /вы в проекте <b>Сеть мастеров/);
+  assert.match(said.find((x) => x[0] === String(FAY.id))[1], /^Добро пожаловать в «ЭкоЧакру»![\s\S]*вы в проекте <b>Сеть мастеров/);
+  // then one question about the answers: the first whose condition holds and whose answers are all there
+  const toFay = said.filter((x) => x[0] === String(FAY.id)).map((x) => x[1]);
+  assert.equal(toFay.length, 2); assert.equal(toFay[1], 'Вы отметили: Владелец пространства / хаба, гончар. С чего начнёте?');
   assert.match(said.find((x) => x[0] === String(OWNER.id))[1], /Fay Mason<\/b> \(@fay_hub\)[\s\S]*Сеть мастеров[\s\S]*Город: Батуми, Грузия[\s\S]*Роль: Амбассадор; Эксперт-консультант/);
   const f = await call('POST', '/api/auth/telegram', { json: { initData: initData(FAY) } });
   assert.equal(f.json.role, 'editor'); assert.deepEqual(f.json.projects, ['p-net']);
@@ -1235,6 +1284,20 @@ test('onboarding: a link for a chat, the form, access to one project, a poll', a
   assert.equal(sinceMark(n, 'sendMessage').length, 0);
   const c2 = (await call('GET', '/api/db/contacts', { token: ownerToken })).json.docs.filter((d) => /^jn-/.test(d.id));
   assert.equal(c2.length, 1); assert.equal((c2[0].data.notes.match(/Анкета «ЭкоЧакра»/g) || []).length, 1); assert.match(c2[0].data.notes, /Керамика и чай/);
+  // the next message is the reply to that question: on the card, told to the owner, thanked; only once
+  n = tgCalls.length;
+  await update(msg(FAY, { text: 'С гончарной мастерской <для гостей>' }));
+  const rep = sinceMark(n, 'sendMessage').map((c) => [String(c.params.chat_id), c.params.text]);
+  assert.equal(rep.find((x) => x[0] === String(FAY.id))[1], 'Спасибо! Ответ у команды.');
+  assert.match(rep.find((x) => x[0] === String(OWNER.id))[1], /Fay Mason<\/b> ответил\(а\) на вопрос после анкеты «ЭкоЧакра»[\s\S]*С чего начнёте\?[\s\S]*<blockquote>С гончарной мастерской &lt;для гостей&gt;<\/blockquote>[\s\S]*@fay_hub/);
+  const c3 = (await call('GET', '/api/db/contacts', { token: ownerToken })).json.docs.find((d) => d.id === 'jn-' + FAY.id);
+  assert.match(c3.data.notes, /Вопрос после анкеты: Вы отметили[\s\S]*Ответ: С гончарной мастерской <для гостей>/);
+  n = tgCalls.length;
+  await update(msg(FAY, { text: 'Ещё одна мысль' }));
+  assert.doesNotMatch(sinceMark(n, 'sendMessage').map((c) => c.params.text).join('\n'), /ответил\(а\) на вопрос после анкеты/);
+  // sending the form again keeps the reply on the card
+  await post(tok, '/submit', { initData: initData(FAY), part: 'core', answers: Object.assign({}, core, { '2.2': 'Керамика и чай' }) });
+  assert.match((await call('GET', '/api/db/contacts', { token: ownerToken })).json.docs.find((d) => d.id === 'jn-' + FAY.id).data.notes, /Ответ: С гончарной мастерской/);
   // the extended part: everything optional, saved step by step, core answers stay
   const more = await post(tok, '/submit', { initData: initData(FAY), part: 'more', answers: { '3.3': 'Да, по договорённости', '10.2': ['Генерирую идеи', 'Обучаю других'], '11.6': 'керамика' } });
   assert.equal(more.json.more, true); assert.equal(more.json.answers['1.1'], 'Fay Mason'); assert.deepEqual(more.json.answers['10.2'], ['Генерирую идеи', 'Обучаю других']);
@@ -1504,6 +1567,69 @@ test('invitation: a standing link with a QR code, a branching form, a card witho
   assert.deepEqual((await contacts()).find((d) => d.id === 'jn-777011').data.team, ['p-net']);
   assert.ok(!(await contacts()).find((d) => d.id === 'jn-' + IDA.id).data.team.includes('p-net'));
   assert.equal(await join.migrateTeam(), 0, 'only once');
+});
+
+test('the club: the first places, a link of one\'s own, coins for those who came, «who invited you»', async () => {
+  const dbm = require('../src/db');
+  const ANN = { id: 777030, first_name: 'Ann', last_name: 'Lee', username: 'ann_lee' }, BEN = { id: 777031, first_name: 'Ben' };
+  const CAT = { id: 777032, first_name: 'Cat', username: 'cat_c' }, DAN = { id: 777033, first_name: 'Dan', username: 'dan_d' };
+  const post = (tok, path, json) => call('POST', '/api/join/' + tok + path, { json });
+  const base = {
+    '0.1': 'Участник клуба', '1.1': 'Гость', '1.2': '+995 555 00 00 02', '1.3': 'guest@example.com', '1.5': ['Telegram'],
+    '2.1': ['Путешественник / участник сети'], '2.2': 'Телесные практики', '3.1': 'Тбилиси, Грузия', '3.2': 'Нет, но хочу быть участником сети',
+    '4.1': ['Медиа и продвижение'], '9.3': ['Знания и обучение'], '5.1': ['Обучение и передача знаний'], '6.1': ['Участник сети / путешественник'],
+    '7.1': 'До 2', '8.1': ['Обсуждаемо'], '9.1': 'Пока затрудняюсь ответить', '10.5': 'Пока затрудняюсь ответить',
+  };
+  const fill = (who, extra) => post(tok, '/submit', { initData: initData(who), part: 'core', agree: true, answers: Object.assign({}, base, { '1.1': who.first_name }, extra) });
+  const club = async (who) => (await post(tok, '/me', { initData: initData(who) })).json.club;
+  await call('PUT', '/api/db/projects/p-circle', { token: ownerToken, json: { data: { name: 'Круг друзей', status: 'active', order: 71 } } });
+  const tok = await require('../src/join').linkFor('p-circle', 'ecochakra-club');
+  let n;
+  // before anybody: the owner sees the common counter, a stranger sees nothing of it before the form
+  assert.deepEqual(await club(OWNER), { first: 100, bonus: 100, invite: 10, unit: 'Эко-Коинов', total: 0, no: 0, founder: false, invited: [], coins: 0, link: '', by: '' });
+  assert.equal(await club(ANN), null);
+  // the first one: place №1, 100 coins, a link of her own; the bot says so
+  n = tgCalls.length;
+  assert.equal((await fill(ANN)).status, 200);
+  const a1 = await club(ANN);
+  assert.deepEqual([a1.no, a1.founder, a1.coins, a1.total], [1, true, 100, 1]);
+  const code = /^https:\/\/t\.me\/prooloog_test_bot\?start=jr_([0-9a-f]{8})$/.exec(a1.link)[1];
+  assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(ANN.id)).params.text, /участник №1 из первых 100: вам начислено 100 Эко-Коинов/);
+  assert.equal((await club(ANN)).link, a1.link, 'the link stays the same');
+  // Ben comes by her link: the bot names her, the form counts him to her, she hears «+1»
+  await update(msg(BEN, { text: '/start jr_' + code }));
+  assert.match(lastSay().params.text, /Вас пригласил\(а\) Ann/); assert.equal(lastSay().params.reply_markup.inline_keyboard[0][0].web_app.url, 'https://prooloog.test/join/' + tok);
+  assert.ok(await dbm.getDoc('clubrefs', 'ecochakra-club-' + BEN.id));
+  n = tgCalls.length;
+  await fill(BEN);
+  const toAnn = sinceMark(n, 'sendMessage').filter((c) => String(c.params.chat_id) === String(ANN.id)).map((c) => c.params.text);
+  assert.equal(toAnn.length, 1); assert.match(toAnn[0], /\+1: <b>Ben<\/b>[\s\S]*вам \+10 Эко-Коинов[\s\S]*Вы пригласили: 1\. У вас 110 Эко-Коинов/);
+  assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(OWNER.id)).params.text, /по приглашению <b>Ann Lee<\/b>[\s\S]*Участник клуба №2/);
+  assert.equal(await dbm.getDoc('clubrefs', 'ecochakra-club-' + BEN.id), null, 'the waiting link is used up');
+  assert.deepEqual([(await club(ANN)).coins, (await club(ANN)).invited, (await club(BEN)).by, (await club(BEN)).no], [110, ['Ben'], 'Ann Lee', 2]);
+  // Cat came by the common link and names Ann in the form: counted too
+  await fill(CAT, { '1.6': 'https://t.me/Ann_Lee' });
+  assert.deepEqual([(await club(ANN)).coins, (await club(CAT)).by], [120, 'Ann Lee']);
+  // counted once: Ben's own answer later does not move him to Cat; naming oneself or a stranger counts for nobody
+  n = tgCalls.length;
+  await fill(BEN, { '1.6': '@cat_c' });
+  assert.equal((await club(BEN)).by, 'Ann Lee'); assert.equal(sinceMark(n, 'sendMessage').length, 0, 'sending the form again tells nobody');
+  await fill(DAN, { '1.6': '@dan_d' });
+  await fill(DAN, { '1.6': '@nobody_here' });
+  assert.equal((await club(DAN)).by, '');
+  // a newcomer may not name somebody who came after them
+  assert.equal((await club(CAT)).invited.length, 0);
+  // her own link does not count her, a wrong code is refused
+  await update(msg(ANN, { text: '/start jr_' + code }));
+  assert.equal(await dbm.getDoc('clubrefs', 'ecochakra-club-' + ANN.id), null);
+  await update(msg(DAN, { text: '/start jr_00000000' }));
+  assert.match(lastSay().params.text, /больше не действует/);
+  // /coins: the club's coins with the place and the link, without the coins of invoices she has none of
+  await update(msg(ANN, { text: '/coins' }));
+  assert.match(lastSay().params.text, /Круг друзей: 120 Эко-Коинов[\s\S]*Участник №1 из первых 100: \+100[\s\S]*Вы пригласили: 2 \(\+10 за каждого\)[\s\S]*start=jr_/);
+  assert.doesNotMatch(lastSay().params.text, /1 коин = 1 \$/);
+  // a backup carries the waiting links
+  assert.ok(cfg().serverOnly.includes('clubrefs'));
 });
 
 test('call links: a Zoom link appears by itself when a meeting is made', async () => {
@@ -3971,4 +4097,272 @@ test('a master: own project from an invite, the calendar by its iCal address, fr
     delete process.env.ICAL_HOSTS;
     srvx.close();
   }
+});
+
+test('the desk of a project: the people of the team form for its coordinators, stages, tasks the bot tells about', async () => {
+  const db = require('../src/db');
+  const ARJ = { id: 777411, first_name: 'Арджун', username: 'arjun_desk' }, ED = { id: 777412, first_name: 'Эд' };
+  await db.upsertMember(String(ARJ.id), 'arjun_desk', 'Арджун', 'manager'); await db.setMemberAccess(String(ARJ.id), 'manager', ['p-india']);
+  await db.upsertMember(String(ED.id), '', 'Эд', 'editor'); await db.setMemberAccess(String(ED.id), 'editor', ['p-india']);
+  const at = new Date().toISOString();
+  await db.setDoc('joins', 'ecochakra-900501', { form: 'ecochakra', project: 'p-india', tg: '900501', username: '', name: 'Мария', at, u: at, core: true,
+    answers: { '1.1': 'Мария Лесная', '1.2': '8 999 555 44 33', '1.3': 'm@example.com', '1.4': 'instagram.com/maria', '1.5': ['WhatsApp'], '3.1': 'Тбилиси' } });
+  await db.setDoc('joins', 'ecochakra-club-900502', { form: 'ecochakra-club', project: 'p-india', tg: '900502', name: 'Гость', at, answers: {} });
+  // the page opens for anybody; the data only for those who run the project
+  assert.equal((await call('GET', '/desk/p-india')).status, 200);
+  assert.equal((await call('POST', '/api/desk/p-india/state', { json: {} })).status, 401);
+  assert.equal((await call('POST', '/api/desk/p-india/state', { json: { initData: initData(ED) } })).status, 403);
+  assert.equal((await call('POST', '/api/desk/p-blog/state', { json: { initData: initData(ARJ) } })).status, 403);
+  let r = await call('POST', '/api/desk/p-india/state', { json: { initData: initData(ARJ) } });
+  assert.equal(r.status, 200);
+  const p = r.json.people.find((x) => x.id === 'ecochakra-900501');
+  assert.ok(p, 'the person of the team form is on the desk');
+  assert.equal(r.json.people.some((x) => x.id === 'ecochakra-club-900502'), false, 'an invitation is not');
+  assert.equal(p.stage, 'new');
+  assert.equal(p.contact.phone.digits, '79995554433', 'a number written with 8 goes to WhatsApp with 7');
+  assert.equal(p.contact.email, 'm@example.com');
+  assert.equal(p.contact.link, 'https://instagram.com/maria');
+  assert.deepEqual(r.json.team.map((x) => x.id).sort(), [String(ARJ.id), String(OWNER.id)].sort());
+  // the path: the channel from «where did you hear about us», what the bot said and the reply
+  assert.deepEqual([p.path.ch, p.path.opened, p.path.ask], ['', '', null]);
+  await db.mutateDoc('joins', 'ecochakra-900501', (x) => Object.assign({}, x, { hiAt: at, ask: { q: 'С чего начнёте?', at, a: 'С керамики', aAt: at }, answers: Object.assign({}, x.answers, { '1.8': 'Рассказал знакомый' }) }));
+  // a tagged link: whoever opens the bot by it is seen on the desk with the channel, before the form too
+  const tok = await db.createJoinLink('p-india', 'ecochakra'), VIK = { id: 900503, first_name: 'Вика', username: 'vika_ig' };
+  await update(msg(VIK, { text: '/start js_ig_' + tok }));
+  assert.match(lastSay().params.reply_markup.inline_keyboard[0][0].web_app.url, new RegExp('/join/' + tok + '$'));
+  await update(msg(VIK, { text: '/start join_' + tok }));
+  r = await call('POST', '/api/desk/p-india/state', { json: { initData: initData(ARJ) } });
+  const pp = r.json.people.find((x) => x.id === 'ecochakra-900501').path;
+  assert.deepEqual([pp.ch, pp.hi, pp.ask.q, pp.ask.a], ['ppl', at, 'С чего начнёте?', 'С керамики']);
+  const vk = r.json.flow.stuck.find((x) => x.id === 'ecochakra-900503');
+  assert.deepEqual([vk.ch, vk.n, vk.username], ['ig', 2, 'vika_ig'], 'the first channel stays, every open is counted');
+  assert.equal(r.json.flow.links.find((l) => l.form === 'ecochakra').tagged.find((t) => t.ch === 'ig').url, 'https://t.me/prooloog_test_bot?start=js_ig_' + tok);
+  // the owner reads it with the session of the dashboard
+  assert.equal((await call('POST', '/api/desk/p-india/state', { token: ownerToken, json: {} })).status, 200);
+  // a stage and a note
+  r = await call('POST', '/api/desk/p-india/change', { json: { initData: initData(ARJ), op: 'person', id: 'ecochakra-900501', stage: 'call', note: 'Созвон в пятницу' } });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.people.find((x) => x.id === 'ecochakra-900501').stage, 'call');
+  assert.equal((await call('POST', '/api/desk/p-india/change', { json: { initData: initData(ARJ), op: 'person', id: 'ecochakra-900501', stage: 'lost' } })).status, 400);
+  // the owner gives a task: the bot tells Arjun, with a button to the tasks
+  let n = tgCalls.length;
+  r = await call('POST', '/api/desk/p-india/change', { token: ownerToken, json: { op: 'task-add', title: 'Позвонить Марии', who: String(ARJ.id), due: '2026-12-10', person: 'ecochakra-900501' } });
+  assert.equal(r.status, 200);
+  const t = r.json.tasks.find((x) => x.title === 'Позвонить Марии');
+  assert.equal(t.who, String(ARJ.id));
+  let told = sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(ARJ.id));
+  assert.match(told.params.text, /Новая задача[\s\S]*Позвонить Марии[\s\S]*10\.12\.2026[\s\S]*Мария/);
+  assert.match(JSON.stringify(told.params.reply_markup), /\/desk\/p-india#tasks/);
+  // a task goes only to somebody who runs the project
+  assert.equal((await call('POST', '/api/desk/p-india/change', { token: ownerToken, json: { op: 'task-add', title: 'x', who: String(ED.id) } })).status, 400);
+  // Arjun marks it done: the owner hears it
+  n = tgCalls.length;
+  r = await call('POST', '/api/desk/p-india/change', { json: { initData: initData(ARJ), op: 'task-set', id: t.id, status: 'done' } });
+  assert.equal(r.json.tasks.find((x) => x.id === t.id).status, 'done');
+  told = sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(OWNER.id));
+  assert.match(told.params.text, /Арджун[\s\S]*сделанной[\s\S]*Позвонить Марии/);
+  // a voice note: the recording is kept, the text comes from the speech-to-text service, only the desk hands it out
+  sttCalls.length = 0; sttAnswer = { text: 'Мария готова вести мастер-класс' };
+  const rv = await fetch(BASE + '/api/desk/p-india/voice/ecochakra-900501', { method: 'POST', headers: { 'content-type': 'audio/webm', 'x-telegram-init-data': initData(ARJ), 'x-duration': '12' }, body: Buffer.alloc(2000, 1) });
+  assert.equal(rv.status, 200);
+  const v = (await rv.json()).people.find((x) => x.id === 'ecochakra-900501').voices[0];
+  assert.equal(v.text, 'Мария готова вести мастер-класс');
+  assert.equal(v.sec, 12);
+  assert.equal(sttCalls.length, 1);
+  assert.equal((await fetch(BASE + '/api/desk/p-india/voice/ecochakra-900501', { method: 'POST', headers: { 'content-type': 'text/plain', 'x-telegram-init-data': initData(ARJ) }, body: Buffer.alloc(2000, 1) })).status, 400);
+  assert.equal((await fetch(BASE + '/api/desk/p-india/voice/ecochakra-900501', { method: 'POST', headers: { 'content-type': 'audio/webm', 'x-telegram-init-data': initData(ED) }, body: Buffer.alloc(2000, 1) })).status, 403);
+  const file = await call('POST', '/api/desk/p-india/voice-file', { json: { initData: initData(ARJ), file: v.file } });
+  assert.equal(file.status, 200);
+  assert.equal((await call('POST', '/api/desk/p-india/voice-file', { json: { initData: initData(ARJ), file: 'someoneelsesfile' } })).status, 404);
+  r = await call('POST', '/api/desk/p-india/change', { json: { initData: initData(ARJ), op: 'voice-del', id: 'ecochakra-900501', voice: v.id } });
+  assert.equal(r.json.people.find((x) => x.id === 'ecochakra-900501').voices.length, 0);
+  // learning: steps are marked, switching the walk off is kept per person
+  r = await call('POST', '/api/desk/p-india/change', { json: { initData: initData(ARJ), op: 'learn', step: 'card' } });
+  assert.ok(r.json.learn.steps.card);
+  assert.equal((await call('POST', '/api/desk/p-india/change', { json: { initData: initData(ARJ), op: 'learn', step: 'fly' } })).status, 400);
+  r = await call('POST', '/api/desk/p-india/change', { json: { initData: initData(ARJ), op: 'learn', off: true } });
+  assert.equal(r.json.learn.off, true);
+  assert.equal((await call('POST', '/api/desk/p-india/state', { token: ownerToken, json: {} })).json.learn.off, false, 'the owner has a walk of their own');
+  // first tasks for a newcomer: seven at once, one message from the bot, never twice
+  n = tgCalls.length;
+  r = await call('POST', '/api/desk/p-india/change', { token: ownerToken, json: { op: 'starter', who: String(ARJ.id) } });
+  assert.equal(r.json.tasks.filter((x) => x.who === String(ARJ.id) && x.starter).length, 7);
+  const sent = sinceMark(n, 'sendMessage').filter((c) => String(c.params.chat_id) === String(ARJ.id));
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].params.text, /задачи на знакомство[\s\S]*1\. Пройди обучение/);
+  assert.equal((await call('POST', '/api/desk/p-india/change', { token: ownerToken, json: { op: 'starter', who: String(ARJ.id) } })).status, 400);
+  // a backup carries the desk
+  assert.ok(cfg().serverOnly.includes('desks'));
+  // the bot gives the coordinator a button to the page
+  n = tgCalls.length;
+  await update(msg(ARJ, { text: '/desk' }));
+  assert.match(JSON.stringify(sinceMark(n, 'sendMessage').map((c) => c.params.reply_markup)), /\/desk\/p-india/);
+});
+
+test('the path of an intern: steps open one by one, the reward stays on the server until her card is accepted', async () => {
+  const db = require('../src/db');
+  const MEN = { id: 777421, first_name: 'Ментор', username: 'mentor_path' }, INT = { id: 777422, first_name: 'Стажёр', username: 'intern_path' }, OUT = { id: 777423, first_name: 'Чужой' };
+  await db.upsertMember(String(MEN.id), 'mentor_path', 'Ментор', 'manager'); await db.setMemberAccess(String(MEN.id), 'manager', ['p-india']);
+  await db.upsertMember(String(INT.id), 'intern_path', 'Стажёр', 'editor'); await db.setMemberAccess(String(INT.id), 'editor', ['p-india']);
+  await db.upsertMember(String(OUT.id), '', 'Чужой', 'editor'); await db.setMemberAccess(String(OUT.id), 'editor', ['p-india']);
+  const st = (u, body) => call('POST', '/api/path/p-india/state', { json: Object.assign({ initData: initData(u) }, body || {}) });
+  const ch = (u, body) => call('POST', '/api/path/p-india/change', { json: Object.assign({ initData: initData(u) }, body) });
+  assert.equal((await call('GET', '/path/p-india')).status, 200);
+  assert.equal((await call('POST', '/api/path/p-india/state', { json: {} })).status, 401);
+  // before the path starts only the mentor opens it
+  assert.equal((await st(INT)).status, 403);
+  let r = await st(MEN);
+  assert.equal(r.status, 200);
+  assert.equal(r.json.on, false);
+  assert.ok(r.json.people.some((p) => p.id === String(INT.id)), 'the mentor picks the intern among the members of the project');
+  assert.equal((await ch(INT, { op: 'setup', intern: String(INT.id) })).status, 403);
+  assert.equal((await ch(MEN, { op: 'setup', intern: '999' })).status, 400);
+  let n = tgCalls.length;
+  r = await ch(MEN, { op: 'setup', intern: String(INT.id) });
+  assert.equal(r.status, 200);
+  assert.ok(r.json.on && r.json.cards.length >= 10 && r.json.events.length);
+  assert.ok(sinceMark(n, 'sendMessage').some((c) => String(c.params.chat_id) === String(INT.id)), 'the bot tells the intern');
+  // the reward of the first card: the mentor keeps its link, the intern sees neither text nor link
+  r = await ch(MEN, { op: 'step', id: 'needs', link: 'https://example.com/secret-needs' });
+  assert.equal(r.status, 200);
+  assert.equal((await ch(MEN, { op: 'step', id: 'needs', link: 'javascript:alert(1)' })).status, 400);
+  assert.equal((await ch(MEN, { op: 'step', id: 'p2', state: 'open' })).status, 400, 'a step opens only after the one before it');
+  r = await st(INT);
+  assert.equal(r.status, 200);
+  assert.equal(r.json.me.role, 'intern');
+  assert.ok(!JSON.stringify(r.json).includes('secret-needs'), 'a closed step never leaves the server for the intern');
+  const needs = r.json.steps.find((s) => s.id === 'needs');
+  assert.equal(needs.state, 'locked'); assert.equal(needs.p, undefined);
+  const k5 = r.json.cards.find((c) => c.id === 'k5');
+  assert.ok(k5.locked && k5.desc === undefined, 'a card closed until its step shows only its name');
+  assert.equal((await st(OUT)).status, 403, 'another member of the project does not open the path');
+  // the intern cannot do what the mentor does
+  assert.equal((await ch(INT, { op: 'step', id: 'needs', state: 'open' })).status, 400);
+  assert.equal((await ch(INT, { op: 'card', id: 'k2', act: 'accept' })).status, 400);
+  assert.equal((await ch(INT, { op: 'card', id: 'k3', act: 'take' })).status, 400, "the mentor's card is not hers");
+  assert.equal((await ch(INT, { op: 'card', id: 'k5', act: 'take' })).status, 400, 'a closed card is not taken');
+  // take, hand in, get it back, hand in again, accepted: money, XP and the next step
+  assert.equal((await ch(INT, { op: 'card', id: 'k2', act: 'take' })).status, 200);
+  n = tgCalls.length;
+  r = await ch(INT, { op: 'card', id: 'k2', act: 'submit', note: 'https://github.com/x/y/pull/1' });
+  assert.equal(r.json.cards.find((c) => c.id === 'k2').col, 'review');
+  assert.ok(sinceMark(n, 'sendMessage').some((c) => String(c.params.chat_id) === String(MEN.id)), 'the mentor hears of the card handed in');
+  assert.equal((await ch(MEN, { op: 'card', id: 'k2', act: 'back', note: '' })).status, 400, 'a card goes back with a remark');
+  r = await ch(MEN, { op: 'card', id: 'k2', act: 'back', note: 'Добавь источники' });
+  assert.equal(r.json.cards.find((c) => c.id === 'k2').col, 'doing');
+  await ch(INT, { op: 'card', id: 'k2', act: 'submit', note: 'Источники добавлены' });
+  n = tgCalls.length;
+  r = await ch(MEN, { op: 'card', id: 'k2', act: 'accept' });
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.json.money.earned, r.json.money.xp, r.json.money.share], [20, 20, 1]);
+  assert.equal(r.json.steps.find((s) => s.id === 'card1').state, 'done');
+  assert.equal(r.json.steps.find((s) => s.id === 'needs').state, 'open');
+  assert.match(JSON.stringify(sinceMark(n, 'sendMessage').map((c) => c.params)), /Нужды путника/);
+  r = await st(INT);
+  assert.equal(r.json.steps.find((s) => s.id === 'needs').link, 'https://example.com/secret-needs', 'the reward opens with the accepted card');
+  assert.equal((await ch(MEN, { op: 'card-del', id: 'k2' })).status, 400, 'an accepted card stays counted');
+  // small cards pay but do not count toward the share; a payout lowers what is due
+  await ch(INT, { op: 'card', id: 'm1', act: 'take' }); await ch(INT, { op: 'card', id: 'm1', act: 'submit' });
+  r = await ch(MEN, { op: 'card', id: 'm1', act: 'accept' });
+  assert.deepEqual([r.json.money.earned, r.json.money.share], [21, 1]);
+  r = await ch(MEN, { op: 'paid', usd: 20, note: 'USDT' });
+  assert.deepEqual([r.json.money.paid, r.json.money.due], [20, 1]);
+  // the mentor adds a card and a meeting
+  r = await ch(MEN, { op: 'card-add', t: 'Новая карточка', who: 'i', size: 'XS', due: '2026-12-20', dod: 'Пункт 1\nПункт 2' });
+  assert.deepEqual(r.json.cards.find((c) => c.t === 'Новая карточка').dod, ['Пункт 1', 'Пункт 2']);
+  assert.equal((await ch(MEN, { op: 'card-add', t: 'x', size: 'XL' })).status, 400);
+  r = await ch(MEN, { op: 'event-add', date: '2026-12-21', kind: 'demo', t: 'Демо' });
+  assert.ok(r.json.events.some((e) => e.t === 'Демо'));
+  // a backup carries the path; the bot gives the intern a button
+  assert.ok(cfg().serverOnly.includes('paths'));
+  n = tgCalls.length;
+  await update(msg(INT, { text: '/path' }));
+  assert.match(JSON.stringify(sinceMark(n, 'sendMessage').map((c) => c.params.reply_markup)), /\/path\/p-india/);
+});
+
+test('the form of an intern: whoever fills it in becomes a member of the project and the intern of its path', async () => {
+  const NEW = { id: 777431, first_name: 'Настя', username: 'nastya_new' }, LATE = { id: 777432, first_name: 'Лена' };
+  await call('PUT', '/api/db/projects/p-intern', { token: ownerToken, json: { data: { name: 'Путник', status: 'idea', order: 90 } } });
+  // the mentor gets the link to the form of an intern on the page of the path
+  let r = await call('POST', '/api/path/p-intern/state', { token: ownerToken, json: {} });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.on, false);
+  const tok = /start=join_([A-Za-z0-9_-]+)/.exec(r.json.invite)[1];
+  // the bot gives the mentor a button to the page before the path begins
+  let k = tgCalls.length;
+  await update(msg(OWNER, { text: '/path путник' }));
+  assert.match(JSON.stringify(sinceMark(k, 'sendMessage').map((c) => c.params.reply_markup)), /Начать путь · Путник[\s\S]*\/path\/p-intern/);
+  // the form of an intern belongs to EcoChakra and to the projects that use it, and is never their team form
+  assert.ok(require('../src/join').serves(require('../src/join').form('intern'), 'p-ecochakra'));
+  assert.notEqual((require('../src/join').teamFormOf('p-ecochakra') || {}).id, 'intern');
+  assert.notEqual((require('../src/join').teamFormOf('p-intern') || {}).id, 'intern');
+  const f = require('../src/join').form('intern'), answers = {};
+  f.steps.filter((s) => s.part === 'core').forEach((s) => s.qs.forEach((q) => { if (q.req) answers[q.id] = q.t === 'many' ? [q.opts[0]] : q.t === 'one' ? q.opts[0] : 'Ответ'; }));
+  let n = tgCalls.length;
+  r = await call('POST', '/api/join/' + tok + '/submit', { json: { initData: initData(NEW), part: 'core', answers, agree: true } });
+  assert.equal(r.status, 200);
+  const m = await require('../src/db').getMember(String(NEW.id));
+  assert.ok(m && m.projects.includes('p-intern'), 'she is a member of the project');
+  r = await call('POST', '/api/path/p-intern/state', { json: { initData: initData(NEW) } });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.me.role, 'intern');
+  assert.ok(r.json.on && r.json.cards.length);
+  assert.equal(r.json.steps.find((s) => s.id === 'form').state, 'done');
+  assert.match(r.json.steps.find((s) => s.id === 'form').link, /\/join\//);
+  const told = sinceMark(n, 'sendMessage');
+  assert.ok(told.some((c) => String(c.params.chat_id) === String(NEW.id) && /путь стажёра/.test(c.params.text)), 'the intern hears her path is open');
+  assert.ok(told.some((c) => /заполнила анкету стажёра/.test(c.params.text)), 'the mentor hears of it');
+  // a second person by the same link joins the project but does not take the path over
+  n = tgCalls.length;
+  await call('POST', '/api/join/' + tok + '/submit', { json: { initData: initData(LATE), part: 'core', answers, agree: true } });
+  assert.equal((await call('POST', '/api/path/p-intern/state', { json: { initData: initData(LATE) } })).status, 403);
+  assert.ok(sinceMark(n, 'sendMessage').some((c) => /уже есть стажёр/.test(c.params.text)));
+});
+
+test('a trip: «/trip» under a .json file makes the project, events in the zone of the place with a note in the reminder, tasks', async () => {
+  const remind = require('../src/remind'), clock = require('../src/clock'), trip = require('../src/trip');
+  const def = {
+    project: 'Поездка: тест', link: 'https://example.com/guide', zone: 'Asia/Kolkata',
+    events: [
+      { key: 'bus', title: 'Автобус в горы', date: '2027-03-05', time: '17:30', rem: [60], note: 'Бронь AB12\nПосадка у <заправки>' },
+      { key: 'fly', title: 'Рейс', date: '2027-03-06', time: '13:10', zone: 'Asia/Dubai', rem: [180] },
+    ],
+    tasks: [{ key: 'buy', title: 'Купить билет', due: '2027-03-04' }],
+  };
+  const put = (id, body) => { tgFiles['files/' + id] = Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)); return id; };
+  const file = (from, cap, id) => msg(from, { document: { file_id: id, file_name: 'trip.json', mime_type: 'application/json', file_size: 900 }, caption: cap });
+
+  // a wrong file is told in plain words and keeps nothing; not the owner: not open
+  await update(file(OWNER, '/trip', put('TRIPBAD1', { project: 'X', events: [{ title: 'Без даты' }] })));
+  assert.match(lastSay().params.text, /Поездку не сохранил\. Событие №1 «Без даты»: дата/);
+  assert.throws(() => trip.shape({ project: 'X', zone: 'Mars/Base', events: [] }), /часовой пояс/);
+  await update(file(BOB, '/trip', put('TRIPOK0', def)));
+  assert.ok(!(await call('GET', '/api/db/projects', { token: ownerToken })).json.docs.some((p) => p.data.name === 'Поездка: тест'));
+
+  await update(file(OWNER, '/trip', put('TRIPOK1', def)));
+  assert.match(lastSay().params.text, /Создал проект <b>Поездка: тест<\/b>: записей новых 3, обновлено 0/);
+  const p = (await call('GET', '/api/db/projects', { token: ownerToken })).json.docs.find((x) => x.data.name === 'Поездка: тест');
+  assert.deepEqual(p.data.links, [{ t: 'Путеводитель', u: 'https://example.com/guide' }]);
+  const tz = await clock.appTz(), evs = (await call('GET', '/api/db/events', { token: ownerToken })).json.docs.filter((e) => e.data.project === p.id);
+  assert.equal(evs.length, 2);
+  const bus = evs.find((e) => e.data.title === 'Автобус в горы');
+  // kept by the app's clock, told in the zone of the place
+  const start = clock.wallToMs('2027-03-05', '17:30', 'Asia/Kolkata');
+  assert.deepEqual([bus.data.date, bus.data.time], [clock.parts(start, tz).d, clock.parts(start, tz).t]);
+  assert.equal(bus.data.zone, 'Asia/Kolkata');
+
+  // the reminder carries the note, to the owner
+  const n = tgCalls.length;
+  await remind.tick(start - 60 * 60000 + 1000);
+  const r = sinceMark(n, 'sendMessage').map((c) => c.params).find((x) => /Автобус в горы/.test(x.text));
+  assert.equal(String(r.chat_id), String(OWNER.id));
+  assert.match(r.text, /17:30 \(Индия, UTC\+5:30\)[\s\S]*\n\nБронь AB12\nПосадка у &lt;заправки&gt;$/);
+
+  // the same file again: updated, no copies; a task done in the dashboard stays done
+  const task = (await call('GET', '/api/db/tasks', { token: ownerToken })).json.docs.find((x) => x.data.project === p.id);
+  await call('PATCH', '/api/db/tasks/' + task.id, { token: ownerToken, json: { data: { status: 'done' } } });
+  await update(file(OWNER, '/trip', put('TRIPOK2', def)));
+  assert.match(lastSay().params.text, /Обновил проект <b>Поездка: тест<\/b>: записей новых 0, обновлено 3/);
+  assert.equal((await call('GET', '/api/db/events', { token: ownerToken })).json.docs.filter((e) => e.data.project === p.id).length, 2);
+  assert.equal((await call('GET', '/api/db/tasks', { token: ownerToken })).json.docs.find((x) => x.id === task.id).data.status, 'done');
 });
