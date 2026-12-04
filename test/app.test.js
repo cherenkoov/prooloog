@@ -4239,3 +4239,51 @@ test('the form of an intern: whoever fills it in becomes a member of the project
   assert.equal((await call('POST', '/api/path/p-intern/state', { json: { initData: initData(LATE) } })).status, 403);
   assert.ok(sinceMark(n, 'sendMessage').some((c) => /уже есть стажёр/.test(c.params.text)));
 });
+
+test('a trip: «/trip» under a .json file makes the project, events in the zone of the place with a note in the reminder, tasks', async () => {
+  const remind = require('../src/remind'), clock = require('../src/clock'), trip = require('../src/trip');
+  const def = {
+    project: 'Поездка: тест', link: 'https://example.com/guide', zone: 'Asia/Kolkata',
+    events: [
+      { key: 'bus', title: 'Автобус в горы', date: '2027-03-05', time: '17:30', rem: [60], note: 'Бронь AB12\nПосадка у <заправки>' },
+      { key: 'fly', title: 'Рейс', date: '2027-03-06', time: '13:10', zone: 'Asia/Dubai', rem: [180] },
+    ],
+    tasks: [{ key: 'buy', title: 'Купить билет', due: '2027-03-04' }],
+  };
+  const put = (id, body) => { tgFiles['files/' + id] = Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)); return id; };
+  const file = (from, cap, id) => msg(from, { document: { file_id: id, file_name: 'trip.json', mime_type: 'application/json', file_size: 900 }, caption: cap });
+
+  // a wrong file is told in plain words and keeps nothing; not the owner: not open
+  await update(file(OWNER, '/trip', put('TRIPBAD1', { project: 'X', events: [{ title: 'Без даты' }] })));
+  assert.match(lastSay().params.text, /Поездку не сохранил\. Событие №1 «Без даты»: дата/);
+  assert.throws(() => trip.shape({ project: 'X', zone: 'Mars/Base', events: [] }), /часовой пояс/);
+  await update(file(BOB, '/trip', put('TRIPOK0', def)));
+  assert.ok(!(await call('GET', '/api/db/projects', { token: ownerToken })).json.docs.some((p) => p.data.name === 'Поездка: тест'));
+
+  await update(file(OWNER, '/trip', put('TRIPOK1', def)));
+  assert.match(lastSay().params.text, /Создал проект <b>Поездка: тест<\/b>: записей новых 3, обновлено 0/);
+  const p = (await call('GET', '/api/db/projects', { token: ownerToken })).json.docs.find((x) => x.data.name === 'Поездка: тест');
+  assert.deepEqual(p.data.links, [{ t: 'Путеводитель', u: 'https://example.com/guide' }]);
+  const tz = await clock.appTz(), evs = (await call('GET', '/api/db/events', { token: ownerToken })).json.docs.filter((e) => e.data.project === p.id);
+  assert.equal(evs.length, 2);
+  const bus = evs.find((e) => e.data.title === 'Автобус в горы');
+  // kept by the app's clock, told in the zone of the place
+  const start = clock.wallToMs('2027-03-05', '17:30', 'Asia/Kolkata');
+  assert.deepEqual([bus.data.date, bus.data.time], [clock.parts(start, tz).d, clock.parts(start, tz).t]);
+  assert.equal(bus.data.zone, 'Asia/Kolkata');
+
+  // the reminder carries the note, to the owner
+  const n = tgCalls.length;
+  await remind.tick(start - 60 * 60000 + 1000);
+  const r = sinceMark(n, 'sendMessage').map((c) => c.params).find((x) => /Автобус в горы/.test(x.text));
+  assert.equal(String(r.chat_id), String(OWNER.id));
+  assert.match(r.text, /17:30 \(Индия, UTC\+5:30\)[\s\S]*\n\nБронь AB12\nПосадка у &lt;заправки&gt;$/);
+
+  // the same file again: updated, no copies; a task done in the dashboard stays done
+  const task = (await call('GET', '/api/db/tasks', { token: ownerToken })).json.docs.find((x) => x.data.project === p.id);
+  await call('PATCH', '/api/db/tasks/' + task.id, { token: ownerToken, json: { data: { status: 'done' } } });
+  await update(file(OWNER, '/trip', put('TRIPOK2', def)));
+  assert.match(lastSay().params.text, /Обновил проект <b>Поездка: тест<\/b>: записей новых 0, обновлено 3/);
+  assert.equal((await call('GET', '/api/db/events', { token: ownerToken })).json.docs.filter((e) => e.data.project === p.id).length, 2);
+  assert.equal((await call('GET', '/api/db/tasks', { token: ownerToken })).json.docs.find((x) => x.id === task.id).data.status, 'done');
+});

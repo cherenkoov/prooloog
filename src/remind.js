@@ -44,7 +44,9 @@ function text(e, s, m, tz, project, guest, lang) {
   // a meeting set in a zone of its own is told in that zone, to everybody
   const w = timed ? clock.shown(e, s.ms, tz, guest ? lang : 'ru') : { d: s.d };
   return '⏰ ' + L.before(m) + ': <b>' + esc(e.title || L.meeting) + '</b>\n' + L.day(w.d) + (timed ? ', ' + w.t + (guest || w.own ? ' (' + w.label + ')' : '') : '') +
-    (project && !guest ? ' · ' + esc(project) : '') + (okLink(e.link) && m <= 60 ? '\n' + L.link + ': ' + esc(e.link) : '');
+    (project && !guest ? ' · ' + esc(project) : '') + (okLink(e.link) && m <= 60 ? '\n' + L.link + ': ' + esc(e.link) : '') +
+    // a note of the event (a trip: the booking, the place of boarding) is the owner's, a guest does not get it
+    (!guest && e.note ? '\n\n' + esc(String(e.note).slice(0, 1500)) : '');
 }
 async function claim(key) {
   const r = await db.q('INSERT INTO sent_reminders (key) VALUES ($1) ON CONFLICT (key) DO NOTHING RETURNING key', [key]);
