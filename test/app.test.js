@@ -180,6 +180,19 @@ test('a kit: the page, its files and the marks of the team', async () => {
   assert.equal(r.json.account, 'eco.chakra');
   assert.equal((await call('POST', '/kit/ecochakra-instagram/state', { json: { op: 'account', username: 'эко чакра' } })).status, 400);
   assert.equal((await call('GET', '/kit/ecochakra-instagram/state')).json.account, 'eco.chakra');
+  // the English guide on the same page: its own account, its own tasks, its errors in English
+  r = await call('POST', '/kit/ecochakra-instagram/state', { json: { op: 'account', username: '@ecochakra.en', lang: 'en', by: 'Саша' } });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.accountEn, 'ecochakra.en');
+  assert.equal(r.json.account, 'eco.chakra');
+  r = await call('POST', '/kit/ecochakra-instagram/state', { json: { op: 'mark', task: 'en-post-1', done: true, lang: 'en', by: 'Саша' } });
+  assert.equal(r.json.tasks['en-post-1'].done, true);
+  assert.equal(!!r.json.tasks['post-1'], false);
+  r = await call('POST', '/kit/ecochakra-instagram/state', { json: { op: 'mark', task: 'no-such-task', done: true, lang: 'en' } });
+  assert.equal(r.json.error, 'This task is not in the plan');
+  assert.equal((await call('POST', '/kit/ecochakra-instagram/state', { json: { op: 'account', username: 'эко', lang: 'en' } })).json.error.startsWith('Account name'), true);
+  const plan = (await call('GET', '/kit/ecochakra-instagram/kit.json')).json;
+  assert.equal(plan.tasks.filter((x) => x.lang === 'en').length, plan.tasks.filter((x) => !x.lang).length);
 });
 
 test('page, health and the webhook lock', async () => {

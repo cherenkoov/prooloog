@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Geologica:wght@500;600;700&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-/* Layout idea: one column for a phone. A sticky header with two tabs: the instruction (steps as cards, every
+/* Layout idea: one column for a phone. A sticky header with the language of the guide (RU / EN) and two tabs: the instruction (steps as cards, every
    field a row with its own copy button, every picture with its own download button) and the plan (the team,
    a month of tasks, then the tasks of the chosen day or of the whole plan with who does it and a tick). */
 :root{
@@ -34,6 +34,10 @@ h1,h2,h3,p,ol,ul{margin:0}
 .brand{display:flex;align-items:center;gap:10px;font:700 17px/1.1 var(--display)}
 .brand i{flex:none;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle,#58c391 0 32%,transparent 33% 52%,#58c391 53% 68%,transparent 69%),conic-gradient(from 210deg,#58c391,#f0b44c,#58c391);-webkit-mask:radial-gradient(circle,#000 0 32%,transparent 33% 52%,#000 53% 70%,transparent 71%);mask:radial-gradient(circle,#000 0 32%,transparent 33% 52%,#000 53% 70%,transparent 71%)}
 .brand small{display:block;font:500 12px var(--body);color:var(--mute)}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lang{flex:none;display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.lang button{min-width:42px;min-height:32px;border-radius:9px;font-weight:700;font-size:13px;letter-spacing:.04em;color:var(--mute)}
+.lang button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
 .seg button{min-height:40px;border-radius:10px;font-weight:600;font-size:15px;color:var(--mute)}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
@@ -74,6 +78,11 @@ ol.how li::marker{color:var(--accent);font-weight:600}
 .thumb.tall img,.thumb.tall video{aspect-ratio:9/16}
 .thumb.sq img{aspect-ratio:1;border-radius:50%}
 .thumb span{font-size:12px;color:var(--mute);text-align:center}
+.pic{position:relative}
+.ru-only img,.ru-only video{opacity:.5;filter:grayscale(.4)}
+.pic .badge{position:absolute;top:8px;left:8px;padding:2px 8px;border-radius:99px;background:var(--sun-bg);color:var(--sun);font-size:11px;font-weight:700;letter-spacing:.04em}
+.btn[disabled]{opacity:.55;cursor:default}
+.btn[disabled]:active{transform:none}
 .vid{display:grid;grid-template-columns:minmax(0,180px) 1fr;gap:12px;align-items:start}
 .vid video{width:100%;aspect-ratio:9/16;border-radius:12px;background:#000;display:block}
 @media (max-width:360px){.vid{grid-template-columns:1fr}}
@@ -136,7 +145,8 @@ ol.how li::marker{color:var(--accent);font-weight:600}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <div class="brand"><i aria-hidden="true"></i><div>EcoChakra: запуск Instagram<small>Набор для публикации в Prooloog</small></div></div>
+  <div class="top-row"><div class="brand"><i aria-hidden="true"></i><div><span id="b-title">EcoChakra: запуск Instagram</span><small id="b-sub">Набор для публикации в Prooloog</small></div></div>
+    <div class="lang" role="group" aria-label="Язык инструкции / Guide language"><button data-lang="ru" aria-pressed="true" lang="ru">RU</button><button data-lang="en" aria-pressed="false" lang="en">EN</button></div></div>
   <div class="seg" role="tablist"><button id="t-how" role="tab" aria-pressed="true">Инструкция</button><button id="t-plan" role="tab" aria-pressed="false">Контент-план</button></div>
 </div></header>
 
@@ -157,38 +167,110 @@ var IC={copy:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-
   dl:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10"/></svg>',
   ok:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>'};
 
+/* ---------- language ---------- */
+// Two guides on one page: the Russian account (ru) and the English one (en), each with its own texts, its own
+// account name and its own tasks of the plan (kit.json marks the English ones "lang":"en"). ?lang=en opens the
+// English guide; the choice is remembered on the device.
+var LANG=(function(){var q=(location.search.match(/[?&]lang=(ru|en)\b/)||[])[1];if(q)return q;try{return localStorage.getItem('kit.lang')==='en'?'en':'ru'}catch(e){return 'ru'}})();
+var L={
+ ru:{title:'EcoChakra: запуск Instagram',sub:'Набор для публикации в Prooloog',tHow:'Инструкция',tPlan:'Контент-план',
+  copy:'Копировать',copied:'Скопировано',copyAria:'Скопировать',dl:'Скачать',dlAll:'Скачать все ',copyBoth:'Копировать подпись и хэштеги',capt:'Подпись',tags:'Хэштеги',bothLabel:'Подпись и хэштеги',
+  noCopy:'Не скопировалось: выделите текст вручную',dlStart:'Скачивание началось',dlIos:'Файл в «Загрузках». Для галереи: удерживайте картинку → «Сохранить в Фото»',
+  months:['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'],
+  monthsN:['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'],wd:['пн','вт','ср','чт','пт','сб','вс'],
+  kind:{post:'Пост',reels:'Reels',story:'Сторис',prep:'Подготовка'},
+  other:'Есть и английская версия: для аккаунта на английском — переключатель EN вверху.',
+  planKick:'Контент-план',planH:'Первые две недели',planLead:'Выберите ответственного у каждой задачи и ставьте галочку, когда готово. Отметки видит вся команда.',
+  ready:function(d,a){return 'Готово '+d+' из '+a},team:'Команда',teamEmpty:'Добавьте всех, кто работает над аккаунтом, чтобы назначать задачи.',name:'Имя',add:'Добавить',addAria:'Имя участника',
+  as:'Вы отмечаете как: ',unset:'не указано',change:'изменить',setName:'указать имя',prevM:'Предыдущий месяц',nextM:'Следующий месяц',allDays:'Показать все дни',pickDay:'Нажмите на день, чтобы увидеть только его задачи.',
+  dayAria:function(d,n){return d+', задач: '+n},fAll:'Все',fOpen:'Не сделано',fFree:'Без ответственного',fDone:'Сделано',today:' · сегодня',none:'Задач по этому фильтру нет.',recent:'Последние изменения',
+  whoQ:'Кто делает?',whoAria:'Ответственный',untick:'Снять отметку',tick:'Отметить сделанным',materials:'Материалы',ticked:'Отметил(а)',changed:'Изменил(а)',at:' в ',
+  rm:function(n){return 'Убрать '+n},rmQ:function(n,c){return 'У '+n+' задач: '+c+'. Убрать из команды? Задачи останутся без ответственного.'},
+  nameH:'Как вас зовут?',nameP:'Имя увидят рядом с вашими отметками.',done:'Готово',noSave:'Не сохранилось',noNet:'Нет связи с сервером, отметка не сохранилась',saving:'Сохраняю'},
+ en:{title:'EcoChakra: Instagram launch',sub:'English account · publishing kit in Prooloog',tHow:'Guide',tPlan:'Content plan',
+  copy:'Copy',copied:'Copied',copyAria:'Copy',dl:'Download',dlAll:'Download all ',copyBoth:'Copy caption and hashtags',capt:'Caption',tags:'Hashtags',bothLabel:'Caption and hashtags',
+  noCopy:'Didn’t copy: select the text by hand',dlStart:'Download started',dlIos:'The file is in Downloads. For your Photos: press and hold the picture → “Save to Photos”',
+  months:['January','February','March','April','May','June','July','August','September','October','November','December'],
+  monthsN:['January','February','March','April','May','June','July','August','September','October','November','December'],wd:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+  kind:{post:'Post',reels:'Reels',story:'Story',prep:'Prep'},
+  other:'This is the guide for the English account. The Russian account has its own guide: switch to RU at the top.',
+  planKick:'Content plan',planH:'The first two weeks',planLead:'Pick who does each task and tick it when it’s done. The whole team sees the ticks.',
+  ready:function(d,a){return d+' of '+a+' done'},team:'Team',teamEmpty:'Add everyone who works on the account so you can assign tasks.',name:'Name',add:'Add',addAria:'Team member’s name',
+  as:'You’re marking as: ',unset:'not set',change:'change',setName:'set your name',prevM:'Previous month',nextM:'Next month',allDays:'Show all days',pickDay:'Tap a day to see only its tasks.',
+  dayAria:function(d,n){return d+', tasks: '+n},fAll:'All',fOpen:'Not done',fFree:'Unassigned',fDone:'Done',today:' · today',none:'No tasks match this filter.',recent:'Recent changes',
+  whoQ:'Who does it?',whoAria:'Assignee',untick:'Untick',tick:'Mark as done',materials:'Materials',ticked:'Ticked by',changed:'Changed by',at:' at ',
+  rm:function(n){return 'Remove '+n},rmQ:function(n,c){return n+' has '+c+' task(s). Remove from the team? The tasks will be left unassigned.'},
+  nameH:'What’s your name?',nameP:'People will see it next to your ticks.',done:'Done',noSave:'Not saved',noNet:'No connection to the server, the tick wasn’t saved',saving:'Saving'}
+};
+function t(k){return L[LANG][k]}
+
 /* ---------- content ---------- */
-var TAGS='#ecochakra #экочакра #осознанность #практики #батуми #тбилиси';
-var BIO='Сеть мастеров, хабов и событий\nПрактики · ретриты · ремесло\nБатуми · Тбилиси · Азия\nСкоро в Telegram ↓ анкета участника';
+var TAGS={ru:'#ecochakra #экочакра #осознанность #практики #батуми #тбилиси',en:'#ecochakra #mindfulness #consciouscommunity #holistic #batumi #tbilisi'};
+var BIO={ru:'Сеть мастеров, хабов и событий\nПрактики · ретриты · ремесло\nБатуми · Тбилиси · Азия\nСкоро в Telegram ↓ анкета участника',
+  en:'A network of practitioners, hubs & events\nPractices · retreats · crafts\nBatumi · Tbilisi · Asia\nSoon on Telegram ↓ join the network'};
 var POSTS=[
- {n:1,id:'p-1',kind:'post',title:'Обложка',date:'2026-12-01',files:[['01_oblozhka.jpg','Обложка']],
-  text:'EcoChakra — сеть мастеров, хабов и событий.\n\nМы собираем в одном месте тех, кто ведёт практики, принимает гостей, делает вещи руками и организует события. Батуми, Тбилиси и города Азии.\n\nСкоро — приложение в Telegram. А пока рассказываем, как оно устроено. Подписывайся 🌿',tags:TAGS},
- {n:2,id:'p-2',kind:'post',title:'Карусель «Что мы делаем»',date:'2026-12-01',files:[['02_karusel_1.jpg','Слайд 1'],['02_karusel_2.jpg','Слайд 2'],['02_karusel_3.jpg','Слайд 3'],['02_karusel_4.jpg','Слайд 4'],['02_karusel_5.jpg','Слайд 5']],
-  text:'Знакома картина? Пятнадцать чатов, сотни сообщений в день — и всё равно непонятно, кто ведёт цигун в субботу и где свободный зал.\n\nEcoChakra собирает это в одно приложение:\n→ каталог мастеров, хабов и ремесленников на карте\n→ общий календарь практик в твоём часовом поясе\n→ лента встреч из разных чатов\n→ пять ролей: гость, мастер, хаб, агент, Центр\n\nЛистай до конца и скажи в комментариях, кем ты будешь в сети 👇',tags:TAGS+' #ретрит'},
- {n:3,id:'p-3',kind:'reels',title:'Reels «Как работает EcoChakra»',date:'2026-12-01',video:'reels.mp4',files:[['08_oblozhka_reels.jpg','Обложка Reels']],
-  text:'Как работает EcoChakra — за 45 секунд 🌿\n\nНашла мастера на карте → записалась в два касания → увидела все практики сети в своём часовом поясе. А мастер в это время получил заявку прямо в кабинет.\n\nЭто прототип. Скоро — в Telegram.\nХочешь быть среди первых мастеров и хабов? Анкета — в шапке профиля.',tags:TAGS+' #цигун #йога'},
- {n:4,id:'p-4',kind:'post',title:'Для мастеров',date:'2026-12-03',files:[['03_mastera.jpg','Пост']],
-  text:'Мастеру мало красивой карточки в каталоге. Нужен инструмент на каждый день.\n\nВ кабинете мастера EcoChakra:\n• расписание онлайн и офлайн-занятий с местами и записями\n• клиенты и то, откуда пришёл каждый\n• рассылки в две ветки: эфиры и живые встречи, у каждой свои каналы\n• сделки от сети: клиенты, которых привели агенты\n\nВедёшь практики, ретриты, церемонии? Анкета мастера — в шапке профиля.',tags:TAGS+' #цигун #йога #дыхательныепрактики'},
- {n:5,id:'p-5',kind:'post',title:'Для хабов',date:'2026-12-05',files:[['04_haby.jpg','Пост']],
-  text:'Хаб — это место, где сеть оживает: дом у моря, сад с мастерской, шала под крышей.\n\nВ кабинете хаба видно, сколько гостей живёт и сколько мест свободно по дням. Гости присылают заявки на проживание, мастера предлагают программы, а вы выбираете, что принять.\n\nЕсть пространство для практик и гостей? Напишите нам — сделаем карточку вашего хаба.',tags:TAGS+' #ретритгрузия #ретритцентр'},
- {n:6,id:'p-6',kind:'post',title:'Внешний запрос',date:'2026-12-08',files:[['05_vneshniy_zapros.jpg','Пост']],
-  text:'Встретил человека, которому нужен ретрит, мастер или зал? Не держи контакт в голове.\n\nОтправь запрос в EcoChakra: Центр подберёт исполнителя из сети, а когда сделка состоится, ты получишь долю. Можно выбрать процент, фиксированную сумму или помочь бесплатно.\n\nНа картинке — пример из прототипа; ставки ещё могут измениться.',tags:TAGS+' #ретрит'},
- {n:7,id:'p-7',kind:'post',title:'География',date:'2026-12-10',files:[['07_geografiya.jpg','Пост']],
-  text:'Стартуем там, где уже живёт наше сообщество: Батуми и Тбилиси, дальше — Ришикеш, Чиангмай и Бали.\n\nРусский, українська, English. Из какого ты города? Напиши — так мы поймём, куда расти дальше.',tags:TAGS+' #ришикеш #бали #чиангмай'},
- {n:8,id:'p-8',kind:'post',title:'Эко-Коины и Крио-Пасс',date:'2026-12-12',files:[['06_eko-koiny.jpg','Пост']],warn:'Выкладывать только после того, как команда согласует правила Эко-Коинов и Крио-Пасса (задача на 9 декабря в контент-плане).',
-  text:'У сети будет своя экономика. Эко-Коинами можно будет оплачивать практики и проживание, а Крио-Пасс даст годовой доступ со скидкой.\n\nПлюс сборы: каждый мастер, хаб и событие сможет открыть свой сбор или принимать пожертвования.\n\nТочные правила сейчас дорабатываем вместе с командой — расскажем отдельно.',tags:TAGS}
+ {n:1,id:'p-1',kind:'post',files:['01_oblozhka.jpg'],
+  ru:{title:'Обложка',date:'2026-12-01',names:['Обложка'],tags:'',
+   text:'EcoChakra — сеть мастеров, хабов и событий.\n\nМы собираем в одном месте тех, кто ведёт практики, принимает гостей, делает вещи руками и организует события. Батуми, Тбилиси и города Азии.\n\nСкоро — приложение в Telegram. А пока рассказываем, как оно устроено. Подписывайся 🌿'},
+  en:{title:'Cover',date:'2026-12-07',names:['Cover'],tags:'',
+   text:'EcoChakra is a network of practitioners, hubs and events.\n\nWe bring together the people who lead practices, host guests, make things by hand and run gatherings — in Batumi, Tbilisi and across Asia.\n\nA Telegram app is on its way. Until then, we’ll show you how it works. Follow along 🌿'}},
+ {n:2,id:'p-2',kind:'post',files:['02_karusel_1.jpg','02_karusel_2.jpg','02_karusel_3.jpg','02_karusel_4.jpg','02_karusel_5.jpg'],
+  ru:{title:'Карусель «Что мы делаем»',date:'2026-12-01',names:['Слайд 1','Слайд 2','Слайд 3','Слайд 4','Слайд 5'],tags:' #ретрит',
+   text:'Знакома картина? Пятнадцать чатов, сотни сообщений в день — и всё равно непонятно, кто ведёт цигун в субботу и где свободный зал.\n\nEcoChakra собирает это в одно приложение:\n→ каталог мастеров, хабов и ремесленников на карте\n→ общий календарь практик в твоём часовом поясе\n→ лента встреч из разных чатов\n→ пять ролей: гость, мастер, хаб, агент, Центр\n\nЛистай до конца и скажи в комментариях, кем ты будешь в сети 👇'},
+  en:{title:'Carousel “What we do”',date:'2026-12-07',names:['Slide 1','Slide 2','Slide 3','Slide 4','Slide 5'],tags:' #retreat #yogaretreat',
+   text:'Sound familiar? Fifteen group chats, hundreds of messages a day — and you still can’t tell who’s leading qigong on Saturday or which space is free.\n\nEcoChakra brings it all into one app:\n→ practitioners, hubs and makers on one map\n→ a shared calendar of practices in your time zone\n→ one feed of gatherings from all those chats\n→ five roles: guest, practitioner, hub, agent, Center\n\nSwipe to the end and tell us in the comments who you’ll be in the network 👇'}},
+ {n:3,id:'p-3',kind:'reels',video:'reels.mp4',files:['08_oblozhka_reels.jpg'],
+  ru:{title:'Reels «Как работает EcoChakra»',date:'2026-12-01',names:['Обложка Reels'],tags:' #цигун #йога',
+   text:'Как работает EcoChakra — за 45 секунд 🌿\n\nНашла мастера на карте → записалась в два касания → увидела все практики сети в своём часовом поясе. А мастер в это время получил заявку прямо в кабинет.\n\nЭто прототип. Скоро — в Telegram.\nХочешь быть среди первых мастеров и хабов? Анкета — в шапке профиля.'},
+  en:{title:'Reels “How EcoChakra works”',date:'2026-12-07',names:['Reels cover'],tags:' #qigong #yoga',
+   text:'How EcoChakra works — in 45 seconds 🌿\n\nFind a practitioner on the map → book in two taps → see every practice in the network in your own time zone. Meanwhile, the practitioner gets the booking straight into their dashboard.\n\nThis is a prototype. Coming soon to Telegram.\nWant to be among the first practitioners and hubs? The form is in our bio.'}},
+ {n:4,id:'p-4',kind:'post',files:['03_mastera.jpg'],
+  ru:{title:'Для мастеров',date:'2026-12-03',names:['Пост'],tags:' #цигун #йога #дыхательныепрактики',
+   text:'Мастеру мало красивой карточки в каталоге. Нужен инструмент на каждый день.\n\nВ кабинете мастера EcoChakra:\n• расписание онлайн и офлайн-занятий с местами и записями\n• клиенты и то, откуда пришёл каждый\n• рассылки в две ветки: эфиры и живые встречи, у каждой свои каналы\n• сделки от сети: клиенты, которых привели агенты\n\nВедёшь практики, ретриты, церемонии? Анкета мастера — в шапке профиля.'},
+  en:{title:'For practitioners',date:'2026-12-09',names:['Post'],tags:' #breathwork #yogateacher #retreatleader',
+   text:'A pretty profile in a catalog isn’t enough. A practitioner needs a tool for every day.\n\nIn the EcoChakra practitioner dashboard:\n• your schedule of online and in-person sessions, with spots and bookings\n• your clients — and where each of them came from\n• announcements in two streams, live online and in person, each with its own channels\n• deals from the network: clients brought in by agents\n\nDo you lead practices, retreats or ceremonies? The practitioner form is in our bio.'}},
+ {n:5,id:'p-5',kind:'post',files:['04_haby.jpg'],
+  ru:{title:'Для хабов',date:'2026-12-05',names:['Пост'],tags:' #ретритгрузия #ретритцентр',
+   text:'Хаб — это место, где сеть оживает: дом у моря, сад с мастерской, шала под крышей.\n\nВ кабинете хаба видно, сколько гостей живёт и сколько мест свободно по дням. Гости присылают заявки на проживание, мастера предлагают программы, а вы выбираете, что принять.\n\nЕсть пространство для практик и гостей? Напишите нам — сделаем карточку вашего хаба.'},
+  en:{title:'For hubs',date:'2026-12-11',names:['Post'],tags:' #retreatcenter #retreatvenue #georgia',
+   text:'A hub is where the network comes alive: a house by the sea, a garden with a workshop, a shala under one roof.\n\nThe hub dashboard shows how many guests are staying and how many places are free, day by day. Guests send stay requests, practitioners propose programs, and you choose what to host.\n\nHave a space for practice and guests? Send us a DM — we’ll set up your hub’s page.'}},
+ {n:6,id:'p-6',kind:'post',files:['05_vneshniy_zapros.jpg'],
+  ru:{title:'Внешний запрос',date:'2026-12-08',names:['Пост'],tags:' #ретрит',
+   text:'Встретил человека, которому нужен ретрит, мастер или зал? Не держи контакт в голове.\n\nОтправь запрос в EcoChakra: Центр подберёт исполнителя из сети, а когда сделка состоится, ты получишь долю. Можно выбрать процент, фиксированную сумму или помочь бесплатно.\n\nНа картинке — пример из прототипа; ставки ещё могут измениться.'},
+  en:{title:'Referrals',date:'2026-12-14',names:['Post'],tags:' #retreat #referral',
+   text:'Met someone who needs a retreat, a practitioner or a space? Don’t keep the contact in your head.\n\nSend a request to EcoChakra: the Center finds the right person in the network, and when the deal goes through, you get a share. Choose a percentage, a fixed fee — or help for free.\n\nThe picture shows an example from the prototype; the rates may still change.'}},
+ {n:7,id:'p-7',kind:'post',files:['07_geografiya.jpg'],
+  ru:{title:'География',date:'2026-12-10',names:['Пост'],tags:' #ришикеш #бали #чиангмай',
+   text:'Стартуем там, где уже живёт наше сообщество: Батуми и Тбилиси, дальше — Ришикеш, Чиангмай и Бали.\n\nРусский, українська, English. Из какого ты города? Напиши — так мы поймём, куда расти дальше.'},
+  en:{title:'Where we are',date:'2026-12-16',names:['Post'],tags:' #rishikesh #bali #chiangmai #digitalnomad',
+   text:'We’re starting where our community already lives: Batumi and Tbilisi, then Rishikesh, Chiang Mai and Bali.\n\nThe app speaks English, Русский and Українська. Where are you based? Tell us in the comments — it helps us decide where to grow next.'}},
+ {n:8,id:'p-8',kind:'post',files:['06_eko-koiny.jpg'],
+  ru:{title:'Эко-Коины и Крио-Пасс',date:'2026-12-12',names:['Пост'],tags:'',warn:'Выкладывать только после того, как команда согласует правила Эко-Коинов и Крио-Пасса (задача на 9 декабря в контент-плане).',
+   text:'У сети будет своя экономика. Эко-Коинами можно будет оплачивать практики и проживание, а Крио-Пасс даст годовой доступ со скидкой.\n\nПлюс сборы: каждый мастер, хаб и событие сможет открыть свой сбор или принимать пожертвования.\n\nТочные правила сейчас дорабатываем вместе с командой — расскажем отдельно.'},
+  en:{title:'Eco-Coins and Cryo-Pass',date:'2026-12-18',names:['Post'],tags:'',warn:'Post only after the team agrees the rules of Eco-Coins and Cryo-Pass (the task on 15 December in the content plan).',
+   text:'The network will have its own economy. Eco-Coins will pay for practices and stays, and the Cryo-Pass will give a year of access at a discount.\n\nPlus fundraisers: every practitioner, hub and event will be able to open one or accept donations.\n\nWe’re finalizing the exact rules with the team — more on that soon.'}}
 ];
-var HL=[['hl_onas.jpg','О нас'],['hl_mastera.jpg','Мастера'],['hl_haby.jpg','Хабы'],['hl_sobytiya.jpg','События'],['hl_anketa.jpg','Анкета'],['hl_faq.jpg','FAQ']];
-var KIND={post:'Пост',reels:'Reels',story:'Сторис',prep:'Подготовка'};
+var HL=[['hl_onas.jpg','О нас','About'],['hl_mastera.jpg','Мастера','Practitioners'],['hl_haby.jpg','Хабы','Hubs'],['hl_sobytiya.jpg','События','Events'],['hl_anketa.jpg','Анкета','Join'],['hl_faq.jpg','FAQ','FAQ']];
+// The pictures of the posts and the Reels carry Russian words. Their English versions go into this folder and here:
+// '01_oblozhka.jpg':'01_cover_en.jpg', and so on. Until a picture has one, the English guide shows the Russian one
+// greyed out, for reference only, without a download button. The avatar and the highlight covers have no words.
+var IMG_EN={};
+var NO_WORDS={'avatar.jpg':1,'hl_onas.jpg':1,'hl_mastera.jpg':1,'hl_haby.jpg':1,'hl_sobytiya.jpg':1,'hl_anketa.jpg':1,'hl_faq.jpg':1};
+function pic(f){return LANG==='en'&&IMG_EN[f]?IMG_EN[f]:f}
+function ready(f){return LANG==='ru'||!!NO_WORDS[f]||!!IMG_EN[f]}
+function P(p){return p[LANG]}
 
 /* ---------- copy and download ---------- */
 var CLIP={};var clipN=0;
 function clip(text){var id='c'+(++clipN);CLIP[id]=text;return id}
-function copyBtn(text,label){return '<button class="btn" data-copy="'+clip(text)+'" aria-label="Скопировать'+(label?': '+esc(label):'')+'">'+IC.copy+'<span>Копировать</span></button>'}
+function copyBtn(text,label){return '<button class="btn" data-copy="'+clip(text)+'" aria-label="'+t('copyAria')+(label?': '+esc(label):'')+'">'+IC.copy+'<span>'+t('copy')+'</span></button>'}
 function fileUrl(f,dl){return BASE+'/'+encodeURIComponent(f)+(dl?'?dl=1':'')}
-function dlBtn(f,label,wide){return '<button class="btn'+(wide?' wide':'')+'" data-dl="'+esc(f)+'">'+IC.dl+'<span>'+esc(label||'Скачать')+'</span></button>'}
+function dlBtn(f,label,wide){
+  if(!ready(f))return '<button class="btn'+(wide?' wide':'')+'" disabled>EN version coming</button>';
+  return '<button class="btn'+(wide?' wide':'')+'" data-dl="'+esc(pic(f))+'">'+IC.dl+'<span>'+esc(label||t('dl'))+'</span></button>';
+}
 function copyText(text){
-  function fallback(){var t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();t.setSelectionRange(0,text.length);var ok=false;try{ok=document.execCommand('copy')}catch(e){}document.body.removeChild(t);return ok}
+  function fallback(){var x=document.createElement('textarea');x.value=text;x.setAttribute('readonly','');x.style.position='fixed';x.style.opacity='0';document.body.appendChild(x);x.select();x.setSelectionRange(0,text.length);var ok=false;try{ok=document.execCommand('copy')}catch(e){}document.body.removeChild(x);return ok}
   if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(text).then(function(){return true},function(){return fallback()});
   return Promise.resolve(fallback());
 }
@@ -196,62 +278,109 @@ function download(f){
   var abs=location.origin+fileUrl(f,true);
   if(TG&&TG.downloadFile&&TG.isVersionAtLeast&&TG.isVersionAtLeast('8.0')){try{TG.downloadFile({url:abs,file_name:f});return}catch(e){}}
   var a=document.createElement('a');a.href=fileUrl(f,true);a.download=f;document.body.appendChild(a);a.click();a.remove();
-  toast(/iPhone|iPad/.test(navigator.userAgent)?'Файл в «Загрузках». Для галереи: удерживайте картинку → «Сохранить в Фото»':'Скачивание началось');
+  toast(/iPhone|iPad/.test(navigator.userAgent)?t('dlIos'):t('dlStart'));
 }
-var tt;function toast(t){$('toast').innerHTML='<div class="toast">'+esc(t)+'</div>';clearTimeout(tt);tt=setTimeout(function(){$('toast').innerHTML=''},2600)}
+var tt;function toast(x){$('toast').innerHTML='<div class="toast">'+esc(x)+'</div>';clearTimeout(tt);tt=setTimeout(function(){$('toast').innerHTML=''},2600)}
 
 /* ---------- instruction ---------- */
 function step(n,title){return '<div class="step"><b>'+n+'</b><h2>'+esc(title)+'</h2></div>'}
 function row(k,v,long,noCopy){return '<div class="row'+(long?' long':'')+'"><div><div class="k">'+esc(k)+'</div><div class="v'+(long?' long':'')+'">'+esc(v)+'</div></div>'+(noCopy?'':copyBtn(v,k))+'</div>'}
-function fmtDay(s){var d=new Date(s+'T12:00:00');return d.getDate()+' '+['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][d.getMonth()]}
+function fmtDay(s){var d=new Date(s+'T12:00:00');return LANG==='en'?t('months')[d.getMonth()]+' '+d.getDate():d.getDate()+' '+t('months')[d.getMonth()]}
+function thumb(f,alt,label,cls){
+  var ok=ready(f);
+  return '<div class="thumb'+(cls?' '+cls:'')+(ok?'':' ru-only')+'"><div class="pic"><img src="'+fileUrl(pic(f))+'" alt="'+esc(alt)+'" loading="lazy">'+(ok?'':'<span class="badge">RU</span>')+'</div>'+(label?'<span>'+esc(label)+'</span>':'')+dlBtn(f,cls?'':label)+'</div>';
+}
+var HOW={
+ ru:{kick:'Инструкция',h:'Как запустить аккаунт',lead:'Пять шагов: вход в аккаунт, профиль, аватар, публикации и хайлайты. Тексты копируются кнопкой, картинки и видео скачиваются прямо отсюда. Что и когда выкладывать — во вкладке «Контент-план».',
+  s1:'Войти в аккаунт',s2:'Заполнить профиль',s2p:'Профиль → «Редактировать профиль». Каждое поле скопируйте кнопкой справа и вставьте в такое же поле Instagram.',
+  s2cat:'Категория выбирается в «Редактировать профиль» → «Категория», когда аккаунт уже профессиональный. Если «Сообщество» не находится, подойдёт «Некоммерческая организация» или «Бренд».',
+  s3:'Поставить аватар',avAlt:'Аватар EcoChakra',av:['Скачайте аватар кнопкой ниже.','Профиль → «Редактировать профиль» → «Изменить фото».','«Выбрать из галереи» → файл <b>avatar.jpg</b>.','Кольцо должно стоять ровно по центру круга. Нажмите «Готово».'],avBtn:'Скачать аватар',avIos:'На iPhone удобнее так: нажмите и удерживайте картинку → «Сохранить в Фото».',
+  s4:'Выложить публикации',posts:['«+» внизу → «Публикация». Для карусели нажмите значок с двумя квадратами и выберите слайды по порядку 1→5.','Нажмите значок рамки в углу превью, чтобы оставить формат 4:5 и картинка не обрезалась.','Фильтры не нужны. «Далее» → вставьте подпись и хэштеги → «Поделиться».','Reels: «+» → «Reels» → видео → «Далее» → «Изменить обложку» → «Добавить из галереи» → обложка Reels.','После публикации отметьте задачу во вкладке «Контент-план».'],
+  vidBtn:'Скачать видео',covBtn:'Скачать обложку',vidNote:'Видео 47 секунд, 1080×1920, со звуком. Музыку можно заменить трендовой из библиотеки Instagram.',
+  s5:'Сторис и хайлайты',s5p:'Хайлайты собираются из сторис, поэтому делаются в первую неделю. Что и в какой день — в контент-плане.',
+  stories:['Reels в сторис: под Reels значок самолётика → «Добавить в историю» → наклейка «Опрос»: «Кем ты будешь в сети?» — Мастер / Хаб / Гость.','Карусель по слайдам: каждую картинку отдельной сторис, затем «Выделить» → новый хайлайт «О нас».','Вопрос: наклейка «Вопросы» с текстом «Чего тебе не хватает в чатах практик?» Ответы перешлите в чат команды.','Анкета: наклейка «Ссылка» на анкету → хайлайт «Анкета».'],
+  hlH:'Обложки хайлайтов',hlP:'Профиль → удерживайте хайлайт → «Редактировать актуальное» → «Редактировать обложку» → значок галереи → нужная картинка.',hlAlt:function(n){return 'Обложка «'+n+'»'},
+  name:'Имя',nameV:'EcoChakra · сеть мастеров',user:'Имя пользователя',bio:'О себе (био)',cat:'Категория',catV:'Сообщество',links:'Ссылки',linksV:'Анкета участника или Telegram-канал проекта. Какую ставить, решает команда (задача на 1 декабря).'},
+ en:{kick:'Guide',h:'How to launch the English account',lead:'Five steps: log in, profile, profile picture, posts and highlights. Texts copy with a button; pictures and video download right from here. What to post and when is in the “Content plan” tab. This account is for an English-speaking audience and is separate from the Russian one.',
+  s1:'Log in to the account',s2:'Fill in the profile',s2p:'Profile → “Edit profile”. Copy each field with the button on its right and paste it into the same field on Instagram.',
+  s2cat:'The category is set under “Edit profile” → “Category” once the account is professional. If “Community” isn’t there, “Nonprofit organization” or “Brand” will do.',
+  s3:'Set the profile picture',avAlt:'EcoChakra profile picture',av:['Download the picture with the button below.','Profile → “Edit profile” → “Edit picture”.','“Choose from library” → the file <b>avatar.jpg</b>.','The ring should sit right in the middle of the circle. Tap “Done”.'],avBtn:'Download profile picture',avIos:'On iPhone it’s easier this way: press and hold the picture → “Save to Photos”.',
+  s4:'Publish the posts',posts:['“+” at the bottom → “Post”. For a carousel, tap the icon with two squares and pick the slides in order 1→5.','Tap the frame icon in the corner of the preview to keep the 4:5 format, so the picture isn’t cropped.','No filters needed. “Next” → paste the caption and hashtags → “Share”.','Reels: “+” → “Reel” → the video → “Next” → “Edit cover” → “Add from camera roll” → the Reels cover.','After posting, tick the task in the “Content plan” tab.'],
+  vidBtn:'Download video',covBtn:'Download cover',vidNote:'The video is 47 seconds, 1080×1920, with sound. You can swap the music for a trending track from the Instagram library.',
+  s5:'Stories and highlights',s5p:'Highlights are made from stories, so they’re built during the first week. What goes on which day is in the content plan.',
+  stories:['Reels to stories: under the Reels, the paper-plane icon → “Add to story” → the “Poll” sticker: “Who will you be in the network?” — Practitioner / Hub / Guest.','The carousel slide by slide: each picture as its own story, then “Highlight” → a new highlight “About”.','Question: the “Questions” sticker with “What’s missing in your practice chats?” Forward the answers to the team chat.','Form: the “Link” sticker with the form → the “Join” highlight.'],
+  hlH:'Highlight covers',hlP:'Profile → press and hold a highlight → “Edit highlight” → “Edit cover” → the gallery icon → the right picture.',hlAlt:function(n){return '“'+n+'” cover'},
+  name:'Name',nameV:'EcoChakra · conscious network',user:'Username',bio:'Bio',cat:'Category',catV:'Community',links:'Links',linksV:'The member form or the project’s Telegram channel. The team decides which one (the task on 7 December).',
+  enImg:'The English picture isn’t ready yet. The Russian one is shown greyed out for reference only — don’t post it. The download button appears here once the English file is in.',
+  enVid:'The video and its cover have Russian words on screen. Post the English Reels once its English version is ready.'}
+};
+function H(k){return HOW[LANG][k]}
 function vHow(){
-  var h='<div><p class="kick">Инструкция</p><h1>Как запустить аккаунт</h1><p class="lead" style="margin-top:6px">Пять шагов: вход в аккаунт, профиль, аватар, публикации и хайлайты. Тексты копируются кнопкой, картинки и видео скачиваются прямо отсюда. Что и когда выкладывать — во вкладке «Контент-план».</p></div>';
-  h+='<section class="card" id="s-account">'+step(1,'Войти в аккаунт')+'<div id="acc"></div></section>';
-  h+='<section class="card" id="s-profile">'+step(2,'Заполнить профиль')+'<p class="small">Профиль → «Редактировать профиль». Каждое поле скопируйте кнопкой справа и вставьте в такое же поле Instagram.</p><div id="prof"></div>'+
-    '<p class="small">Категория выбирается в «Редактировать профиль» → «Категория», когда аккаунт уже профессиональный. Если «Сообщество» не находится, подойдёт «Некоммерческая организация» или «Бренд».</p></section>';
-  h+='<section class="card" id="s-avatar">'+step(3,'Поставить аватар')+'<div class="vid"><div class="thumb sq"><img src="'+fileUrl('avatar.jpg')+'" alt="Аватар EcoChakra" loading="lazy"></div><ol class="how"><li>Скачайте аватар кнопкой ниже.</li><li>Профиль → «Редактировать профиль» → «Изменить фото».</li><li>«Выбрать из галереи» → файл <b>avatar.jpg</b>.</li><li>Кольцо должно стоять ровно по центру круга. Нажмите «Готово».</li></ol></div>'+dlBtn('avatar.jpg','Скачать аватар',true)+
-    '<p class="small">На iPhone удобнее так: нажмите и удерживайте картинку → «Сохранить в Фото».</p></section>';
-  h+='<section class="card" id="s-posts">'+step(4,'Выложить публикации')+'<ol class="how"><li>«+» внизу → «Публикация». Для карусели нажмите значок с двумя квадратами и выберите слайды по порядку 1→5.</li><li>Нажмите значок рамки в углу превью, чтобы оставить формат 4:5 и картинка не обрезалась.</li><li>Фильтры не нужны. «Далее» → вставьте подпись и хэштеги → «Поделиться».</li><li>Reels: «+» → «Reels» → видео → «Далее» → «Изменить обложку» → «Добавить из галереи» → обложка Reels.</li><li>После публикации отметьте задачу во вкладке «Контент-план».</li></ol></section>';
+  var h='<div><p class="kick">'+H('kick')+'</p><h1>'+H('h')+'</h1><p class="lead" style="margin-top:6px">'+H('lead')+'</p><p class="small" style="margin-top:8px">'+t('other')+'</p></div>';
+  h+='<section class="card" id="s-account">'+step(1,H('s1'))+'<div id="acc"></div></section>';
+  h+='<section class="card" id="s-profile">'+step(2,H('s2'))+'<p class="small">'+H('s2p')+'</p><div id="prof"></div><p class="small">'+H('s2cat')+'</p></section>';
+  h+='<section class="card" id="s-avatar">'+step(3,H('s3'))+'<div class="vid"><div class="thumb sq"><img src="'+fileUrl('avatar.jpg')+'" alt="'+H('avAlt')+'" loading="lazy"></div><ol class="how">'+H('av').map(function(x){return '<li>'+x+'</li>'}).join('')+'</ol></div>'+dlBtn('avatar.jpg',H('avBtn'),true)+
+    '<p class="small">'+H('avIos')+'</p></section>';
+  h+='<section class="card" id="s-posts">'+step(4,H('s4'))+'<ol class="how">'+H('posts').map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ol></section>';
   POSTS.forEach(function(p){
-    h+='<section class="card" id="'+p.id+'"><div class="sp"><div class="step"><span class="pnum">'+p.n+'</span><h2>'+esc(p.title)+'</h2></div><span class="tag '+p.kind+'">'+KIND[p.kind]+' · '+fmtDay(p.date)+'</span></div>'+
-      (p.warn?'<div class="note">'+esc(p.warn)+'</div>':'')+
-      (p.video?'<div class="vid"><video src="'+fileUrl(p.video)+'" poster="'+fileUrl(p.files[0][0])+'" controls playsinline preload="none"></video><div style="display:flex;flex-direction:column;gap:8px">'+dlBtn(p.video,'Скачать видео',true)+dlBtn(p.files[0][0],'Скачать обложку',true)+'<p class="small">Видео 47 секунд, 1080×1920, со звуком. Музыку можно заменить трендовой из библиотеки Instagram.</p></div></div>'
-        :'<div class="media">'+p.files.map(function(f){return '<div class="thumb"><img src="'+fileUrl(f[0])+'" alt="'+esc(p.title+', '+f[1])+'" loading="lazy">'+dlBtn(f[0],f[1])+'</div>'}).join('')+'</div>'+(p.files.length>1?'<button class="btn pri wide" data-dlall="'+esc(p.id)+'">'+IC.dl+'<span>Скачать все '+p.files.length+'</span></button>':''))+
-      '<div class="rows">'+row('Подпись',p.text,true)+row('Хэштеги',p.tags,true)+'</div>'+copyBtn(p.text+'\n\n'+p.tags,'Подпись и хэштеги').replace('class="btn"','class="btn pri wide"').replace('<span>Копировать</span>','<span>Копировать подпись и хэштеги</span>')+'</section>';
+    var c=P(p),text=c.text,tags=TAGS[LANG]+c.tags,ok=p.files.concat(p.video?[p.video]:[]).every(ready);
+    h+='<section class="card" id="'+p.id+'"><div class="sp"><div class="step"><span class="pnum">'+p.n+'</span><h2>'+esc(c.title)+'</h2></div><span class="tag '+p.kind+'">'+t('kind')[p.kind]+' · '+fmtDay(c.date)+'</span></div>'+
+      (c.warn?'<div class="note">'+esc(c.warn)+'</div>':'')+
+      (ok?'':'<div class="note">'+esc(p.video?H('enVid'):H('enImg'))+'</div>')+
+      (p.video?'<div class="vid"><div class="pic'+(ok?'':' ru-only')+'"><video src="'+fileUrl(pic(p.video))+'" poster="'+fileUrl(pic(p.files[0]))+'" controls playsinline preload="none"></video>'+(ok?'':'<span class="badge">RU</span>')+'</div><div style="display:flex;flex-direction:column;gap:8px">'+dlBtn(p.video,H('vidBtn'),true)+dlBtn(p.files[0],H('covBtn'),true)+'<p class="small">'+H('vidNote')+'</p></div></div>'
+        :'<div class="media">'+p.files.map(function(f,i){return thumb(f,c.title+', '+c.names[i],c.names[i])}).join('')+'</div>'+(p.files.length>1&&ok?'<button class="btn pri wide" data-dlall="'+esc(p.id)+'">'+IC.dl+'<span>'+t('dlAll')+p.files.length+'</span></button>':''))+
+      '<div class="rows">'+row(t('capt'),text,true)+row(t('tags'),tags,true)+'</div>'+copyBtn(text+'\n\n'+tags,t('bothLabel')).replace('class="btn"','class="btn pri wide"').replace('<span>'+t('copy')+'</span>','<span>'+t('copyBoth')+'</span>')+'</section>';
   });
-  h+='<section class="card" id="s-stories">'+step(5,'Сторис и хайлайты')+'<p class="small">Хайлайты собираются из сторис, поэтому делаются в первую неделю. Что и в какой день — в контент-плане.</p><ol class="how"><li>Reels в сторис: под Reels значок самолётика → «Добавить в историю» → наклейка «Опрос»: «Кем ты будешь в сети?» — Мастер / Хаб / Гость.</li><li>Карусель по слайдам: каждую картинку отдельной сторис, затем «Выделить» → новый хайлайт «О нас».</li><li>Вопрос: наклейка «Вопросы» с текстом «Чего тебе не хватает в чатах практик?» Ответы перешлите в чат команды.</li><li>Анкета: наклейка «Ссылка» на анкету → хайлайт «Анкета».</li></ol></section>';
-  h+='<section class="card" id="s-highlights"><h2>Обложки хайлайтов</h2><p class="small">Профиль → удерживайте хайлайт → «Редактировать актуальное» → «Редактировать обложку» → значок галереи → нужная картинка.</p><div class="media">'+HL.map(function(x){return '<div class="thumb tall"><img src="'+fileUrl(x[0])+'" alt="Обложка «'+esc(x[1])+'»" loading="lazy"><span>'+esc(x[1])+'</span>'+dlBtn(x[0])+'</div>'}).join('')+'</div><button class="btn pri wide" data-dlall="hl">'+IC.dl+'<span>Скачать все 6</span></button></section>';
+  h+='<section class="card" id="s-stories">'+step(5,H('s5'))+'<p class="small">'+H('s5p')+'</p><ol class="how">'+H('stories').map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ol></section>';
+  var hi=LANG==='en'?2:1;
+  h+='<section class="card" id="s-highlights"><h2>'+H('hlH')+'</h2><p class="small">'+H('hlP')+'</p><div class="media">'+HL.map(function(x){return '<div class="thumb tall"><img src="'+fileUrl(x[0])+'" alt="'+esc(H('hlAlt')(x[hi]))+'" loading="lazy"><span>'+esc(x[hi])+'</span>'+dlBtn(x[0])+'</div>'}).join('')+'</div><button class="btn pri wide" data-dlall="hl">'+IC.dl+'<span>'+t('dlAll')+'6</span></button></section>';
   $('how').innerHTML=h;vAcc();vProf();
 }
 
 /* ---------- step 1: an account the team has, or a new one ---------- */
-var MODE=(function(){try{return localStorage.getItem('kit.mode')||'have'}catch(e){return 'have'}})();
-var PRO='<li>Если аккаунт ещё личный, переключите его на профессиональный: Профиль → ☰ → «Тип аккаунта и инструменты» → «Переключиться на профессиональный аккаунт». Так появятся категория и статистика.</li>';
+// each language keeps its own choice; the English account is usually still to be made
+var MODE=readMode();
+function readMode(){try{return localStorage.getItem(LANG==='en'?'kit.mode.en':'kit.mode')||(LANG==='en'?'new':'have')}catch(e){return LANG==='en'?'new':'have'}}
+var ACC={
+ ru:{have:'Уже есть аккаунт',make:'Создать новый',grp:'Аккаунт',label:'Аккаунт EcoChakra',open:'Открыть',seen:'Имя видит вся команда. ',edit:'Изменить',ask:'Впишите имя аккаунта, который уже создан: его увидит вся команда.',ph:'@имя или ссылка на профиль',inAria:'Имя аккаунта',save:'Сохранить',
+  pro:'Если аккаунт ещё личный, переключите его на профессиональный: Профиль → ☰ → «Тип аккаунта и инструменты» → «Переключиться на профессиональный аккаунт». Так появятся категория и статистика.',
+  haveSteps:['Откройте Instagram. Если вы в своём личном аккаунте: Профиль → ваше имя вверху → «Добавить аккаунт» → «Войти в существующий аккаунт».','Логин и пароль спросите у того, кто создавал аккаунт. Пароль в чат команды не пишите, лучше голосом или в личке.'],
+  newSteps:['Откройте Instagram. Если вы в своём аккаунте: Профиль → ваше имя вверху → «Добавить аккаунт» → «Создать новый аккаунт».','Имя пользователя: <b>ecochakra</b>. Если занято, возьмите <b>ecochakra.net</b> или <b>eco.chakra</b>.','Почту или телефон для входа согласуйте с командой, чтобы доступ к аккаунту был не у одного человека.'],
+  last:'Когда аккаунт готов, переключитесь на «Уже есть аккаунт» и впишите его имя.',user:'ecochakra'},
+ en:{have:'Account exists',make:'Create a new one',grp:'Account',label:'EcoChakra English account',open:'Open',seen:'The whole team sees this name. ',edit:'Change',ask:'Enter the name of the account that’s already made: the whole team will see it.',ph:'@name or profile link',inAria:'Account name',save:'Save',
+  pro:'If the account is still personal, switch it to professional: Profile → ☰ → “Account type and tools” → “Switch to professional account”. That gives you the category and insights.',
+  haveSteps:['Open Instagram. If you’re in your personal account: Profile → your username at the top → “Add Instagram account” → “Log into existing account”.','Ask whoever created the account for the login and password. Don’t post the password in the team chat — say it on a call or in a private message.'],
+  newSteps:['Open Instagram. If you’re in your own account: Profile → your username at the top → “Add Instagram account” → “Create new account”.','Username: <b>ecochakra.en</b>. If it’s taken, use <b>ecochakra.global</b> or <b>ecochakra.world</b>. Keep it clearly apart from the Russian account.','Agree with the team on the e-mail or phone used to log in, so that more than one person has access to the account.'],
+  last:'Once the account is ready, switch to “Account exists” and enter its name.',user:'ecochakra.en'}
+};
+function A(k){return ACC[LANG][k]}
+function accName(){return (LANG==='en'?S.accountEn:S.account)||''}
 function vAcc(){
   var el=$('acc');if(!el)return;
-  var acc=S.account||'',h='<div class="seg" role="group" aria-label="Аккаунт"><button data-mode="have" aria-pressed="'+(MODE==='have')+'">Уже есть аккаунт</button><button data-mode="new" aria-pressed="'+(MODE==='new')+'">Создать новый</button></div>';
+  var acc=accName(),h='<div class="seg" role="group" aria-label="'+A('grp')+'"><button data-mode="have" aria-pressed="'+(MODE==='have')+'">'+A('have')+'</button><button data-mode="new" aria-pressed="'+(MODE==='new')+'">'+A('make')+'</button></div>';
   if(MODE==='have'){
-    h+=(acc?'<div class="rows"><div class="row"><div><div class="k">Аккаунт EcoChakra</div><div class="v">@'+esc(acc)+'</div></div><a class="btn" href="https://instagram.com/'+encodeURIComponent(acc)+'" target="_blank" rel="noopener">Открыть</a></div></div><p class="small">Имя видит вся команда. <button class="lnk" data-acc-edit>Изменить</button></p>'
-      :'<p class="small">Впишите имя аккаунта, который уже создан: его увидит вся команда.</p>')+
-      '<form class="add" id="f-acc"'+(acc?' hidden':'')+'><input id="acc-in" maxlength="80" placeholder="@имя или ссылка на профиль" autocomplete="off" autocapitalize="off" value="'+esc(acc)+'" aria-label="Имя аккаунта"><button class="btn pri" type="submit">Сохранить</button></form>'+
-      '<ol class="how"><li>Откройте Instagram. Если вы в своём личном аккаунте: Профиль → ваше имя вверху → «Добавить аккаунт» → «Войти в существующий аккаунт».</li><li>Логин и пароль спросите у того, кто создавал аккаунт. Пароль в чат команды не пишите, лучше голосом или в личке.</li>'+PRO+'</ol>';
+    h+=(acc?'<div class="rows"><div class="row"><div><div class="k">'+A('label')+'</div><div class="v">@'+esc(acc)+'</div></div><a class="btn" href="https://instagram.com/'+encodeURIComponent(acc)+'" target="_blank" rel="noopener">'+A('open')+'</a></div></div><p class="small">'+A('seen')+'<button class="lnk" data-acc-edit>'+A('edit')+'</button></p>'
+      :'<p class="small">'+A('ask')+'</p>')+
+      '<form class="add" id="f-acc"'+(acc?' hidden':'')+'><input id="acc-in" maxlength="80" placeholder="'+A('ph')+'" autocomplete="off" autocapitalize="off" value="'+esc(acc)+'" aria-label="'+A('inAria')+'"><button class="btn pri" type="submit">'+A('save')+'</button></form>'+
+      '<ol class="how">'+A('haveSteps').map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'<li>'+esc(A('pro'))+'</li></ol>';
   }else{
-    h+='<ol class="how"><li>Откройте Instagram. Если вы в своём аккаунте: Профиль → ваше имя вверху → «Добавить аккаунт» → «Создать новый аккаунт».</li><li>Имя пользователя: <b>ecochakra</b>. Если занято, возьмите <b>ecochakra.net</b> или <b>eco.chakra</b>.</li><li>Почту или телефон для входа согласуйте с командой, чтобы доступ к аккаунту был не у одного человека.</li>'+PRO+'<li>Когда аккаунт готов, переключитесь на «Уже есть аккаунт» и впишите его имя.</li></ol><div class="rows">'+row('Имя пользователя','ecochakra')+'</div>';
+    h+='<ol class="how">'+A('newSteps').map(function(x){return '<li>'+x+'</li>'}).join('')+'<li>'+esc(A('pro'))+'</li><li>'+esc(A('last'))+'</li></ol><div class="rows">'+row(H('user'),A('user'))+'</div>';
   }
   el.innerHTML=h;
 }
 function vProf(){
   var el=$('prof');if(!el)return;
-  el.innerHTML='<div class="rows">'+row('Имя','EcoChakra · сеть мастеров')+(MODE==='new'?row('Имя пользователя','ecochakra'):'')+row('О себе (био)',BIO,true)+row('Категория','Сообщество')+'<div class="row"><div><div class="k">Ссылки</div><div class="v long">Анкета участника или Telegram-канал проекта. Какую ставить, решает команда (задача на 1 декабря).</div></div><span></span></div></div>';
+  el.innerHTML='<div class="rows">'+row(H('name'),H('nameV'))+(MODE==='new'?row(H('user'),A('user')):'')+row(H('bio'),BIO[LANG],true)+row(H('cat'),H('catV'))+'<div class="row"><div><div class="k">'+H('links')+'</div><div class="v long">'+H('linksV')+'</div></div><span></span></div></div>';
 }
 
 /* ---------- plan ---------- */
-var PLAN={tasks:[]},S={tasks:{},team:[],log:[]},F={day:'',filter:'all',month:'2026-12'};
+var PLAN={tasks:[]},S={tasks:{},team:[],log:[],account:'',accountEn:''},F={day:'',filter:'all',month:'2026-12'};
 var ME=TG?'':(function(){try{return localStorage.getItem('kit.me')||''}catch(e){return ''}})();
 function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function tState(id){return S.tasks[id]||{}}
+function mine(){return PLAN.tasks.filter(function(x){return (x.lang==='en')===(LANG==='en')})}
 function shown(){
-  return PLAN.tasks.filter(function(t){var s=tState(t.id);
+  return mine().filter(function(x){var s=tState(x.id);
     if(F.filter==='open'&&s.done)return false;
     if(F.filter==='done'&&!s.done)return false;
     if(F.filter==='free'&&s.who)return false;
@@ -260,57 +389,65 @@ function shown(){
 }
 function calHtml(list){
   var y=+F.month.slice(0,4),m=+F.month.slice(5,7)-1,first=new Date(y,m,1),start=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),td=todayStr(),h='';
-  ['пн','вт','ср','чт','пт','сб','вс'].forEach(function(w){h+='<div class="wd">'+w+'</div>'});
+  t('wd').forEach(function(w){h+='<div class="wd">'+w+'</div>'});
   for(var i=0;i<start;i++)h+='<span></span>';
   for(var d=1;d<=days;d++){
-    var ds=F.month+'-'+String(d).padStart(2,'0'),ts=list.filter(function(t){return t.date===ds}),dots=ts.slice(0,4).map(function(t){return '<i class="'+(tState(t.id).done?'d':'')+'"></i>'}).join('');
-    h+='<button data-day="'+ds+'" class="'+(ds===td?'today':'')+'" aria-pressed="'+(F.day===ds)+'" aria-label="'+fmtDay(ds)+', задач: '+ts.length+'"><span class="num">'+d+'</span><span class="dots">'+dots+'</span></button>';
+    var ds=F.month+'-'+String(d).padStart(2,'0'),ts=list.filter(function(x){return x.date===ds}),dots=ts.slice(0,4).map(function(x){return '<i class="'+(tState(x.id).done?'d':'')+'"></i>'}).join('');
+    h+='<button data-day="'+ds+'" class="'+(ds===td?'today':'')+'" aria-pressed="'+(F.day===ds)+'" aria-label="'+t('dayAria')(fmtDay(ds),ts.length)+'"><span class="num">'+d+'</span><span class="dots">'+dots+'</span></button>';
   }
   return h;
 }
-function taskHtml(t){
-  var s=tState(t.id),opts='<option value="">Кто делает?</option>'+S.team.map(function(n){return '<option'+(s.who===n?' selected':'')+'>'+esc(n)+'</option>'}).join('');
-  return '<div class="task'+(s.done?' is-done':'')+'"><button class="tick" data-tick="'+t.id+'" aria-pressed="'+!!s.done+'" aria-label="'+(s.done?'Снять отметку':'Отметить сделанным')+': '+esc(t.title)+'">'+IC.ok.replace('currentColor','#fff')+'</button>'+
-    '<div><div class="tt">'+esc(t.title)+'</div><div class="tmeta"><span class="tag '+t.kind+'">'+KIND[t.kind]+'</span>'+
-    '<select class="who'+(s.who?' set':'')+'" data-who="'+t.id+'" aria-label="Ответственный">'+opts+'</select>'+
-    (t.ref?'<a class="lnk" href="#'+t.ref+'" data-go="'+t.ref+'">Материалы</a>':'')+'</div>'+
-    (s.by?'<div class="by">'+(s.done?'Отметил(а)':'Изменил(а)')+' '+esc(s.by)+', '+when(s.at)+'</div>':'')+'</div></div>';
+function taskHtml(x){
+  var s=tState(x.id),opts='<option value="">'+t('whoQ')+'</option>'+S.team.map(function(n){return '<option'+(s.who===n?' selected':'')+'>'+esc(n)+'</option>'}).join('');
+  return '<div class="task'+(s.done?' is-done':'')+'"><button class="tick" data-tick="'+x.id+'" aria-pressed="'+!!s.done+'" aria-label="'+(s.done?t('untick'):t('tick'))+': '+esc(x.title)+'">'+IC.ok.replace('currentColor','#fff')+'</button>'+
+    '<div><div class="tt">'+esc(x.title)+'</div><div class="tmeta"><span class="tag '+x.kind+'">'+t('kind')[x.kind]+'</span>'+
+    '<select class="who'+(s.who?' set':'')+'" data-who="'+x.id+'" aria-label="'+t('whoAria')+'">'+opts+'</select>'+
+    (x.ref?'<a class="lnk" href="#'+x.ref+'" data-go="'+x.ref+'">'+t('materials')+'</a>':'')+'</div>'+
+    (s.by?'<div class="by">'+(s.done?t('ticked'):t('changed'))+' '+esc(s.by)+', '+when(s.at)+'</div>':'')+'</div></div>';
 }
-function when(iso){if(!iso)return '';var d=new Date(iso);return fmtDay(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))+' в '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function when(iso){if(!iso)return '';var d=new Date(iso);return fmtDay(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))+t('at')+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 function vPlan(){
-  var all=PLAN.tasks,done=all.filter(function(t){return tState(t.id).done}).length,list=shown(),pct=all.length?Math.round(done/all.length*100):0;
-  var byDay={};(F.day?list.filter(function(t){return t.date===F.day}):list).forEach(function(t){(byDay[t.date]=byDay[t.date]||[]).push(t)});
-  var mName=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'][+F.month.slice(5,7)-1]+' '+F.month.slice(0,4);
+  var all=mine(),done=all.filter(function(x){return tState(x.id).done}).length,list=shown(),pct=all.length?Math.round(done/all.length*100):0;
+  var byDay={};(F.day?list.filter(function(x){return x.date===F.day}):list).forEach(function(x){(byDay[x.date]=byDay[x.date]||[]).push(x)});
+  var mName=t('monthsN')[+F.month.slice(5,7)-1]+' '+F.month.slice(0,4);
   var chip=function(v,l){return '<button class="chip" data-f="'+esc(v)+'" aria-pressed="'+(F.filter===v)+'">'+esc(l)+'</button>'};
-  var h='<div><p class="kick">Контент-план</p><h1>Первые две недели</h1><p class="lead" style="margin-top:6px">Выберите ответственного у каждой задачи и ставьте галочку, когда готово. Отметки видит вся команда.</p></div>';
-  h+='<section class="card"><div class="sp"><h2>Готово '+done+' из '+all.length+'</h2><span class="small num">'+pct+'%</span></div><div class="bar"><span style="width:'+pct+'%"></span></div></section>';
-  h+='<section class="card"><h2>Команда</h2><div class="team">'+(S.team.length?S.team.map(function(n){return '<span class="chip">'+esc(n)+'<button class="x" data-rm="'+esc(n)+'" aria-label="Убрать '+esc(n)+'">×</button></span>'}).join(''):'<span class="small">Добавьте всех, кто работает над аккаунтом, чтобы назначать задачи.</span>')+'</div>'+
-    '<form class="add" id="f-team"><input id="team-in" maxlength="40" placeholder="Имя" autocomplete="off" aria-label="Имя участника"><button class="btn pri" type="submit">Добавить</button></form>'+
-    (TG?'':'<p class="small">Вы отмечаете как: <b>'+(ME?esc(ME):'не указано')+'</b> · <button class="lnk" data-me>'+(ME?'изменить':'указать имя')+'</button></p>')+'</section>';
-  h+='<section class="card"><div class="mhead"><button data-mon="-1" aria-label="Предыдущий месяц">‹</button><h2>'+mName+'</h2><button data-mon="1" aria-label="Следующий месяц">›</button></div><div class="cal">'+calHtml(list)+'</div>'+
-    (F.day?'<button class="btn" data-day="">Показать все дни</button>':'<p class="small">Нажмите на день, чтобы увидеть только его задачи.</p>')+'</section>';
-  h+='<div class="filters">'+chip('all','Все')+chip('open','Не сделано')+chip('free','Без ответственного')+chip('done','Сделано')+S.team.map(function(n){return chip('p:'+n,n)}).join('')+'</div>';
+  var h='<div><p class="kick">'+t('planKick')+'</p><h1>'+t('planH')+'</h1><p class="lead" style="margin-top:6px">'+t('planLead')+'</p></div>';
+  h+='<section class="card"><div class="sp"><h2>'+t('ready')(done,all.length)+'</h2><span class="small num">'+pct+'%</span></div><div class="bar"><span style="width:'+pct+'%"></span></div></section>';
+  h+='<section class="card"><h2>'+t('team')+'</h2><div class="team">'+(S.team.length?S.team.map(function(n){return '<span class="chip">'+esc(n)+'<button class="x" data-rm="'+esc(n)+'" aria-label="'+esc(t('rm')(n))+'">×</button></span>'}).join(''):'<span class="small">'+t('teamEmpty')+'</span>')+'</div>'+
+    '<form class="add" id="f-team"><input id="team-in" maxlength="40" placeholder="'+t('name')+'" autocomplete="off" aria-label="'+t('addAria')+'"><button class="btn pri" type="submit">'+t('add')+'</button></form>'+
+    (TG?'':'<p class="small">'+t('as')+'<b>'+(ME?esc(ME):t('unset'))+'</b> · <button class="lnk" data-me>'+(ME?t('change'):t('setName'))+'</button></p>')+'</section>';
+  h+='<section class="card"><div class="mhead"><button data-mon="-1" aria-label="'+t('prevM')+'">‹</button><h2>'+mName+'</h2><button data-mon="1" aria-label="'+t('nextM')+'">›</button></div><div class="cal">'+calHtml(list)+'</div>'+
+    (F.day?'<button class="btn" data-day="">'+t('allDays')+'</button>':'<p class="small">'+t('pickDay')+'</p>')+'</section>';
+  h+='<div class="filters">'+chip('all',t('fAll'))+chip('open',t('fOpen'))+chip('free',t('fFree'))+chip('done',t('fDone'))+S.team.map(function(n){return chip('p:'+n,n)}).join('')+'</div>';
   var keys=Object.keys(byDay).sort();
-  h+=keys.length?keys.map(function(d){return '<section class="day"><h3>'+fmtDay(d)+(d===todayStr()?' · сегодня':'')+'</h3>'+byDay[d].map(taskHtml).join('')+'</section>'}).join(''):'<div class="empty">Задач по этому фильтру нет.</div>';
-  if(S.log.length)h+='<section class="card"><h2>Последние изменения</h2><ul class="log">'+S.log.slice(-8).reverse().map(function(l){return '<li>'+esc(l.by)+': '+esc(nice(l.text))+' · '+when(l.at)+'</li>'}).join('')+'</ul></section>';
+  h+=keys.length?keys.map(function(d){return '<section class="day"><h3>'+fmtDay(d)+(d===todayStr()?t('today'):'')+'</h3>'+byDay[d].map(taskHtml).join('')+'</section>'}).join(''):'<div class="empty">'+t('none')+'</div>';
+  var log=S.log.filter(ofLang);
+  if(log.length)h+='<section class="card"><h2>'+t('recent')+'</h2><ul class="log">'+log.slice(-8).reverse().map(function(l){return '<li>'+esc(l.by)+': '+esc(nice(l.text))+' · '+when(l.at)+'</li>'}).join('')+'</ul></section>';
   $('plan').innerHTML=h;
 }
-function nice(text){return String(text).replace(/: ([a-z0-9-]+)$/,function(m,id){var t=PLAN.tasks.find(function(x){return x.id===id});return ': '+(t?t.title:id)})}
+// The server writes its log in Russian; a line about a task or an account of the other guide is left out.
+function ofLang(l){var x=String(l.text),en=/: en-[a-z0-9-]+$/.test(x)||/^Аккаунт на английском/.test(x),task=/: [a-z0-9-]+$/.test(x)||/^Аккаунт/.test(x);return !task||(LANG==='en')===en}
+var LOG_EN=[[/^Сделано: /,'Done: '],[/^Снова в работе: /,'Back to work: '],[/^Ответственный (.+): /,'Assigned to $1: '],[/^Без ответственного: /,'Unassigned: '],[/^В команду добавлен\(а\) /,'Added to the team: '],[/^Из команды убран\(а\) /,'Removed from the team: '],[/^Аккаунт на английском: имя убрано$/,'Account name removed'],[/^Аккаунт на английском: /,'Account: ']];
+function nice(text){
+  var x=String(text);
+  if(LANG==='en')LOG_EN.forEach(function(r){x=x.replace(r[0],r[1])});
+  return x.replace(/: ([a-z0-9-]+)$/,function(m,id){var k=PLAN.tasks.find(function(y){return y.id===id});return ': '+(k?k.title:id)});
+}
 
 /* ---------- server ---------- */
 var busy=false;
 function load(){return fetch(BASE+'/state',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j){S=j;if(document.activeElement.id!=='acc-in')vAcc();if(!$('plan').hidden&&!busy&&!document.querySelector('.dlg')&&document.activeElement.tagName!=='SELECT'&&document.activeElement.tagName!=='INPUT')vPlan()}}).catch(function(){})}
 function send(body){
   if(!TG&&!ME){askName(function(){send(body)});return}
-  busy=true;body.initData=TG?TG.initData:'';body.by=ME;
+  busy=true;body.initData=TG?TG.initData:'';body.by=ME;body.lang=LANG;
   return fetch(BASE+'/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})}).then(function(x){
-    busy=false;if(x.ok){S=x.j;vPlan();vAcc()}else{toast(x.j&&x.j.error||'Не сохранилось');vPlan()}
-  }).catch(function(){busy=false;toast('Нет связи с сервером, отметка не сохранилась');vPlan()});
+    busy=false;if(x.ok){S=x.j;vPlan();vAcc()}else{toast(x.j&&x.j.error||t('noSave'));vPlan()}
+  }).catch(function(){busy=false;toast(t('noNet'));vPlan()});
 }
 function askName(then){
-  $('dlg').innerHTML='<div class="dlg" data-close><form class="dlg-in" id="f-me"><h2>Как вас зовут?</h2><p class="small">Имя увидят рядом с вашими отметками.</p>'+
+  $('dlg').innerHTML='<div class="dlg" data-close><form class="dlg-in" id="f-me"><h2>'+t('nameH')+'</h2><p class="small">'+t('nameP')+'</p>'+
     (S.team.length?'<div class="team">'+S.team.map(function(n){return '<button type="button" class="chip" data-pick="'+esc(n)+'">'+esc(n)+'</button>'}).join('')+'</div>':'')+
-    '<div class="add"><input id="me-in" maxlength="40" placeholder="Имя" value="'+esc(ME)+'"><button class="btn pri" type="submit">Готово</button></div></form></div>';
+    '<div class="add"><input id="me-in" maxlength="40" placeholder="'+t('name')+'" value="'+esc(ME)+'"><button class="btn pri" type="submit">'+t('done')+'</button></div></form></div>';
   var set=function(n){n=String(n||'').trim();if(!n)return;ME=n;try{localStorage.setItem('kit.me',n)}catch(e){}$('dlg').innerHTML='';vPlan();if(then)then()};
   $('f-me').onsubmit=function(e){e.preventDefault();set($('me-in').value)};
   $('dlg').querySelectorAll('[data-pick]').forEach(function(b){b.onclick=function(){set(b.getAttribute('data-pick'))}});
@@ -318,19 +455,36 @@ function askName(then){
 }
 
 /* ---------- events ---------- */
+var TAB='how';
 function tab(which){
+  TAB=which;
   $('how').hidden=which!=='how';$('plan').hidden=which!=='plan';
   $('t-how').setAttribute('aria-pressed',which==='how');$('t-plan').setAttribute('aria-pressed',which==='plan');
   if(which==='plan')vPlan();
-  try{history.replaceState(null,'',which==='plan'?'#plan':location.pathname)}catch(e){}
+  url();
   window.scrollTo(0,0);
+}
+function url(){try{history.replaceState(null,'',location.pathname+(LANG==='en'?'?lang=en':'')+(TAB==='plan'?'#plan':''))}catch(e){}}
+function chrome(){
+  document.documentElement.lang=LANG;
+  document.title=LANG==='en'?(PLAN.title_en||t('title')):(PLAN.title||t('title'));
+  $('b-title').textContent=t('title');$('b-sub').textContent=t('sub');
+  $('t-how').textContent=t('tHow');$('t-plan').textContent=t('tPlan');
+  document.querySelectorAll('[data-lang]').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-lang')===LANG)});
+}
+function setLang(l){
+  if(l===LANG)return;
+  LANG=l;try{localStorage.setItem('kit.lang',l)}catch(e){}
+  MODE=readMode();F.filter='all';F.day='';
+  chrome();vHow();if(TAB==='plan')vPlan();url();
 }
 $('t-how').onclick=function(){tab('how')};$('t-plan').onclick=function(){tab('plan')};
 document.addEventListener('click',function(e){
   var b=e.target.closest('button,a');if(!b)return;
-  if(b.hasAttribute('data-copy')){var text=CLIP[b.getAttribute('data-copy')];copyText(text).then(function(ok){if(!ok){toast('Не скопировалось: выделите текст вручную');return}var s=b.querySelector('span'),was=s.textContent;b.classList.add('done');s.textContent='Скопировано';setTimeout(function(){b.classList.remove('done');s.textContent=was},1600)});return}
+  if(b.hasAttribute('data-lang')){setLang(b.getAttribute('data-lang'));return}
+  if(b.hasAttribute('data-copy')){var text=CLIP[b.getAttribute('data-copy')];copyText(text).then(function(ok){if(!ok){toast(t('noCopy'));return}var s=b.querySelector('span'),was=s.textContent;b.classList.add('done');s.textContent=t('copied');setTimeout(function(){b.classList.remove('done');s.textContent=was},1600)});return}
   if(b.hasAttribute('data-dl')){download(b.getAttribute('data-dl'));return}
-  if(b.hasAttribute('data-dlall')){var k=b.getAttribute('data-dlall'),fs=k==='hl'?HL.map(function(x){return x[0]}):POSTS.find(function(p){return p.id===k}).files.map(function(f){return f[0]});fs.forEach(function(f,i){setTimeout(function(){download(f)},i*700)});return}
+  if(b.hasAttribute('data-dlall')){var k=b.getAttribute('data-dlall'),fs=k==='hl'?HL.map(function(x){return x[0]}):POSTS.find(function(p){return p.id===k}).files.map(pic);fs.forEach(function(f,i){setTimeout(function(){download(f)},i*700)});return}
   if(b.hasAttribute('data-go')){e.preventDefault();tab('how');var el=$(b.getAttribute('data-go'));if(el)setTimeout(function(){el.scrollIntoView({behavior:'smooth',block:'start'})},60);return}
   if(b.hasAttribute('data-tick')){var id=b.getAttribute('data-tick');send({op:'mark',task:id,done:!tState(id).done});return}
   if(b.hasAttribute('data-day')){F.day=b.getAttribute('data-day')===F.day?'':b.getAttribute('data-day');vPlan();return}
@@ -338,15 +492,15 @@ document.addEventListener('click',function(e){
   if(b.hasAttribute('data-f')){F.filter=b.getAttribute('data-f');vPlan();return}
   if(b.hasAttribute('data-rm')){var n=b.getAttribute('data-rm');if(confirmRm(n))send({op:'team',remove:n});return}
   if(b.hasAttribute('data-me')){askName();return}
-  if(b.hasAttribute('data-mode')){MODE=b.getAttribute('data-mode');try{localStorage.setItem('kit.mode',MODE)}catch(e){}vAcc();vProf();return}
+  if(b.hasAttribute('data-mode')){MODE=b.getAttribute('data-mode');try{localStorage.setItem(LANG==='en'?'kit.mode.en':'kit.mode',MODE)}catch(e){}vAcc();vProf();return}
   if(b.hasAttribute('data-acc-edit')){$('f-acc').hidden=false;$('acc-in').focus();return}
 });
-function confirmRm(n){var c=PLAN.tasks.filter(function(t){return tState(t.id).who===n}).length;return !c||window.confirm('У '+n+' задач: '+c+'. Убрать из команды? Задачи останутся без ответственного.')}
+function confirmRm(n){var c=PLAN.tasks.filter(function(x){return tState(x.id).who===n}).length;return !c||window.confirm(t('rmQ')(n,c))}
 document.addEventListener('change',function(e){var s=e.target.closest('select[data-who]');if(s)send({op:'mark',task:s.getAttribute('data-who'),who:s.value})});
-document.addEventListener('submit',function(e){if(e.target.id==='f-acc'){e.preventDefault();send({op:'account',username:$('acc-in').value});toast('Сохраняю');return}if(e.target.id==='f-team'){e.preventDefault();var v=$('team-in').value.trim();if(v)send({op:'team',add:v})}});
+document.addEventListener('submit',function(e){if(e.target.id==='f-acc'){e.preventDefault();send({op:'account',username:$('acc-in').value});toast(t('saving'));return}if(e.target.id==='f-team'){e.preventDefault();var v=$('team-in').value.trim();if(v)send({op:'team',add:v})}});
 
-vHow();
-fetch(BASE+'/kit.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(j){PLAN=j;var td=todayStr();if(td.slice(0,7)>='2026-12')F.month=td.slice(0,7);return load()}).then(function(){if(location.hash==='#plan')tab('plan')});
+chrome();vHow();
+fetch(BASE+'/kit.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(j){PLAN=j;chrome();var td=todayStr();if(td.slice(0,7)>='2026-12')F.month=td.slice(0,7);return load()}).then(function(){if(location.hash==='#plan')tab('plan');else url()});
 setInterval(function(){if(!document.hidden)load()},15000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)load()});
 })();
