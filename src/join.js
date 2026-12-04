@@ -107,7 +107,7 @@ async function loadEdits() {
 // its file names in "projects" (without the list, to every project) and to those that already use it.
 const serves = (f, project) => !!f && (own[f.id] ? own[f.id].project === project : !Array.isArray(f.projects) || f.projects.includes(project) || !!(bound[f.id] && bound[f.id].has(project)));
 // the project's own form first, then a file form that names the project, then one that serves every project
-const pickForm = (project, card) => { const l = forms().filter((f) => isCard(f) === card && serves(f, project)); return l.find((f) => own[f.id]) || l.find((f) => Array.isArray(f.projects)) || l[0] || null; };
+const pickForm = (project, card) => { const l = forms().filter((f) => isCard(f) === card && !isPath(f) && serves(f, project)); return l.find((f) => own[f.id]) || l.find((f) => Array.isArray(f.projects)) || l[0] || null; };
 const teamFormOf = (project) => pickForm(project, false);
 const cardFormOf = (project) => pickForm(project, true);
 const short = (s) => String(s || '').replace(/[?!.:]+$/, '').split(/\s+/).slice(0, 3).join(' ').slice(0, 24);
@@ -253,6 +253,9 @@ const questions = (f, part) => f.steps.filter((s) => !part || s.part === part).r
 // A form with "access": "card" is an invitation: the person becomes a contact of the project and sees its
 // showcase, nothing else. Any other form is a team form: it gives access to the project.
 const isCard = (f) => !!f && f.access === 'card';
+// A form with "path": true is the form of an intern: it gives access to the project like a team form, and whoever
+// fills it in becomes the intern of the project's path (src/path.js). It is never the project's team form.
+const isPath = (f) => !!f && f.path === true;
 
 // "when": {"q": id, "in": [options]} on a question or a step: it is asked only when that answer holds one of the options.
 const holds = (w, a) => {
@@ -359,11 +362,13 @@ function summaryLines(f, a) {
 }
 
 // The person becomes a contact of the project: found by Telegram name, otherwise a new one.
-async function saveContact(f, link, user, a, first) {
+// ask: the question after the form and the person's reply to it, kept on the card under the answers.
+async function saveContact(f, link, user, a, first, ask) {
   const uname = String(user.username || '').toLowerCase(), id0 = 'jn-' + user.id;
   const all = await db.listDocs('contacts');
   const cur = all.find((c) => c.id === id0) || (uname ? all.find((c) => String(c.data.tg || '').replace(/^@/, '').toLowerCase() === uname) : null);
-  const mark = 'Анкета «' + f.title + '»', block = mark + ', ' + new Date().toISOString().slice(0, 10) + '\n' + summaryLines(f, a).join('\n');
+  const mark = 'Анкета «' + f.title + '»', block = mark + ', ' + new Date().toISOString().slice(0, 10) + '\n' + summaryLines(f, a).join('\n') +
+    (ask && ask.a ? '\nВопрос после анкеты: ' + ask.q + '\nОтвет: ' + ask.a : '');
   const old = cur ? cur.data : {}, notes = String(old.notes || ''), at = notes.indexOf(mark);
   const card = isCard(f), master = holds(f.master, a) && !!f.master;
   const team = Array.isArray(old.team) ? old.team : [];
@@ -430,6 +435,98 @@ async function preview(f, p, botName, canEdit) {
   };
 }
 
+/* ---------- the club: the first ones, links of one's own, coins for those who came ---------- */
+// A form may carry "club": {first, bonus, invite, unit, ask}. The first `first` people to fill it in for a project
+// get `bonus` coins; everybody who has filled it in gets a link of their own (t.me/<bot>?start=jr_<code>), and each
+// newcomer who fills in the form by it brings `invite` coins to the one who sent it. `ask` is the id of a question
+// «who invited you» (an @name in Telegram): it counts for those who came by the common link, as from Instagram.
+// The coins are the club's own points: shown to the person, worked out from the answers each time, not paid out
+// and not spent on invoices (those are src/coins.js). The newcomer's record in `joins` keeps `by`, the Telegram id of
+// the one who invited; a personal link opened before the form waits in `clubrefs` (<form>-<id>) until it is filled in.
+const CODE_RE = /^[0-9a-f]{8}$/;
+function clubOf(f) {
+  const c = f && f.club;
+  if (!c || typeof c !== 'object' || Array.isArray(c)) return null;
+  const n = (v, d) => (v === undefined || v === null || v === '' || !Number.isFinite(+v) ? d : Math.max(0, Math.floor(+v)));
+  return { first: n(c.first, 100), bonus: n(c.bonus, 0), invite: n(c.invite, 0), unit: String(c.unit || 'коинов').slice(0, 40), ask: typeof c.ask === 'string' ? c.ask : '' };
+}
+// «@ida_body», «t.me/ida_body», «Ida_Body» → «ida_body»; anything that is not a Telegram name → ''
+const handle = (s) => { const h = String(s || '').trim().replace(/^https?:\/\//i, '').replace(/^(t\.me|telegram\.me)\//i, '').replace(/^@/, '').split(/[\s/?]/)[0].toLowerCase(); return /^[a-z0-9_]{4,32}$/.test(h) ? h : ''; };
+const who = (d) => d.data.name || (d.data.username ? '@' + d.data.username : 'Без имени');
+// the members of the club of one project, in the order they filled in the form
+async function members(f, project) { return (await entries(f)).filter((d) => d.data.core && d.data.project === project).sort((a, b) => String(a.data.at || '').localeCompare(String(b.data.at || ''))); }
+// Where one person stands: their place, who came by their link, their coins. tg '' → only the common counter.
+function standing(f, list, tg, botName) {
+  const c = clubOf(f), i = tg ? list.findIndex((d) => d.data.tg === String(tg)) : -1, mine = i >= 0 ? list[i] : null;
+  const came = mine ? list.filter((d) => d.data.by === mine.data.tg) : [], no = i + 1, founder = !!mine && no <= c.first;
+  const host = mine && mine.data.by ? list.find((d) => d.data.tg === mine.data.by) : null;
+  return {
+    first: c.first, bonus: c.bonus, invite: c.invite, unit: c.unit, total: list.length,
+    no: mine ? no : 0, founder, invited: came.map(who), coins: (founder ? c.bonus : 0) + came.length * c.invite,
+    link: mine && mine.data.code && botName ? 'https://t.me/' + botName + '?start=jr_' + mine.data.code : '',
+    by: host ? who(host) : '',
+  };
+}
+// a code of one's own, made once
+async function codeFor(f, tg) {
+  const id = docId(f, tg), cur = await db.getDoc('joins', id);
+  if (!cur || !cur.data.core) return '';
+  if (cur.data.code) return cur.data.code;
+  const taken = new Set((await db.listDocs('joins')).map((d) => d.data.code).filter(Boolean));
+  let code; do code = require('crypto').randomBytes(4).toString('hex'); while (taken.has(code));
+  const d = await db.mutateDoc('joins', id, (x) => (x.code ? x : Object.assign({}, x, { code })));
+  return d.data.code;
+}
+// Who invited the person who has just sent the form: their personal link first, then the answer «who invited you».
+// Counted once and never changed; it must be somebody who filled in the form before, and not the person themselves.
+// Returns the record of the one who invited, when it is new, so that they hear about it.
+async function attribute(f, project, user, answers) {
+  const c = clubOf(f), id = docId(f, user.id), tg = String(user.id);
+  if (!c) return null;
+  const list = await members(f, project), mine = list.find((d) => d.data.tg === tg);
+  if (!mine || mine.data.by) return null;
+  const before = (d) => d.data.tg !== tg && String(d.data.at || '') <= String(mine.data.at || '');
+  let by = null;
+  const wait = await db.getDoc('clubrefs', id);
+  if (wait && wait.data.project === project) by = list.find((d) => d.data.tg === wait.data.by && before(d)) || null;
+  const h = !by && c.ask ? handle(answers && answers[c.ask]) : '';
+  if (h) by = list.find((d) => String(d.data.username || '').toLowerCase() === h && before(d)) || null;
+  if (wait) await db.deleteDoc('clubrefs', id).catch(() => {});
+  if (!by) return null;
+  await db.mutateDoc('joins', id, (x) => (x.by ? x : Object.assign({}, x, { by: by.data.tg, byAt: new Date().toISOString() })));
+  return by;
+}
+// «+1» to the one who invited, with where they stand now
+async function thank(f, project, by, user, botName) {
+  const c = clubOf(f), s = standing(f, await members(f, project), by.data.tg, botName);
+  await say(by.data.tg, '+1: <b>' + esc(auth.fullName(user) || 'Новый участник') + '</b> заполнил(а) анкету «' + esc(f.title) + '» по вашему приглашению' + (c.invite ? ', вам +' + c.invite + ' ' + esc(c.unit) : '') + '.\n\n' +
+    'Вы пригласили: ' + s.invited.length + '. У вас ' + s.coins + ' ' + esc(c.unit) + '.').catch(() => {});
+}
+// «/start jr_<code>»: the personal link of a member. The newcomer gets the club's form; whose link it was is kept for later.
+async function startRef(m, code) {
+  const host = CODE_RE.test(String(code)) ? (await db.listDocs('joins')).find((d) => d.data.code === code && d.data.core) : null;
+  const f = host && form(host.data.form);
+  const link = f && clubOf(f) ? (await db.listJoinLinks()).find((l) => l.project === host.data.project && l.form === f.id) : null;
+  if (!link) return say(m.chat.id, 'Эта ссылка-приглашение больше не действует. Попросите у того, кто её прислал, новую.');
+  const tg = String(m.from.id), id = docId(f, tg), had = await db.getDoc('joins', id);
+  if (tg !== host.data.tg && !(had && had.data.core)) await db.setDoc('clubrefs', id, { form: f.id, project: host.data.project, tg, by: host.data.tg, at: new Date().toISOString() });
+  return start(m, link.token, tg === host.data.tg ? '' : who(host), tg === host.data.tg ? '' : 'ppl');
+}
+// The coins of the clubs a person is in, for «/coins»: '' when they are in none
+async function clubText(user, botName) {
+  const tg = String(user.id), out = [];
+  for (const f of forms().filter((x) => clubOf(x))) {
+    for (const d of (await entries(f)).filter((x) => x.data.core && x.data.tg === tg)) {
+      await codeFor(f, tg);
+      const p = await db.getDoc('projects', d.data.project), s = standing(f, await members(f, d.data.project), tg, botName);
+      out.push('<b>' + esc(String((p && p.data.name) || f.title)) + ': ' + s.coins + ' ' + esc(s.unit) + '</b>\n' +
+        'Участник №' + s.no + (s.founder ? ' из первых ' + s.first + ': +' + s.bonus + '.' : '.') + '\n' +
+        'Вы пригласили: ' + s.invited.length + (s.invite ? ' (+' + s.invite + ' за каждого)' : '') + '.' + (s.link ? '\nВаша ссылка: ' + esc(s.link) : ''));
+    }
+  }
+  return out.join('\n\n');
+}
+
 /* ---------- API ---------- */
 function router(botName) {
   const r = express.Router();
@@ -444,7 +541,14 @@ function router(botName) {
   const state = async (c) => {
     const list = await entries(c.f), mine = list.find((d) => d.data.tg === String(c.user.id));
     const joined = !!(mine && mine.data.core), card = isCard(c.f);
+    // the club: the common counter and, after the form, one's own place, link and coins
+    let club = null;
+    if (clubOf(c.f) && (joined || c.owner)) {
+      if (joined) await codeFor(c.f, c.user.id);
+      club = standing(c.f, await members(c.f, c.link.project), joined ? c.user.id : '', botName());
+    }
     return {
+      club,
       user: { name: auth.fullName(c.user), username: c.user.username || '' }, owner: c.owner,
       joined, more: !!(mine && mine.data.more), answers: mine ? mine.data.answers || {} : {}, agreed: !!(mine && mine.data.agreed),
       // an invitation does not tell a guest how many people came before
@@ -484,9 +588,14 @@ function router(botName) {
     });
     if (part === 'core') {
       if (!c.owner && !isCard(c.f)) await grant(c.user, c.link.project);
-      await saveContact(c.f, c.link, c.user, d.data.answers, !(had && had.data.core));
+      // the form of an intern: she becomes the intern of the project's path, which starts by itself
+      if (!c.owner && isPath(c.f)) await require('./path').joined(c.link.project, c.user, c.link.token).catch((e) => console.error('[join] path:', e.message));
+      await saveContact(c.f, c.link, c.user, d.data.answers, !(had && had.data.core), d.data.ask);
       avatar.soon(c.user.id); // the Telegram photo for the card, without waiting for it
+      // the club: whose invitation it was, counted once; the one who invited hears «+1»
+      const by = await attribute(c.f, c.link.project, c.user, d.data.answers).catch((e) => { console.error('[join] club failed:', e.message); return null; });
       if (!(had && had.data.core)) await welcome(c, d.data.answers).catch((e) => console.error('[join] notify failed:', e.message));
+      if (by) await thank(c.f, c.link.project, by, c.user, botName());
     } else if (!(had && had.data.more)) {
       await tell(c.link.project, c.user.id, esc(auth.fullName(c.user) || 'Участник') + ' дополняет расширенную анкету «' + esc(c.f.title) + '». Все ответы: /answers').catch(() => {});
     }
@@ -512,21 +621,105 @@ function router(botName) {
   return r;
 }
 
+/* ---------- the path of a person: where they came from, the bot, the form ---------- */
+// The desk of a project shows each person's way in (src/desk.js): the channel, the bot opened, the form, what the bot
+// said and what they answered. The channel is, in this order: the member whose personal link it was, the channel of a
+// tagged link (t.me/<bot>?start=js_<channel>_<token>, made on the desk for Instagram, a Telegram channel, a chat…),
+// the answer to the form's question «where did you hear about us» (a question with "src": a channel for each option).
+// Opening the bot by a form's link is kept in `joinopens` (<form>-<tg>), so that those who opened it and did not
+// fill in the form are seen too; the first channel stays.
+const CHANNELS = [['ig', 'Instagram'], ['tg', 'Telegram-канал'], ['chat', 'Чаты и сообщества'], ['ppl', 'Знакомые и приглашения'], ['event', 'Встречи и события'], ['other', 'Другое']];
+const CH = CHANNELS.map((c) => c[0]);
+function channelOf(f, a) {
+  for (const q of questions(f)) {
+    if (!Array.isArray(q.src) || a[q.id] === undefined) continue;
+    const v = Array.isArray(a[q.id]) ? a[q.id][0] : a[q.id], i = (q.opts || []).indexOf(v);
+    if (i >= 0 && CH.includes(q.src[i])) return q.src[i];
+    if (String(v || '').startsWith(OTHER)) return 'other';
+  }
+  return '';
+}
+async function noteOpen(f, project, user, src) {
+  if (!user) return;
+  const now = new Date().toISOString(), ch = CH.includes(src) ? src : '';
+  await db.mutateDoc('joinopens', docId(f, user.id), (cur) => Object.assign({ form: f.id, project, tg: String(user.id), at: now, n: 0 }, cur,
+    { src: cur.src || ch, username: user.username || '', name: auth.fullName(user), u: now, n: (cur.n || 0) + 1 }));
+}
+// the word to the person after the form went out: noted for the path
+async function said1(c, sending) {
+  const ok = await Promise.resolve(sending).then(() => true, () => false);
+  if (ok) await db.mutateDoc('joins', docId(c.f, c.user.id), (cur) => Object.assign({}, cur, { hiAt: cur.hiAt || new Date().toISOString() })).catch(() => {});
+}
+
+/* ---------- the word after the form ---------- */
+// A form may carry "welcome": {"text", "ask": [{"when", "text"}], "thanks"}. The first time through the form the person
+// gets `text` above the usual word, and then one question about their answers: the first of `ask` whose condition holds
+// and whose {id} marks all have answers ({4.1} is the answer to question 4.1). Their next message in the bot is the reply:
+// it goes to their card and to the coordinators of the project.
+const ASK_DAYS = 7;
+const said = (v) => (Array.isArray(v) ? v : [v]).map((x) => String(x).replace(new RegExp('^' + OTHER + ': '), '')).join(', ');
+function askOf(f, a) {
+  const list = f.welcome && Array.isArray(f.welcome.ask) ? f.welcome.ask : [];
+  for (const x of list) {
+    if (!x || typeof x.text !== 'string' || !holds(x.when, a)) continue;
+    let gap = false;
+    const t = x.text.replace(/\{([\w.]+)\}/g, (m, id) => { if (a[id] === undefined || a[id] === '') { gap = true; return m; } return said(a[id]).slice(0, 160); });
+    if (!gap) return t;
+  }
+  return '';
+}
+async function sendAsk(c, a) {
+  const q = askOf(c.f, a);
+  if (!q) return;
+  await say(c.user.id, esc(q));
+  const at = new Date().toISOString();
+  await db.mutateDoc('joins', docId(c.f, c.user.id), (cur) => Object.assign({}, cur, { ask: { q, at } }));
+}
+// The person's message after the question: true when it was taken as the reply.
+async function onReply(m) {
+  const text = String(m.text || '').trim();
+  if (!text || text.startsWith('/') || m.forward_origin || !m.from) return false;
+  const tg = String(m.from.id), since = Date.now() - ASK_DAYS * 864e5;
+  let hit = null;
+  for (const f of forms()) {
+    if (!f.welcome) continue;
+    const d = await db.getDoc('joins', docId(f, tg)), k = d && d.data.ask;
+    if (k && k.q && !k.a && Date.parse(k.at) > since && (!hit || k.at > hit.d.data.ask.at)) hit = { f, d };
+  }
+  if (!hit) return false;
+  const body = text.slice(0, 2000), now = new Date().toISOString();
+  const d = await db.mutateDoc('joins', hit.d.id, (cur) => Object.assign({}, cur, { ask: Object.assign({}, cur.ask, { a: body, aAt: now }) }));
+  const link = { project: d.data.project };
+  await saveContact(hit.f, link, m.from, d.data.answers || {}, false, d.data.ask).catch((e) => console.error('[join] reply not on the card:', e.message));
+  const name = auth.fullName(m.from) || 'Участник', who = m.from.username ? '@' + esc(m.from.username) : '<a href="tg://user?id=' + tg + '">' + esc(name) + '</a>';
+  await tell(link.project, tg, '<b>' + esc(name) + '</b> ответил(а) на вопрос после анкеты «' + esc(hit.f.title) + '».\n<i>' + esc(d.data.ask.q) + '</i>\n<blockquote>' + esc(body) + '</blockquote>\nОтвет лежит в карточке контакта. Написать: ' + who).catch((e) => console.error('[join] reply not told:', e.message));
+  await say(m.chat.id, esc(hit.f.welcome.thanks || 'Спасибо! Передали ваш ответ команде, с вами свяжутся в Telegram.'));
+  return true;
+}
+
 // First time through the form: a word to the person and a word to the owner.
 async function welcome(c, a) {
   const name = auth.fullName(c.user) || 'Участник', pn = String(c.p.data.name || 'проект');
+  const hi = c.f.welcome && typeof c.f.welcome.text === 'string' && c.f.welcome.text.trim() ? esc(c.f.welcome.text.trim()) + '\n\n' : '';
   if (isCard(c.f)) {
     const master = !!c.f.master && holds(c.f.master, a);
-    if (!c.owner) await say(c.user.id, 'Анкета принята, спасибо! Мы свяжемся с вами в Telegram.\n\nЧто такое «' + esc(pn) + '», можно посмотреть по кнопке ниже. Там же можно изменить ответы.', appBtn('О проекте «' + pn.slice(0, 40) + '»', '/join/' + c.link.token)).catch(() => {});
+    const cl = clubOf(c.f) ? standing(c.f, await members(c.f, c.link.project), c.user.id, '') : null;
+    const clubLine = cl ? '\n\nВы участник №' + cl.no + (cl.founder && cl.bonus ? ' из первых ' + cl.first + ': вам начислено ' + cl.bonus + ' ' + esc(cl.unit) + '.' : '.') +
+      ' Там же ваша ссылка для приглашений' + (cl.invite ? ': за каждого, кто заполнит анкету по ней, +' + cl.invite + ' ' + esc(cl.unit) : '') + '.' : '';
+    if (!c.owner) {
+      await said1(c, say(c.user.id, hi + 'Анкета принята, спасибо! Мы свяжемся с вами в Telegram.\n\nЧто такое «' + esc(pn) + '», можно посмотреть по кнопке ниже. Там же можно изменить ответы.' + clubLine, appBtn('О проекте «' + pn.slice(0, 40) + '»', '/join/' + c.link.token)));
+      await sendAsk(c, a).catch((e) => console.error('[join] question not sent:', e.message));
+    }
     {
-      await tell(c.link.project, c.user.id, '<b>' + esc(name) + '</b>' + (c.user.username ? ' (@' + esc(c.user.username) + ')' : '') + ' заполнил(а) анкету «' + esc(c.f.title) + '»' + (master ? ' как <b>мастер</b>' : '') + '. Карточка лежит в контактах проекта <b>' + esc(pn) + '</b>' + (master ? ' с пометкой «Мастер»' : '') + '; доступа к проекту у человека нет, он видит только витрину.\n\n' +
+      await tell(c.link.project, c.user.id, '<b>' + esc(name) + '</b>' + (c.user.username ? ' (@' + esc(c.user.username) + ')' : '') + ' заполнил(а) анкету «' + esc(c.f.title) + '»' + (master ? ' как <b>мастер</b>' : '') + (cl && cl.by ? ' по приглашению <b>' + esc(cl.by) + '</b>' : '') + '. Карточка лежит в контактах проекта <b>' + esc(pn) + '</b>' + (master ? ' с пометкой «Мастер»' : '') + '; доступа к проекту у человека нет, он видит только витрину.' + (cl ? ' Участник клуба №' + cl.no + '.' : '') + '\n\n' +
         esc(summaryLines(c.f, a).join('\n')) + '\n\nВсе ответы: /answers', appBtn('Открыть ' + cfg.appName, '/'));
     }
     return;
   }
   if (!c.owner) {
     if (https()) await T.tg('setChatMenuButton', { chat_id: c.user.id, menu_button: { type: 'web_app', text: cfg.appName, web_app: { url: cfg.baseUrl + '/' } } }).catch(() => {});
-    await say(c.user.id, 'Анкета принята, вы в проекте <b>' + esc(pn) + '</b>. Проект открывается кнопкой ниже: там задачи, вёрсты и комментарии команды.', appBtn('Открыть ' + cfg.appName, '/')).catch(() => {});
+    await said1(c, say(c.user.id, hi + 'Анкета принята, вы в проекте <b>' + esc(pn) + '</b>. Проект открывается кнопкой ниже: там задачи, вёрсты и комментарии команды.', appBtn('Открыть ' + cfg.appName, '/')));
+    await sendAsk(c, a).catch((e) => console.error('[join] question not sent:', e.message));
   }
   {
     await tell(c.link.project, c.user.id, '<b>' + esc(name) + '</b>' + (c.user.username ? ' (@' + esc(c.user.username) + ')' : '') + ' заполнил(а) анкету «' + esc(c.f.title) + '» и теперь в проекте <b>' + esc(pn) + '</b>: видит только его, может вести задачи.\n\n' +
@@ -599,12 +792,15 @@ async function announceable() {
 
 /* ---------- the bot's side ---------- */
 // «/start join_<token>»: anyone may come in by this link.
-async function start(m, token) {
+// from: the name of the member whose personal link brought the person (startRef)
+// src: the channel the link was tagged with (js_<channel>_<token>), 'ppl' for a member's own link
+async function start(m, token, from, src) {
   const link = TOKEN_RE.test(token) ? await db.getJoinLink(token) : null;
   const f = link && form(link.form), p = link && await db.getDoc('projects', link.project);
   if (!f || !p) return say(m.chat.id, 'Эта ссылка больше не действует. Попросите у организатора новую.');
+  await noteOpen(f, link.project, m.from, src).catch((e) => console.error('[join] open not noted:', e.message));
   const polls = (f.polls || []).length ? f.pollsNote || 'проголосовать' : '';
-  if (isCard(f)) return say(m.chat.id, '<b>' + esc(f.title) + '</b>\n' + esc(f.kicker || 'Анкета') + '\n\n' + esc(f.hello || 'Рады знакомству!') + ' Анкета занимает ' + esc(f.coreTime || 'пару минут') + ': вопросы с вариантами ответа, прямо здесь, в Telegram.' +
+  if (isCard(f)) return say(m.chat.id, '<b>' + esc(f.title) + '</b>\n' + esc(f.kicker || 'Анкета') + '\n\n' + (from ? 'Вас пригласил(а) ' + esc(from) + '. ' : '') + esc(f.hello || 'Рады знакомству!') + ' Анкета занимает ' + esc(f.coreTime || 'пару минут') + ': вопросы с вариантами ответа, прямо здесь, в Telegram.' +
     (https() ? '' : '\n\nУ сервера пока нет публичного адреса, анкету открыть нельзя.'), appBtn('Заполнить анкету', '/join/' + token));
   return say(m.chat.id, '<b>' + esc(f.title) + '</b>\n' + esc(f.kicker || 'Анкета') + '\n\nОсновная часть занимает ' + esc(f.coreTime || 'пару минут') + ': вопросы с вариантами ответа, прямо здесь, в Telegram. После неё вы сразу окажетесь в проекте «' + esc(String(p.data.name || '')) + '»' +
     (polls ? ' и сможете ' + esc(polls) : '') + '.' + (https() ? '' : '\n\nУ сервера пока нет публичного адреса, анкету открыть нельзя.'), appBtn('Заполнить анкету', '/join/' + token));
@@ -690,8 +886,8 @@ async function exportProject(project, format) {
 // The onboarding of one project as its owner sees it in the dashboard: the link, who came and what they
 // answered, how the polls stand.
 async function overview(project, botName) {
-  const all = forms().filter((x) => !isCard(x) && serves(x, project)), links = (await db.listJoinLinks()).filter((l) => l.project === project);
-  const link = links.find((l) => !isCard(form(l.form))) || null;
+  const all = forms().filter((x) => !isCard(x) && !isPath(x) && serves(x, project)), links = (await db.listJoinLinks()).filter((l) => l.project === project);
+  const link = links.find((l) => !isCard(form(l.form)) && !isPath(form(l.form))) || null;
   const out = { forms: all.map((x) => ({ id: x.id, title: x.title })), link: null, form: null, people: [], polls: [], invite: await inviteView(project, links, botName) };
   // the form of the live link; without a link, the form people of this project have already filled in
   let f = link ? form(link.form) : null;
@@ -761,4 +957,4 @@ async function migrateTeam() {
   return n;
 }
 
-module.exports = { tell, preview, loadEdits, editForm, resetForm, formProjects, exportProject, isCard, teamFormOf, cardFormOf, createForm, serves, inviteTexts, qrSvg, qrPng, migrateTeam, router, start, url, linkFor, votesText, csv, form, forms, clean, entries, tally, overview, announce, announceable, announceKb, teamOf };
+module.exports = { CHANNELS, channelOf, onReply, askOf, isPath, clubOf, startRef, clubText, tell, preview, loadEdits, editForm, resetForm, formProjects, exportProject, isCard, teamFormOf, cardFormOf, createForm, serves, inviteTexts, qrSvg, qrPng, migrateTeam, router, start, url, linkFor, votesText, csv, form, forms, clean, entries, tally, overview, announce, announceable, announceKb, teamOf };

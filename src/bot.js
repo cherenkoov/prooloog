@@ -26,6 +26,10 @@ const attend = require('./attend');
 const offer = require('./offer');
 const coins = require('./coins');
 const pmap = require('./map');
+const trip = require('./trip');
+const desk = require('./desk');
+const ipath = require('./path');
+const kit = require('./kit');
 
 let botName = '', botId = 0, botReadsAll = false;
 
@@ -61,6 +65,7 @@ async function projects() {
 const mine = (pid) => { const a = me(); return !a.scope || a.scope.includes(pid); };
 // what the bot says when somebody asks for more than their level gives: it names who can, not «only the owner»
 const LEADS_ONLY = 'Это делают координаторы проекта. Тебе в боте доступны дэшборд, /login и сохранение сообщений клиентов в проект.';
+const TRIP_HOW = 'Поездка с напоминаниями: пришли файл .json с подписью /trip. В файле проект ("project"), события дороги ("events": название, дата, время на месте, часовой пояс "zone", напоминания "rem" в минутах, заметка "note") и задачи ("tasks"). Я создам проект и буду напоминать о каждом участке с заметкой: бронь, место посадки, что взять. Новый файл с теми же ключами обновит записи.';
 const WHOLE_ONLY = 'Эта команда относится ко всему дэшборду, а не к одному проекту (копии данных, подключения, сессии с Claude, доступ ко всем проектам), поэтому в боте она тебе не открыта. То, что касается твоих проектов, делается в дэшборде.';
 const norm = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]+/gi, ' ').trim();
 const stem = (w) => w.slice(0, Math.max(4, w.length - 2));
@@ -214,6 +219,8 @@ async function onDocument(m, cmd) {
   if (cmd === 'invoice') return isLead() ? offer.fromFile(m, 'invoice') : say(chat, LEADS_ONLY);
   // the map of a project: «/map проект» under a .json file (src/map.js)
   if (cmd === 'map') return isLead() ? pmap.fromFile(m) : say(chat, LEADS_ONLY);
+  // a trip: «/trip» under a .json file makes the project, the legs of the way with reminders and the tasks (src/trip.js)
+  if (cmd === 'trip') return me().role === 'owner' ? trip.fromFile(m) : say(chat, WHOLE_ONLY);
   if (/^text\//.test(d.mime_type || '') || /\.(txt|md|log|csv)$/i.test(name)) {
     if ((+d.file_size || 0) > 512 * 1024) return say(chat, 'Файл больше 512 КБ. Пришли текст покороче или вставь его сообщением.');
     const text = (await T.readFile(d.file_id, 512 * 1024)).toString('utf8').replace(/\u0000/g, '').trim();
@@ -484,6 +491,42 @@ async function onboardLink(chat, p) {
     ((f.polls || []).length ? ' После анкеты можно ' + esc(f.pollsNote || 'проголосовать') + ': видно, кто за что проголосовал.' : '') + '\n\n' + link);
 }
 
+/* ---------- the desk: the people of a team form and the tasks of that work ---------- */
+// «/desk» or «/desk проект» gives a button that opens the page inside Telegram, for those who run the project.
+async function deskCmd(chat, arg) {
+  if (!https()) return say(chat, 'У сервера нет публичного адреса https, страницу открыть не получится.');
+  const list = (await projects()).filter((p) => join.teamFormOf(p.id)), q = String(arg || '').trim();
+  const pick = q ? matchProject(q, list, false).best : list.length === 1 ? list[0] : null;
+  if (q && !pick) return say(chat, 'Не нашёл проект «' + esc(q) + '» с командной анкетой. Напиши название точнее.');
+  const rows = (pick ? [pick] : list).slice(0, 12).map((p) => [{ text: pname(p), web_app: { url: desk.pageUrl(p.id) } }]);
+  if (!rows.length) return say(chat, 'Ни у одного твоего проекта пока нет командной анкеты.');
+  return say(chat, '<b>Рабочий стол анкет</b>: все, кто заполнил командную анкету проекта, кнопки «Написать» в Telegram и WhatsApp, копирование ответов и задачи команды.' + (pick ? '' : '\n\nВыбери проект:'), kb(rows));
+}
+
+/* ---------- the path of an intern ---------- */
+// «/path» gives a button to every path the person opens: the intern hers; the mentor one for each of their projects,
+// begun or not, so that the page of a path is one tap away before it starts. «/path проект» gives that one.
+async function pathCmd(chat, uid, role, arg) {
+  if (!https()) return say(chat, 'У сервера нет публичного адреса https, страницу открыть не получится.');
+  const lead = role === 'owner' || role === 'manager';
+  const paths = await ipath.pathsOf({ id: String(uid), role, projects: me().scope });
+  const all = await db.listDocs('projects'), nameOf = (id) => pname(all.find((p) => p.id === id));
+  const rows = paths.filter((x) => x.intern).map((x) => [{ text: 'Мой путь · ' + nameOf(x.id), web_app: { url: ipath.pageUrl(x.id) } }]);
+  let note = '';
+  if (lead) {
+    const list = await projects(), q = String(arg || '').trim(), on = new Set(paths.filter((x) => x.on).map((x) => x.id));
+    const pick = q ? matchProject(q, list, false).best : null;
+    if (q && !pick) return say(chat, 'Не нашёл проект «' + esc(q) + '». Напиши название точнее.');
+    // the paths that run first, then the projects where one can begin
+    const mine = (pick ? [pick] : list.slice().sort((x, y) => +on.has(y.id) - +on.has(x.id))).slice(0, 12);
+    mine.forEach((p) => rows.push([{ text: (on.has(p.id) ? 'Путь стажёра · ' : 'Начать путь · ') + pname(p), web_app: { url: ipath.pageUrl(p.id) } }]));
+    if (!pick && list.length > 12) note = '\n\nПоказаны 12 проектов. Другой: /path название';
+    if (!pick && !on.size) note = '\n\nНа странице проекта будет ссылка на анкету стажёра: отправь её стажёру. После анкеты она станет участником проекта, и путь начнётся сам.' + note;
+  }
+  if (!rows.length) return say(chat, 'Для тебя пока нет пути стажёра. Наставник откроет его, и я пришлю сообщение.');
+  return say(chat, '<b>Путь стажёра</b>: шаги, карточки с оплатой, календарь и деньги.' + (lead && rows.length > 1 ? '\n\nВыбери проект:' : '') + note, kb(rows));
+}
+
 /* ---------- the invitation: a standing link and a QR code for meeting people in person ---------- */
 // «/club проект» gives the link, the QR code and two ready texts (for a guest and for a master);
 // «/club off проект» switches the link off. Whoever fills in the form becomes a contact of the project
@@ -568,19 +611,22 @@ function helpText(role) {
   if (role === 'editor') return '<b>' + n + '</b> на связи.\n\n' +
     '• Дэшборд: кнопка ниже или кнопка «' + n + '» рядом с полем ввода.\n' +
     '• Ответ клиента или партнёра: перешли мне его сообщение или голосовое и выбери проект. Можно сразу написать «от имя, проект: текст». Я сохраню его в проект и напишу тем, кто проект ведёт.\n' +
-    '• /login — ссылка для входа в обычном браузере.\n\n' +
+    '• /login — ссылка для входа в обычном браузере.\n' +
+    '• /path — твой путь стажёра, если он есть: шаги, карточки с оплатой, календарь.\n\n' +
     'Сообщение я только сохраняю. Сам проект меняется после ревью: его подтверждают координаторы проекта.';
   if (role === 'manager') return '<b>' + n + '</b> на связи. Ты координатор: свои проекты ведёшь и в боте.\n\n' +
     '• Дэшборд: кнопка ниже или кнопка «' + n + '» рядом с полем ввода.\n' +
     '• Ответ клиента: перешли мне его сообщение или голосовое и выбери проект. Можно сразу написать «от имя, проект: текст».\n' +
     '• /onboard проект — ссылка-анкета для командного чата. /club проект — приглашение для личных встреч с QR-кодом.\n' +
     '• /answers проект и /answers json проект — ответы анкет файлом, /votes — итоги голосований.\n' +
+    '• /desk — рабочий стол анкет: все, кто заполнил анкету, кнопки «Написать», этапы работы с каждым и задачи команды.\n' +
     '• /announce — разослать встречу команде проекта: у каждого своя кнопка входа, по ней видно, кто пришёл. /members — у кого есть доступ к твоим проектам.\n' +
     '• /digest проект — лента проекта из переписки рабочего чата, с предложениями на ревью.\n' +
     '• /offer — документ на согласование: пришли файл .md или .txt с подписью «/offer проект», я отправлю его в чат команды сразу или в назначенное время («Отправить позже»). В конце документа кнопки «Согласен с условиями» и «Хочу уточнить»; ответы приходят сюда.\n' +
     '• /invoice — счёт клиенту: файл .md или .txt с подписью «/invoice проект». Я дам ссылку для клиента; в конце счёта кнопки «Я оплатил(а)» с номером перевода и «Есть вопрос». Строка «Оплата звёздами: 900» в файле добавляет оплату звёздами Telegram, раздел «## После оплаты» я отправляю оплатившему звёздами.\n' +
     '• /map — карта проекта для команды: обзор (что сейчас есть), опрос и обучение на одной странице. Пришли файл .json с подписью «/map проект», я отправлю ссылку в чат команды; новый файл обновляет карту, ссылка остаётся.\n' +
-    '• /login — ссылка для входа в обычном браузере.\n\n' +
+    '• /login — ссылка для входа в обычном браузере.\n' +
+    '• /path — путь стажёра: кнопка на каждый проект; там ссылка на анкету стажёра, шаги, приёмка карточек, выплаты.\n\n' +
     'Ответ клиента я только сохраняю. Сам проект меняется после ревью в дэшборде: подтвердить можешь ты или другой координатор.';
   return '<b>' + n + '</b> на связи.\n\n' +
     '• Дэшборд: кнопка ниже или кнопка «' + n + '» рядом с полем ввода.\n' +
@@ -588,6 +634,7 @@ function helpText(role) {
     '• Заметка: любой текст можно отправить во входящие.\n' +
     '• Рабочий чат: добавь меня в группу и выбери проект. Буду сохранять переписку на ревью, отвечать участникам по кнопкам и принимать от них задачи.\n' +
     '• /login — ссылка для входа в обычном браузере.\n' +
+    '• /path — путь стажёра: кнопка на каждый проект; там ссылка на анкету стажёра, шаги, приёмка карточек, выплаты.\n' +
     '• /ask — сессия с Claude: пишешь как в обычном чате, он видит проекты, назначает встречи, ставит и закрывает задачи. Завершается кнопкой под ответом, командой /end или после 30 минут тишины; главное сохраняется в память (/memory).\n' +
     '• /backup — копия всех данных файлом.\n' +
     '• /connect — адрес коннектора для Claude, /usage — расход API за месяц.\n' +
@@ -596,9 +643,11 @@ function helpText(role) {
     '• /onboard проект — ссылка-анкета для командного чата: человек заполняет её и сразу попадает в проект. /answers — ответы таблицей (все анкеты), /answers проект и /answers json проект — выгрузка одного проекта в CSV или JSON, /votes — голоса.\n' +
     '• /digest проект — лента проекта: что нового в переписке рабочего чата и в голосовых, сжато и по дням, с предложениями на ревью. /digest all проект — по всей переписке. В рабочем чате мне нужны права администратора: /admin в чате повторяет просьбу о них.\n' +
     '• /club проект — приглашение для личных встреч: постоянная ссылка, QR-код и тексты для участника и мастера. Человек заполняет анкету и попадает в контакты проекта.\n' +
+    '• /desk — рабочий стол анкет: все, кто заполнил командную анкету, кнопки «Написать», этапы и задачи, которые ты даёшь координаторам.\n' +
     '• /offer — документ на согласование: пришли файл .md или .txt с подписью «/offer проект», я отправлю его в чат команды сразу или в назначенное время («Отправить позже»). В конце документа кнопки «Согласен с условиями» и «Хочу уточнить»; ответы приходят сюда.\n' +
     '• /invoice — счёт клиенту: файл .md или .txt с подписью «/invoice проект». Я дам ссылку для клиента; в конце счёта кнопки «Я оплатил(а)» с номером перевода и «Есть вопрос». Строка «Оплата звёздами: 900» в файле добавляет оплату звёздами Telegram, раздел «## После оплаты» я отправляю оплатившему звёздами.\n' +
     '• /map — карта проекта для команды: обзор (что сейчас есть), опрос и обучение на одной странице. Пришли файл .json с подписью «/map проект», я отправлю ссылку в чат команды; новый файл обновляет карту, ссылка остаётся.\n' +
+    '• /trip — поездка с напоминаниями: файл .json с подписью /trip, участки дороги приходят напоминаниями с бронью и местом посадки.\n' +
     '• /invite @имя editor или viewer — дать доступ ко всем проектам, /members — кто в команде. Доступ к выбранным проектам: значок «поделиться» рядом с «Данные» в дэшборде.\n\n' +
     'Ответ клиента я только сохраняю и привязываю к проекту. Сам проект меняется после ревью в дэшборде: подтвердить можешь ты или координатор проекта.';
 }
@@ -617,15 +666,18 @@ async function onCommand(m, role, cmd, arg) {
     return say(chat, 'Ссылка для входа в браузере. Она срабатывает один раз и действует 10 минут. Никому её не пересылай.', kb([[{ text: 'Войти в браузере', url: cfg.baseUrl + '/?k=' + code }]]));
   }
   if (cmd === 'cancel') { await db.setState(uid, {}); return say(chat, 'Отменил.'); }
+  // the intern is an editor at most: the path is hers, whatever her role
+  if (cmd === 'path') return pathCmd(chat, uid, role, arg);
   // what belongs to a project is for everybody who runs it; what belongs to the whole dashboard is the owner's
-  const LEAD = ['digest', 'onboard', 'club', 'announce', 'votes', 'answers', 'members', 'offer', 'map', 'invoice'];
-  const WHOLE = ['ask', 'end', 'memory', 'forget', 'connect', 'usage', 'google', 'notes', 'backup', 'restore', 'invite', 'remove', 'admin'];
+  const LEAD = ['digest', 'onboard', 'club', 'announce', 'votes', 'answers', 'members', 'offer', 'map', 'invoice', 'desk'];
+  const WHOLE = ['ask', 'end', 'memory', 'forget', 'connect', 'usage', 'google', 'notes', 'backup', 'restore', 'invite', 'remove', 'admin', 'trip'];
   if (!owner && WHOLE.includes(cmd)) return say(chat, WHOLE_ONLY);
   if (!owner && LEAD.includes(cmd) && role !== 'manager') return say(chat, LEADS_ONLY);
   if (!owner && !LEAD.includes(cmd)) return say(chat, 'Не знаю такую команду. Список: /help');
   if (cmd === 'digest') return feed(chat, arg);
   if (cmd === 'offer' || cmd === 'invoice') return offer.list(chat);
   if (cmd === 'map') return pmap.list(chat);
+  if (cmd === 'trip') return say(chat, TRIP_HOW);
   if (cmd === 'ask') return askClaude(chat, uid, arg);
   if (cmd === 'end') {
     const r = await asks.end('command');
@@ -646,6 +698,7 @@ async function onCommand(m, role, cmd, arg) {
         : 'В этом месяце запросов к Claude с сервера ещё не было.');
   }
   if (cmd === 'onboard') return onboard(chat, arg);
+  if (cmd === 'desk') return deskCmd(chat, arg);
   if (cmd === 'club') return club(chat, arg);
   if (cmd === 'google') return googleCmd(chat, arg);
   if (cmd === 'notes') return notesCmd(chat);
@@ -713,6 +766,7 @@ asks.init({ say, kb, esc, briefing, botName: () => botName });
 companion.init({ say, kb, esc, botName: () => botName });
 offer.init({ say, kb, esc, projects, pname, mine, matchProject, me, botName: () => botName });
 pmap.init({ say, kb, esc, projects, pname, mine, matchProject, me, botName: () => botName });
+trip.init({ say, esc, projects, pname, me });
 async function onMessage(m) {
   if (groups.isGroup(m.chat)) return groups.onMessage(m);
   if (!m.chat || m.chat.type !== 'private' || !m.from || m.from.is_bot) return;
@@ -720,7 +774,13 @@ async function onMessage(m) {
   if (m.successful_payment) return offer.paidStars(m);
   if (/^\/paysupport(?:@\w+)?\s*$/i.test(String(m.text || '').trim())) return say(m.chat.id, 'Вопросы по оплате звёздами решает организатор, от которого вы получили ссылку на счёт. Напишите ему дату и сумму платежа.');
   // the coins of anybody who has paid an invoice: the balance, the code of one's own, the last moves (src/coins.js)
-  if (/^\/coins(?:@\w+)?\s*$/i.test(String(m.text || '').trim())) return say(m.chat.id, await coins.text(m.from));
+  // A member of a club (a form with "club", src/join.js) sees the club's coins first; the coins of invoices follow
+  // only when the person has any, so that the two kinds are not mixed up.
+  if (/^\/coins(?:@\w+)?\s*$/i.test(String(m.text || '').trim())) {
+    const club = await join.clubText(m.from, botName).catch((e) => { console.error('[club] coins:', e.message); return ''; });
+    const paid = club && ((await coins.moves(m.from.id)).length || (await db.listDocs('refs')).some((d) => d.data.tg === String(m.from.id)));
+    return say(m.chat.id, !club ? await coins.text(m.from) : paid ? club + '\n\n' + await coins.text(m.from) : club);
+  }
   const role = await auth.roleOf(m.from);
   const cmd = /^\/([a-z_]+)(?:@\w+)?(?:\s+([\s\S]*))?$/i.exec(String(m.text || '').trim());
   // ev_<token>: the participant chooses the language; evru_<token>, even_<token>: the organizer has fixed it
@@ -730,6 +790,12 @@ async function onMessage(m) {
   if (inv) return inviteJoin(m, inv[1]);
   const jn = cmd && cmd[1].toLowerCase() === 'start' ? /^join_([A-Za-z0-9_-]+)$/.exec((cmd[2] || '').trim()) : null;
   if (jn) return join.start(m, jn[1]);
+  // js_<channel>_<token>: the same form's link tagged with where it was posted (Instagram, a channel, a chat), for the desk's path
+  const js = cmd && cmd[1].toLowerCase() === 'start' ? /^js_([a-z]{2,6})_([A-Za-z0-9_-]{12,40})$/.exec((cmd[2] || '').trim()) : null;
+  if (js) return join.start(m, js[2], '', js[1]);
+  // jr_<code>: the personal link of a club member; whoever fills in the form by it is counted to them (src/join.js)
+  const jr = cmd && cmd[1].toLowerCase() === 'start' ? /^jr_([0-9a-f]{8})$/.exec((cmd[2] || '').trim()) : null;
+  if (jr) return join.startRef(m, jr[1]);
   // «Открыть документ» under a message in a work chat: a document the team answers (src/offer.js)
   const of = cmd && cmd[1].toLowerCase() === 'start' ? /^of_([A-Za-z0-9_-]{16})$/.exec((cmd[2] || '').trim()) : null;
   // the host's link of an invoice: the page of one paid call for whoever runs it (src/offer.js)
@@ -739,17 +805,23 @@ async function onMessage(m) {
   // «Открыть карту проекта» under a message in a work chat (src/map.js)
   const mp = cmd && cmd[1].toLowerCase() === 'start' ? /^mp_([A-Za-z0-9_-]{16})$/.exec((cmd[2] || '').trim()) : null;
   if (mp) return pmap.start(m, mp[1]);
+  // a kit handed to somebody outside the team: the page opens here, and what they write next goes to its project (src/kit.js)
+  const kt = cmd && cmd[1].toLowerCase() === 'start' ? /^kit_([a-z0-9-]{1,60})$/.exec((cmd[2] || '').trim()) : null;
+  if (kt) return kit.start(m, kt[1]);
   // The AI companion of a game: a player's own talk, whatever their level in the dashboard (src/companion.js).
   const gm = cmd && cmd[1].toLowerCase() === 'start' ? /^gm_([A-Za-z0-9_-]{1,60})$/.exec((cmd[2] || '').trim()) : null;
   if (gm) return companion.start(m, gm[1]);
   // «Открыть разбор» under a message about a call in a work chat
   const nt = cmd && cmd[1].toLowerCase() === 'start' ? /^nt_([A-Za-z0-9_-]{1,50})_(\d{8})$/.exec((cmd[2] || '').trim()) : null;
   if (nt) return notes.open(m.from, m.chat.id, nt[1], nt[2]);
+  // the reply to the one question the bot asked after the form (src/join.js, "welcome" of a form)
+  if (!cmd && (await join.onReply(m).catch((e) => { console.error('[join] reply failed:', e.message); return false; }))) return;
   if (cmd && /^(companion|hero)$/i.test(cmd[1])) return companion.start(m, '');
   if ((await companion.active(m.from.id)) && !(role === 'owner' && (await asks.active()))) {
     if (cmd && cmd[1].toLowerCase() === 'end') { await companion.end(String(m.from.id)); return say(m.chat.id, 'Разговор с компаньоном завершён, я помню его до следующего раза. Вернуться: /companion.'); }
     if (!cmd && m.text && !m.forward_origin) return companion.say(m);
   }
+  if (!role && !cmd && (await kit.onGuestText(m).catch((e) => { console.error('[kit] guest text:', e.message); return false; }))) return;
   if (!role) return cmd ? onCommand(m, role, cmd[1].toLowerCase(), (cmd[2] || '').trim()) : say(m.chat.id, closedText(m.from));
   // from here on the bot knows who it works for: their level and their projects
   return actor.run(await actorOf(m.from, role), () => {
@@ -924,6 +996,8 @@ async function setup() {
     if (boss) await T.tg('setMyCommands', { scope: { type: 'chat', chat_id: boss }, commands: base.slice(0, 2).concat([
       { command: 'ask', description: 'Сессия с Claude' },
       { command: 'digest', description: 'Лента проекта из переписки' },
+      { command: 'desk', description: 'Рабочий стол анкет и задачи' },
+      { command: 'path', description: 'Путь стажёра: шаги, карточки, календарь' },
       { command: 'backup', description: 'Копия данных файлом' },
     ], base.slice(2)) }).catch((e) => console.warn('[bot] the owner\'s commands are not set:', e.message));
     await T.tg('setMyCommands', { scope: { type: 'all_group_chats' }, commands: [
