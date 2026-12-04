@@ -15,7 +15,7 @@ const auth = require('./auth');
 const attend = require('./attend');
 
 const ROOT = path.join(__dirname, '..', 'public', 'kit');
-const NAME_RE = /^[a-z0-9-]{1,60}$/, FILE_RE = /^[A-Za-z0-9_.-]{1,80}\.(jpg|jpeg|png|webp|mp4|json)$/i, TASK_RE = /^[a-z0-9-]{1,40}$/;
+const NAME_RE = /^[a-z0-9-]{1,60}$/, FILE_RE = /^[A-Za-z0-9_.-]{1,80}\.(jpg|jpeg|png|webp|mp4|json|pdf)$/i, TASK_RE = /^[a-z0-9-]{1,40}$/;
 const MAX_TEAM = 12, MAX_LOG = 60;
 const one = (s, n) => String(s == null ? '' : s).replace(/\u0000/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -30,7 +30,7 @@ function planOf(name) {
   if (c && c.mtime === st.mtimeMs) return c.plan;
   let j;
   try { j = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { console.error('[kit]', name, 'kit.json:', e.message); return null; }
-  const plan = { title: one(j.title, 120), lead: one(j.lead, 400), project: (Array.isArray(j.project) ? j.project : [j.project]).map((x) => one(x, 120)).filter(Boolean), tasks: new Set((Array.isArray(j.tasks) ? j.tasks : []).map((t) => isObj(t) ? String(t.id) : '').filter((id) => TASK_RE.test(id))) };
+  const plan = { title: one(j.title, 120), lead: one(j.lead, 400), button: one(j.button, 40), open: one(j.open, 200), project: (Array.isArray(j.project) ? j.project : [j.project]).map((x) => one(x, 120)).filter(Boolean), tasks: new Set((Array.isArray(j.tasks) ? j.tasks : []).map((t) => isObj(t) ? String(t.id) : '').filter((id) => TASK_RE.test(id))) };
   plans.set(name, { mtime: st.mtimeMs, plan });
   return plan;
 }
@@ -179,13 +179,13 @@ async function start(m, name) {
     return d;
   });
   const p = await projectOf(plan);
-  const open = /^https:\/\//.test(cfg.baseUrl) ? { inline_keyboard: [[{ text: 'Открыть инструкцию', web_app: { url: cfg.baseUrl + '/kit/' + name } }]] } : undefined;
+  const open = /^https:\/\//.test(cfg.baseUrl) ? { inline_keyboard: [[{ text: plan.button || 'Открыть инструкцию', web_app: { url: cfg.baseUrl + '/kit/' + name } }]] } : undefined;
   await say(m.chat.id, '<b>' + esc(plan.title) + '</b>' + (plan.lead ? '\n\n' + esc(plan.lead) : '') +
-    (open ? '\n\nОткройте её кнопкой ниже, она откроется прямо здесь, в Telegram.' : '\n\nУ сервера пока нет публичного адреса, страницу открыть нельзя.') +
+    (open ? '\n\n' + esc(plan.open || 'Откройте её кнопкой ниже, она откроется прямо здесь, в Telegram.') : '\n\nУ сервера пока нет публичного адреса, страницу открыть нельзя.') +
     (p ? '\n\nВопросы и ссылки пишите сюда, в этот чат: я передам их команде проекта.' : ''), open);
   if (p && first && cfg.botToken) {
     const nm = '<b>' + esc(person(u)) + '</b>' + (u.username ? ' (@' + esc(u.username) + ')' : '');
-    await require('./join').tell(p.id, tg, nm + ' открыл(а) инструкцию «' + esc(plan.title) + '». Всё, что человек напишет боту, придёт сюда и в сообщения проекта.').catch((e) => console.error('[kit] not told:', e.message));
+    await require('./join').tell(p.id, tg, nm + ' открыл(а) «' + esc(plan.title) + '». Всё, что человек напишет боту, придёт сюда и в сообщения проекта.').catch((e) => console.error('[kit] not told:', e.message));
   }
 }
 

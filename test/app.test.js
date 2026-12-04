@@ -151,6 +151,10 @@ test('a kit: the page, its files and the marks of the team', async () => {
   assert.match(app.text, /Этапы и идея/);
   assert.equal((await call('POST', '/kit/ecochakra-app/state', { json: { op: 'mark', task: 'any', done: true } })).status, 400);
   assert.equal((await call('GET', '/kit/nothing-here')).status, 404);
+  // a kit for a guest: slides with their PDF beside them
+  assert.equal((await call('GET', '/kit/ecochakra-petr')).status, 200);
+  assert.equal((await call('GET', '/kit/ecochakra-petr/ecochakra-petr.pdf')).status, 200);
+  assert.equal((await call('GET', '/kit/ecochakra-zvonok-petr')).status, 200);
   assert.equal((await call('GET', '/kit/..%2Fserver')).status, 404);
   assert.equal((await call('GET', '/kit/ecochakra-instagram/..%2F..%2Fpackage.json')).status, 404);
   const st0 = await call('GET', '/kit/ecochakra-instagram/state');
@@ -333,6 +337,12 @@ test('a kit by the bot: the page opens in Telegram, the guest\'s words go to the
   assert.equal((await call('GET', '/kit/portal-casting-sheet/state')).json.guests, undefined);
   await call('POST', '/kit/portal-casting-sheet/state', { json: { op: 'team', add: 'Алина', by: 'Саша' } });
   assert.equal((await db.getDoc('kits', 'portal-casting-sheet')).data.guests.length, 1);
+  // a kit names its own button and the words before it
+  await update(msg(WHO, { text: '/start kit_ecochakra-petr' }));
+  s = lastSay();
+  assert.equal(s.params.reply_markup.inline_keyboard[0][0].text, 'Открыть презентацию');
+  assert.equal(s.params.reply_markup.inline_keyboard[0][0].web_app.url, 'https://prooloog.test/kit/ecochakra-petr');
+  assert.match(s.params.text, /презентация откроется прямо здесь/);
   // an unknown kit
   await update(msg(WHO, { text: '/start kit_nothing-here' }));
   assert.match(lastSay().params.text, /больше не доступна/);
