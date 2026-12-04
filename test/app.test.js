@@ -3962,7 +3962,7 @@ test('a master: own Google and Zoom per project, sessions never take the owner\'
     let st = await call('GET', '/api/master/p-ms', { token: rt });
     assert.equal(st.status, 200);
     assert.deepEqual([st.json.on, st.json.google.configured, st.json.zoom.configured, st.json.calendars.map((c) => c.id + ':' + c.state)],
-      [true, false, false, ['google:unavailable', 'apple:soon', 'notion:soon']]);
+      [true, false, false, ['ical:ready', 'google:unavailable', 'notion:soon']]);
     assert.equal((await call('GET', '/api/master/p-nom', { token: rt })).status, 403, 'not his project');
     assert.equal((await call('POST', '/api/master/p-ms/connect', { token: rt, json: { svc: 'zoom' } })).json.error, 'not_configured');
     assert.equal((await call('POST', '/api/master/p-ms/connect', { token: rt, json: { svc: 'skype' } })).status, 400);
@@ -3982,7 +3982,7 @@ test('a master: own Google and Zoom per project, sessions never take the owner\'
     assert.deepEqual(await db.kvGet('google.oauth'), ownerBefore, 'the owner\'s sign-in is untouched');
     assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(ROM.id)).params.text, /Роман: консультации[\s\S]*Google подключён/);
     st = (await call('GET', '/api/master/p-ms', { token: rt })).json;
-    assert.deepEqual([st.google.connected, st.calendars[0].state], [true, 'connected']);
+    assert.deepEqual([st.google.connected, st.calendars[1].state], [true, 'connected']);
     assert.equal((await ev('e-ms1')).link || '', '', 'a Zoom session does not take a Meet room');
     await put('events/e-ms3', { title: 'Сессия Meet', project: 'p-ms', date: '2031-09-02', time: '10:00', call: 'meet' });
     assert.deepEqual([(await ev('e-ms3')).link, (await ev('e-ms3')).meetId], ['https://meet.google.com/rom-1', 'spaces/m1']);
@@ -4016,6 +4016,85 @@ test('a master: own Google and Zoom per project, sessions never take the owner\'
   } finally {
     ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_AUTH_URL', 'GOOGLE_TOKEN_URL', 'GOOGLE_MEET_ROOT', 'ZOOM_APP_ID', 'ZOOM_APP_SECRET', 'ZOOM_AUTH_ROOT', 'ZOOM_API_ROOT'].forEach((k) => { delete process.env[k]; });
     google.forgetAccess(); zoom.forgetAccess();
+    srvx.close();
+  }
+});
+
+test('a master: own project from an invite, the calendar by its iCal address, free slots, the sessions feed', async () => {
+  const db = require('../src/db'), master = require('../src/master'), clock = require('../src/clock');
+  const VI = { id: 777130, first_name: 'Вика', username: 'vika_master' };
+  let icsBody = '';
+  const srvx = http.createServer((req, res) => {
+    if (req.url === '/cal/good.ics') { res.setHeader('content-type', 'text/calendar'); return res.end(icsBody); }
+    if (req.url === '/cal/hop') { res.statusCode = 302; res.setHeader('location', 'http://169.254.169.254/latest'); return res.end(); }
+    res.statusCode = 404; res.end('no');
+  }).listen(0);
+  const root = 'http://127.0.0.1:' + srvx.address().port;
+  process.env.ICAL_HOSTS = '127.0.0.1';
+  try {
+    // the owner makes «a link for a master»; the person gets a project of their own and coordinates it
+    const mk = await call('POST', '/api/share/links', { token: ownerToken, json: { role: 'master' } });
+    assert.equal(mk.json.role, 'master');
+    let n = tgCalls.length;
+    await update(msg(VI, { text: '/start inv_' + mk.json.token }));
+    const mem = await db.getMember(String(VI.id));
+    assert.equal(mem.role, 'manager');
+    assert.equal(mem.projects.length, 1);
+    const pid = mem.projects[0], pd = await db.getDoc('projects', pid);
+    assert.deepEqual([pd.data.name, pd.data.master.on, pd.data.master.named], ['Вика', true, false]);
+    assert.ok(sinceMark(n, 'sendMessage').some((c) => String(c.params.chat_id) === String(VI.id) && /профиль мастера/.test(c.params.text)));
+    const vt = (await call('POST', '/api/auth/telegram', { json: { initData: initData(VI) } })).json.token;
+    assert.equal((await call('POST', '/api/share/links', { token: vt, json: { role: 'master' } })).status, 403, 'only the owner gives master links');
+    // she names it herself
+    assert.equal((await call('PATCH', '/api/db/projects/' + pid, { token: vt, json: { data: { name: 'Вика: коучинг', master: { named: true } } } })).status, 200);
+
+    // the calendar: only iCal hosts of known calendars, checked at once
+    assert.equal((await call('PUT', '/api/master/' + pid + '/ical', { token: vt, json: { url: 'https://evil.example/cal.ics' } })).json.error, 'bad_url');
+    assert.equal((await call('PUT', '/api/master/' + pid + '/ical', { token: vt, json: { url: root + '/cal/missing.ics' } })).json.error, 'unreadable');
+    assert.equal((await call('PUT', '/api/master/' + pid + '/ical', { token: vt, json: { url: root + '/cal/hop' } })).json.error, 'unreadable', 'no redirect to a host outside the list');
+    // Monday 2031-12-01 in Tbilisi: busy 11:00–11:30 in the calendar (a weekly repeat), a free «transparent» event at 10:00
+    icsBody = ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'UID:x1', 'DTSTART;TZID=Asia/Tbilisi:20311124T110000', 'DTEND;TZID=Asia/Tbilisi:20311124T113000', 'RRULE:FREQ=WEEKLY', 'END:VEVENT',
+      'BEGIN:VEVENT', 'UID:x2', 'DTSTART;TZID=Asia/Tbilisi:20311201T100000', 'DTEND;TZID=Asia/Tbilisi:20311201T110000', 'TRANSP:TRANSPARENT', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    const ok = await call('PUT', '/api/master/' + pid + '/ical', { token: vt, json: { url: root + '/cal/good.ics' } });
+    assert.equal(ok.status, 200);
+    assert.deepEqual([ok.json.ical.set, ok.json.ical.ok, ok.json.ical.n, ok.json.calendars[0].state], [true, true, 2, 'connected']);
+    assert.ok(!JSON.stringify(ok.json).includes('/cal/good.ics'), 'the secret address is never sent back');
+    assert.equal((await db.kvGet('master.ical.' + pid)).url, root + '/cal/good.ics');
+
+    // hours: Monday 10–14, sessions of 60 min, no break, no lead; a session of the project at 13:00 (app clock)
+    await call('PATCH', '/api/db/projects/' + pid, { token: vt, json: { data: { master: { tz: 'Asia/Tbilisi', min: 60, gap: 0, lead: 0, hours: { 1: { on: true, from: '10:00', to: '14:00' }, 2: { on: false }, 3: { on: false }, 4: { on: false }, 5: { on: false } } } } } });
+    const appTz = await clock.appTz(), at13 = clock.parts(clock.wallToMs('2031-12-01', '13:00', 'Asia/Tbilisi'), appTz);
+    await call('PUT', '/api/db/events/e-vi1', { token: vt, json: { data: { title: 'Сессия: Олег', project: pid, date: at13.d, time: at13.t, call: 'other' } } });
+    const now = clock.wallToMs('2031-11-30', '12:00', 'Asia/Tbilisi');
+    const fr = await master.slots(pid, (await db.getDoc('projects', pid)).data, 3, now);
+    assert.equal(fr.calendar, 'ok');
+    assert.deepEqual(fr.slots.map((s) => s.d + ' ' + s.t), ['2031-12-01 10:00', '2031-12-01 12:00']);
+    // a break of 30 minutes around busy times takes 10:00 (ends 11:00, the calendar is busy at 11:00) and 12:00 (13:00 session)
+    await call('PATCH', '/api/db/projects/' + pid, { token: vt, json: { data: { master: { gap: 30 } } } });
+    assert.deepEqual((await master.slots(pid, (await db.getDoc('projects', pid)).data, 3, now)).slots.map((s) => s.t), []);
+    const api = await call('GET', '/api/master/' + pid + '/slots?days=3', { token: vt });
+    assert.equal(api.status, 200);
+    assert.equal(api.json.tz, 'Asia/Tbilisi');
+
+    // the sessions as a calendar to subscribe to; a new link turns the old one off
+    const feed = (await call('GET', '/api/master/' + pid, { token: vt })).json.feed;
+    assert.match(feed, /^https:\/\/prooloog\.test\/cal\/[^/]+\/[A-Za-z0-9_-]{32}\.ics$/);
+    const path = feed.replace('https://prooloog.test', '');
+    const ics = await call('GET', path);
+    assert.equal(ics.status, 200);
+    assert.match(ics.text, /^BEGIN:VCALENDAR\r\n/);
+    assert.match(ics.text, /DTSTART:20311201T090000Z\r\nDTEND:20311201T100000Z\r\nSUMMARY:Сессия: Олег\r\n/);
+    assert.equal((await call('GET', path.replace(/[A-Za-z0-9_-]{4}\.ics$/, 'AAAA.ics'))).status, 404);
+    const feed2 = (await call('POST', '/api/master/' + pid + '/feed', { token: vt })).json.feed;
+    assert.notEqual(feed2, feed);
+    assert.equal((await call('GET', path)).status, 404);
+    assert.equal((await call('GET', feed2.replace('https://prooloog.test', ''))).status, 200);
+
+    // turning the calendar off
+    const off = await call('PUT', '/api/master/' + pid + '/ical', { token: vt, json: { url: '' } });
+    assert.deepEqual([off.json.ical.set, off.json.calendars[0].state], [false, 'ready']);
+  } finally {
+    delete process.env.ICAL_HOSTS;
     srvx.close();
   }
 });
