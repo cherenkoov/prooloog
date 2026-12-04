@@ -3753,6 +3753,38 @@ test('the host of a paid call: a link bound to one invoice, the meeting, who has
   for (const d of (await db.listDocs('messages')).filter((x) => x.data.src === 'offer' && /«Эфир с гостем»/.test(x.data.text))) await db.deleteDoc('messages', d.id);
 });
 
+test('/invoice without a file: invoices alone, a project to narrow the list, old copies hidden, more than eight shown', async () => {
+  const db = require('../src/db');
+  const to = (id, n) => sinceMark(n, 'sendMessage').map((c) => c.params).filter((p) => String(p.chat_id) === String(id));
+  const at = (k) => new Date(Date.UTC(2026, 10, 1, 0, k)).toISOString();
+  const made = [];
+  const put = async (id, project, title, kind, k) => { made.push(id); await db.setDoc('offers', id, { project, title, md: '# ' + title, token: ('T' + id).padEnd(16, 'x').slice(0, 16), kind, at: at(k), sent: [], answers: [] }); };
+  await put('of00000000e1', 'p-blog', 'Билет на эфир', 'invoice', 1);
+  for (let k = 0; k < 5; k++) await put('of00000000f' + k, 'p-blog', 'Оффер школы', 'offer', 10 + k);
+  for (let k = 0; k < 3; k++) await put('of00000000a' + k, 'p-blog', 'Счёт клиенту', 'invoice', 20 + k);
+  for (let k = 0; k < 9; k++) await put('of0000000b0' + k, 'p-blog', 'Документ ' + k, 'offer', 30 + k);
+  let n = tgCalls.length;
+  await update(msg(OWNER, { text: '/invoice' }));
+  let r = to(OWNER.id, n).pop(), titles = r.reply_markup.inline_keyboard.map((x) => x[0].text);
+  assert.deepEqual(titles.filter((t) => /Билет|Счёт клиенту/.test(t)), ['Счёт клиенту', 'Билет на эфир'], 'the ticket is no longer pushed out by later offers');
+  assert.ok(!titles.some((t) => /Оффер|Документ/.test(t)), '/invoice lists invoices alone');
+  assert.match(r.text, /^Счета:\n/);
+  assert.match(r.text, /У счёта на эфир там же кнопка «Страница ведущего»/);
+  assert.match(r.text, /Старые копии с тем же названием \(2\) скрыты: открывается последняя\./);
+  assert.equal(r.reply_markup.inline_keyboard.find((x) => x[0].text === 'Счёт клиенту')[0].callback_data, 'of:c:of00000000a2', 'the newest copy opens');
+  n = tgCalls.length;
+  await update(msg(OWNER, { text: '/offer' }));
+  r = to(OWNER.id, n).pop(); titles = r.reply_markup.inline_keyboard.map((x) => x[0].text);
+  assert.ok(titles.length > 8 && titles.includes('Билет на эфир') && titles.filter((t) => t === 'Оффер школы').length === 1);
+  n = tgCalls.length;
+  await update(msg(OWNER, { text: '/invoice блог' }));
+  assert.match(to(OWNER.id, n).pop().text, /^Счета проекта «Личный блог»:/);
+  n = tgCalls.length;
+  await update(msg(OWNER, { text: '/invoice нетакогопроекта' }));
+  assert.match(to(OWNER.id, n).pop().text, /^Не нашёл проект «нетакогопроекта»/);
+  for (const id of made) await db.deleteDoc('offers', id);
+});
+
 test('the map of a project: a .json file to the bot, a link for the work chat, the poll with names, a new file keeps the link and the answers', async () => {
   const db = require('../src/db');
   const GID = -1001234500777, CH = 'g1001234500777';
