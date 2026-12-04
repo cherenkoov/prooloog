@@ -12,6 +12,7 @@ const path = require('path');
 const express = require('express');
 const db = require('./db');
 const auth = require('./auth');
+const attend = require('./attend');
 
 const ROOT = path.join(__dirname, '..', 'public', 'kit');
 const NAME_RE = /^[a-z0-9-]{1,60}$/, FILE_RE = /^[A-Za-z0-9_.-]{1,80}\.(jpg|jpeg|png|webp|mp4|json|pdf)$/i, TASK_RE = /^[a-z0-9-]{1,40}$/;
@@ -29,13 +30,25 @@ function planOf(name) {
   if (c && c.mtime === st.mtimeMs) return c.plan;
   let j;
   try { j = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { console.error('[kit]', name, 'kit.json:', e.message); return null; }
-  const plan = { title: one(j.title, 120), lead: one(j.lead, 400), button: one(j.button, 40), open: one(j.open, 200), project: one(j.project, 120), tasks: new Set((Array.isArray(j.tasks) ? j.tasks : []).map((t) => isObj(t) ? String(t.id) : '').filter((id) => TASK_RE.test(id))) };
+  const plan = { title: one(j.title, 120), lead: one(j.lead, 400), button: one(j.button, 40), open: one(j.open, 200), project: (Array.isArray(j.project) ? j.project : [j.project]).map((x) => one(x, 120)).filter(Boolean), tasks: new Set((Array.isArray(j.tasks) ? j.tasks : []).map((t) => isObj(t) ? String(t.id) : '').filter((id) => TASK_RE.test(id))) };
   plans.set(name, { mtime: st.mtimeMs, plan });
   return plan;
 }
 
+// letter case, ё and spaces aside
+const norm = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
+// the names of the project's team, as the dashboard knows them: those who went through its form, or whose card says so
+async function projectTeam(plan) {
+  const p = await projectOf(plan);
+  if (!p) return { project: '', names: [] };
+  const names = [...new Set((await attend.team(p.id)).map((x) => one(x.name || (x.username ? '@' + x.username : ''), 40)).filter(Boolean))];
+  return { project: one(p.data.name, 80), names };
+}
 const view = (d) => ({ tasks: isObj(d.tasks) ? d.tasks : {}, team: Array.isArray(d.team) ? d.team : [], account: typeof d.account === 'string' ? d.account : '', log: Array.isArray(d.log) ? d.log.slice(-20) : [], at: d.at || '' });
-async function stateOf(name) { const doc = await db.getDoc('kits', name); return view(doc ? doc.data : {}); }
+async function stateOf(name) {
+  const doc = await db.getDoc('kits', name), pt = await projectTeam(planOf(name));
+  return Object.assign(view(doc ? doc.data : {}), { project: pt.project, projectTeam: pt.names });
+}
 
 // Who is marking: their Telegram name when the page runs inside Telegram, otherwise the name they gave.
 function who(body) {
@@ -46,7 +59,7 @@ function who(body) {
 
 // One change from the page. Returns the new state, or { error } in the words the page shows.
 async function change(name, plan, body, by) {
-  const at = new Date().toISOString();
+  const at = new Date().toISOString(), pt = await projectTeam(plan);
   let err = null;
   const next = await db.mutateDoc('kits', name, (d) => {
     const s = view(d);
@@ -60,7 +73,7 @@ async function change(name, plan, body, by) {
       if (typeof body.done === 'boolean' && body.done !== !!t.done) { t.done = body.done; note((body.done ? 'Сделано: ' : 'Снова в работе: ') + id); }
       if (typeof body.who === 'string') {
         const w = one(body.who, 40);
-        if (w && !s.team.includes(w)) { err = 'Сначала добавьте этого человека в команду'; return d; }
+        if (w && !s.team.includes(w) && !pt.names.includes(w)) { err = 'Сначала добавьте этого человека в команду'; return d; }
         if (w !== (t.who || '')) { t.who = w; note((w ? 'Ответственный ' + w + ': ' : 'Без ответственного: ') + id); }
       }
       t.at = at; t.by = by.name;
@@ -68,10 +81,11 @@ async function change(name, plan, body, by) {
     } else if (body.op === 'team') {
       const add = one(body.add, 40), del = one(body.remove, 40);
       if (add) {
-        if (s.team.includes(add)) { err = 'Такое имя уже есть'; return d; }
+        if (s.team.includes(add) || pt.names.includes(add)) { err = 'Такое имя уже есть'; return d; }
         if (s.team.length >= MAX_TEAM) { err = 'В команде уже ' + MAX_TEAM + ' человек'; return d; }
         s.team.push(add); note('В команду добавлен(а) ' + add);
       } else if (del) {
+        if (pt.names.includes(del)) { err = 'Этот человек в команде проекта «' + pt.project + '»: убрать его можно в дэшборде'; return d; }
         if (!s.team.includes(del)) { err = 'Такого имени нет'; return d; }
         s.team = s.team.filter((x) => x !== del);
         Object.values(s.tasks).forEach((t) => { if (isObj(t) && t.who === del) t.who = ''; });
@@ -86,7 +100,7 @@ async function change(name, plan, body, by) {
     s.at = at;
     return s;
   });
-  return err ? { error: err } : view(next.data);
+  return err ? { error: err } : Object.assign(view(next.data), { project: pt.project, projectTeam: pt.names });
 }
 
 function routes(app, limiter) {
@@ -141,13 +155,15 @@ const say = (chat, html, markup) => T.tg('sendMessage', { chat_id: chat, text: h
 const person = (u) => one(auth.fullName(u || {}) || (u && u.username ? '@' + u.username : ''), 60) || 'Без имени';
 const exists = (name) => NAME_RE.test(name) && fs.existsSync(path.join(ROOT, name, 'index.html'));
 
-// the project a kit belongs to: kit.json names it by id or by its name
+// the project a kit belongs to: kit.json names it by id or by its name ("project": one, or a list of the names it goes by)
 async function projectOf(plan) {
-  if (!plan || !plan.project) return null;
-  const byId = await db.getDoc('projects', plan.project).catch(() => null);
-  if (byId) return byId;
-  const want = plan.project.toLowerCase();
-  return (await db.listDocs('projects')).find((p) => String((p.data && p.data.name) || '').trim().toLowerCase() === want) || null;
+  if (!plan || !plan.project.length) return null;
+  for (const id of plan.project) {
+    const byId = await db.getDoc('projects', id).catch(() => null);
+    if (byId) return byId;
+  }
+  const want = plan.project.map(norm);
+  return (await db.listDocs('projects')).find((p) => want.includes(norm(p.data && p.data.name))) || null;
 }
 
 async function start(m, name) {
