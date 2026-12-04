@@ -3753,6 +3753,85 @@ test('the host of a paid call: a link bound to one invoice, the meeting, who has
   for (const d of (await db.listDocs('messages')).filter((x) => x.data.src === 'offer' && /«Эфир с гостем»/.test(x.data.text))) await db.deleteDoc('messages', d.id);
 });
 
+test('/invoice without a file: invoices alone, a project to narrow the list, old copies hidden, more than eight shown', async () => {
+  const db = require('../src/db');
+  const to = (id, n) => sinceMark(n, 'sendMessage').map((c) => c.params).filter((p) => String(p.chat_id) === String(id));
+  const at = (k) => new Date(Date.UTC(2026, 10, 1, 0, k)).toISOString();
+  const made = [];
+  const put = async (id, project, title, kind, k) => { made.push(id); await db.setDoc('offers', id, { project, title, md: '# ' + title, token: ('T' + id).padEnd(16, 'x').slice(0, 16), kind, at: at(k), sent: [], answers: [] }); };
+  await put('of00000000e1', 'p-blog', 'Билет на эфир', 'invoice', 1);
+  for (let k = 0; k < 5; k++) await put('of00000000f' + k, 'p-blog', 'Оффер школы', 'offer', 10 + k);
+  for (let k = 0; k < 3; k++) await put('of00000000a' + k, 'p-blog', 'Счёт клиенту', 'invoice', 20 + k);
+  for (let k = 0; k < 9; k++) await put('of0000000b0' + k, 'p-blog', 'Документ ' + k, 'offer', 30 + k);
+  let n = tgCalls.length;
+  await update(msg(OWNER, { text: '/invoice' }));
+  let r = to(OWNER.id, n).pop(), titles = r.reply_markup.inline_keyboard.map((x) => x[0].text);
+  assert.deepEqual(titles.filter((t) => /Билет|Счёт клиенту/.test(t)), ['Счёт клиенту', 'Билет на эфир'], 'the ticket is no longer pushed out by later offers');
+  assert.ok(!titles.some((t) => /Оффер|Документ/.test(t)), '/invoice lists invoices alone');
+  assert.match(r.text, /^Счета:\n/);
+  assert.match(r.text, /У счёта на эфир там же кнопка «Страница ведущего»/);
+  assert.match(r.text, /Старые копии с тем же названием \(2\) скрыты: открывается последняя\./);
+  assert.equal(r.reply_markup.inline_keyboard.find((x) => x[0].text === 'Счёт клиенту')[0].callback_data, 'of:c:of00000000a2', 'the newest copy opens');
+  n = tgCalls.length;
+  await update(msg(OWNER, { text: '/offer' }));
+  r = to(OWNER.id, n).pop(); titles = r.reply_markup.inline_keyboard.map((x) => x[0].text);
+  assert.ok(titles.length > 8 && titles.includes('Билет на эфир') && titles.filter((t) => t === 'Оффер школы').length === 1);
+  n = tgCalls.length;
+  await update(msg(OWNER, { text: '/invoice блог' }));
+  assert.match(to(OWNER.id, n).pop().text, /^Счета проекта «Личный блог»:/);
+  n = tgCalls.length;
+  await update(msg(OWNER, { text: '/invoice нетакогопроекта' }));
+  assert.match(to(OWNER.id, n).pop().text, /^Не нашёл проект «нетакогопроекта»/);
+  for (const id of made) await db.deleteDoc('offers', id);
+});
+
+test('a ticket tied to a meeting: the date on the page, reminders for whoever paid, the call link only once the payment is confirmed', async () => {
+  const db = require('../src/db'), clock = require('../src/clock'), remind = require('../src/remind');
+  const to = (id, n) => sinceMark(n, 'sendMessage').map((c) => c.params).filter((p) => String(p.chat_id) === String(id));
+  const tz = await clock.appTz(), day = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+  const ID = 'of00000000c7', TOKEN = 'RRRRRRRRRRRRRRRR', EV = 'ev-ticket-1';
+  await db.setDoc('events', EV, { project: 'p-blog', title: 'Эфир', date: day, time: '12:30', link: 'https://zoom.us/j/55', repeat: '', until: '', rem: [] });
+  await db.setDoc('offers', ID, { project: 'p-blog', title: 'Билет', md: '# Билет\n\n**К оплате: 12 USD**\n\n## После оплаты\n\nСсылка: https://zoom.us/j/55', token: TOKEN, kind: 'invoice', at: new Date().toISOString(), sent: [], answers: [] });
+  const LIDA = { id: 777821, first_name: 'Лида' }, page = (path, body) => call('POST', '/api/offer/' + TOKEN + path, { json: Object.assign({ initData: initData(LIDA) }, body || {}) });
+  // not tied yet: no date on the page
+  assert.equal((await page('/me')).json.event, undefined);
+  await update(tap(OWNER, 'of:E:' + ID + ':' + EV));
+  let me = (await page('/me')).json;
+  assert.deepEqual([me.event.ms, me.event.t, me.event.timed, me.event.remind], [clock.wallToMs(day, '12:30', tz), '12:30', true, false]);
+  assert.equal(JSON.stringify(me.event).includes('zoom'), false, 'the page never carries the link to the call');
+  // a reminder before paying is refused
+  assert.deepEqual([(await page('/remind', { on: true })).status, (await page('/remind', { on: true })).json.error], [400, 'not_paid']);
+  // a marked transfer: reminders of the time, without the link
+  await page('/answer', { kind: 'paid', text: 'Россия: 1234' });
+  let n = tgCalls.length;
+  me = (await page('/remind', { on: true })).json;
+  assert.equal(me.event.remind, true);
+  let sub = (await db.getDoc('evsubs', EV + '-' + LIDA.id)).data;
+  assert.deepEqual([sub.buyer, sub.nolink, sub.rem], [ID, true, [1440, 60]]);
+  assert.match(to(LIDA.id, n).pop().text, /^Напомню об эфире «Билет» за день и за час до начала: .*\. Ссылку на созвон пришлю, когда организатор подтвердит оплату\./);
+  const start = clock.wallToMs(day, '12:30', tz);
+  n = tgCalls.length;
+  await remind.tick(start - 60 * 60000 + 1000);
+  await remind.tick(start - 5 * 60000 + 1000);
+  let got = to(LIDA.id, n).map((p) => p.text);
+  assert.equal(got.length, 1, 'an hour before, and nothing five minutes before');
+  assert.doesNotMatch(got[0], /zoom\.us/);
+  // the coordinator confirms the transfer: from now on the reminder carries the link
+  const n0 = tgCalls.length;
+  await update(tap(OWNER, 'of:k:' + ID + ':' + LIDA.id));
+  assert.equal((await db.getDoc('evsubs', EV + '-' + LIDA.id)).data.nolink, false);
+  assert.match(to(LIDA.id, n0).map((p) => p.text).join('\n'), /Оплата счёта «Билет» получена\. Спасибо!\n\nСсылка: https:\/\/zoom\.us\/j\/55/);
+  n = tgCalls.length;
+  await remind.tick(start - 5 * 60000 + 2000);
+  assert.match(to(LIDA.id, n).map((p) => p.text).join('\n'), /zoom\.us\/j\/55/);
+  // switched off: the subscription is gone; a host's subscription is never taken by a buyer's switch
+  me = (await page('/remind', { on: false })).json;
+  assert.equal(me.event.remind, false);
+  assert.equal(await db.getDoc('evsubs', EV + '-' + LIDA.id), null);
+  await db.deleteDoc('offers', ID); await db.deleteDoc('events', EV);
+  for (const d of (await db.listDocs('messages')).filter((x) => x.data.src === 'offer' && /«Билет»/.test(x.data.text))) await db.deleteDoc('messages', d.id);
+});
+
 test('the map of a project: a .json file to the bot, a link for the work chat, the poll with names, a new file keeps the link and the answers', async () => {
   const db = require('../src/db');
   const GID = -1001234500777, CH = 'g1001234500777';
