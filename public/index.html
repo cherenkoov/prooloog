@@ -1675,7 +1675,7 @@ function taskCard(t){
   var p=P(t.project),m=t.milestone?byId(S.milestones,t.milestone):null,tc=t.contact?byId(S.contacts,t.contact):null;
   var late=t.status!=='done'&&validDate(t.due)&&t.due<today(),av=recAva('tasks',t);
   return '<div class="kc tk" role="button" tabindex="0" data-act="edit" data-kind="task" data-id="'+esc(t.id)+'" style="--pc:'+pc(t.project)+'"><div class="kc-t'+(t.status==='done'?' is-done':'')+'">'+esc(t.title)+'</div>'+
-    (av||(ui.project==='all'&&p)||validDate(t.due)||m||tc?'<div class="kc-m">'+av+(ui.project==='all'&&p?'<span class="chip">'+esc(p.name)+'</span>':'')+(validDate(t.due)?'<span class="due'+(late?' late':'')+'">'+esc(dueT(t))+'</span>':'')+(m?'<span class="msn">'+esc(m.title)+'</span>':'')+(tc?'<span class="who">'+esc(tc.name||'Контакт')+'</span>':'')+'</div>':'')+'</div>';
+    (av||(ui.project==='all'&&p)||validDate(t.due)||m||tc||t.from?'<div class="kc-m">'+av+(ui.project==='all'&&p?'<span class="chip">'+esc(p.name)+'</span>':'')+(validDate(t.due)?'<span class="due'+(late?' late':'')+'">'+esc(dueT(t))+'</span>':'')+(m?'<span class="msn">'+esc(m.title)+'</span>':'')+taskWho(t,tc)+'</div>':'')+'</div>';
 }
 function projCard(p){
   var ms=nearMs(p.id),n=openCount(p.id);
@@ -1954,7 +1954,16 @@ function cOpts(project,cur){
   var all=S.contacts.slice().sort(byName),inP=all.filter(function(c){return cProjects(c).indexOf(project)>=0}),rest=all.filter(function(c){return inP.indexOf(c)<0});
   return [['','Без контакта']].concat(inP.map(function(c){return [c.id,c.name||'Без имени']}),rest.map(function(c){return [c.id,(c.name||'Без имени')+(inP.length?' · другой проект':'')]}));
 }
-function who(m){var c=m.contact?byId(S.contacts,m.contact):null;return c?c.name:(m.from||'Без имени')}
+// a task's co-responsible: the contact, or the name of the person whose message the task came from
+function taskWho(t,c){var n=c?(c.name||'Контакт'):(t.from||'');if(!n)return '';return '<span class="who" title="'+esc((t.from?'Из сообщения: '+t.from+'. ':'')+'Соответственный: '+n)+'">'+(t.from?'✉ ':'')+esc(n)+'</span>'}
+function who(m){var c=m.contact?byId(S.contacts,m.contact):null;return c?c.name:(m.from||m.by||'Без имени')}
+// the person a message came from, as a contact: the one it is tied to, or one with the same Telegram name or the same name
+function senderContact(m){
+  if(m.contact&&byId(S.contacts,m.contact))return m.contact;
+  var raw=String(m.from||m.by||''),u=(raw.match(/@([A-Za-z0-9_]{3,32})/)||[])[1]||'',n=raw.replace(/\s*\(.*\)\s*$/,'').trim().toLowerCase().replace(/ё/g,'е');
+  var c=S.contacts.find(function(x){return (u&&String(x.tg||'').replace(/^@/,'').toLowerCase()===u.toLowerCase())||(n&&String(x.name||'').trim().toLowerCase().replace(/ё/g,'е')===n)});
+  return c?c.id:'';
+}
 function excerpt(s,n){s=String(s||'');return s.length>n?s.slice(0,n).replace(/\s+$/,'')+'…':s}
 function tgUser(s){var m=String(s||'').trim().replace(/^https?:\/\/t\.me\//i,'').replace(/^@/,'');return /^[A-Za-z0-9_]{3,32}$/.test(m)?m:''}
 function waNum(s){var d=String(s||'').replace(/\D/g,'');return d.length>=7&&d.length<=15?d:''}
@@ -3290,7 +3299,7 @@ function taskLi(t){
 }
 function planCard(t,showDate){
   var p=P(t.project),done=t.status==='done',c=t.contact?byId(S.contacts,t.contact):null,late=!done&&validDate(t.due)&&t.due<today();
-  var meta=recAva('tasks',t)+(showDate&&validDate(t.due)?'<span class="due'+(late?' late':'')+'">'+esc(dueT(t))+'</span>':(validDate(t.due)&&postClock(t.time)?'<span class="due">'+esc(t.time)+'</span>':''))+(ui.project==='all'&&p?'<span class="chip">'+esc(p.name)+'</span>':'')+(c?'<span class="who">'+esc(c.name||'Контакт')+'</span>':'');
+  var meta=recAva('tasks',t)+(showDate&&validDate(t.due)?'<span class="due'+(late?' late':'')+'">'+esc(dueT(t))+'</span>':(validDate(t.due)&&postClock(t.time)?'<span class="due">'+esc(t.time)+'</span>':''))+(ui.project==='all'&&p?'<span class="chip">'+esc(p.name)+'</span>':'')+taskWho(t,c);
   return '<div class="kc pl-c'+(done?' is-off':'')+'" role="button" tabindex="0" data-act="edit" data-kind="task" data-id="'+esc(t.id)+'" style="--pc:'+pc(t.project)+'"><div class="pl-r"><button class="ck rnd w'+(done?' on':'')+'" data-act="tg-task" data-id="'+esc(t.id)+'" aria-label="'+(done?'Вернуть задачу в работу':'Задача готова')+'"></button><span class="kc-t'+(done?' is-done':'')+'">'+esc(t.title)+'</span></div>'+(meta?'<div class="kc-m">'+meta+'</div>':'')+'</div>';
 }
 function planCol(key,head,tasks,addDate,cls,showDate){
@@ -4204,7 +4213,7 @@ function formTask(id,pre){
     '<div class="f2">'+fld('Проект',sel('project',projOpts(),t.project))+fld('Статус',sel('status',TSO.map(function(s){return [s,TS[s]]}),t.status))+'</div>'+
     '<div class="f2">'+fld('Срок',inp('due',t.due,'type="date"'))+fld('Время, если нужно',inp('time',postClock(t.time),'type="time" step="300"'))+'</div>'+
     fld('Верста',sel('milestone',msOpts(t.project),t.milestone||''))+
-    (hasC?fld('С кем связана задача',sel('contact',cOpts(t.project,t.contact),byId(S.contacts,t.contact)?t.contact:'')):'')+
+    (hasC?fld('Соответственный (с кем задача)',sel('contact',cOpts(t.project,t.contact),byId(S.contacts,t.contact)?t.contact:''))+(t.from?'<p class="mute" style="margin:-4px 0 10px;font-size:13px">Из сообщения: '+esc(t.from)+'</p>':''):'')+
     fld('Заметки',ta('notes',t.notes,3))+(pre&&pre.inbox?'<input type="hidden" id="f-inbox" name="inbox" value="'+esc(pre.inbox)+'">':'')),
     function(b){var ps=b.querySelector('#f-project');ps.addEventListener('change',function(){b.querySelector('#f-milestone').innerHTML=optsHtml(msOpts(ps.value),'');var cs=b.querySelector('#f-contact');if(cs){var cv=cs.value;cs.innerHTML=optsHtml(cOpts(ps.value,cv),cv)}})},!id);
 }
@@ -4603,13 +4612,15 @@ function viewMessage(id,over){
 function applyProposal(id){
   var m=byId(S.messages,id);if(ui.ro)return;
   if(!m){toast('Сообщение ещё сохраняется. Попробуй через пару секунд');return}
-  var items=propItems(m),box=$('#chgs'),applied=[],p=P(m.project),name=who(m),now=new Date().toISOString();
+  var items=propItems(m),box=$('#chgs'),applied=[],p=P(m.project),name=who(m),now=new Date().toISOString(),sender=senderContact(m);
   var projPatch={},msgPatch={},tOrder=maxOrder(S.tasks),mOrder=maxOrder(S.milestones);
   // where the chosen records move: a task keeps its milestone only when both end up in one project
   var moved={},picked=function(i){var cb=box?box.querySelector('input[data-i="'+i+'"]'):null;return !!cb&&cb.checked&&!cb.disabled};
   items.forEach(function(it,i){if(it.t==='mv'&&picked(i)&&itemView(it,m).ok)moved[it.c+'/'+it.id]=it.to});
   var endsIn=function(c,r){return moved[c+'/'+r.id]||r.project};
-  items.forEach(function(it,i){
+  // a new contact goes first, so the tasks of the same review get it as their co-responsible
+  var order=items.map(function(it,i){return i}).sort(function(a,b){return (items[b].t==='ct')-(items[a].t==='ct')||a-b});
+  order.forEach(function(i){var it=items[i];
     var cb=box?box.querySelector('input[data-i="'+i+'"]'):null;
     if(!cb||!cb.checked||cb.disabled)return;
     var v=itemView(it,m),q,cid;if(!v.ok)return;
@@ -4622,12 +4633,13 @@ function applyProposal(id){
         else{patch(it.c,q.id,{project:it.to});if(it.c==='milestones')S.tasks.forEach(function(t){if(t.milestone===q.id&&endsIn('tasks',t)!==it.to)patch('tasks',t.id,{milestone:''})})}
         applied.push('Перенос в «'+P(it.to).name+'»: '+mvTitle(it.c,q));break;
       case 'st':projPatch.status=it.to;applied.push('Статус проекта: '+ST[it.to]);break;
-      case 'task':tOrder++;put('tasks',uid('t'),{title:it.title,project:m.project,status:'todo',due:validDate(it.due)?it.due:'',milestone:'',notes:'Из сообщения: '+name+', '+fmt(m.date),order:tOrder});applied.push('Задача: '+it.title);break;
+      case 'task':if(!sender&&(m.from||m.by)){var sn=String(m.from||m.by).replace(/\s*\(.*\)\s*$/,'').trim().slice(0,80),su=(String(m.from||'').match(/@([A-Za-z0-9_]{3,32})/)||[])[1]||'';if(sn){sender=uid('c');put('contacts',sender,{name:sn,role:'',tg:su?'@'+su:'',phone:'',email:'',projects:[m.project],notes:'Автор сообщения от '+fmt(m.date)});msgPatch.contact=sender;applied.push('Контакт: '+sn)}}
+        tOrder++;put('tasks',uid('t'),{title:it.title,project:m.project,status:'todo',due:validDate(it.due)?it.due:'',milestone:'',contact:sender,from:name,msg:m.id,notes:'Из сообщения: '+name+', '+fmt(m.date),order:tOrder});applied.push('Задача: '+it.title+' · соответственный: '+name);break;
       case 'msd':q=byId(S.milestones,it.id);patch('milestones',it.id,{date:it.to});applied.push('Верста «'+q.title+'»: '+(validDate(q.date)?fmt(q.date):'без даты')+' → '+fmt(it.to));break;
       case 'msn':mOrder++;put('milestones',uid('m'),{title:it.title,project:m.project,date:validDate(it.date)?it.date:'',done:false,order:mOrder});applied.push('Новая верста: '+it.title);break;
       case 'ev':put('events',uid('e'),{title:it.title,project:m.project,date:it.date,time:it.time||'',repeat:'',until:''});applied.push('Событие: '+it.title+', '+fmt(it.date));break;
       case 'cm':put('log',uid('l'),{project:m.project,text:it.text,tag:it.tag||'decision',at:now});applied.push('Комментарий: '+excerpt(it.text,80));break;
-      case 'ct':cid=uid('c');put('contacts',cid,{name:it.name,role:it.role||'',tg:it.tg||'',phone:'',email:'',projects:[m.project],notes:''});msgPatch.contact=cid;msgPatch.from='';applied.push('Контакт: '+it.name);break;
+      case 'ct':cid=uid('c');put('contacts',cid,{name:it.name,role:it.role||'',tg:it.tg||'',phone:'',email:'',projects:[m.project],notes:''});msgPatch.contact=cid;msgPatch.from='';sender=cid;name=it.name;applied.push('Контакт: '+it.name);break;
     }
   });
   if(p&&Object.keys(projPatch).length)patch('projects',p.id,projPatch);
