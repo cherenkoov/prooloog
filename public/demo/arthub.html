@@ -127,6 +127,7 @@ nav.bottom button{border:2px solid var(--ink);background:var(--white);font:700 1
 nav.bottom button[aria-current="page"]{background:var(--teal)}
 nav.bottom .badge{position:absolute;top:-9px;right:6px;background:var(--magenta);color:var(--ink);border:2px solid var(--ink);border-radius:5px;font-size:12px;padding:0 5px;line-height:17px}
 [hidden]{display:none!important}
+@media (max-width:440px){nav.bottom div{gap:5px}nav.bottom button{font-size:11.5px;letter-spacing:0;padding:10px 0}}
 @media (max-width:520px){.funnel .f{grid-template-columns:110px 1fr 32px}.card h2{font-size:28px}.card{padding:14px}}
 </style>
 </head>
@@ -136,7 +137,7 @@ nav.bottom .badge{position:absolute;top:-9px;right:6px;background:var(--magenta)
     <div class="brand">ArtHub<small><span>Танцы</span><span>Аренда</span><span>Фото</span> школа · прототип</small></div>
     <div class="seg" role="group" aria-label="Роль" id="roles"></div>
   </header>
-  <p class="note">Кликабельный прототип с техническим дизайном: он показывает, как работает школа, а не как она будет выглядеть. Преподаватели, ученики, цены и расписание вымышлены. Всё, что вы меняете, хранится только в этом браузере. <button type="button" class="btn ghost small" id="reset">Сбросить демо</button></p>
+  <p class="note">Кликабельный прототип: он показывает, как работает школа. Залы, направления и цены настоящие, а преподаватели, ученики и расписание вымышлены. Всё, что вы меняете, хранится только в этом браузере. <button type="button" class="btn ghost small" id="reset">Сбросить демо</button></p>
   <main id="view"></main>
 </div>
 <nav class="bottom" aria-label="Разделы"><div id="nav"></div></nav>
@@ -148,34 +149,82 @@ nav.bottom .badge{position:absolute;top:-9px;right:6px;background:var(--magenta)
 const ROLES = [
   { id: 'student', name: 'Ученик', me: 's1' },
   { id: 'teacher', name: 'Преподаватель', me: 't1' },
+  { id: 'renter', name: 'Арендатор', me: 'h1' },
   { id: 'admin', name: 'Администратор', me: 'a1' },
   { id: 'owner', name: 'Владелец', me: 'o1' },
 ];
-const DIRS = ['Латина', 'Бачата', 'Контемп', 'Хип-хоп', 'Хорео', 'Балет', 'Растяжка'];
-const AGES = { kids: 'Дети 6–12', teens: 'Подростки', adults: 'Взрослые' };
+const DIRS = ['Латина соло', 'Хай хилс', 'Хореография', 'Контемп', 'Брейкинг', 'Йога', 'Бачата'];
+const AGES = { kids6: 'Дети 6–8', kids9: 'Дети 9–12', teens: 'Подростки', adults: 'Взрослые' };
+const isKids = (a) => a === 'kids6' || a === 'kids9';
 const LEVELS = { start: 'С нуля', mid: 'Продолжающие', pro: 'Профи' };
-const TYPES = { group: 'Группа', private: 'Персональное', workshop: 'Мастер-класс', rent: 'Аренда зала', shoot: 'Съёмка' };
-const COLORS = { group: 'var(--c-group)', workshop: 'var(--c-group)', private: 'var(--c-private)', rent: 'var(--c-rent)', shoot: 'var(--c-shoot)' };
-const HEX = { group: '#00c2cb', workshop: '#00c2cb', private: '#ff2bd6', rent: '#ffd400', shoot: '#0b0b0b' };
+const TYPES = { group: 'Группа', private: 'Персональное', workshop: 'Мастер-класс', rent: 'Аренда зала', event: 'Мероприятие', shoot: 'Фотосъёмка', cyclo: 'Циклорама' };
+const HEX = { group: '#00c2cb', workshop: '#00c2cb', private: '#ff2bd6', rent: '#ffd400', event: '#ffd400', shoot: '#0b0b0b', cyclo: '#0b0b0b' };
 // Short codes for the week view, where a column is too narrow for words.
-const CODE = { 'Латина': 'ЛАТ', 'Бачата': 'БАЧ', 'Контемп': 'КНТ', 'Хип-хоп': 'ХИП', 'Хорео': 'ХОР', 'Балет': 'БАЛ', 'Растяжка': 'РСТ' };
-const AGE1 = { kids: 'Д', teens: 'П', adults: 'В' };
-const ROOM1 = { r1: 'Б', r2: 'М', r3: 'Ф' };
+const CODE = { 'Латина соло': 'ЛАТ', 'Хай хилс': 'ХИЛ', 'Хореография': 'ХОР', 'Контемп': 'КНТ', 'Брейкинг': 'БРК', 'Йога': 'ЙОГ', 'Бачата': 'БАЧ', 'Растяжка': 'РСТ' };
+const AGE1 = { kids6: 'Д6', kids9: 'Д9', teens: 'П', adults: 'В' };
+const ROOM1 = { r1: 'W', r2: 'B', r3: 'G' };
 function shortOf(s) {
   if (s.kind === 'rent') return { sym: '▣', code: 'АР', sub: '' };
+  if (s.kind === 'event') return { sym: '◆', code: 'ИВ', sub: '' };
   if (s.kind === 'shoot') return { sym: '◉', code: 'ФТ', sub: '' };
+  if (s.kind === 'cyclo') return { sym: '◉', code: 'ЦК', sub: '' };
   if (s.kind === 'private') { const t = person(s.teacher); return { sym: '★', code: CODE[(t.dirs || [])[0]] || 'ПЕРС', sub: '' }; }
   const c = cls(s.cls); return { sym: s.kind === 'workshop' ? '✦' : '', code: CODE[c.dir] || c.dir.slice(0, 3).toUpperCase(), sub: AGE1[c.age] };
 }
 const WD = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 const RQ = { new: ['Новая', 'wait'], accepted: ['Записан', 'ok'], trial: ['Был на пробном', 'ok'], paid: ['Оплатил', 'ok'], declined: ['Отказ', 'no'], moved: ['Предложено другое время', 'wait'] };
 
+// ArtHub price list (GEL). Real numbers from the studio; everything else in the demo is invented.
+const PASSES = [
+  { id: 'trial', title: 'Пробное занятие', price: 15, note: 'Одно на направление' },
+  { id: 'single', title: 'Разовое занятие', price: 45 },
+  { id: 'm8', title: '8 занятий в месяц', price: 200, note: 'Одно направление' },
+  { id: 'm8mix', title: '8 занятий в месяц, микс', price: 220, note: 'Любые направления' },
+  { id: 'q24', title: '24 занятия на 3 месяца', price: 500, note: 'Одно направление' },
+  { id: 'q24all', title: '24 занятия на 3 месяца, все', price: 550, note: 'Любые направления' },
+  { id: 'unl', title: 'Безлимит на месяц', price: 450, note: 'Все группы + безлимитный ODS' },
+];
+const TRIAL_DISCOUNT = 0.10; // pass bought on the day of the trial
+const ODS_PRICE = 10; // dance coworking, per person per day
+const RENT = { // per hour
+  rent: { r1: 70, r2: 60, r3: 60 },
+  morning: { r1: 35, r2: 30 }, // 8:00–14:00, WHITE and BLACK only
+  regularOff: 10, // 8+ hours a month
+  shoot: 90, event: 120, cyclo: 110,
+};
+const PACKS = [{ h: 5, price: 400 }, { h: 10, price: 700 }, { h: 20, price: 1200 }];
+const RENT_TYPES = { rent: 'Репетиция / занятие', shoot: 'Фотосъёмка', event: 'Мероприятие', cyclo: 'Циклорама (BLACK)' };
+
+// Price of a booking: walks it in 30-minute steps so a slot that crosses 14:00 is priced fairly.
+function rentPrice(rid, type, start, min, regular) {
+  if (type === 'cyclo' && rid !== 'r2') return { total: 0, lines: [], error: 'Циклорама есть только в BLACK' };
+  const parts = {};
+  for (let t = 0; t < min; t += 30) {
+    const h = new Date(+start + t * 60e3).getHours();
+    let label, rate;
+    if (type === 'rent') {
+      if (h >= 8 && h < 14 && RENT.morning[rid]) { label = 'Утро до 14:00, −50%'; rate = RENT.morning[rid]; }
+      else if (regular) { label = 'Постоянный арендатор'; rate = RENT.rent[rid] - RENT.regularOff; }
+      else { label = 'Аренда'; rate = RENT.rent[rid]; }
+    } else { label = RENT_TYPES[type]; rate = RENT[type]; }
+    const k = label + '|' + rate; parts[k] = (parts[k] || 0) + 0.5;
+  }
+  const lines = Object.entries(parts).map(([k, h]) => { const [label, rate] = k.split('|'); return { label, rate: +rate, h, sum: h * rate }; });
+  return { total: lines.reduce((a, l) => a + l.sum, 0), lines };
+}
+
 function seed() {
+  const B = (id, type, room, day, at, min, title, extra) => {
+    const b = { id, type, room, day, at, min, title, ...extra };
+    if (type !== 'private') b.price = rentPrice(room, type, (() => { const [h, m] = at.split(':'); const d = new Date(); d.setHours(+h, +m, 0, 0); return d; })(), min, !!b.regular).total;
+    return b;
+  };
+  const x = (n, from) => Array.from({ length: n }, (_, i) => 'x' + (from + i));
   return {
     rooms: [
-      { id: 'r1', title: 'Большой зал', cap: 20 },
-      { id: 'r2', title: 'Малый зал', cap: 10 },
-      { id: 'r3', title: 'Фотостудия', cap: 8 },
+      { id: 'r1', title: 'WHITE', size: '120 м²', about: 'Большой зал с панорамным окном', cap: 25, color: '#ffffff' },
+      { id: 'r2', title: 'BLACK', size: '60 м²', about: 'Чёрный зал с циклорамой 6×6 м для съёмок', cap: 12, color: '#0b0b0b' },
+      { id: 'r3', title: 'GREY', size: '50 м²', about: 'Зал с видом на горы', cap: 10, color: '#b9b4a6' },
     ],
     people: {
       s1: { name: 'Аня Петрова', role: 'student', phone: '+995 5xx xx xx 11', src: 'Instagram' },
@@ -183,48 +232,64 @@ function seed() {
       s3: { name: 'Лиза Ким', role: 'student', src: 'Сарафан' },
       s4: { name: 'Мама Саши (8 лет)', role: 'student', src: 'Instagram' },
       s5: { name: 'Нино Беридзе', role: 'student', src: 'Таргет' },
-      t1: { name: 'Марина Волкова', role: 'teacher', dirs: ['Контемп', 'Растяжка'], color: '#ff2bd6', bio: 'Современный танец 12 лет, ставит номера для детей и взрослых. Помогает раскрепоститься тем, кто «никогда не танцевал».', hours: { 1: [10, 14], 3: [10, 14], 5: [12, 16] } },
-      t2: { name: 'Карлос Рейес', role: 'teacher', dirs: ['Латина', 'Бачата'], color: '#ffd400', bio: 'Сальса и бачата, социальные танцы. Ведёт вечеринки школы по пятницам.', hours: { 2: [12, 17], 4: [12, 17] } },
-      t3: { name: 'Тимур Ахмедов', role: 'teacher', dirs: ['Хип-хоп'], color: '#7ee8a2', bio: 'Хип-хоп и брейкинг для детей и подростков. Чемпион города по баттлам.', hours: { 6: [11, 15] } },
-      t4: { name: 'Ольга Серова', role: 'teacher', dirs: ['Балет', 'Хорео'], color: '#00c2cb', bio: 'Классический балет и хореография. Ставит осанку и технику с первого занятия.', hours: { 2: [9, 12], 4: [9, 12] } },
+      t1: { name: 'Марина Волкова', role: 'teacher', dirs: ['Контемп'], color: '#ff2bd6', bio: 'Современный танец 12 лет, ведёт детей, подростков и взрослых. Помогает раскрепоститься тем, кто «никогда не танцевал».', hours: { 1: [10, 14], 3: [10, 14], 5: [12, 16] } },
+      t2: { name: 'Карлос Рейес', role: 'teacher', dirs: ['Латина соло', 'Бачата'], color: '#ffd400', bio: 'Латина соло и бачата. Утренняя группа для тех, кто вечером занят.', hours: { 2: [11, 16], 4: [11, 16] } },
+      t3: { name: 'Тимур Ахмедов', role: 'teacher', dirs: ['Брейкинг'], color: '#7ee8a2', bio: 'Брейкинг для детей и подростков. Чемпион города по баттлам.', hours: { 6: [14, 17] } },
+      t4: { name: 'Ольга Серова', role: 'teacher', dirs: ['Хореография'], color: '#00c2cb', bio: 'Классическая база и хореография. Ставит осанку и технику с первого занятия.', hours: { 2: [9, 12], 4: [9, 12] } },
+      t5: { name: 'Диана Лео', role: 'teacher', dirs: ['Хай хилс'], color: '#ff8a8a', bio: 'High heels: пластика, уверенность, каблуки. Подойдёт и с нуля.', hours: { 1: [14, 17], 3: [14, 17] } },
+      t6: { name: 'Ника Чхеидзе', role: 'teacher', dirs: ['Йога'], color: '#c9b6ff', bio: 'Утренняя хатха-йога в зале с видом на горы.', hours: { 2: [10, 12], 4: [10, 12] } },
+      h1: { name: 'Студия «Ритм»', role: 'renter', phone: '+995 5xx xx xx 42', regular: true },
       a1: { name: 'Администратор', role: 'admin' },
       o1: { name: 'Владелец', role: 'owner' },
     },
     classes: [
-      { id: 'c1', type: 'group', dir: 'Контемп', age: 'adults', level: 'start', teacher: 't1', room: 'r1', days: [1, 3], at: '19:00', min: 75, seats: 12, students: ['s1', 's2', 's3', 's5', 'x1', 'x2', 'x3', 'x4', 'x5'], price: 180, status: 'live' },
-      { id: 'c2', type: 'group', dir: 'Контемп', age: 'kids', level: 'start', teacher: 't1', room: 'r2', days: [2, 4], at: '17:00', min: 60, seats: 10, students: ['s4', 'x6', 'x7'], price: 150, status: 'live' },
-      { id: 'c3', type: 'group', dir: 'Латина', age: 'adults', level: 'mid', teacher: 't2', room: 'r1', days: [2, 4], at: '20:00', min: 75, seats: 16, students: ['x1', 'x8', 'x9', 'x10', 'x11', 'x12', 'x13', 'x14', 'x15', 'x16'], price: 180, status: 'live' },
-      { id: 'c4', type: 'group', dir: 'Бачата', age: 'adults', level: 'start', teacher: 't2', room: 'r2', days: [5], at: '19:30', min: 90, seats: 16, students: ['x17', 'x18', 'x19', 'x20', 'x21', 'x22'], price: 160, status: 'live' },
-      { id: 'c5', type: 'group', dir: 'Хип-хоп', age: 'kids', level: 'start', teacher: 't3', room: 'r1', days: [6], at: '12:00', min: 60, seats: 15, students: ['x23', 'x24', 'x25', 'x26', 'x27', 'x28', 'x29'], price: 150, status: 'live' },
-      { id: 'c6', type: 'group', dir: 'Хип-хоп', age: 'teens', level: 'mid', teacher: 't3', room: 'r1', days: [3, 5], at: '18:00', min: 60, seats: 15, students: ['x30', 'x31', 'x32', 'x33'], price: 160, status: 'live' },
-      { id: 'c7', type: 'group', dir: 'Балет', age: 'adults', level: 'start', teacher: 't4', room: 'r2', days: [1, 3], at: '10:00', min: 60, seats: 8, students: ['x34', 'x35', 'x36', 'x37', 'x38', 'x39'], price: 170, status: 'live' },
-      { id: 'c8', type: 'workshop', dir: 'Хорео', age: 'adults', level: 'mid', teacher: 't4', room: 'r1', days: [6], at: '16:00', min: 120, seats: 20, students: ['x40', 'x41'], price: 60, status: 'live', once: true },
-      { id: 'c9', type: 'group', dir: 'Растяжка', age: 'adults', level: 'start', teacher: 't1', room: 'r2', days: [6], at: '10:00', min: 60, seats: 10, students: [], price: 140, status: 'review' },
+      { id: 'c1', type: 'group', dir: 'Латина соло', age: 'adults', level: 'start', teacher: 't2', room: 'r1', days: [1, 3, 5], at: '10:00', min: 60, seats: 10, students: x(6, 1), price: 200, status: 'live' },
+      { id: 'c2', type: 'group', dir: 'Латина соло', age: 'adults', level: 'mid', teacher: 't2', room: 'r3', days: [2, 4], at: '19:00', min: 60, seats: 10, students: ['s2', ...x(6, 10)], price: 200, status: 'live' },
+      { id: 'c3', type: 'group', dir: 'Хай хилс', age: 'adults', level: 'start', teacher: 't5', room: 'r3', days: [1, 3], at: '20:00', min: 60, seats: 10, students: x(5, 20), price: 200, status: 'live' },
+      { id: 'c4', type: 'group', dir: 'Хореография', age: 'adults', level: 'start', teacher: 't4', room: 'r3', days: [2, 4], at: '20:15', min: 75, seats: 10, students: x(7, 25), price: 200, status: 'live' },
+      { id: 'c5', type: 'group', dir: 'Контемп', age: 'teens', level: 'start', teacher: 't1', room: 'r3', days: [1, 3], at: '17:00', min: 75, seats: 10, students: ['s5', ...x(5, 30)], price: 200, status: 'live' },
+      { id: 'c6', type: 'group', dir: 'Контемп', age: 'adults', level: 'mid', teacher: 't1', room: 'r2', days: [5], at: '18:30', min: 75, seats: 10, students: ['s1', 's3', 'x35', 'x36', 'x37'], price: 200, status: 'live' },
+      { id: 'c7', type: 'group', dir: 'Контемп', age: 'kids6', level: 'start', teacher: 't1', room: 'r3', days: [6], at: '10:00', min: 60, seats: 10, students: ['s4', ...x(4, 40)], price: 200, status: 'live' },
+      { id: 'c8', type: 'group', dir: 'Контемп', age: 'kids9', level: 'start', teacher: 't1', room: 'r3', days: [2, 4], at: '17:00', min: 60, seats: 10, students: x(6, 45), price: 200, status: 'live' },
+      { id: 'c9', type: 'group', dir: 'Брейкинг', age: 'teens', level: 'start', teacher: 't3', room: 'r2', days: [2, 4], at: '16:00', min: 60, seats: 10, students: x(6, 55), price: 200, status: 'live' },
+      { id: 'c10', type: 'group', dir: 'Йога', age: 'adults', level: 'start', teacher: 't6', room: 'r3', days: [2, 4], at: '08:30', min: 60, seats: 10, students: x(4, 60), price: 200, status: 'live' },
+      { id: 'c11', type: 'group', dir: 'Бачата', age: 'adults', level: 'start', teacher: 't2', room: 'r1', days: [5], at: '19:00', min: 60, seats: 10, students: [], price: 200, status: 'paused', wait: ['x70', 'x71'] },
+      { id: 'c12', type: 'group', dir: 'Растяжка', age: 'adults', level: 'start', teacher: 't1', room: 'r3', days: [6], at: '11:30', min: 60, seats: 10, students: [], price: 200, status: 'review' },
     ],
     bookings: [
-      // one-off: private lessons, rentals, shoots. dayOffset from this week's Monday
-      { id: 'b1', type: 'private', teacher: 't1', student: 's1', room: 'r2', day: 2, at: '13:00', min: 60, title: 'Персональное: контемп' },
-      { id: 'b2', type: 'rent', room: 'r1', day: 0, at: '11:00', min: 120, title: 'Аренда: йога-студия «Прана»' },
-      { id: 'b3', type: 'shoot', room: 'r3', day: 3, at: '15:00', min: 180, title: 'Съёмка: каталог одежды' },
-      { id: 'b4', type: 'rent', room: 'r2', day: 4, at: '14:00', min: 120, title: 'Аренда: репетиция труппы' },
-      { id: 'b5', type: 'shoot', room: 'r3', day: 5, at: '11:00', min: 120, title: 'Съёмка: семейная фотосессия' },
-      { id: 'b6', type: 'private', teacher: 't2', student: 's2', room: 'r2', day: 1, at: '15:00', min: 60, title: 'Персональное: свадебный танец' },
+      // one-off: private lessons, rentals, shoots. day = offset from this week's Monday
+      { id: 'b1', type: 'private', teacher: 't1', student: 's1', room: 'r3', day: 2, at: '13:00', min: 60, title: 'Персональное: контемп' },
+      { id: 'b6', type: 'private', teacher: 't2', student: 's2', room: 'r2', day: 1, at: '14:00', min: 60, title: 'Персональное: свадебный танец' },
+      B('b2', 'rent', 'r1', 0, '18:30', 210, 'Аренда: студия «Ритм»', { who: 'h1', regular: true, paid: 1 }),
+      B('b3', 'rent', 'r2', 0, '18:30', 210, 'Аренда: театр-студия', { paid: 0.5 }),
+      B('b4', 'rent', 'r1', 1, '17:30', 210, 'Аренда: школа сальсы', { regular: true, paid: 1 }),
+      B('b5', 'rent', 'r2', 1, '17:30', 210, 'Аренда: тренер по растяжке', { paid: 0.5 }),
+      B('b7', 'rent', 'r1', 2, '18:30', 210, 'Аренда: студия «Ритм»', { who: 'h1', regular: true, paid: 0.5 }),
+      B('b8', 'rent', 'r2', 3, '10:00', 120, 'Аренда: утренняя репетиция', { paid: 1 }),
+      B('b9', 'rent', 'r1', 3, '17:30', 210, 'Аренда: школа сальсы', { regular: true, paid: 0.5 }),
+      B('b10', 'rent', 'r1', 4, '20:00', 90, 'Аренда: вечеринка кизомбы', { paid: 0.5 }),
+      B('b11', 'event', 'r1', 5, '12:00', 480, 'Мероприятие: детский праздник', { paid: 0.5 }),
+      B('b12', 'cyclo', 'r2', 5, '12:00', 180, 'Циклорама: каталог одежды', { paid: 1 }),
+      B('b13', 'shoot', 'r3', 6, '11:00', 120, 'Фотосъёмка: семейная', { paid: 0.5 }),
+      B('b14', 'rent', 'r1', 6, '14:00', 360, 'Аренда: интенсив хореографов', { paid: 0.5 }),
     ],
     requests: [
-      { id: 'q1', student: 's5', kind: 'class', cls: 'c1', status: 'new', src: 'Таргет', at: Date.now() - 3600e3 * 2 },
-      { id: 'q2', student: 's3', kind: 'private', teacher: 't1', day: 4, at2: '11:00', status: 'new', src: 'Сарафан', at: Date.now() - 3600e3 * 5 },
-      { id: 'q3', student: 's2', kind: 'class', cls: 'c4', status: 'new', src: 'Telegram', at: Date.now() - 3600e3 * 20 },
-      { id: 'q4', student: 's1', kind: 'class', cls: 'c1', status: 'paid', src: 'Instagram', at: Date.now() - 86400e3 * 20 },
-      { id: 'q5', student: 's4', kind: 'class', cls: 'c2', status: 'trial', src: 'Instagram', at: Date.now() - 86400e3 * 4 },
-      { id: 'q6', student: 'x50', kind: 'class', cls: 'c5', status: 'declined', src: 'Таргет', at: Date.now() - 86400e3 * 6, name: 'Гость из рекламы' },
-      { id: 'q7', student: 'x51', kind: 'class', cls: 'c6', status: 'accepted', src: 'Таргет', at: Date.now() - 86400e3 * 2, name: 'Гость из рекламы' },
+      { id: 'q1', student: 's5', kind: 'class', cls: 'c3', status: 'new', src: 'Таргет', at: Date.now() - 3600e3 * 2 },
+      { id: 'q2', student: 's3', kind: 'private', teacher: 't1', day: 4, at2: '13:00', status: 'new', src: 'Сарафан', at: Date.now() - 3600e3 * 5 },
+      { id: 'q3', student: 's2', kind: 'class', cls: 'c11', status: 'new', src: 'Telegram', at: Date.now() - 3600e3 * 20 },
+      { id: 'q4', student: 's1', kind: 'class', cls: 'c6', status: 'paid', src: 'Instagram', at: Date.now() - 86400e3 * 20 },
+      { id: 'q8', student: 's1', kind: 'class', cls: 'c3', status: 'trial', src: 'Instagram', at: Date.now() - 86400e3 * 3, trialAt: Date.now() - 3600e3 * 2 },
+      { id: 'q5', student: 's4', kind: 'class', cls: 'c7', status: 'trial', src: 'Instagram', at: Date.now() - 86400e3 * 4, trialAt: Date.now() - 86400e3 * 2 },
+      { id: 'q6', student: 'x80', kind: 'class', cls: 'c9', status: 'declined', src: 'Таргет', at: Date.now() - 86400e3 * 6, name: 'Гость из рекламы' },
+      { id: 'q7', student: 'x81', kind: 'class', cls: 'c4', status: 'accepted', src: 'Таргет', at: Date.now() - 86400e3 * 2, name: 'Гость из рекламы' },
     ],
-    passes: { s1: { title: '8 занятий, одно направление', left: 5, total: 8, until: addDays(monday(new Date()), 18).toISOString() } },
-    ui: { role: 'student', tab: 'catalog', catMode: 'classes', fDir: '', fAge: '', schedAll: false, schoolTab: 'requests' },
+    passes: { s1: { title: '8 занятий в месяц, контемп', left: 5, total: 8, price: 200, until: addDays(monday(new Date()), 18).toISOString() } },
+    packs: { h1: { h: 10, left: 4 } },
+    ui: { role: 'student', tab: 'catalog', catMode: 'classes', fDir: '', fAge: '', schedAll: false, schoolTab: 'requests', rent: { room: 'r1', type: 'rent', day: 0, at: '11:00', min: 120, regular: false, prepay: 0.5 } },
     seq: 100,
   };
 }
-const KEY = 'arthub-demo-v2';
+const KEY = 'arthub-demo-v3';
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch (e) { S = seed(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -244,7 +309,7 @@ const person = (id) => S.people[id] || { name: (S.requests.find((r) => r.student
 const cls = (id) => S.classes.find((c) => c.id === id);
 const room = (id) => S.rooms.find((r) => r.id === id);
 const staff = () => role() === 'admin' || role() === 'owner';
-const initials = (n) => n.split(' ').map((w) => w[0]).slice(0, 2).join('');
+const initials = (n) => n.replace(/[«»"'().]/g, '').split(' ').map((w) => w[0]).slice(0, 2).join('');
 function classWhen(c) { return c.days.map((d) => WD[d]).join(', ') + ' · ' + c.at + ' · ' + c.min + ' мин'; }
 function toast(t) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
 
@@ -265,7 +330,7 @@ function sessions() {
     }
     if (w === 0) for (const b of S.bookings) {
       const start = at(addDays(wk, b.day), b.at);
-      out.push({ id: b.id, kind: b.type, teacher: b.teacher, student: b.student, room: b.room, start, end: new Date(+start + b.min * 60e3), title: b.title, students: b.student ? [b.student] : [] });
+      out.push({ id: b.id, kind: b.type, teacher: b.teacher, student: b.student, room: b.room, start, end: new Date(+start + b.min * 60e3), title: b.title, students: b.student ? [b.student] : [], bk: b });
     }
   }
   return out;
@@ -285,7 +350,7 @@ function freeSlots(tid) {
       if (all.some((x) => x.teacher === tid && overlaps(x, s))) continue;
       const pending = S.requests.some((r) => r.kind === 'private' && r.teacher === tid && r.status === 'new' && r.when === s.start.toISOString());
       if (pending) continue;
-      const freeRoom = S.rooms.find((r) => r.id !== 'r3' && !all.some((x) => x.room === r.id && overlaps(x, s)));
+      const freeRoom = S.rooms.find((r) => !all.some((x) => x.room === r.id && overlaps(x, s)));
       if (freeRoom) res.push({ start: s.start, room: freeRoom.id });
     }
   }
@@ -293,13 +358,14 @@ function freeSlots(tid) {
 }
 
 // ---------- shell ----------
-const TABS = { catalog: 'Каталог', schedule: 'Расписание', profile: 'Профиль', school: 'Школа' };
+const TABS = { catalog: 'Каталог', schedule: 'Расписание', rent: 'Аренда', profile: 'Профиль', school: 'Школа' };
+function tabsFor(r) { return r === 'renter' ? ['rent', 'catalog', 'profile'] : r === 'admin' || r === 'owner' ? ['catalog', 'schedule', 'rent', 'profile', 'school'] : ['catalog', 'schedule', 'rent', 'profile']; }
 function renderRoles() {
   document.getElementById('roles').innerHTML = ROLES.map((r) => `<button type="button" aria-pressed="${r.id === role()}" data-role="${r.id}">${r.name}</button>`).join('');
 }
 function renderNav() {
-  const tabs = staff() ? ['catalog', 'schedule', 'profile', 'school'] : ['catalog', 'schedule', 'profile'];
-  if (!tabs.includes(S.ui.tab)) S.ui.tab = 'catalog';
+  const tabs = tabsFor(role());
+  if (!tabs.includes(S.ui.tab)) S.ui.tab = tabs[0];
   const badge = (t) => {
     if (t === 'school') { const n = S.requests.filter((r) => r.status === 'new').length + S.classes.filter((c) => c.status === 'review').length; return n ? `<span class="badge">${n}</span>` : ''; }
     if (t === 'schedule' && role() === 'teacher') { const n = myRequests().filter((r) => r.status === 'new').length; return n ? `<span class="badge">${n}</span>` : ''; }
@@ -308,17 +374,22 @@ function renderNav() {
   document.getElementById('nav').innerHTML = tabs.map((t) => `<button type="button" data-tab="${t}" ${t === S.ui.tab ? 'aria-current="page"' : ''}>${TABS[t]}${badge(t)}</button>`).join('');
 }
 let ec = null;
-function render() {
+function render(keep) {
   save(); renderRoles(); renderNav();
   if (ec) { try { EventCalendar.destroy(ec); } catch (e) {} ec = null; }
   const v = document.getElementById('view');
-  v.innerHTML = ({ catalog: viewCatalog, schedule: viewSchedule, profile: viewProfile, school: viewSchool })[S.ui.tab]();
+  v.innerHTML = ({ catalog: viewCatalog, schedule: viewSchedule, rent: viewRent, profile: viewProfile, school: viewSchool })[S.ui.tab]();
   if (S.ui.tab === 'schedule') mountCalendar();
-  window.scrollTo({ top: 0 });
+  if (!keep) window.scrollTo({ top: 0 });
 }
+document.addEventListener('change', (e) => {
+  const el = e.target.closest('[data-rent]'); if (!el) return;
+  const k = el.dataset.rent; S.ui.rent[k] = el.type === 'checkbox' ? el.checked : ['day', 'min', 'prepay'].includes(k) ? +el.value : el.value;
+  render(true);
+});
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button,[data-act]'); if (!b) return;
-  if (b.dataset.role) { S.ui.role = b.dataset.role; S.ui.tab = S.ui.tab === 'school' && !['admin', 'owner'].includes(b.dataset.role) ? 'catalog' : S.ui.tab; render(); return; }
+  if (b.dataset.role) { S.ui.role = b.dataset.role; S.ui.rent.regular = S.ui.role === 'renter'; if (!tabsFor(S.ui.role).includes(S.ui.tab) || S.ui.role === 'renter') S.ui.tab = tabsFor(S.ui.role)[0]; render(); return; }
   if (b.dataset.tab) { S.ui.tab = b.dataset.tab; render(); return; }
   const a = b.dataset.act; if (!a || !ACT[a]) return;
   ACT[a](b.dataset, b);
@@ -334,17 +405,23 @@ function classCard(c) {
   const mine = c.students.includes(me());
   const pend = S.requests.find((q) => q.kind === 'class' && q.cls === c.id && q.student === me() && q.status === 'new');
   let action = '';
-  if (r === 'student') action = mine ? '<span class="pill ok">Вы в группе</span>' : pend ? '<span class="pill wait">Заявка отправлена</span>' : left ? `<button class="btn small" data-act="apply" data-id="${c.id}">${c.type === 'workshop' ? 'Записаться' : 'Пробное занятие'}</button>` : `<button class="btn ghost small" data-act="apply" data-id="${c.id}">В лист ожидания</button>`;
+  const paused = c.status === 'paused';
+  if (paused) {
+    const w = (c.wait || []).length + S.requests.filter((q) => q.cls === c.id && q.status === 'new').length;
+    const inWait = S.requests.some((q) => q.cls === c.id && q.student === me() && q.status === 'new');
+    action = r === 'student' ? (inWait ? '<span class="pill wait">Вы в листе ожидания</span>' : `<button class="btn small" data-act="apply" data-id="${c.id}">Хочу в группу</button>`)
+      : staff() ? `<span class="muted">Ждут запуска: <b style="display:inline">${w}</b></span><button class="btn small" data-act="unpause" data-id="${c.id}">Запустить группу</button>` : `<span class="muted">Ждут запуска: ${w}</span>`;
+  } else if (r === 'student') action = mine ? '<span class="pill ok">Вы в группе</span>' : pend ? '<span class="pill wait">Заявка отправлена</span>' : left ? `<button class="btn small" data-act="apply" data-id="${c.id}">${c.type === 'workshop' ? 'Записаться' : 'Пробное · 15 ₾'}</button>` : `<button class="btn ghost small" data-act="apply" data-id="${c.id}">В лист ожидания</button>`;
   else if (staff() || c.teacher === me()) action = `<button class="btn ghost small" data-act="roster" data-id="${c.id}">Состав · ${c.students.length}</button>`;
-  const band = { group: 'var(--teal)', workshop: 'var(--yellow)', private: 'var(--magenta)' }[c.type] || 'var(--teal)';
+  const band = paused ? '#e7e2d4' : { group: 'var(--teal)', workshop: 'var(--yellow)', private: 'var(--magenta)' }[c.type] || 'var(--teal)';
   return `<div class="cls">
-    <div class="band" style="background:${band}"><span>${TYPES[c.type]}${c.status === 'review' ? ' · на одобрении' : ''}</span><b>${c.price} ₾${c.type === 'workshop' ? '' : '<small style="font-size:12px">/мес</small>'}</b></div>
+    <div class="band" style="background:${band}"><span>${TYPES[c.type]}${c.status === 'review' ? ' · на одобрении' : paused ? ' · на паузе' : ''}</span><b>${c.price} ₾${c.type === 'workshop' ? '' : '<small style="font-size:12px"> / 8 зан.</small>'}</b></div>
     <div class="bd">
     <h3>${esc(c.dir)}</h3>
     <div class="chips"><span class="pill lock">${AGES[c.age]}</span><span class="pill lock">${LEVELS[c.level]}</span></div>
-    <div class="muted"><b style="display:inline;color:var(--ink)">${classWhen(c)}</b><br>${esc(room(c.room).title)}</div>
+    <div class="muted"><b style="display:inline;color:var(--ink)">${paused ? 'Время согласуем с группой' : classWhen(c)}</b><br>Зал ${esc(room(c.room).title)} · ${esc(room(c.room).size)}</div>
     <button class="teacher" style="border:0;background:none;padding:0;text-align:left;font-weight:600" data-act="teacher" data-id="${c.teacher}"><span class="ava" style="width:36px;height:36px;font-size:13px;border-width:2px;background:${t.color}">${initials(t.name)}</span><span>${esc(t.name)} →</span></button>
-    <div><div class="row" style="font:600 13px var(--display);text-transform:uppercase"><span>Свободно ${left} из ${c.seats}</span></div><div class="bar ${left / c.seats > .5 ? 'warn' : ''}"><i style="width:${Math.round(c.students.length / c.seats * 100)}%"></i></div></div>
+    ${paused ? '<p class="muted">Группа соберётся, когда наберётся 6 человек. Оставьте заявку, и бот напишет, когда старт.</p>' : `<div><div class="row" style="font:600 13px var(--display);text-transform:uppercase"><span>Свободно ${left} из ${c.seats}</span></div><div class="bar ${left / c.seats > .5 ? 'warn' : ''}"><i style="width:${Math.round(c.students.length / c.seats * 100)}%"></i></div></div>`}
     <div class="row">${action}</div>
     </div>
   </div>`;
@@ -354,17 +431,21 @@ function viewCatalog() {
   const chip = (k, v, label) => `<button class="chip" aria-pressed="${S.ui[k] === v}" data-act="filter" data-k="${k}" data-v="${v}">${label}</button>`;
   let body;
   if (mode === 'classes') {
-    const list = S.classes.filter((c) => (c.status === 'live' || staff() || c.teacher === me()) && (!S.ui.fDir || c.dir === S.ui.fDir) && (!S.ui.fAge || c.age === S.ui.fAge));
+    const list = S.classes.filter((c) => (c.status === 'live' || c.status === 'paused' || staff() || c.teacher === me()) && (!S.ui.fDir || c.dir === S.ui.fDir) && (!S.ui.fAge || c.age === S.ui.fAge)).sort((a, b) => (a.status === 'paused') - (b.status === 'paused'));
     body = `<div class="chips">${chip('fDir', '', 'Все направления')}${DIRS.map((d) => chip('fDir', d, d)).join('')}</div>
       <div class="chips">${chip('fAge', '', 'Любой возраст')}${Object.entries(AGES).map(([k, v]) => chip('fAge', k, v)).join('')}</div>
       <div class="cards">${list.map(classCard).join('') || '<p class="muted">Ничего не нашлось. Снимите фильтр.</p>'}</div>`;
+  } else if (mode === 'prices') {
+    body = `<div class="cards">${PASSES.map((x) => `<div class="cls"><div class="band" style="background:${x.id === 'unl' ? 'var(--magenta)' : x.id === 'trial' ? 'var(--yellow)' : 'var(--teal)'}"><span>${x.id === 'trial' || x.id === 'single' ? 'Разово' : 'Абонемент'}</span><b>${x.price} ₾</b></div><div class="bd"><h3>${esc(x.title)}</h3>${x.note ? `<span class="muted">${esc(x.note)}</span>` : ''}${x.id === 'm8' ? `<span class="muted">${Math.round(x.price / 8)} ₾ за занятие вместо 45</span>` : ''}</div></div>`).join('')}</div>
+      <div class="note" style="background:var(--yellow)"><b>Купили абонемент в день пробного? −10%.</b> После пробного бот присылает предложение, и оно действует до конца дня: например, 8 занятий за ${Math.round(200 * (1 - TRIAL_DISCOUNT))} ₾ вместо 200.</div>
+      <div class="note"><b>ODS, танцевальный коворкинг: ${ODS_PRICE} ₾ в день.</b> Приходите отрабатывать сами в свободный зал. В безлимите ODS без ограничений. Бронь во вкладке «Аренда».</div>`;
   } else {
     const ts = Object.entries(S.people).filter(([, p]) => p.role === 'teacher');
     body = `<div class="list">${ts.map(([id, t]) => `<div class="item"><div class="teacher"><span class="ava" style="background:${t.color}">${initials(t.name)}</span><div><b>${esc(t.name)}</b><span class="muted">${t.dirs.join(', ')} · групп: ${S.classes.filter((c) => c.teacher === id && c.status === 'live').length}</span></div></div><button class="btn ghost small" data-act="teacher" data-id="${id}">Открыть</button></div>`).join('')}</div>`;
   }
   const add = (r === 'teacher' || staff()) ? `<button class="btn small" data-act="newClass">+ Добавить занятие</button>` : '';
   return `<div class="card"><div class="row"><h2>Каталог</h2>${add}</div>
-    <div class="seg" role="group" aria-label="Что показать"><button type="button" aria-pressed="${mode === 'classes'}" data-act="catMode" data-v="classes">Занятия</button><button type="button" aria-pressed="${mode === 'teachers'}" data-act="catMode" data-v="teachers">Преподаватели</button></div>
+    <div class="seg" role="group" aria-label="Что показать"><button type="button" aria-pressed="${mode === 'classes'}" data-act="catMode" data-v="classes">Занятия</button><button type="button" aria-pressed="${mode === 'prices'}" data-act="catMode" data-v="prices">Цены</button><button type="button" aria-pressed="${mode === 'teachers'}" data-act="catMode" data-v="teachers">Преподаватели</button></div>
     ${body}</div>`;
 }
 
@@ -383,8 +464,8 @@ function viewSchedule() {
     head = `<p class="muted">Серым фоном — ваши часы для персональных занятий: ученики видят в них свободные окна и записываются сами.</p>`;
   }
   if (staff()) head = `<p class="muted">День по залам. Выделите свободное время, чтобы добавить аренду или съёмку; перетащите занятие, чтобы перенести его.</p>`;
-  const legend = `<div class="legend"><span><span class="dot" style="background:var(--c-group)"></span>Группа</span><span><span class="dot" style="background:var(--c-private)"></span>Персональное</span><span><span class="dot" style="background:var(--c-rent)"></span>Аренда</span><span><span class="dot" style="background:var(--c-shoot)"></span>Съёмка</span></div>`;
-  const codes = `<div class="codes" id="codes" hidden><b>Коды недели:</b> ${Object.entries(CODE).map(([d, c]) => `<span><code>${c}</code>${d.toLowerCase()}</span>`).join('')}<span><code>Д</code>дети</span><span><code>П</code>подростки</span><span><code>В</code>взрослые</span><span><code>★</code>персональное (код направления преподавателя)</span><span><code>✦</code>мастер-класс</span><span><code>▣ АР</code>аренда</span><span><code>◉ ФТ</code>съёмка</span>${staff() ? '<span><code>Б</code>большой зал</span><span><code>М</code>малый</span><span><code>Ф</code>фотостудия</span>' : ''}<span class="muted">Нажмите на блок, чтобы увидеть подробности.</span></div>`;
+  const legend = `<div class="legend"><span><span class="dot" style="background:var(--c-group)"></span>Группа</span><span><span class="dot" style="background:var(--c-private)"></span>Персональное</span><span><span class="dot" style="background:var(--c-rent)"></span>Аренда и мероприятия</span><span><span class="dot" style="background:var(--c-shoot)"></span>Съёмка и циклорама</span></div>`;
+  const codes = `<div class="codes" id="codes" hidden><b>Коды недели:</b> ${Object.entries(CODE).map(([d, c]) => `<span><code>${c}</code>${d.toLowerCase()}</span>`).join('')}<span><code>Д6</code>дети 6–8</span><span><code>Д9</code>дети 9–12</span><span><code>П</code>подростки</span><span><code>В</code>взрослые</span><span><code>★</code>персональное (код направления преподавателя)</span><span><code>✦</code>мастер-класс</span><span><code>▣ АР</code>аренда</span><span><code>◆ ИВ</code>мероприятие</span><span><code>◉ ФТ</code>съёмка</span><span><code>◉ ЦК</code>циклорама</span>${staff() ? '<span><code>W</code>WHITE</span><span><code>B</code>BLACK</span><span><code>G</code>GREY</span>' : ''}<span class="muted">Нажмите на блок, чтобы увидеть подробности.</span></div>`;
   return `<div class="card"><div class="row"><h2>Расписание</h2><button class="btn ghost small" data-act="ics">Добавить в мой календарь</button></div>${head}${legend}<div id="ec"></div>${codes}</div>${extra}`;
 }
 function calEvents() {
@@ -412,11 +493,11 @@ function mountCalendar() {
     dayHeaderFormat: (d) => d.toLocaleDateString('ru-RU', { weekday: 'short' }) + ' ' + d.getDate(),
     datesAboveResources: true,
     views: { resourceTimeGridWeek: narrow ? { columnWidth: '36px' } : {}, timeGridWeek: { slotHeight: 26 } },
-    slotMinTime: '09:00', slotMaxTime: '23:00', slotDuration: '00:30', height: staff() || r === 'teacher' || S.ui.schedAll ? '640px' : 'auto',
+    slotMinTime: '08:00', slotMaxTime: '22:30', slotDuration: '00:30', height: staff() || r === 'teacher' || S.ui.schedAll ? '640px' : 'auto',
     headerToolbar: { start: 'prev,next today', center: 'title', end: views },
     buttonText: (t) => ({ ...t, today: 'Сегодня', listWeek: 'Список', timeGridDay: 'День', timeGridWeek: 'Неделя', resourceTimeGridDay: 'День', resourceTimeGridWeek: 'Неделя' }),
     noEventsContent: 'На этой неделе занятий нет. Найдите группу в каталоге.',
-    resources: S.rooms.map((x) => ({ id: x.id, title: x.title })),
+    resources: S.rooms.map((x) => ({ id: x.id, title: x.title + ' · ' + x.size })),
     events: calEvents(),
     eventContent: ({ event, timeText, view }) => {
       const s = event.extendedProps.s; if (!s) return '';
@@ -433,7 +514,7 @@ function mountCalendar() {
       const key = document.getElementById('codes'); if (key) key.hidden = !week;
       if (staff() && ec) {
         const want = week ? 'short' : 'long';
-        if (S.ui.resTitles !== want) { S.ui.resTitles = want; ec.setOption('resources', S.rooms.map((x) => ({ id: x.id, title: week ? ROOM1[x.id] : x.title }))); }
+        if (S.ui.resTitles !== want) { S.ui.resTitles = want; ec.setOption('resources', S.rooms.map((x) => ({ id: x.id, title: week ? ROOM1[x.id] : x.title + ' · ' + x.size }))); }
       }
     },
     eventClick: ({ event }) => { const s = event.extendedProps.s; if (s) sessionDlg(s); },
@@ -456,22 +537,80 @@ function sessionDlg(s) {
     <div class="muted">${dayName(s.start)}, ${hm(s.start)}–${hm(s.end)} · ${esc(room(s.room).title)}</div>
     ${t ? `<div>Преподаватель: <b>${esc(t.name)}</b></div>` : ''}
     ${c ? `<div class="muted">${seatsLeft(c)} свободных мест из ${c.seats}</div>` : ''}
+    ${s.bk && s.bk.price != null && (staff() || s.bk.who === me()) ? `<div><b>${s.bk.price} ₾</b> · ${s.bk.paid >= 1 ? '<span class="pill ok">Оплачено</span>' : s.bk.paid ? '<span class="pill wait">Предоплата 50%</span>' : '<span class="pill no">Не оплачено</span>'}${s.bk.regular ? ' <span class="pill lock">Постоянный</span>' : ''}</div>` : ''}
     ${canSee && s.students.length ? `<div><b>Участники</b><div class="list">${ppl.map((n) => `<label class="item"><span>${esc(n)}</span><input type="checkbox" checked aria-label="Пришёл"></label>`).join('')}${others ? `<div class="item muted">и ещё ${others}</div>` : ''}</div><p class="muted">Отметка посещения списывает занятие с абонемента.</p></div>` : ''}
     <div class="row"><button class="btn ghost" onclick="closeDlg()">Закрыть</button>${canSee ? '<button class="btn danger" onclick="closeDlg();toast(\'Отменено. Участникам уйдёт сообщение от бота.\')">Отменить занятие</button>' : ''}</div>`);
 }
 function bookingDlg(start, end, rid) {
   openDlg(`<h3 style="font:700 20px var(--display)">Новая бронь</h3>
     <div class="muted">${dayName(start)}, ${hm(start)}–${hm(end)} · ${esc(room(rid).title)}</div>
-    <div class="form"><label class="f">Тип<select id="bkType"><option value="rent">Аренда зала</option><option value="shoot">Съёмка</option></select></label>
-    <label class="f">Кто бронирует<input type="text" id="bkWho" placeholder="Например, студия йоги"></label></div>
+    <div class="form"><label class="f">Тип<select id="bkType">${Object.entries(RENT_TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+    <label class="f">Кто бронирует<input type="text" id="bkWho" placeholder="Например, студия йоги"></label>
+    <label class="f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="bkReg"> Постоянный арендатор</label></div>
+    <div id="bkPrice"></div>
     <div class="row"><button class="btn ghost" onclick="closeDlg()">Отмена</button><button class="btn" id="bkOk">Забронировать</button></div>`);
+  const min = Math.round((end - start) / 60e3);
+  const calc = () => rentPrice(rid, document.getElementById('bkType').value, start, min, document.getElementById('bkReg').checked);
+  const show = () => { document.getElementById('bkPrice').innerHTML = priceHtml(calc()); };
+  document.getElementById('bkType').onchange = show; document.getElementById('bkReg').onchange = show; show();
   document.getElementById('bkOk').onclick = () => {
     const type = document.getElementById('bkType').value; const who = document.getElementById('bkWho').value.trim() || 'Клиент';
+    const pr = calc(); if (pr.error) { toast(pr.error); return; }
     const base = monday(new Date()); const day = Math.round((start - base) / 864e5);
     if (day < 0 || day > 6) { toast('В демо брони ставятся на текущую неделю'); return; }
-    S.bookings.push({ id: nid('b'), type, room: rid, day: Math.floor(day), at: hm(start), min: Math.round((end - start) / 60e3), title: TYPES[type] + ': ' + who });
-    closeDlg(); render(); toast('Бронь добавлена. Можно выставить счёт через /invoice.');
+    S.bookings.push({ id: nid('b'), type, room: rid, day: Math.floor(day), at: hm(start), min: Math.round((end - start) / 60e3), title: TYPES[type] + ': ' + who, price: pr.total, paid: 0, regular: document.getElementById('bkReg').checked });
+    closeDlg(); render(); toast(`Бронь в календаре и в админ-чате. Счёт на предоплату ${pr.total / 2} ₾ уйдёт клиенту.`);
   };
+}
+
+// ---------- rent ----------
+function priceHtml(pr) {
+  if (pr.error) return `<p><span class="pill no">Нельзя</span> ${esc(pr.error)}</p>`;
+  return `<div class="list">${pr.lines.map((l) => `<div class="item"><span>${esc(l.label)} · ${l.h} ч × ${l.rate} ₾</span><b style="display:inline">${l.sum} ₾</b></div>`).join('')}
+    <div class="item"><span style="font:700 18px var(--display);text-transform:uppercase">Итого</span><b style="display:inline;font:700 24px var(--display)">${pr.total} ₾</b></div></div>`;
+}
+function rentStart() { const u = S.ui.rent; return at(addDays(at(new Date(), '00:00'), u.day), u.at); }
+function rentClash() {
+  const u = S.ui.rent; const st = rentStart(); const span = { start: st, end: new Date(+st + u.min * 60e3) };
+  return sessions().find((s) => s.room === u.room && overlaps(s, span));
+}
+function viewRent() {
+  const u = S.ui.rent; const r = role();
+  const today = at(new Date(), '00:00');
+  const st = rentStart(); const pr = rentPrice(u.room, u.type, st, u.min, u.regular); const clash = rentClash();
+  const dayStart = at(st, '08:00'); const dayEnd = at(st, '22:00');
+  const busy = sessions().filter((s) => s.room === u.room && s.start < dayEnd && s.end > dayStart).sort((a, b) => a.start - b.start);
+  const pctOf = (d) => Math.max(0, Math.min(100, (d - dayStart) / (dayEnd - dayStart) * 100));
+  const strip = `<div style="position:relative;height:34px;border:var(--b);border-radius:6px;background:repeating-linear-gradient(90deg,var(--white) 0 calc(100%/14 - 1px),#d8d0bb calc(100%/14 - 1px) calc(100%/14))">
+    ${busy.map((s) => `<span title="${esc(s.title)} ${hm(s.start)}–${hm(s.end)}" style="position:absolute;top:0;bottom:0;left:${pctOf(s.start)}%;width:${pctOf(s.end) - pctOf(s.start)}%;background:${HEX[s.kind]};border-left:2px solid var(--ink);border-right:2px solid var(--ink)"></span>`).join('')}
+    ${clash ? '' : `<span style="position:absolute;top:-4px;bottom:-4px;left:${pctOf(st)}%;width:${pctOf(new Date(+st + u.min * 60e3)) - pctOf(st)}%;border:3px dashed var(--magenta);border-radius:4px;background:rgba(255,43,214,.15)"></span>`}
+  </div><div class="row muted" style="font-size:12px"><span>08:00</span><span>11:00</span><span>14:00</span><span>18:00</span><span>22:00</span></div>`;
+  const times = []; for (let h = 8; h < 22; h++) for (const m of ['00', '30']) times.push(pad(h) + ':' + m);
+  const halls = S.rooms.map((x) => `<button type="button" class="cls" data-act="rentSet" data-k="room" data-v="${x.id}" aria-pressed="${u.room === x.id}" style="text-align:left;${u.room === x.id ? 'outline:4px solid var(--magenta);outline-offset:2px' : ''}">
+    <div class="band" style="background:${x.color};color:${x.id === 'r2' ? '#fff' : 'var(--ink)'}"><span style="font:700 22px var(--display)">${x.title}</span><b style="color:var(--ink)">${x.size}</b></div>
+    <div class="bd"><span>${esc(x.about)}</span><span class="muted">${RENT.morning[x.id] ? `Утро до 14:00 · <b style="display:inline">${RENT.morning[x.id]} ₾/ч</b><br>` : ''}После 14:00 · <b style="display:inline">${RENT.rent[x.id]} ₾/ч</b><br>Постоянным (8+ ч/мес) −${RENT.regularOff} ₾/ч</span></div></button>`).join('');
+  const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
+  return `<div class="card"><h2>Аренда залов</h2>
+    <p class="muted">Три зала для репетиций, занятий, съёмок и мероприятий. Выберите зал, время и сразу увидите цену. Бронь попадает в общий календарь школы и в админ-чат, а счёт на предоплату присылает бот.</p>
+    <div class="cards">${halls}</div></div>
+    <div class="card"><h3>Бронь и цена</h3>
+      <div class="form">
+        <label class="f">Что делаем<select data-rent="type">${Object.entries(RENT_TYPES).map(([k, v]) => `<option value="${k}" ${u.type === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+        <label class="f">День<select data-rent="day">${days.map((d, i) => `<option value="${i}" ${u.day === i ? 'selected' : ''}>${i === 0 ? 'Сегодня, ' : i === 1 ? 'Завтра, ' : ''}${dayName(d)}</option>`).join('')}</select></label>
+        <label class="f">Начало<select data-rent="at">${times.map((t) => `<option ${u.at === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label class="f">Длительность<select data-rent="min">${[60, 90, 120, 180, 240, 300, 360, 480].map((m) => `<option value="${m}" ${u.min === m ? 'selected' : ''}>${m / 60} ч</option>`).join('')}</select></label>
+        <label class="f">Предоплата<select data-rent="prepay"><option value="0.5" ${u.prepay === 0.5 ? 'selected' : ''}>50%</option><option value="1" ${u.prepay === 1 ? 'selected' : ''}>100%</option></select></label>
+        <label class="f" style="flex-direction:row;align-items:center;gap:8px;align-self:end;min-height:44px"><input type="checkbox" data-rent="regular" ${u.regular ? 'checked' : ''} style="width:22px;height:22px"> Постоянный арендатор</label>
+      </div>
+      <div><b>${room(u.room).title}, ${dayName(st)}: занятость</b>${strip}</div>
+      ${clash ? `<p><span class="pill no">Занято</span> ${esc(clash.title)}, ${hm(clash.start)}–${hm(clash.end)}. Сдвиньте время или выберите другой зал.</p>` : ''}
+      ${priceHtml(pr)}
+      ${!pr.error ? `<p class="muted">К оплате сейчас: <b style="display:inline">${Math.round(pr.total * u.prepay)} ₾</b>${u.prepay < 1 ? `, остаток ${pr.total - Math.round(pr.total * u.prepay)} ₾ в день аренды` : ''}.</p>` : ''}
+      <div class="row"><span class="muted">${u.type === 'rent' && !RENT.morning[u.room] ? 'В GREY утренней скидки нет.' : u.type === 'rent' ? 'Утренние часы до 14:00 считаются за полцены.' : ''}</span><button class="btn" data-act="rentBook" ${clash || pr.error ? 'disabled' : ''}>Забронировать</button></div>
+    </div>
+    <div class="card"><h3>Фотопакеты</h3><p class="muted">Часы для съёмок по сниженной цене: обычный час съёмки стоит ${RENT.shoot} ₾.</p>
+      <div class="cards">${PACKS.map((x) => `<div class="cls"><div class="band" style="background:var(--ink);color:var(--white)"><span>${x.h} часов</span><b style="color:var(--ink)">${x.price} ₾</b></div><div class="bd"><span>${Math.round(x.price / x.h)} ₾ за час · экономия ${x.h * RENT.shoot - x.price} ₾</span><button class="btn small ghost" data-act="pack" data-h="${x.h}" data-p="${x.price}">Купить пакет</button></div></div>`).join('')}</div></div>
+    <div class="card" style="background:var(--yellow)"><h3>ODS, танцевальный коворкинг</h3><p>Приходите тренироваться сами в свободный зал: <b>${ODS_PRICE} ₾ в день</b> с человека. В абонементе «Безлимит» ODS без ограничений.</p><div><button class="btn ghost" data-act="ods">Взять день ODS</button></div></div>`;
 }
 
 // ---------- requests ----------
@@ -506,9 +645,22 @@ function viewProfile() {
   if (r === 'student') {
     const rq = S.requests.filter((q) => q.student === m).sort((a, b) => b.at - a.at);
     const pass = S.passes[m];
+    const offer = S.requests.find((q) => q.student === m && q.status === 'trial' && q.trialAt && new Date(q.trialAt).toDateString() === new Date().toDateString());
+    const oc = offer && cls(offer.cls);
     return `<div class="card"><div class="teacher"><span class="ava" style="background:var(--yellow)">${initials(p.name)}</span><div><h2>${esc(p.name)}</h2><span class="muted">${esc(p.phone || '')}</span></div></div></div>
+      ${oc ? `<div class="card" style="background:var(--yellow)"><h3>Понравилось на пробном?</h3><p>${esc(oc.dir)} · ${AGES[oc.age]}: абонемент на 8 занятий <b>${Math.round(200 * (1 - TRIAL_DISCOUNT))} ₾</b> <s>200 ₾</s>. Скидка 10% действует только сегодня, до 23:59.</p><div><button class="btn" data-act="trialBuy" data-id="${offer.id}">Оформить абонемент</button></div></div>` : ''}
       <div class="card"><h3>Абонемент</h3>${pass ? `<div>${esc(pass.title)}</div><div class="bar"><i style="width:${pass.left / pass.total * 100}%"></i></div><div class="row muted"><span>Осталось ${pass.left} из ${pass.total}</span><span>до ${new Date(pass.until).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}</span></div>${pass.left <= 2 ? '<p class="pill wait">Скоро закончится: бот напомнит о продлении</p>' : ''}<button class="btn ghost" data-act="renew">Продлить</button>` : '<p class="muted">Абонемента нет. Начните с пробного занятия в каталоге.</p>'}</div>
       <div class="card"><h3>Мои заявки</h3><div class="list">${rq.map((q) => `<div class="item"><div><b>${esc(reqText(q))}</b><span class="muted">${new Date(q.at).toLocaleDateString('ru-RU')}</span></div><span class="pill ${RQ[q.status][1]}">${RQ[q.status][0]}</span></div>`).join('') || '<p class="muted">Заявок пока нет.</p>'}</div></div>
+      ${settingsCard()}`;
+  }
+  if (r === 'renter') {
+    const mine = S.bookings.filter((b) => b.who === m).map((b) => ({ b, start: at(addDays(monday(new Date()), b.day), b.at) })).sort((a, b) => a.start - b.start);
+    const hours = mine.reduce((a, x) => a + x.b.min / 60, 0); const pack = S.packs[m];
+    return `<div class="card"><div class="teacher"><span class="ava" style="background:var(--yellow)">${initials(p.name)}</span><div><h2>${esc(p.name)}</h2><span class="muted">${esc(p.phone || '')}</span></div></div>
+      ${p.regular ? '<p><span class="pill ok">Постоянный арендатор</span> 8+ часов в месяц, поэтому −10 ₾ за каждый час аренды.</p>' : ''}</div>
+      <div class="card"><h3>Мои брони</h3><div class="stats"><div class="stat"><b>${hours}</b><span>часов на этой неделе</span></div>${pack ? `<div class="stat"><b>${pack.left} ч</b><span>осталось в фотопакете на ${pack.h} ч</span></div>` : ''}</div>
+      <div class="list">${mine.map(({ b, start }) => `<div class="item" style="flex-wrap:wrap"><div><b>${dayName(start)}, ${b.at} · ${b.min / 60} ч · ${esc(room(b.room).title)}</b><span class="muted">${esc(TYPES[b.type])} · ${b.price} ₾</span></div>${b.paid >= 1 ? '<span class="pill ok">Оплачено</span>' : `<span class="row" style="gap:8px"><span class="pill wait">${b.paid ? 'Предоплата 50%' : 'Ждёт оплаты'}</span><button class="btn small ghost" data-act="payRest" data-id="${b.id}">Оплатить ${b.price - Math.round(b.price * (b.paid || 0))} ₾</button></span>`}</div>`).join('') || '<p class="muted">Броней пока нет.</p>'}</div>
+      <p class="muted">За день до аренды бот напомнит время и зал.</p></div>
       ${settingsCard()}`;
   }
   if (r === 'teacher') {
@@ -549,13 +701,18 @@ function viewSchool() {
     const live = S.classes.filter((c) => c.status === 'live' && c.type === 'group');
     const fill = live.reduce((a, c) => a + c.students.length, 0); const cap = live.reduce((a, c) => a + c.seats, 0);
     const wk = sessions().filter((s) => s.start >= monday(new Date()) && s.start < addDays(monday(new Date()), 7));
-    const open = 13 * 7; // 10:00–23:00, every day
-    const roomLoad = S.rooms.map((r) => { const h = wk.filter((s) => s.room === r.id).reduce((a, s) => a + (s.end - s.start) / 36e5, 0); return { r, h, p: Math.round(h / open * 100) }; });
-    const money = role() === 'owner' ? `<div class="stat"><b>${live.reduce((a, c) => a + c.students.length * c.price, 0).toLocaleString('ru-RU')} ₾</b><span>абонементы групп в месяц (оценка)</span></div>` : '';
-    body = `<div class="stats"><div class="stat"><b>${Math.round(fill / cap * 100)}%</b><span>наполненность групп</span></div><div class="stat"><b>${cap - fill}</b><span>свободных мест</span></div>${money}</div>
-      <h3>Группы</h3><div class="list">${live.map((c) => `<div class="item"><div style="flex:1"><b>${c.dir} · ${AGES[c.age]}</b><div class="bar ${c.students.length / c.seats < .5 ? 'warn' : ''}"><i style="width:${c.students.length / c.seats * 100}%"></i></div></div><span class="pill lock">${c.students.length}/${c.seats}</span></div>`).join('')}</div>
-      <h3>Залы на этой неделе</h3><div class="list">${roomLoad.map(({ r, h, p }) => `<div class="item"><div style="flex:1"><b>${esc(r.title)}</b><div class="bar"><i style="width:${p}%"></i></div></div><span class="muted" style="white-space:nowrap">${Math.round(h)} из ${open} ч · ${p}%</span></div>`).join('')}</div>
-      <p class="muted">Жёлтым отмечены группы, заполненные меньше чем наполовину. Загрузка зала считается от часов работы 10:00–23:00.</p>`;
+    const hoursIn = (s, a, b) => { const d = new Date(s.start); const lo = Math.max(+s.start, +at(d, pad(a) + ':00')); const hi = Math.min(+s.end, +at(d, pad(b) + ':00')); return Math.max(0, hi - lo) / 36e5; };
+    const MO = 6 * 7, EV = 8 * 7; // 8:00–14:00 and 14:00–22:00, every day
+    const roomLoad = S.rooms.map((r) => { const mine = wk.filter((s) => s.room === r.id); const m = mine.reduce((a, s) => a + hoursIn(s, 8, 14), 0); const e = mine.reduce((a, s) => a + hoursIn(s, 14, 22), 0); return { r, m, e, pm: Math.round(m / MO * 100), pe: Math.round(e / EV * 100) }; });
+    const rentWeek = S.bookings.filter((b) => b.price).reduce((a, b) => a + b.price, 0);
+    const money = role() === 'owner' ? `<div class="stat"><b>${live.reduce((a, c) => a + c.students.length * c.price, 0).toLocaleString('ru-RU')} ₾</b><span>абонементы групп в месяц (оценка)</span></div><div class="stat"><b>${rentWeek.toLocaleString('ru-RU')} ₾</b><span>аренда и съёмки на этой неделе</span></div>` : '';
+    body = `<div class="stats"><div class="stat"><b>${Math.round(fill / cap * 100)}%</b><span>наполненность групп</span></div><div class="stat"><b>${live.reduce((a, c) => a + Math.max(0, 8 - c.students.length), 0)}</b><span>мест до цели 8 в группе</span></div>${money}</div>
+      <h3>Группы</h3><div class="list">${live.map((c) => `<div class="item"><div style="flex:1"><b>${c.dir} · ${AGES[c.age]}</b><div class="bar ${c.students.length < 8 ? 'warn' : ''}"><i style="width:${c.students.length / c.seats * 100}%"></i></div></div><span class="pill lock">${c.students.length}/${c.seats}</span></div>`).join('')}</div>
+      <h3>Залы на этой неделе: утро и вечер</h3><div class="list">${roomLoad.map(({ r, m, e, pm, pe }) => `<div class="item" style="flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>${esc(r.title)} · ${esc(r.size)}</b>
+        <div class="row" style="gap:8px;flex-wrap:nowrap"><span class="muted" style="width:52px">Утро</span><div class="bar warn" style="flex:1"><i style="width:${pm}%"></i></div><span class="muted" style="width:44px;text-align:right">${pm}%</span></div>
+        <div class="row" style="gap:8px;flex-wrap:nowrap"><span class="muted" style="width:52px">Вечер</span><div class="bar" style="flex:1"><i style="width:${pe}%"></i></div><span class="muted" style="width:44px;text-align:right">${pe}%</span></div></div></div>`).join('')}</div>
+      <p class="note"><b>Утром залы почти пустые.</b> Утренний тариф −50% в WHITE и BLACK, ODS и утренние группы закрывают эти часы. Бот может сам предлагать свободные утренние окна постоянным арендаторам.</p>
+      <p class="muted">Жёлтым отмечены группы ниже цели 8 человек. Утро 8:00–14:00, вечер 14:00–22:00.</p>`;
   }
   if (t === 'team') {
     const ts = Object.entries(S.people).filter(([, p]) => p.role === 'teacher');
@@ -574,12 +731,12 @@ const ACT = {
   schoolTab: (d) => { S.ui.schoolTab = d.v; render(); },
   apply: (d) => {
     const c = cls(d.id); const t = person(c.teacher);
-    openDlg(`<h3 style="font:700 20px var(--display)">${c.type === 'workshop' ? 'Запись' : 'Пробное занятие'}: ${esc(c.dir)}</h3>
+    openDlg(`<h3 style="font:700 20px var(--display)">${c.status === 'paused' ? 'Лист ожидания' : c.type === 'workshop' ? 'Запись' : 'Пробное занятие · 15 ₾'}: ${esc(c.dir)}</h3>
       <div class="muted">${classWhen(c)} · ${esc(room(c.room).title)} · ${esc(t.name)}</div>
       <div class="form"><label class="f">Имя<input type="text" value="${esc(person(me()).name)}"></label><label class="f">Телефон<input type="tel" value="${esc(person(me()).phone || '')}"></label>
-      ${c.age === 'kids' ? '<label class="f">Возраст ребёнка<input type="number" min="3" max="17" value="8"></label>' : ''}
+      ${isKids(c.age) ? '<label class="f">Возраст ребёнка<input type="number" min="3" max="17" value="8"></label>' : ''}
       <label class="f">Опыт<select><option>Никогда не занимался(ась)</option><option>Немного</option><option>Больше года</option></select></label></div>
-      <p class="muted">Администратор подтвердит запись в Telegram и пришлёт адрес. ${seatsLeft(c) ? '' : 'Мест нет: вы попадёте в лист ожидания.'}</p>
+      <p class="muted">Администратор подтвердит запись в Telegram и пришлёт адрес. ${c.status === 'paused' ? 'Группа на паузе: бот напишет, когда наберётся состав и будет старт.' : seatsLeft(c) ? 'Если после пробного оформите абонемент в тот же день, будет скидка 10%.' : 'Мест нет: вы попадёте в лист ожидания.'}</p>
       <div class="row"><button class="btn ghost" onclick="closeDlg()">Отмена</button><button class="btn" id="apOk">Отправить заявку</button></div>`);
     document.getElementById('apOk').onclick = () => { S.requests.push({ id: nid('q'), student: me(), kind: 'class', cls: c.id, status: 'new', src: 'Instagram', at: Date.now() }); closeDlg(); render(); toast('Заявка отправлена. Ответ придёт от бота.'); };
   },
@@ -614,7 +771,7 @@ const ACT = {
         <label class="f">Возраст<select id="nAge">${Object.entries(AGES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
         <label class="f">Уровень<select id="nLvl">${Object.entries(LEVELS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
         ${isT ? '' : `<label class="f">Преподаватель<select id="nT">${ts.map(([id, p]) => `<option value="${id}">${esc(p.name)}</option>`).join('')}</select></label>`}
-        <label class="f">Зал<select id="nRoom">${S.rooms.filter((r) => r.id !== 'r3').map((r) => `<option value="${r.id}">${esc(r.title)}</option>`).join('')}</select></label>
+        <label class="f">Зал<select id="nRoom">${S.rooms.map((r) => `<option value="${r.id}">${esc(r.title)} · ${esc(r.size)}</option>`).join('')}</select></label>
         <label class="f">Время<input type="time" id="nAt" value="18:00" step="900"></label>
         <label class="f">Длительность, мин<input type="number" id="nMin" value="60" min="30" step="15"></label>
         <label class="f">Мест<input type="number" id="nSeats" value="12" min="1"></label>
@@ -637,7 +794,20 @@ const ACT = {
   rqAccept: (d) => { setStatus(d.id, 'accepted'); render(); toast('Принято. Ученику уйдёт подтверждение и напоминания.'); },
   rqDecline: (d) => { setStatus(d.id, 'declined'); render(); toast('Отказ отправлен ученику'); },
   rqMove: (d) => { setStatus(d.id, 'moved'); render(); toast('Ученику предложены другие окна'); },
-  rqTrial: (d) => { setStatus(d.id, 'trial'); render(); toast('Ученику уйдёт предложение абонемента'); },
+  rqTrial: (d) => { setStatus(d.id, 'trial'); S.requests.find((x) => x.id === d.id).trialAt = Date.now(); render(); toast(`Ученику ушло предложение: абонемент −10% до конца дня, ${Math.round(200 * (1 - TRIAL_DISCOUNT))} ₾ вместо 200`); },
+  unpause: (d) => { const c = cls(d.id); c.status = 'live'; const ids = [...(c.wait || [])]; S.requests.filter((q) => q.cls === c.id && q.status === 'new').forEach((q) => { q.status = 'accepted'; ids.push(q.student); }); c.students.push(...ids.filter((x) => !c.students.includes(x))); c.wait = []; render(); toast(`Группа запущена. ${ids.length} человек из листа ожидания получили приглашение от бота.`); },
+  trialBuy: (d) => { const q = S.requests.find((x) => x.id === d.id); const c = cls(q.cls); q.status = 'paid'; if (!c.students.includes(q.student)) c.students.push(q.student); render(); toast(`Абонемент «${c.dir}» за ${Math.round(200 * (1 - TRIAL_DISCOUNT))} ₾ оформлен. Счёт пришлёт бот.`); },
+  rentSet: (d) => { S.ui.rent[d.k] = d.k === 'day' ? +d.v : d.v; render(true); },
+  rentBook: () => {
+    const u = S.ui.rent; const st = rentStart(); const pr = rentPrice(u.room, u.type, st, u.min, u.regular);
+    if (pr.error || rentClash()) { toast(pr.error || 'Зал в это время занят'); return; }
+    const base = monday(new Date()); const who = role() === 'renter' ? me() : null; const name = who ? person(who).name : 'Новый клиент';
+    S.bookings.push({ id: nid('b'), type: u.type, room: u.room, day: Math.round((at(st, '00:00') - base) / 864e5), at: u.at, min: u.min, title: TYPES[u.type] + ': ' + name, who, price: pr.total, paid: 0, regular: u.regular });
+    render(true); toast(`Бронь стоит в календаре и в админ-чате. Счёт на предоплату ${Math.round(pr.total * u.prepay)} ₾ придёт от бота.`);
+  },
+  pack: (d) => { toast(`Пакет ${d.h} ч за ${d.p} ₾: счёт придёт от бота, часы спишутся при брони съёмок`); },
+  ods: () => { const st = at(new Date(), '00:00'); const free = S.rooms.filter((r) => !sessions().some((s) => s.room === r.id && overlaps(s, { start: at(st, '10:00'), end: at(st, '14:00') }))).map((r) => r.title); toast(`ODS на сегодня, ${ODS_PRICE} ₾. Свободно 10:00–14:00: ${free.join(', ') || 'нет залов'}. Бот пришлёт напоминание.`); },
+  payRest: (d) => { const b = S.bookings.find((x) => x.id === d.id); b.paid = 1; render(true); toast('Остаток оплачен, админ видит это в чате'); },
   rqPaid: (d) => { setStatus(d.id, 'paid'); render(); toast('Оплата отмечена'); },
   approve: (d) => { cls(d.id).status = 'live'; render(); toast('Занятие в каталоге. Преподаватель получит сообщение.'); },
   reject: (d) => { cls(d.id).status = 'draft'; render(); toast('Возвращено преподавателю с комментарием'); },
