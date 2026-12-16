@@ -7,7 +7,7 @@
 <title>Business Club: прототип встреч и заказа еды</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Neo-brutalist: paper background, thick black strokes, hard offset shadows, solid teal / magenta / yellow blocks.
    Always light: the paper look is the brand, and a dark scheme would hide the black strokes. Focus is always visible. */
@@ -142,6 +142,80 @@ body:has(.cartbar:not([hidden])){padding-bottom:170px}
 input[type=url],input[type=search]{width:100%;font:400 16px/1.45 var(--body);padding:9px 10px;border:var(--b);border-radius:6px;background:var(--white);color:var(--ink)}
 .linkrow{display:grid;grid-template-columns:130px 1fr 38px;gap:8px;align-items:center}
 @media (max-width:520px){.linkrow{grid-template-columns:1fr 38px}.linkrow select{grid-column:1/-1}.ticket .date{min-width:74px}.ticket .date b{font-size:36px}}
+/* Club palette (Nikolai's reference, 2026-12-16): cream paper, soft colour cards, thin dark outlines, black pill navigation.
+   Overrides the shared neo-brutalist base: rounder, no hard shadows, no uppercase. Always light. */
+:root{
+  --paper:#f6edcc; --white:#fbf5df; --panel:#ebe1bd; --ink:#141414; --mute:#5d584a;
+  --orange:#ec7c55; --blue:#9cb6de; --yellow:#f2d14b; --mint:#8fd0b9;
+  --teal:var(--mint); --magenta:var(--orange); --pink:#f9d9c8; --ok-bg:var(--mint); --no-bg:var(--orange);
+  --display:"Onest",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --b:1.5px solid #2a2a2a; --r:20px; --sh:none; --sh2:none;
+}
+body{font-family:var(--body)}
+.brand{font:700 clamp(32px,8vw,46px)/1 var(--display);text-transform:none;letter-spacing:-1px}
+.brand small{font:500 14px/1.3 var(--body);letter-spacing:0;color:var(--mute)}
+.brand small span{background:var(--ink);color:var(--paper);border:0;border-radius:999px;padding:3px 10px}
+.seg{border-radius:999px;background:var(--panel);border:0;padding:4px}
+.seg button{border-radius:999px;font:600 14px var(--body);text-transform:none;letter-spacing:0;padding:7px 14px}
+.note{border-radius:16px;background:var(--panel);border:0}
+.card{border-radius:24px;background:var(--white)}
+.card h2{font:700 28px/1.1 var(--display);text-transform:none;letter-spacing:-.5px}
+.card h3,.menu h3{font:700 19px/1.2 var(--display);text-transform:none}
+.btn{border-radius:999px;font:600 15px/1.2 var(--body);text-transform:none;letter-spacing:0;background:var(--ink);color:var(--paper);border:1.5px solid var(--ink);box-shadow:none}
+.btn:active{transform:scale(.97);box-shadow:none}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.small{box-shadow:none}
+.btn.danger{background:var(--orange);color:var(--ink);border-color:var(--ink)}
+.chip{border-radius:999px;border:1.5px solid var(--ink);box-shadow:none;font:600 14px var(--body);text-transform:none;background:transparent}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.pill{border-radius:999px;border:0;font:600 12.5px/1.8 var(--body);text-transform:none;letter-spacing:0;padding:0 10px}
+.pill.lock{background:var(--panel)}
+.item{border-bottom:1px solid #d3c9a6}
+.stat{border-radius:20px;border:0;box-shadow:none;background:var(--blue)}
+.stat:nth-child(2){background:var(--orange)}.stat:nth-child(3){background:var(--mint)}
+.stat b{font:700 30px/1 var(--display)}
+input[type=text],input[type=tel],input[type=time],input[type=number],input[type=url],input[type=search],input[type=date],select,textarea{border:1.5px solid #2a2a2a;border-radius:14px;background:var(--paper)}
+label.f{font:600 13px var(--body);text-transform:none;letter-spacing:0}
+dialog{border-radius:24px;border:var(--b);background:var(--white);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog .in h3{font:700 22px/1.15 var(--display)!important;text-transform:none}
+dialog .x{border-radius:50%;background:var(--panel);border:0;box-shadow:none}
+.toast{border-radius:999px;background:var(--ink);color:var(--paper);border:0;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+nav.bottom{background:transparent;border:0;pointer-events:none}
+nav.bottom div{background:var(--ink);border-radius:999px;padding:6px;gap:4px;pointer-events:auto;max-width:620px}
+nav.bottom button{border:0;background:transparent;color:#cfc8b0;font:600 13px var(--body);text-transform:none;letter-spacing:0;border-radius:999px;box-shadow:none;padding:10px 2px}
+nav.bottom button[aria-current="page"]{background:#4a4a4a;color:#fff}
+nav.bottom .badge{background:var(--orange);border:0;border-radius:999px;color:var(--ink);top:-4px}
+/* event cards take turns through the palette, like the reference list */
+.ticket{border-radius:24px;border:0;display:flex;flex-direction:column;background:var(--blue)}
+.ticket:nth-of-type(4n+2){background:var(--yellow)}.ticket:nth-of-type(4n+3){background:var(--mint)}.ticket:nth-of-type(4n){background:var(--orange)}
+.ticket.past{background:var(--panel)!important}
+.ticket .date{background:transparent!important;border:0;flex-direction:row;justify-content:flex-start;min-width:0;align-items:baseline;gap:10px;text-align:left;padding:16px 18px 0}
+.ticket .date b{font:700 40px/1 var(--display)}
+.ticket .date span{font:600 15px var(--body);text-transform:none}
+.ticket .bd{padding:8px 18px 18px}
+.ticket h3{font:700 24px/1.1 var(--display);text-transform:none;letter-spacing:-.3px}
+.ticket .muted{color:#2f2c24}
+.plan{border-left:2px solid var(--ink)}
+.spk .ava{background:var(--white)!important}
+.ava{border:1.5px solid var(--ink)}
+.cat{background:var(--paper)}
+.dish{border-bottom:1px solid #d3c9a6}
+.dish .pr{font:700 17px var(--body)}
+.qty{border-radius:999px;border:1.5px solid var(--ink);box-shadow:none;background:transparent}
+.cartbar{border-radius:999px;border:0;background:var(--orange);box-shadow:0 10px 30px rgba(0,0,0,.2);padding:8px 8px 8px 20px;bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+.cartbar b{font:700 17px var(--body);text-transform:none}
+.cartbar .btn.ghost{background:var(--ink);color:var(--paper)}
+.col{border-radius:20px;border:0;box-shadow:none;background:var(--white)}
+.col > h3{border:0;border-radius:20px 20px 0 0;font:700 16px var(--body);text-transform:none;padding:12px 14px}
+.col.c0 > h3{background:var(--panel)}.col.c1 > h3{background:var(--yellow)}.col.c2 > h3{background:var(--orange)}.col.c3 > h3{background:var(--mint)}
+.ord{border-radius:14px;border:1.5px solid #2a2a2a;background:var(--paper)}
+.ord .hd{font:700 15px var(--body);text-transform:none}
+.ord .com{border-radius:8px;border:0;background:var(--pink)}
+.mem{border-radius:22px;border:var(--b);box-shadow:none;background:var(--white)}
+.mem .offer{border-radius:14px;border:0;background:var(--yellow)}
+.links a{border-radius:999px;border:1.5px solid var(--ink);font:600 13px var(--body);text-transform:none;background:transparent}
+.links a:hover{background:var(--mint)}
+.tg{border-radius:18px;border:0}
 </style>
 </head>
 <body>
@@ -150,7 +224,7 @@ input[type=url],input[type=search]{width:100%;font:400 16px/1.45 var(--body);pad
     <div class="brand">Business Club<small><span>Нетворкинг</span><span>Спикеры</span><span>Ужин</span> каждую пятницу · прототип</small></div>
     <div class="seg" role="group" aria-label="Роль" id="roles"></div>
   </header>
-  <p class="note">Кликабельный прототип: показывает, как гость записывается на встречу, заказывает еду и рассказывает о себе, как кухня получает заказы и как организатор видит счета. Меню настоящее (Music Lab), участники и спикеры вымышлены. Всё хранится только в этом браузере. <button type="button" class="btn ghost small" id="reset">Сбросить демо</button></p>
+  <p class="note">Кликабельный прототип: показывает, как гость записывается на встречу, заказывает еду и рассказывает о себе, как кухня получает заказы и как организатор видит счета. Меню настоящее (Music Lab), площадка у каждой встречи своя, участники и спикеры вымышлены. Всё хранится только в этом браузере. <button type="button" class="btn ghost small" id="reset">Сбросить демо</button></p>
   <main id="view"></main>
 </div>
 <div class="cartbar" id="cartbar" hidden></div>
@@ -341,7 +415,7 @@ function viewEvents() {
 // ---------- guest: menu ----------
 function viewMenu() {
   const c = current(); const here = c && c.going.includes('u1');
-  return `<section class="card"><h2>Меню</h2><p class="muted">${esc(c ? c.venue : '')} · цены в лари. ${here ? 'Можно заказать сейчас за столом или предзаказать к началу встречи.' : 'Чтобы заказать, запишитесь на встречу.'} Минимальный заказ на встрече ${money(c ? c.minOrder : 0)}.</p></section>
+  return `<section class="card"><h2>Меню</h2><p class="muted">Меню площадки ближайшей встречи: ${esc(c ? c.venue : '')} · цены в лари. ${here ? 'Можно заказать сейчас за столом или предзаказать к началу встречи.' : 'Чтобы заказать, запишитесь на встречу.'} Минимальный заказ на встрече ${money(c ? c.minOrder : 0)}.</p></section>
     <div class="cat">${MENU.map(([cat, title]) => `<a class="chip" href="#cat-${cat}" style="text-decoration:none;color:inherit">${title}</a>`).join('')}</div>
     <section class="card menu" style="gap:0">${MENU.map(([cat, title, items]) => `<h3 id="cat-${cat}">${title}</h3>${items.map((_, i) => dishRow(DISH[cat + i])).join('')}`).join('')}</section>`;
 }
@@ -420,7 +494,7 @@ function viewKitchen() {
     <p class="muted">${esc(e.title)} · ${esc(e.venue)} · начало ${e.at}. Предзаказы закрываются в ${hm(deadline(e))}: после этого видно, что закупить и что готовить к началу.</p>
     ${pre.length ? `<div class="note" style="background:var(--paper)"><b>Заготовить к ${e.at}:</b> ${Object.entries(totals).map(([id, q]) => esc(DISH[id].ru) + ' ×' + q).join(', ')}</div>` : ''}</section>
     <div class="board">${Object.entries(ST).map(([k, [t, cl]]) => { const list = os.filter((o) => o.status === k).sort((a, b) => a.at - b.at); return `<div class="col ${cl}"><h3>${t}<span>${list.length}</span></h3><div class="in">${list.map(orderCard).join('') || '<span class="muted">Пусто</span>'}</div></div>`; }).join('')}</div>
-    <section class="card"><h3>Так заказ приходит в чат кухни</h3><p class="muted">Бот присылает каждый заказ в Telegram-группу кухни. Повар жмёт кнопку прямо в чате, и гость видит статус у себя.</p>${tgPreview(os.find((o) => o.status === 'new') || os[0], e)}</section>`;
+    <section class="card"><h3>Так заказ приходит в чат кухни</h3><p class="muted">Бот присылает каждый заказ в Telegram-группу кухни или повару в личку, как удобнее заведению. Повар жмёт кнопку прямо в сообщении, и гость видит статус у себя. Если у ресторана своя система заказов, бот может отправлять заказы и туда.</p>${tgPreview(os.find((o) => o.status === 'new') || os[0], e)}</section>`;
 }
 function orderCard(o) {
   return `<div class="ord"><div class="hd"><span>${o.table ? 'Стол ' + esc(o.table) : 'Предзаказ'}</span><span>${new Date(o.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span></div>
@@ -467,13 +541,13 @@ const ACT = {
   checkout: () => {
     const c = current();
     if (!c || !c.going.includes('u1')) { openDlg(`<h3>Сначала запишитесь</h3><p>Заказ привязан к встрече: так кухня знает, к какому дню готовить, а организатор видит ваш счёт.</p><div class="row"><span></span><button class="btn" onclick="closeDlg();S.ui.tab='events';render()">К встречам</button></div>`); return; }
-    const canPre = Date.now() < +deadline(c); const started = Date.now() >= +start(c) - 30 * 60e3;
+    const canPre = Date.now() < +deadline(c);
     openDlg(`<h3>Ваш заказ</h3>
       <div class="list">${cartItems().map(([id, q]) => `<div class="item"><span>${esc(DISH[id].ru)}${q > 1 ? ' ×' + q : ''}</span><b>${money(DISH[id].price * q)}</b></div>`).join('')}<div class="item"><b>Итого</b><b>${money(cartSum())}</b></div></div>
       <div class="chips" role="radiogroup" id="mode">
         <button type="button" class="chip" aria-pressed="${canPre}" data-m="pre" ${canPre ? '' : 'disabled'} onclick="pickMode(this)">Предзаказ к ${c.at}, ${dShort(start(c))}</button>
         <button type="button" class="chip" aria-pressed="${!canPre}" data-m="now" onclick="pickMode(this)">Я уже за столом</button></div>
-      <p class="muted">${canPre ? `Предзаказ принимается до ${hm(deadline(c))} ${dShort(deadline(c))}, блюдо принесут к началу.` : 'Предзаказ на эту встречу уже закрыт, можно заказать за столом.'}${started ? '' : ' В демо можно выбрать «за столом», чтобы посмотреть, как заказ идёт на кухню.'}</p>
+      <p class="muted">${canPre ? `Предзаказ принимается до ${hm(deadline(c))} ${dShort(deadline(c))}, блюдо принесут к началу.` : 'Предзаказ на эту встречу уже закрыт, можно заказать за столом.'}  Во время встречи заказывайте сколько угодно раз: всё попадёт в один счёт.</p>
       <label class="f" id="tblWrap" ${canPre ? 'hidden' : ''}>Номер стола<input type="text" id="tbl" inputmode="numeric" placeholder="Например, 3"></label>
       <label class="f">Комментарий для кухни<input type="text" id="note" placeholder="Без лука, острое отдельно…"></label>
       <div class="row"><button class="btn ghost" onclick="closeDlg()">Назад</button><button class="btn" id="send">Отправить на кухню</button></div>`);
