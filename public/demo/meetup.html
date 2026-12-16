@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Business Club: прототип встреч и заказа еды</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Neo-brutalist: paper background, thick black strokes, hard offset shadows, solid teal / magenta / yellow blocks.
+   Always light: the paper look is the brand, and a dark scheme would hide the black strokes. Focus is always visible. */
+:root{
+  --paper:#f4eedf; --white:#ffffff; --ink:#0b0b0b; --mute:#4a4740; --line:#0b0b0b;
+  --teal:#00c2cb; --magenta:#ff2bd6; --yellow:#ffd400; --red:#ff4d4d; --green:#22c55e; --pink:#ffd6f4;
+  --accent:var(--teal); --on-accent:var(--ink);
+  --ok:#0b0b0b; --ok-bg:#7ee8a2; --wait:#0b0b0b; --wait-bg:var(--yellow); --no:#0b0b0b; --no-bg:#ff8a8a;
+  --c-group:var(--teal); --c-private:var(--magenta); --c-rent:var(--yellow); --c-shoot:var(--ink);
+  --display:"Oswald","Arial Narrow",Impact,sans-serif;
+  --body:"Onest",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --b:3px solid var(--ink); --r:8px; --sh:4px 4px 0 var(--ink); --sh2:7px 7px 0 var(--ink);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:400 16px/1.5 var(--body);padding:18px 16px calc(96px + env(safe-area-inset-bottom,0px))}
+.wrap{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--magenta)!important;outline-offset:3px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px}
+.brand{font:700 clamp(40px,11vw,64px)/.9 var(--display);text-transform:uppercase;letter-spacing:-.5px}
+.brand small{display:block;font:600 14px/1.3 var(--display);letter-spacing:.5px;margin-top:8px}
+.brand small span{background:var(--yellow);border:2px solid var(--ink);padding:1px 6px;margin-right:4px;display:inline-block;margin-top:4px}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--white);border:var(--b);border-radius:var(--r);padding:4px;gap:4px;box-shadow:var(--sh)}
+.seg button{border:2px solid transparent;background:none;padding:6px 12px;font:600 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.3px;border-radius:5px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--white)}
+.note{font-size:13.5px;border:var(--b);border-radius:var(--r);padding:12px 14px;background:var(--white);box-shadow:var(--sh)}
+.card{background:var(--white);border:var(--b);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0;box-shadow:var(--sh2)}
+.card h2{font:700 32px/1 var(--display);text-transform:uppercase}
+.card h3{font:700 20px/1.1 var(--display);text-transform:uppercase;letter-spacing:.2px}
+.muted{color:var(--mute);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--ink);background:var(--white);border-radius:6px;padding:4px 11px;font:600 14px/1.3 var(--display);text-transform:uppercase;box-shadow:2px 2px 0 var(--ink)}
+.chip[aria-pressed="true"]{background:var(--yellow)}
+.btn{border:var(--b);border-radius:var(--r);padding:10px 16px;font:700 15px/1.2 var(--display);text-transform:uppercase;letter-spacing:.4px;background:var(--teal);color:var(--ink);text-align:center;box-shadow:var(--sh);min-height:44px;transition:transform .06s,box-shadow .06s}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.btn.ghost{background:var(--white)}
+.btn.small{padding:6px 12px;font-size:14px;min-height:38px;box-shadow:3px 3px 0 var(--ink)}
+.btn.danger{background:var(--magenta)}
+.btn[disabled]{background:#e7e2d4;color:#8a8679;box-shadow:none;border-color:#8a8679;cursor:default;transform:none}
+.pill{display:inline-block;border:2px solid var(--ink);border-radius:5px;padding:0 8px;font:600 12.5px/1.6 var(--display);text-transform:uppercase;letter-spacing:.3px;white-space:nowrap}
+.pill.ok{background:var(--ok-bg)}
+.pill.wait{background:var(--yellow)}
+.pill.no{background:var(--no-bg)}
+.pill.lock{background:var(--white)}
+.dot{display:inline-block;width:12px;height:12px;border:2px solid var(--ink);border-radius:2px;margin-right:6px;vertical-align:-2px}
+.list{display:flex;flex-direction:column}
+.item{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:2px solid var(--ink);min-width:0}
+.item:last-child{border-bottom:0}
+.item > div{min-width:0}
+.item b{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.ava{width:48px;height:48px;border-radius:50%;border:var(--b);display:grid;place-items:center;font:700 17px var(--display);color:var(--ink);flex:none}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{border:var(--b);border-radius:var(--r);padding:12px;background:var(--yellow);box-shadow:var(--sh)}
+.stat:nth-child(2){background:var(--teal)}
+.stat:nth-child(3){background:var(--magenta)}
+.stat b{display:block;font:700 34px/1 var(--display);font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;font-weight:600}
+input[type=text],input[type=tel],input[type=time],input[type=number],select,textarea{width:100%;font:400 16px/1.45 var(--body);padding:9px 10px;border:var(--b);border-radius:6px;background:var(--white);color:var(--ink)}
+label.f{display:flex;flex-direction:column;gap:4px;font:600 13px var(--display);text-transform:uppercase;letter-spacing:.3px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+dialog{border:var(--b);border-radius:var(--r);padding:0;background:var(--white);color:var(--ink);width:min(580px,calc(100vw - 24px));max-height:calc(100vh - 40px);box-shadow:8px 8px 0 var(--ink)}
+dialog::backdrop{background:rgba(11,11,11,.55)}
+dialog .in{padding:20px;display:flex;flex-direction:column;gap:14px}
+dialog .in h3{font:700 26px/1.05 var(--display)!important;text-transform:uppercase;padding-right:40px}
+dialog .x{position:absolute;right:12px;top:12px;border:var(--b);background:var(--yellow);border-radius:6px;width:38px;height:38px;font-weight:700;box-shadow:2px 2px 0 var(--ink)}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--yellow);color:var(--ink);border:var(--b);padding:10px 16px;border-radius:var(--r);font:600 14px/1.35 var(--body);z-index:20;max-width:90vw;box-shadow:var(--sh)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font:600 13px var(--display);text-transform:uppercase}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:var(--b);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;z-index:10}
+nav.bottom div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%;max-width:900px;gap:8px}
+nav.bottom button{border:2px solid var(--ink);background:var(--white);font:700 13.5px var(--display);text-transform:uppercase;letter-spacing:.3px;padding:10px 2px;border-radius:6px;position:relative;box-shadow:2px 2px 0 var(--ink);min-height:44px}
+nav.bottom button[aria-current="page"]{background:var(--teal)}
+nav.bottom .badge{position:absolute;top:-9px;right:6px;background:var(--magenta);color:var(--ink);border:2px solid var(--ink);border-radius:5px;font-size:12px;padding:0 5px;line-height:17px}
+[hidden]{display:none!important}
+/* Meetup additions: menu rows, cart bar, kitchen board, member cards, Telegram preview. */
+.ticket{display:grid;grid-template-columns:auto 1fr;border:var(--b);border-radius:var(--r);background:var(--white);box-shadow:var(--sh2);overflow:hidden}
+.ticket .date{background:var(--yellow);border-right:var(--b);padding:14px 12px;text-align:center;min-width:92px;display:flex;flex-direction:column;justify-content:center}
+.ticket .date b{display:block;font:700 44px/.9 var(--display)}
+.ticket .date span{font:600 14px var(--display);text-transform:uppercase}
+.ticket.past .date{background:#e7e2d4}
+.ticket .bd{padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.ticket h3{font:700 24px/1.05 var(--display);text-transform:uppercase}
+.spk{display:flex;gap:10px;align-items:flex-start}
+.spk .ava{width:40px;height:40px;font-size:15px}
+.ava{width:48px;height:48px;border-radius:50%;border:var(--b);display:grid;place-items:center;font:700 17px var(--display);color:var(--ink);flex:none;background:var(--teal)}
+.plan{display:flex;flex-direction:column;gap:4px;border-left:4px solid var(--ink);padding-left:10px;font-size:14px}
+.plan b{font:700 14px var(--display);margin-right:6px}
+.cat{position:sticky;top:0;z-index:2;background:var(--paper);padding:8px 0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.cat .chip{white-space:nowrap}
+.menu h3{font:700 22px/1 var(--display);text-transform:uppercase;margin:16px 0 4px;scroll-margin-top:60px}
+.dish{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:2px solid var(--ink)}
+.dish:last-child{border-bottom:0}
+.dish .nm{min-width:0}
+.dish .nm b{display:block;line-height:1.25}
+.dish .nm small{color:var(--mute);font-size:12.5px;display:block}
+.dish .pr{font:700 18px var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dish.off{opacity:.45}
+.qty{display:inline-flex;align-items:center;border:2px solid var(--ink);border-radius:6px;background:var(--white);box-shadow:2px 2px 0 var(--ink)}
+.qty button{border:0;background:none;width:34px;height:34px;font:700 18px var(--display)}
+.qty span{min-width:22px;text-align:center;font:700 16px var(--display)}
+body:has(.cartbar:not([hidden])){padding-bottom:170px}
+.cartbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));width:min(868px,calc(100vw - 24px));z-index:9;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--magenta);border:var(--b);border-radius:var(--r);padding:10px 12px;box-shadow:var(--sh)}
+.cartbar b{font:700 18px var(--display);text-transform:uppercase}
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;align-items:start}
+.col{border:var(--b);border-radius:var(--r);background:var(--white);box-shadow:var(--sh)}
+.col > h3{font:700 16px var(--display);text-transform:uppercase;padding:8px 12px;border-bottom:var(--b);display:flex;justify-content:space-between}
+.col.c0 > h3{background:#e7e2d4}.col.c1 > h3{background:var(--yellow)}.col.c2 > h3{background:var(--teal)}.col.c3 > h3{background:var(--ok-bg)}
+.col .in{padding:10px;display:flex;flex-direction:column;gap:10px}
+.ord{border:2px solid var(--ink);border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:6px;background:var(--white)}
+.ord .hd{display:flex;justify-content:space-between;gap:6px;font:700 15px var(--display);text-transform:uppercase}
+.ord ul{margin:0;padding-left:18px;font-size:14px}
+.ord .com{font-size:13px;background:var(--pink);border:1.5px dashed var(--ink);border-radius:4px;padding:2px 6px}
+.members{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.mem{border:var(--b);border-radius:var(--r);background:var(--white);box-shadow:var(--sh);padding:14px;display:flex;flex-direction:column;gap:10px}
+.mem .top{display:flex;gap:10px;align-items:center}
+.mem .offer{background:var(--yellow);border:2px solid var(--ink);border-radius:6px;padding:6px 8px;font-size:13.5px;font-weight:600}
+.links{display:flex;flex-wrap:wrap;gap:6px}
+.links a{border:2px solid var(--ink);border-radius:5px;padding:1px 8px;font:600 13px var(--display);text-transform:uppercase;color:var(--ink);text-decoration:none;background:var(--white)}
+.links a:hover{background:var(--teal)}
+.tg{background:#e6ebee;border:var(--b);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:8px;max-width:420px}
+.tg .msg{background:var(--white);border-radius:10px;padding:8px 10px;font-size:14px;white-space:pre-wrap;border:1px solid #c9d2d8}
+.tg .kb{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.tg .kb span{background:#7c96a8;color:#fff;border-radius:6px;padding:6px;text-align:center;font-size:13px}
+.bill{font-variant-numeric:tabular-nums}
+.bill .item b{display:inline}
+.sum{font:700 30px var(--display)}
+input[type=url],input[type=search]{width:100%;font:400 16px/1.45 var(--body);padding:9px 10px;border:var(--b);border-radius:6px;background:var(--white);color:var(--ink)}
+.linkrow{display:grid;grid-template-columns:130px 1fr 38px;gap:8px;align-items:center}
+@media (max-width:520px){.linkrow{grid-template-columns:1fr 38px}.linkrow select{grid-column:1/-1}.ticket .date{min-width:74px}.ticket .date b{font-size:36px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">Business Club<small><span>Нетворкинг</span><span>Спикеры</span><span>Ужин</span> каждую пятницу · прототип</small></div>
+    <div class="seg" role="group" aria-label="Роль" id="roles"></div>
+  </header>
+  <p class="note">Кликабельный прототип: показывает, как гость записывается на встречу, заказывает еду и рассказывает о себе, как кухня получает заказы и как организатор видит счета. Меню настоящее (Music Lab), участники и спикеры вымышлены. Всё хранится только в этом браузере. <button type="button" class="btn ghost small" id="reset">Сбросить демо</button></p>
+  <main id="view"></main>
+</div>
+<div class="cartbar" id="cartbar" hidden></div>
+<nav class="bottom" aria-label="Разделы"><div id="nav"></div></nav>
+<dialog id="dlg"><button type="button" class="x" aria-label="Закрыть" onclick="closeDlg()">✕</button><div class="in" id="dlgIn"></div></dialog>
+
+<script>
+'use strict';
+// ---------- menu (from the venue's menu file; prices in lari) ----------
+const MENU = [
+  ['cold', 'Холодные закуски', [
+    ['Сырное ассорти европейское', 'ევროპული ყველის ასორტი', 50], ['Ассорти грузинских сыров', 'ქართული ყველის ასორტი', 40], ['Сулугуни', 'სულგუნი ყველი', 25], ['Имеретинский сыр', 'იმერული ყველი', 18],
+    ['Баклажаны с грецкими орехами', 'ბადრიჯანი ნიგვზით', 22], ['Ассорти солений', 'მწნილი ასორტი', 18], ['Ассорти зелени', 'მწვანილის თაიგული', 15], ['Копчёный лосось', 'შებოლილი ორაგული', 45]]],
+  ['soup', 'Супы', [
+    ['Чечевичный суп', 'ოსპის წვნიანი', 15], ['Чихиртма', 'ჩიხირთმა', 25], ['Куриный бульон', 'ქათმის ბულიონი', 20], ['Харчо с говядиной', 'სუპ ხარჩო საქონლის', 28], ['Грибной крем-суп', 'სოკოს კრემ სუპი', 25]]],
+  ['salad', 'Салаты', [
+    ['Зелёный салат', 'მწვანე სალათი', 25], ['Греческий салат', 'ბერძნული სალათი', 28], ['Грузинский салат', 'კიტრი პომიდვრის სალათა', 20], ['Грузинский салат с орехами', 'კიტრი პომიდვრის სალათი ნიგვზით', 23],
+    ['Чобан салат', 'ჩობან სალათა', 18], ['Цезарь с курицей', 'ცეზარი ქათმით', 25], ['Цезарь с креветками', 'ცეზარი კრევეტით', 35], ['Стейк-салат', 'სტეიკ სალათი', 45]]],
+  ['sand', 'Сэндвичи', [['Клаб-сэндвич с курицей', 'კლაბ სენდვიჩი', 35], ['Врап с курицей', 'ვრაპი ქათმით', 28], ['Чизбургер с говядиной', 'ჩიზბურგერი', 40]]],
+  ['pasta', 'Паста', [['Спагетти болоньезе', 'სპაგეტი ბოლონეზი', 28], ['Спагетти карбонара', 'სპაგეტი კარბონარა', 30], ['Пенне арабьята', 'პენნე არაბიატა', 25], ['Спагетти четыре сыра', 'სპაგეტი ოთხი ყველით', 35]]],
+  ['side', 'Гарниры', [['Картофель по-мексикански', 'მექსიკური კარტოფილი', 17], ['Картофель фри', 'კარტოფილი ფრი', 15], ['Картофельное пюре', 'კარტოფილის პიურე', 10], ['Рис', 'ბრინჯი', null], ['Овощи гриль', 'ბოსტნეული გრილზე', 25], ['Картофель по-домашнему', 'კარტოფილი ოჯახურად', 18]]],
+  ['khach', 'Хачапури и хлеб', [['Хачапури по-имеретински', 'იმერული ხაჭაპური', 22], ['Хачапури по-мегрельски', 'მეგრული ხაჭაპური', 28], ['Хачапури по-аджарски', 'აჭარული ხაჭაპური', 20], ['Лобиани', 'ლობიანი', 20], ['Мчади', 'მჭადი', 4], ['Корзина хлеба', 'პურის კალათი', 5]]],
+  ['pizza', 'Пицца', [['Маргарита', 'მარგარიტა', 25], ['Пепперони', 'პეპერონი', 28], ['Комбинированная', 'კომბინირებული', 30], ['Четыре сыра', 'პიცა ოთხი ყველით', 35]]],
+  ['fish', 'Рыба и морепродукты', [['Дорадо гриль', 'დორადო გრილზე', 50], ['Сибас гриль', 'სიბასი გრილზე', 45], ['Лосось гриль', 'ორაგული გრილზე', 50], ['Креветки гриль', 'კრევეტები გრილზე', 40]]],
+  ['main', 'Основные блюда', [
+    ['Чашушули из говядины', 'ჩაშუშული საქონლის', 25], ['Жареный цыплёнок', 'შემწვარი წიწილა', 35], ['Шкмерули', 'წიწილა შქმერულად', 35], ['Оджахури с говядиной', 'ოჯახური ხბოს', 25], ['Грибы на кеци с сулугуни', 'სოკო კეცზე სულგუნით', null],
+    ['Кофте из говядины с овощами гриль', 'საქონლის ქოფთე', 30], ['Кебаб из говядины на углях', 'საქონლის ქაბაბი', 35], ['Бараньи рёбрышки с овощами', 'ბატკნის ნეკნები', 55], ['Шашлык из курицы на углях', 'ქათმის მწვადი', 20],
+    ['Куриный шницель с картофелем', 'ქათმის შნიცელი', 20], ['Куриные крылышки на углях', 'ქათმის ფრთები', 24]]],
+  ['dessert', 'Десерты', [['Фруктовое ассорти', 'ხილის ასორტი', 25], ['Фруктовое ассорти большое', 'ხილის ასორტი დიდი', 45], ['Мороженое', 'ნაყინი', 15], ['Фонданте', 'ფონდანტე', 18], ['Чизкейк', 'ჩიზქეიქი', 20]]],
+];
+const DISH = {};
+MENU.forEach(([cat, , items]) => items.forEach(([ru, ka, price], i) => { DISH[cat + i] = { id: cat + i, cat, ru, ka, price }; }));
+
+// ---------- demo data ----------
+const ROLES = [
+  { id: 'guest', name: 'Гость', me: 'u1' },
+  { id: 'kitchen', name: 'Кухня', me: 'k1' },
+  { id: 'host', name: 'Организатор', me: 'h1' },
+];
+const ST = { pre: ['Предзаказ', 'c0'], new: ['Новый', 'c1'], cook: ['Готовится', 'c2'], done: ['Отдан', 'c3'] };
+const NEXT = { pre: 'new', new: 'cook', cook: 'done' };
+const NEXT_LABEL = { pre: 'В работу к началу', new: 'Принять', cook: 'Готово, отдать' };
+const CH = { instagram: 'Instagram', telegram: 'Telegram', site: 'Сайт', whatsapp: 'WhatsApp', youtube: 'YouTube', tiktok: 'TikTok', facebook: 'Facebook', other: 'Ссылка' };
+const BILL = { open: ['Открыт', 'wait'], asked: ['Просит счёт', 'no'], paid: ['Оплачен', 'ok'] };
+
+function nextFridays() {
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  const toFri = (5 - d.getDay() + 7) % 7; const fri = addDays(d, toFri);
+  return [-14, -7, 0, 7, 14, 21].map((n) => addDays(fri, n));
+}
+function seed() {
+  const [p2, p1, f0, f1, f2, f3] = nextFridays();
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const ev = (id, d, title, speakers, extra) => Object.assign({ id, date: iso(d), at: '18:00', title, venue: 'Music Lab', address: 'Батуми', ticket: 35, minOrder: 50, seats: 40, speakers, going: [], selfpres: [] }, extra || {});
+  return {
+    events: [
+      ev('e1', p2, 'Форум нетворкинг пати', [['Ирина Лаврова', 'Продажи в Instagram без бюджета на рекламу']], { going: ['u2', 'u3', 'u4', 'u5', 'u6'] }),
+      ev('e2', p1, 'Форум нетворкинг пати', [['Георгий Мачавариани', 'Как открыть ресторан в Батуми и не прогореть'], ['Ольга Ким', 'Threads для локального бизнеса']], { going: ['u1', 'u2', 'u3', 'u5', 'u7', 'u8'] }),
+      ev('e3', f0, 'Форум нетворкинг пати', [['Кира Смирнова', 'Ресторанный бизнес в Европе и Грузии: 13 лет опыта'], ['Максим Лебедев', 'UGC-контент, который продаёт']], { going: ['u2', 'u3', 'u4', 'u6', 'u7', 'u8', 'u9'], selfpres: ['u3', 'u7'] }),
+      ev('e4', f1, 'Бизнес-брейншторм', [['Дан, ведущий клуба', 'Жребий: разбираем бизнес одного из участников']], { at: '16:00', ticket: 30, minOrder: 0, seats: 16, going: ['u4', 'u9'] }),
+      ev('e5', f2, 'Форум нетворкинг пати', [['Спикер уточняется', 'Тема появится за неделю']], { going: [] }),
+      ev('e6', f3, 'Новогодний нетворкинг', [['Все участники', 'Итоги года: каждый за минуту о себе и своих планах']], { going: [] }),
+    ],
+    people: {
+      u1: { name: 'Вы (гость)', about: '', role: 'guest', services: [], links: [], offer: '', show: true },
+      u2: { name: 'Анна Белова', about: 'Керамист, авторская посуда ручной работы и семейные наборы на заказ.', services: [['Семейный набор посуды', 'https://example.com/set']], links: [['instagram', 'https://instagram.com/']], offer: 'Скидка 20% на набор до 31 декабря', show: true, color: '#ffd400' },
+      u3: { name: 'Давид Церетели', about: 'Инвестиции в недвижимость Грузии, подбор доходных апартаментов.', services: [['Подбор объекта', 'https://example.com/']], links: [['instagram', 'https://instagram.com/'], ['youtube', 'https://youtube.com/']], offer: 'Бесплатная консультация 30 минут', show: true, color: '#00c2cb' },
+      u4: { name: 'Марта Гелашвили', about: 'Эстетическая косметология, приём в Батуми и Тбилиси.', services: [], links: [['instagram', 'https://instagram.com/'], ['facebook', 'https://facebook.com/']], offer: 'Скидка 10% участникам клуба', show: true, color: '#ff2bd6' },
+      u5: { name: 'Павел Ершов', about: 'Таргет и платное продвижение: Facebook, Instagram, Google, TikTok.', services: [['Разбор рекламы', 'https://example.com/']], links: [['telegram', 'https://t.me/']], offer: 'Бесплатный разбор текущей рекламы', show: true, color: '#7ee8a2' },
+      u6: { name: 'Лия Абашидзе', about: 'Школа развития интеллекта: ментальная арифметика, программирование, английский.', services: [], links: [['instagram', 'https://instagram.com/'], ['site', 'https://example.com/']], offer: 'Скидка 10% на первый месяц', show: true, color: '#ffd400' },
+      u7: { name: 'Олег Носов', about: 'ВНЖ, ИП и налоги в Грузии для релокантов.', services: [['Консультация по ВНЖ', 'https://example.com/']], links: [['whatsapp', 'https://wa.me/']], offer: '', show: true, color: '#00c2cb' },
+      u8: { name: 'Светлана Арт', about: 'Арт-кафе и пиццерия: площадка для мастер-классов и встреч.', services: [['Аренда зала под мероприятие', 'https://example.com/']], links: [['telegram', 'https://t.me/'], ['instagram', 'https://instagram.com/']], offer: 'Кофе в подарок к любому блюду', show: true, color: '#ff2bd6' },
+      u9: { name: 'Нино Кикнадзе', about: 'Нейропсихолог и логопед, 15 лет практики.', services: [], links: [['instagram', 'https://instagram.com/']], offer: '', show: true, color: '#7ee8a2' },
+    },
+    orders: [
+      { id: 'o1', ev: 'e3', who: 'u2', table: '', items: [['khach2', 1], ['salad2', 1]], note: '', status: 'pre', at: Date.now() - 3600e3 * 20 },
+      { id: 'o2', ev: 'e3', who: 'u3', table: '', items: [['main6', 1], ['khach5', 2]], note: 'Без острого', status: 'pre', at: Date.now() - 3600e3 * 6 },
+      { id: 'o3', ev: 'e3', who: 'u6', table: '3', items: [['pizza0', 1]], note: '', status: 'new', at: Date.now() - 60e3 * 4 },
+      { id: 'o4', ev: 'e3', who: 'u7', table: '2', items: [['soup3', 1], ['khach0', 1]], note: '', status: 'cook', at: Date.now() - 60e3 * 15 },
+      { id: 'o5', ev: 'e3', who: 'u8', table: '2', items: [['dessert4', 2]], note: '', status: 'done', at: Date.now() - 60e3 * 30 },
+      { id: 'o6', ev: 'e2', who: 'u1', table: '4', items: [['khach0', 1], ['salad5', 1]], note: '', status: 'done', at: Date.now() - 86400e3 * 7 },
+    ],
+    bills: { e2: { u1: 'paid', u2: 'paid', u3: 'paid', u5: 'asked', u7: 'paid', u8: 'paid' }, e3: { u2: 'open', u3: 'open', u6: 'open', u7: 'open', u8: 'asked' } },
+    stop: {},
+    cart: {},
+    ui: { role: 'guest', tab: 'events', kTab: 'e3', hTab: 'bills', q: '' },
+    seq: 100,
+  };
+}
+const KEY = 'meetup-demo-v1';
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch (e) { S = seed(); }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const nid = (p) => p + (++S.seq);
+
+// ---------- helpers ----------
+function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+const pad = (n) => String(n).padStart(2, '0');
+const hm = (d) => pad(d.getHours()) + ':' + pad(d.getMinutes());
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const safeUrl = (u) => /^https?:\/\//i.test(u || '') ? u : '#';
+const role = () => S.ui.role;
+const me = () => ROLES.find((r) => r.id === role()).me;
+const person = (id) => S.people[id] || { name: 'Гость' };
+const initials = (n) => n.split(' ').map((w) => w[0]).slice(0, 2).join('');
+const evt = (id) => S.events.find((e) => e.id === id);
+const start = (e) => { const [h, m] = e.at.split(':').map(Number); const d = new Date(e.date + 'T00:00:00'); d.setHours(h, m, 0, 0); return d; };
+// Pre-orders close three hours before the start, so the kitchen can shop and prep.
+const deadline = (e) => new Date(+start(e) - 3 * 3600e3);
+const isPast = (e) => +start(e) + 5 * 3600e3 < Date.now();
+const upcoming = () => S.events.filter((e) => !isPast(e)).sort((a, b) => start(a) - start(b));
+const current = () => upcoming()[0];
+const dLong = (d) => d.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+const dShort = (d) => d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+const money = (n) => n + ' ₾';
+const orderSum = (o) => o.items.reduce((s, [id, q]) => s + (DISH[id].price || 0) * q, 0);
+const cartItems = () => Object.entries(S.cart).filter(([, q]) => q > 0);
+const cartSum = () => cartItems().reduce((s, [id, q]) => s + (DISH[id].price || 0) * q, 0);
+function toast(t) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2800); }
+function openDlg(html) { document.getElementById('dlgIn').innerHTML = html; const d = document.getElementById('dlg'); if (!d.open) d.showModal(); }
+function closeDlg() { document.getElementById('dlg').close(); }
+const ava = (id) => { const p = person(id); return `<span class="ava" style="background:${p.color || 'var(--teal)'}">${esc(initials(p.name))}</span>`; };
+function billOf(eid, uid) { return (S.bills[eid] || {})[uid] || 'open'; }
+function setBill(eid, uid, v) { (S.bills[eid] = S.bills[eid] || {})[uid] = v; }
+
+// ---------- shell ----------
+const TABS = {
+  guest: { events: 'Встречи', menu: 'Меню', bill: 'Мой счёт', me: 'Кабинет', people: 'Участники' },
+  kitchen: { kitchen: 'Заказы', stop: 'Стоп-лист' },
+  host: { hevents: 'Встречи', bills: 'Счета', people: 'Участники' },
+};
+function renderRoles() { document.getElementById('roles').innerHTML = ROLES.map((r) => `<button type="button" aria-pressed="${r.id === role()}" data-role="${r.id}">${r.name}</button>`).join(''); }
+function renderNav() {
+  const tabs = Object.keys(TABS[role()]);
+  if (!tabs.includes(S.ui.tab)) S.ui.tab = tabs[0];
+  const badge = (t) => {
+    let n = 0; const c = current();
+    if (t === 'kitchen' && c) n = S.orders.filter((o) => o.ev === c.id && o.status === 'new').length;
+    if (t === 'bills' && c) n = Object.values(S.bills[c.id] || {}).filter((v) => v === 'asked').length;
+    if (t === 'menu') n = cartItems().reduce((s, [, q]) => s + q, 0);
+    return n ? `<span class="badge">${n}</span>` : '';
+  };
+  document.getElementById('nav').innerHTML = tabs.map((t) => `<button type="button" data-tab="${t}" ${t === S.ui.tab ? 'aria-current="page"' : ''}>${TABS[role()][t]}${badge(t)}</button>`).join('');
+}
+function renderCart() {
+  const bar = document.getElementById('cartbar'); const n = cartItems().reduce((s, [, q]) => s + q, 0);
+  bar.hidden = !(role() === 'guest' && S.ui.tab === 'menu' && n);
+  if (!bar.hidden) bar.innerHTML = `<div><b>${n} шт · ${money(cartSum())}</b></div><button class="btn small ghost" data-act="checkout">Оформить заказ</button>`;
+}
+function render(keepScroll) {
+  save(); renderRoles(); renderNav();
+  const y = window.scrollY;
+  document.getElementById('view').innerHTML = VIEWS[S.ui.tab]();
+  renderCart();
+  window.scrollTo({ top: keepScroll ? y : 0 });
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button,[data-act]'); if (!b) return;
+  if (b.dataset.role) { S.ui.role = b.dataset.role; S.ui.tab = Object.keys(TABS[b.dataset.role])[0]; render(); return; }
+  if (b.dataset.tab) { S.ui.tab = b.dataset.tab; render(); return; }
+  const a = b.dataset.act; if (!a || !ACT[a]) return;
+  ACT[a](b.dataset, b);
+});
+document.getElementById('reset').onclick = () => { localStorage.removeItem(KEY); S = seed(); render(); toast('Демо сброшено'); };
+
+// ---------- guest: events ----------
+function eventCard(e, opts) {
+  const d = start(e); const going = e.going.includes('u1'); const past = isPast(e); const full = e.going.length >= e.seats;
+  const host = opts && opts.host;
+  return `<article class="ticket ${past ? 'past' : ''}">
+    <div class="date"><b>${d.getDate()}</b><span>${d.toLocaleDateString('ru-RU', { month: 'short' })}</span><span>${d.toLocaleDateString('ru-RU', { weekday: 'short' })} · ${e.at}</span></div>
+    <div class="bd">
+      <div class="row"><h3>${esc(e.title)}</h3>${past ? '<span class="pill lock">Прошла</span>' : e === current() ? '<span class="pill wait">Ближайшая</span>' : ''}</div>
+      <div class="muted">📍 ${esc(e.venue)}, ${esc(e.address)} · билет ${money(e.ticket)}${e.minOrder ? ' + заказ от ' + money(e.minOrder) : ''} · ${e.going.length}/${e.seats} мест</div>
+      <div class="plan"><div><b>${e.at}</b>Знакомство и самопрезентации</div><div><b>+30 мин</b>Спикеры</div><div><b>потом</b>Ужин, нетворкинг, розыгрыши от партнёров</div></div>
+      ${e.speakers.map(([n, t]) => `<div class="spk"><span class="ava" style="background:var(--magenta)">${esc(initials(n))}</span><div><b>${esc(n)}</b><div class="muted">${esc(t)}</div></div></div>`).join('')}
+      ${host ? `<div class="row"><span class="muted">Записались: ${e.going.length} · хотят о себе рассказать: ${e.selfpres.length}</span><div class="chips"><button class="btn small ghost" data-act="roster" data-id="${e.id}">Список</button><button class="btn small" data-act="editEvent" data-id="${e.id}">Изменить</button></div></div>`
+        : past ? '' : `<div class="row">${going ? `<span class="pill ok">Вы записаны</span><div class="chips"><button class="btn small ghost" data-act="unjoin" data-id="${e.id}">Не приду</button><button class="btn small" data-act="preorder" data-id="${e.id}">Предзаказ еды</button></div>` : `<span class="muted">${full ? 'Мест нет, можно в лист ожидания' : 'Запись до начала встречи'}</span><button class="btn small" data-act="join" data-id="${e.id}">${full ? 'В лист ожидания' : 'Иду'}</button>`}</div>`}
+    </div></article>`;
+}
+function viewEvents() {
+  const up = upcoming(); const past = S.events.filter(isPast).reverse();
+  return `<section class="card"><h2>Встречи клуба</h2><p class="muted">Каждую пятницу в одном формате, с новыми спикерами. Запишитесь, и бот напомнит за день и за 3 часа, а предзаказ еды будет ждать вас к началу.</p></section>
+    ${up.map((e) => eventCard(e)).join('')}
+    ${past.length ? `<h3 style="font:700 20px var(--display);text-transform:uppercase">Прошедшие</h3>${past.map((e) => eventCard(e)).join('')}` : ''}`;
+}
+
+// ---------- guest: menu ----------
+function viewMenu() {
+  const c = current(); const here = c && c.going.includes('u1');
+  return `<section class="card"><h2>Меню</h2><p class="muted">${esc(c ? c.venue : '')} · цены в лари. ${here ? 'Можно заказать сейчас за столом или предзаказать к началу встречи.' : 'Чтобы заказать, запишитесь на встречу.'} Минимальный заказ на встрече ${money(c ? c.minOrder : 0)}.</p></section>
+    <div class="cat">${MENU.map(([cat, title]) => `<a class="chip" href="#cat-${cat}" style="text-decoration:none;color:inherit">${title}</a>`).join('')}</div>
+    <section class="card menu" style="gap:0">${MENU.map(([cat, title, items]) => `<h3 id="cat-${cat}">${title}</h3>${items.map((_, i) => dishRow(DISH[cat + i])).join('')}`).join('')}</section>`;
+}
+function dishRow(d) {
+  const off = S.stop[d.id] || d.price == null; const q = S.cart[d.id] || 0;
+  return `<div class="dish ${off ? 'off' : ''}"><div class="nm"><b>${esc(d.ru)}</b><small lang="ka">${esc(d.ka)}</small></div>
+    <div class="row" style="flex:none;gap:10px"><span class="pr">${d.price == null ? 'цену уточняем' : money(d.price)}</span>
+    ${off ? `<span class="pill lock">${d.price == null ? '—' : 'Нет сегодня'}</span>` : q ? `<span class="qty"><button aria-label="Меньше" data-act="dec" data-id="${d.id}">−</button><span>${q}</span><button aria-label="Больше" data-act="inc" data-id="${d.id}">+</button></span>` : `<button class="btn small" data-act="inc" data-id="${d.id}">+</button>`}</div></div>`;
+}
+
+// ---------- guest: bill ----------
+function viewBill() {
+  const c = current();
+  if (!c || !c.going.includes('u1')) return `<section class="card"><h2>Мой счёт</h2><p>Счёт открывается, когда вы записаны на встречу. <button class="btn small" data-tab="events">К встречам</button></p></section>${pastBills()}`;
+  const mine = S.orders.filter((o) => o.ev === c.id && o.who === 'u1');
+  const food = mine.reduce((s, o) => s + orderSum(o), 0); const st = billOf(c.id, 'u1');
+  const short = c.minOrder && food < c.minOrder;
+  return `<section class="card bill"><div class="row"><h2>Мой счёт</h2><span class="pill ${BILL[st][1]}">${BILL[st][0]}</span></div>
+    <div class="muted">${esc(c.title)}, ${dLong(start(c))}, ${c.at}</div>
+    <div class="list">
+      <div class="item"><span>Билет на встречу</span><b>${money(c.ticket)}</b></div>
+      ${mine.map((o) => `<div class="item"><div><b>${o.table ? 'Стол ' + esc(o.table) : 'Предзаказ'}</b> <span class="pill ${o.status === 'done' ? 'ok' : 'wait'}">${ST[o.status][0]}</span><div class="muted">${o.items.map(([id, q]) => esc(DISH[id].ru) + (q > 1 ? ' ×' + q : '')).join(', ')}</div></div><b>${money(orderSum(o))}</b></div>`).join('') || '<div class="item muted">Заказов пока нет</div>'}
+    </div>
+    ${short ? `<p class="note" style="background:var(--yellow)">До минимального заказа не хватает ${money(c.minOrder - food)}.</p>` : ''}
+    <div class="row"><span class="sum">Итого ${money(c.ticket + food)}</span>
+    ${st === 'open' ? '<button class="btn" data-act="askBill">Попросить счёт</button>' : st === 'asked' ? '<span class="muted">Официант подойдёт со счётом. Оплата картой или наличными.</span>' : '<span class="muted">Спасибо, до встречи в пятницу!</span>'}</div>
+    <p class="muted">Если уходите раньше, нажмите «Попросить счёт»: организатор увидит это сразу, и счёт не останется открытым.</p></section>${pastBills()}`;
+}
+function pastBills() {
+  const rows = S.events.filter(isPast).map((e) => { const f = S.orders.filter((o) => o.ev === e.id && o.who === 'u1').reduce((s, o) => s + orderSum(o), 0); return e.going.includes('u1') ? `<div class="item"><span>${dShort(start(e))} · ${esc(e.title)}</span><span><b>${money(e.ticket + f)}</b> <span class="pill ${BILL[billOf(e.id, 'u1')][1]}">${BILL[billOf(e.id, 'u1')][0]}</span></span></div>` : ''; }).join('');
+  return rows ? `<section class="card"><h3>История</h3><div class="list">${rows}</div></section>` : '';
+}
+
+// ---------- guest: cabinet ----------
+function viewMe() {
+  const p = S.people.u1; const c = current();
+  return `<section class="card"><div class="row"><h2>Кабинет</h2>${ava('u1')}</div>
+    <p class="muted">Это ваша визитка в клубе. Её видят участники, а на встрече ведущий показывает её, когда вы рассказываете о себе.</p>
+    <label class="f">Имя<input type="text" id="pName" value="${esc(p.name === 'Вы (гость)' ? '' : p.name)}" placeholder="Как вас представить"></label>
+    <label class="f">О себе и бизнесе<textarea id="pAbout" rows="3" placeholder="Чем занимаетесь, кому можете помочь">${esc(p.about)}</textarea></label>
+    <div><span class="muted">Услуги (название и ссылка)</span><div id="svc" style="display:flex;flex-direction:column;gap:8px;margin-top:6px">${p.services.map((s) => svcRow(s)).join('')}</div><button class="btn small ghost" style="margin-top:8px" data-act="addSvc">+ Услуга</button></div>
+    <div><span class="muted">Каналы продвижения</span><div id="lnk" style="display:flex;flex-direction:column;gap:8px;margin-top:6px">${p.links.map((l) => linkRow(l)).join('')}</div><button class="btn small ghost" style="margin-top:8px" data-act="addLink">+ Канал</button></div>
+    <label class="f">Предложение для участников клуба<input type="text" id="pOffer" value="${esc(p.offer)}" placeholder="Например: скидка 10% участникам клуба"></label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pShow" ${p.show ? 'checked' : ''}> Показывать меня в каталоге участников</label>
+    <div class="row">${c && c.going.includes('u1') ? `<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pPres" ${c.selfpres.includes('u1') ? 'checked' : ''}> Хочу рассказать о себе ${dShort(start(c))}</label>` : '<span></span>'}<button class="btn" data-act="saveMe">Сохранить</button></div></section>
+    <section class="card"><h3>Так вас видят</h3>${memberCard('u1')}</section>`;
+}
+const svcRow = (s) => `<div class="linkrow"><input type="text" class="sT" value="${esc(s[0])}" placeholder="Услуга"><input type="url" class="sU" value="${esc(s[1])}" placeholder="https://"><button class="btn small ghost" aria-label="Убрать" onclick="this.parentNode.remove()">✕</button></div>`;
+const linkRow = (l) => `<div class="linkrow"><select class="lK">${Object.entries(CH).map(([k, v]) => `<option value="${k}" ${k === l[0] ? 'selected' : ''}>${v}</option>`).join('')}</select><input type="url" class="lU" value="${esc(l[1])}" placeholder="https://"><button class="btn small ghost" aria-label="Убрать" onclick="this.parentNode.remove()">✕</button></div>`;
+function memberCard(id) {
+  const p = person(id);
+  return `<article class="mem"><div class="top">${ava(id)}<div><b>${esc(p.name)}</b></div></div>
+    ${p.about ? `<p style="font-size:14.5px">${esc(p.about)}</p>` : '<p class="muted">Пока ничего о себе не рассказал.</p>'}
+    ${p.services.length ? `<div class="list">${p.services.map(([t, u]) => `<div class="item" style="padding:6px 0"><span>${esc(t)}</span><a class="btn small ghost" style="text-decoration:none;min-height:0" href="${esc(safeUrl(u))}" target="_blank" rel="noopener">Открыть</a></div>`).join('')}</div>` : ''}
+    ${p.links.length ? `<div class="links">${p.links.map(([k, u]) => `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${CH[k] || 'Ссылка'}</a>`).join('')}</div>` : ''}
+    ${p.offer ? `<div class="offer">🎁 ${esc(p.offer)}</div>` : ''}</article>`;
+}
+
+// ---------- members ----------
+function viewPeople() {
+  const q = (S.ui.q || '').toLowerCase(); const c = current();
+  const ids = Object.keys(S.people).filter((id) => S.people[id].show && (S.people[id].about || id === 'u1') && (!q || (S.people[id].name + ' ' + S.people[id].about + ' ' + S.people[id].offer).toLowerCase().includes(q)));
+  return `<section class="card"><h2>Участники</h2><p class="muted">Кто в клубе, чем занимается и что предлагает своим. ${c ? `Отмечены те, кто идёт ${dShort(start(c))}.` : ''}</p>
+    <input type="search" id="q" placeholder="Поиск: косметолог, реклама, недвижимость…" value="${esc(S.ui.q || '')}"></section>
+    <div class="members">${ids.map((id) => c && c.going.includes(id) ? memberCard(id).replace('</b></div></div>', `</b><span class="pill ok">Будет ${dShort(start(c))}</span></div></div>`) : memberCard(id)).join('') || '<p class="muted">Никого не нашли</p>'}</div>`;
+}
+
+// ---------- kitchen ----------
+function viewKitchen() {
+  const evs = upcoming().slice(0, 3); if (!evs.find((e) => e.id === S.ui.kTab)) S.ui.kTab = evs[0] && evs[0].id;
+  const e = evt(S.ui.kTab); if (!e) return '<section class="card"><h2>Заказов нет</h2></section>';
+  const os = S.orders.filter((o) => o.ev === e.id);
+  const pre = os.filter((o) => o.status === 'pre'); const totals = {};
+  pre.forEach((o) => o.items.forEach(([id, q]) => { totals[id] = (totals[id] || 0) + q; }));
+  return `<section class="card"><div class="row"><h2>Кухня</h2><div class="seg">${evs.map((x) => `<button type="button" aria-pressed="${x.id === e.id}" data-act="kEv" data-id="${x.id}">${dShort(start(x))}</button>`).join('')}</div></div>
+    <p class="muted">${esc(e.title)} · ${esc(e.venue)} · начало ${e.at}. Предзаказы закрываются в ${hm(deadline(e))}: после этого видно, что закупить и что готовить к началу.</p>
+    ${pre.length ? `<div class="note" style="background:var(--paper)"><b>Заготовить к ${e.at}:</b> ${Object.entries(totals).map(([id, q]) => esc(DISH[id].ru) + ' ×' + q).join(', ')}</div>` : ''}</section>
+    <div class="board">${Object.entries(ST).map(([k, [t, cl]]) => { const list = os.filter((o) => o.status === k).sort((a, b) => a.at - b.at); return `<div class="col ${cl}"><h3>${t}<span>${list.length}</span></h3><div class="in">${list.map(orderCard).join('') || '<span class="muted">Пусто</span>'}</div></div>`; }).join('')}</div>
+    <section class="card"><h3>Так заказ приходит в чат кухни</h3><p class="muted">Бот присылает каждый заказ в Telegram-группу кухни. Повар жмёт кнопку прямо в чате, и гость видит статус у себя.</p>${tgPreview(os.find((o) => o.status === 'new') || os[0], e)}</section>`;
+}
+function orderCard(o) {
+  return `<div class="ord"><div class="hd"><span>${o.table ? 'Стол ' + esc(o.table) : 'Предзаказ'}</span><span>${new Date(o.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span></div>
+    <div class="muted" style="font-size:13px">${esc(person(o.who).name)}</div>
+    <ul>${o.items.map(([id, q]) => `<li>${esc(DISH[id].ru)}${q > 1 ? ' <b>×' + q + '</b>' : ''}</li>`).join('')}</ul>
+    ${o.note ? `<div class="com">${esc(o.note)}</div>` : ''}
+    ${NEXT[o.status] ? `<button class="btn small" data-act="advance" data-id="${o.id}">${NEXT_LABEL[o.status]}</button>` : ''}</div>`;
+}
+function tgPreview(o, e) {
+  if (!o) return '<p class="muted">Заказов пока нет.</p>';
+  const txt = `🍽 ${o.table ? 'Стол ' + o.table : 'ПРЕДЗАКАЗ к ' + e.at + ', ' + dShort(start(e))}\n👤 ${person(o.who).name}\n${o.items.map(([id, q]) => '• ' + DISH[id].ru + (q > 1 ? ' ×' + q : '')).join('\n')}${o.note ? '\n💬 ' + o.note : ''}\nСумма: ${money(orderSum(o))}`;
+  return `<div class="tg"><div class="msg">${esc(txt)}</div><div class="kb"><span>✅ Принят</span><span>🔥 Готовится</span><span>🍽 Отдан</span><span>⛔ Нет блюда</span></div></div>`;
+}
+function viewStop() {
+  return `<section class="card"><h2>Стоп-лист</h2><p class="muted">Отметьте, чего сегодня нет: гости не смогут это заказать, а в уже оформленных заказах бот предложит замену.</p></section>
+    <section class="card menu" style="gap:0">${MENU.map(([cat, title, items]) => `<h3>${title}</h3>${items.map((_, i) => { const d = DISH[cat + i]; return `<div class="dish ${S.stop[d.id] ? 'off' : ''}"><div class="nm"><b>${esc(d.ru)}</b></div><button class="btn small ${S.stop[d.id] ? 'danger' : 'ghost'}" data-act="stop" data-id="${d.id}" aria-pressed="${!!S.stop[d.id]}">${S.stop[d.id] ? 'В стопе' : 'Есть'}</button></div>`; }).join('')}`).join('')}</section>`;
+}
+
+// ---------- host ----------
+function viewHostEvents() {
+  return `<section class="card"><div class="row"><h2>Встречи</h2><button class="btn" data-act="newEvent">+ Встреча</button></div><p class="muted">Формат повторяется каждую пятницу: создайте встречу, впишите спикеров, и бот разошлёт анонс в чат клуба, а записавшимся напомнит за день и за 3 часа.</p></section>
+    ${upcoming().map((e) => eventCard(e, { host: true })).join('')}`;
+}
+function viewBills() {
+  const e = current(); if (!e) return '<section class="card"><h2>Нет встреч</h2></section>';
+  const rows = e.going.map((u) => { const f = S.orders.filter((o) => o.ev === e.id && o.who === u).reduce((s, o) => s + orderSum(o), 0); return { u, f, st: billOf(e.id, u) }; });
+  const total = rows.reduce((s, r) => s + r.f + e.ticket, 0); const paid = rows.filter((r) => r.st === 'paid').length;
+  return `<section class="card"><h2>Счета</h2><p class="muted">${esc(e.title)}, ${dLong(start(e))}. Кто попросил счёт, наверху. Перед закрытием встречи бот напомнит всем, у кого счёт открыт.</p>
+    <div class="stats"><div class="stat"><b>${rows.length}</b><span>гостей</span></div><div class="stat"><b>${money(total)}</b><span>билеты и еда</span></div><div class="stat"><b>${paid}/${rows.length}</b><span>оплатили</span></div></div></section>
+    <section class="card"><div class="list">${rows.sort((a, b) => (b.st === 'asked') - (a.st === 'asked')).map((r) => `<div class="item"><div style="display:flex;gap:10px;align-items:center">${ava(r.u)}<div><b>${esc(person(r.u).name)}</b><span class="muted">Билет ${money(e.ticket)} · еда ${money(r.f)}${e.minOrder && r.f < e.minOrder ? ' · <span class="pill wait">меньше минимума</span>' : ''}</span></div></div>
+      <div class="chips"><span class="pill ${BILL[r.st][1]}">${BILL[r.st][0]}</span>${r.st !== 'paid' ? `<button class="btn small" data-act="paid" data-u="${r.u}">Оплачен</button>` : ''}</div></div>`).join('') || '<div class="item muted">Пока никто не записался</div>'}</div>
+    <div class="row"><span></span><button class="btn ghost" data-act="remindBills">Напомнить про открытые счета</button></div></section>`;
+}
+
+const VIEWS = { events: viewEvents, menu: viewMenu, bill: viewBill, me: viewMe, people: viewPeople, kitchen: viewKitchen, stop: viewStop, hevents: viewHostEvents, bills: viewBills };
+
+// ---------- actions ----------
+const ACT = {
+  join: (d) => { const e = evt(d.id); if (!e.going.includes('u1')) e.going.push('u1'); setBill(e.id, 'u1', 'open'); render(true); toast('Вы записаны. Бот напомнит за день и за 3 часа.'); },
+  unjoin: (d) => { const e = evt(d.id); e.going = e.going.filter((x) => x !== 'u1'); e.selfpres = e.selfpres.filter((x) => x !== 'u1'); S.orders = S.orders.filter((o) => !(o.ev === e.id && o.who === 'u1' && o.status === 'pre')); render(true); toast('Запись отменена, предзаказ снят'); },
+  preorder: () => { S.ui.tab = 'menu'; render(); },
+  inc: (d) => { S.cart[d.id] = (S.cart[d.id] || 0) + 1; render(true); },
+  dec: (d) => { S.cart[d.id] = Math.max(0, (S.cart[d.id] || 0) - 1); if (!S.cart[d.id]) delete S.cart[d.id]; render(true); },
+  checkout: () => {
+    const c = current();
+    if (!c || !c.going.includes('u1')) { openDlg(`<h3>Сначала запишитесь</h3><p>Заказ привязан к встрече: так кухня знает, к какому дню готовить, а организатор видит ваш счёт.</p><div class="row"><span></span><button class="btn" onclick="closeDlg();S.ui.tab='events';render()">К встречам</button></div>`); return; }
+    const canPre = Date.now() < +deadline(c); const started = Date.now() >= +start(c) - 30 * 60e3;
+    openDlg(`<h3>Ваш заказ</h3>
+      <div class="list">${cartItems().map(([id, q]) => `<div class="item"><span>${esc(DISH[id].ru)}${q > 1 ? ' ×' + q : ''}</span><b>${money(DISH[id].price * q)}</b></div>`).join('')}<div class="item"><b>Итого</b><b>${money(cartSum())}</b></div></div>
+      <div class="chips" role="radiogroup" id="mode">
+        <button type="button" class="chip" aria-pressed="${canPre}" data-m="pre" ${canPre ? '' : 'disabled'} onclick="pickMode(this)">Предзаказ к ${c.at}, ${dShort(start(c))}</button>
+        <button type="button" class="chip" aria-pressed="${!canPre}" data-m="now" onclick="pickMode(this)">Я уже за столом</button></div>
+      <p class="muted">${canPre ? `Предзаказ принимается до ${hm(deadline(c))} ${dShort(deadline(c))}, блюдо принесут к началу.` : 'Предзаказ на эту встречу уже закрыт, можно заказать за столом.'}${started ? '' : ' В демо можно выбрать «за столом», чтобы посмотреть, как заказ идёт на кухню.'}</p>
+      <label class="f" id="tblWrap" ${canPre ? 'hidden' : ''}>Номер стола<input type="text" id="tbl" inputmode="numeric" placeholder="Например, 3"></label>
+      <label class="f">Комментарий для кухни<input type="text" id="note" placeholder="Без лука, острое отдельно…"></label>
+      <div class="row"><button class="btn ghost" onclick="closeDlg()">Назад</button><button class="btn" id="send">Отправить на кухню</button></div>`);
+    document.getElementById('send').onclick = () => {
+      const m = document.querySelector('#mode [aria-pressed="true"]').dataset.m; const tbl = document.getElementById('tbl').value.trim();
+      if (m === 'now' && !tbl) { document.getElementById('tbl').focus(); toast('Укажите номер стола'); return; }
+      S.orders.push({ id: nid('o'), ev: c.id, who: 'u1', table: m === 'now' ? tbl : '', items: cartItems(), note: document.getElementById('note').value.trim(), status: m === 'now' ? 'new' : 'pre', at: Date.now() });
+      S.cart = {}; setBill(c.id, 'u1', billOf(c.id, 'u1') === 'paid' ? 'open' : billOf(c.id, 'u1'));
+      closeDlg(); S.ui.tab = 'bill'; render(); toast(m === 'now' ? 'Заказ ушёл на кухню. Статус в «Моём счёте».' : 'Предзаказ принят. Кухня приготовит к началу.');
+    };
+  },
+  askBill: () => { setBill(current().id, 'u1', 'asked'); render(true); toast('Организатор и официант получили запрос на счёт'); },
+  addSvc: () => { document.getElementById('svc').insertAdjacentHTML('beforeend', svcRow(['', ''])); },
+  addLink: () => { document.getElementById('lnk').insertAdjacentHTML('beforeend', linkRow(['instagram', ''])); },
+  saveMe: () => {
+    const p = S.people.u1; const c = current();
+    p.name = document.getElementById('pName').value.trim() || 'Вы (гость)'; p.about = document.getElementById('pAbout').value.trim(); p.offer = document.getElementById('pOffer').value.trim(); p.show = document.getElementById('pShow').checked;
+    p.services = [...document.querySelectorAll('#svc .linkrow')].map((r) => [r.querySelector('.sT').value.trim(), r.querySelector('.sU').value.trim()]).filter((s) => s[0]);
+    p.links = [...document.querySelectorAll('#lnk .linkrow')].map((r) => [r.querySelector('.lK').value, r.querySelector('.lU').value.trim()]).filter((l) => l[1]);
+    const pres = document.getElementById('pPres');
+    if (pres && c) { c.selfpres = c.selfpres.filter((x) => x !== 'u1'); if (pres.checked) c.selfpres.push('u1'); }
+    render(); toast('Сохранено');
+  },
+  kEv: (d) => { S.ui.kTab = d.id; render(true); },
+  advance: (d) => { const o = S.orders.find((x) => x.id === d.id); o.status = NEXT[o.status]; render(true); toast(o.status === 'done' ? 'Отдан. Сумма добавлена в счёт гостя.' : 'Статус обновлён, гость видит его в боте'); },
+  stop: (d) => { if (S.stop[d.id]) delete S.stop[d.id]; else S.stop[d.id] = true; render(true); },
+  paid: (d) => { setBill(current().id, d.u, 'paid'); render(true); toast('Отмечено как оплачено'); },
+  remindBills: () => { const e = current(); const n = e.going.filter((u) => billOf(e.id, u) !== 'paid').length; toast(n ? `Бот напомнил ${n} гостям закрыть счёт` : 'Все счета закрыты'); },
+  roster: (d) => {
+    const e = evt(d.id);
+    openDlg(`<h3>${esc(e.title)}, ${dShort(start(e))}</h3><p class="muted">Записались ${e.going.length} из ${e.seats}. Звёздочка: хочет рассказать о себе, ведущий вызывает по этому списку.</p>
+      <div class="list">${e.going.map((u) => `<div class="item"><div style="display:flex;gap:10px;align-items:center">${ava(u)}<div><b>${e.selfpres.includes(u) ? '★ ' : ''}${esc(person(u).name)}</b><span class="muted">${esc(person(u).about || '')}</span></div></div></div>`).join('') || '<div class="item muted">Пока никого</div>'}</div>`);
+  },
+  newEvent: () => eventForm(null),
+  editEvent: (d) => eventForm(evt(d.id)),
+};
+function pickMode(b) { document.querySelectorAll('#mode .chip').forEach((x) => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); document.getElementById('tblWrap').hidden = b.dataset.m !== 'now'; }
+function eventForm(e) {
+  const last = upcoming().slice(-1)[0]; const def = e || { title: 'Форум нетворкинг пати', date: last ? addDays(start(last), 7).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10), at: '18:00', venue: 'Music Lab', ticket: 35, minOrder: 50, seats: 40, speakers: [['', '']] };
+  openDlg(`<h3>${e ? 'Изменить встречу' : 'Новая встреча'}</h3>
+    <div class="form"><label class="f">Название<input type="text" id="eT" value="${esc(def.title)}"></label><label class="f">Дата<input type="date" id="eD" value="${def.date}" style="width:100%;font:inherit;padding:9px 10px;border:var(--b);border-radius:6px"></label><label class="f">Начало<input type="time" id="eA" value="${def.at}"></label>
+    <label class="f">Площадка<input type="text" id="eV" value="${esc(def.venue)}"></label><label class="f">Билет, ₾<input type="number" id="eP" value="${def.ticket}"></label><label class="f">Мин. заказ, ₾<input type="number" id="eM" value="${def.minOrder}"></label><label class="f">Мест<input type="number" id="eS" value="${def.seats}"></label></div>
+    <div><span class="muted">Спикеры</span><div id="spk" style="display:flex;flex-direction:column;gap:8px;margin-top:6px">${def.speakers.map(([n, t]) => `<div class="form"><input type="text" class="spN" value="${esc(n)}" placeholder="Имя"><input type="text" class="spT" value="${esc(t)}" placeholder="Тема"></div>`).join('')}</div>
+    <button class="btn small ghost" style="margin-top:8px" onclick="document.getElementById('spk').insertAdjacentHTML('beforeend','<div class=&quot;form&quot;><input type=&quot;text&quot; class=&quot;spN&quot; placeholder=&quot;Имя&quot;><input type=&quot;text&quot; class=&quot;spT&quot; placeholder=&quot;Тема&quot;></div>')">+ Спикер</button></div>
+    <div class="row"><button class="btn ghost" onclick="closeDlg()">Отмена</button><button class="btn" id="eOk">${e ? 'Сохранить' : 'Создать и разослать анонс'}</button></div>`);
+  document.getElementById('eOk').onclick = () => {
+    const v = (id) => document.getElementById(id).value;
+    const speakers = [...document.querySelectorAll('#spk .form')].map((r) => [r.querySelector('.spN').value.trim(), r.querySelector('.spT').value.trim()]).filter((s) => s[0]);
+    const data = { title: v('eT') || 'Встреча', date: v('eD'), at: v('eA') || '18:00', venue: v('eV'), ticket: +v('eP') || 0, minOrder: +v('eM') || 0, seats: +v('eS') || 20, speakers: speakers.length ? speakers : [['Спикер уточняется', '']] };
+    if (e) Object.assign(e, data); else S.events.push(Object.assign({ id: nid('e'), address: 'Батуми', going: [], selfpres: [] }, data));
+    closeDlg(); render(); toast(e ? 'Сохранено. Записавшимся уйдёт обновление.' : 'Встреча создана, анонс ушёл в чат клуба');
+  };
+}
+document.addEventListener('input', (e) => { if (e.target.id === 'q') { S.ui.q = e.target.value; const pos = e.target.selectionStart; render(true); const q = document.getElementById('q'); q.focus(); q.setSelectionRange(pos, pos); } });
+
+render();
+</script>
+</body>
+</html>

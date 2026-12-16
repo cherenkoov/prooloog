@@ -195,6 +195,9 @@ test('page, health and the webhook lock', async () => {
   const bukovy = await call('GET', '/demo/bukovy');
   assert.equal(bukovy.status, 200);
   assert.match(bukovy.text, /Буковы: прототип школы/);
+  const meetup = await call('GET', '/demo/meetup');
+  assert.equal(meetup.status, 200);
+  assert.match(meetup.text, /Business Club: прототип встреч и заказа еды/);
   assert.equal((await call('GET', '/demo/nothing-here')).status, 404);
   assert.equal((await call('GET', '/demo/..%2Fserver')).status, 404);
   const p = await call('GET', '/');
