@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@event-calendar/build@5.24.0/dist/event-calendar.min.css">
 <script src="https://cdn.jsdelivr.net/npm/@event-calendar/build@5.24.0/dist/event-calendar.min.js"></script>
+<script src="https://telegram.org/js/telegram-web-app.js" async></script>
 <style>
 /* Neo-brutalist: paper background, thick black strokes, hard offset shadows, solid teal / magenta / yellow blocks.
    Always light: the paper look is the brand, and a dark scheme would hide the black strokes. Focus is always visible. */
@@ -126,6 +127,17 @@ nav.bottom div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:10
 nav.bottom button{border:2px solid var(--ink);background:var(--white);font:700 13.5px var(--display);text-transform:uppercase;letter-spacing:.3px;padding:10px 2px;border-radius:6px;position:relative;box-shadow:2px 2px 0 var(--ink);min-height:44px}
 nav.bottom button[aria-current="page"]{background:var(--teal)}
 nav.bottom .badge{position:absolute;top:-9px;right:6px;background:var(--magenta);color:var(--ink);border:2px solid var(--ink);border-radius:5px;font-size:12px;padding:0 5px;line-height:17px}
+.botbtn{border:var(--b);border-radius:var(--r);background:var(--white);box-shadow:var(--sh);padding:6px 12px;font:700 14px var(--display);text-transform:uppercase;position:relative;min-height:44px}
+.botbtn .badge{position:absolute;top:-10px;right:-8px;background:var(--magenta);border:2px solid var(--ink);border-radius:5px;font-size:12px;padding:0 5px;line-height:17px}
+.tgme{display:flex;gap:12px;align-items:center;border:var(--b);border-radius:var(--r);padding:10px 12px;background:#e6f6ff}
+.tgme b,.tgme .muted{display:block;overflow-wrap:anywhere}
+.tgme .ava{width:40px;height:40px;font-size:14px;background:#2aabee;color:#fff}
+.chat{display:flex;flex-direction:column;gap:10px;background:#dfe8d8;border:var(--b);border-radius:var(--r);padding:12px;max-height:60vh;overflow:auto}
+.msg{align-self:flex-start;max-width:92%;background:var(--white);border:2px solid var(--ink);border-radius:10px 10px 10px 2px;padding:8px 10px;font-size:14.5px;line-height:1.4;box-shadow:2px 2px 0 var(--ink)}
+.msg time{display:block;text-align:right;font-size:11px;color:var(--mute)}
+.msg .kb{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-top:8px}
+.msg .kb button{border:2px solid var(--ink);border-radius:6px;background:#e6f6ff;font:600 13px var(--display);text-transform:uppercase;padding:6px 4px}
+.msg.new{background:#fffbe8}
 [hidden]{display:none!important}
 @media (max-width:440px){nav.bottom div{gap:5px}nav.bottom button{font-size:11.5px;letter-spacing:0;padding:10px 0}}
 @media (max-width:520px){.funnel .f{grid-template-columns:110px 1fr 32px}.card h2{font-size:28px}.card{padding:14px}}
@@ -135,7 +147,7 @@ nav.bottom .badge{position:absolute;top:-9px;right:6px;background:var(--magenta)
 <div class="wrap">
   <header class="top">
     <div class="brand">ArtHub<small><span>Танцы</span><span>Аренда</span><span>Фото</span> школа · прототип</small></div>
-    <div class="seg" role="group" aria-label="Роль" id="roles"></div>
+    <div class="row" style="gap:12px;justify-content:flex-start"><div class="seg" role="group" aria-label="Роль" id="roles"></div><button type="button" class="botbtn" id="botBtn" data-act="inbox"></button></div>
   </header>
   <p class="note">Кликабельный прототип: он показывает, как работает школа. Залы, направления и цены настоящие, а преподаватели, ученики и расписание вымышлены. Всё, что вы меняете, хранится только в этом браузере. <button type="button" class="btn ghost small" id="reset">Сбросить демо</button></p>
   <main id="view"></main>
@@ -227,18 +239,18 @@ function seed() {
       { id: 'r3', title: 'GREY', size: '50 м²', about: 'Зал с видом на горы', cap: 10, color: '#b9b4a6' },
     ],
     people: {
-      s1: { name: 'Аня Петрова', role: 'student', phone: '+995 5xx xx xx 11', src: 'Instagram' },
-      s2: { name: 'Дима Орлов', role: 'student', src: 'Telegram' },
+      s1: { name: 'Аня Петрова', role: 'student', phone: '+995 5xx xx xx 11', src: 'Instagram', tg: '@anya_dance' },
+      s2: { name: 'Дима Орлов', role: 'student', src: 'Telegram', tg: '@dima_orlov' },
       s3: { name: 'Лиза Ким', role: 'student', src: 'Сарафан' },
       s4: { name: 'Мама Саши (8 лет)', role: 'student', src: 'Instagram' },
-      s5: { name: 'Нино Беридзе', role: 'student', src: 'Таргет' },
+      s5: { name: 'Нино Беридзе', role: 'student', src: 'Таргет', tg: '@nino_b' },
       t1: { name: 'Марина Волкова', role: 'teacher', dirs: ['Контемп'], color: '#ff2bd6', bio: 'Современный танец 12 лет, ведёт детей, подростков и взрослых. Помогает раскрепоститься тем, кто «никогда не танцевал».', hours: { 1: [10, 14], 3: [10, 14], 5: [12, 16] } },
       t2: { name: 'Карлос Рейес', role: 'teacher', dirs: ['Латина соло', 'Бачата'], color: '#ffd400', bio: 'Латина соло и бачата. Утренняя группа для тех, кто вечером занят.', hours: { 2: [11, 16], 4: [11, 16] } },
       t3: { name: 'Тимур Ахмедов', role: 'teacher', dirs: ['Брейкинг'], color: '#7ee8a2', bio: 'Брейкинг для детей и подростков. Чемпион города по баттлам.', hours: { 6: [14, 17] } },
       t4: { name: 'Ольга Серова', role: 'teacher', dirs: ['Хореография'], color: '#00c2cb', bio: 'Классическая база и хореография. Ставит осанку и технику с первого занятия.', hours: { 2: [9, 12], 4: [9, 12] } },
       t5: { name: 'Диана Лео', role: 'teacher', dirs: ['Хай хилс'], color: '#ff8a8a', bio: 'High heels: пластика, уверенность, каблуки. Подойдёт и с нуля.', hours: { 1: [14, 17], 3: [14, 17] } },
       t6: { name: 'Ника Чхеидзе', role: 'teacher', dirs: ['Йога'], color: '#c9b6ff', bio: 'Утренняя хатха-йога в зале с видом на горы.', hours: { 2: [10, 12], 4: [10, 12] } },
-      h1: { name: 'Студия «Ритм»', role: 'renter', phone: '+995 5xx xx xx 42', regular: true },
+      h1: { name: 'Студия «Ритм»', role: 'renter', phone: '+995 5xx xx xx 42', regular: true, tg: '@ritm_studio' },
       a1: { name: 'Администратор', role: 'admin' },
       o1: { name: 'Владелец', role: 'owner' },
     },
@@ -285,11 +297,19 @@ function seed() {
     ],
     passes: { s1: { title: '8 занятий в месяц, контемп', left: 5, total: 8, price: 200, until: addDays(monday(new Date()), 18).toISOString() } },
     packs: { h1: { h: 10, left: 4 } },
-    ui: { role: 'student', tab: 'catalog', catMode: 'classes', fDir: '', fAge: '', schedAll: false, schoolTab: 'requests', rent: { room: 'r1', type: 'rent', day: 0, at: '11:00', min: 120, regular: false, prepay: 0.5 } },
+    inbox: {
+      s1: [
+        { at: Date.now() - 86400e3 * 3, t: '✅ Вы записаны на пробное: <b>Хай хилс</b>, взрослые. Пробное 15 ₾, оплата на месте.', kb: ['Буду', 'Не смогу'], read: true },
+        { at: Date.now() - 3600e3 * 20, t: '⏰ Напоминание: завтра в 20:00 пробное занятие по хай хилс, зал GREY. Возьмите каблуки и удобную одежду.', kb: ['Буду', 'Не смогу'], read: true },
+        { at: Date.now() - 3600e3 * 2, t: '💛 Спасибо, что пришли! Если оформите абонемент сегодня, 8 занятий будут стоить <b>180 ₾</b> вместо 200. Предложение действует до 23:59.', kb: ['Оформить за 180 ₾'] },
+      ],
+      h1: [{ at: Date.now() - 86400e3, t: '⏰ Завтра 18:30–22:00 у вас аренда WHITE. Предоплата 50% получена, остаток 105 ₾ в день аренды.', kb: ['Оплатить остаток'], read: true }],
+    },
+    ui: { tgLogin: true, role: 'student', tab: 'catalog', catMode: 'classes', fDir: '', fAge: '', schedAll: false, schoolTab: 'requests', rent: { room: 'r1', type: 'rent', day: 0, at: '11:00', min: 120, regular: false, prepay: 0.5 } },
     seq: 100,
   };
 }
-const KEY = 'arthub-demo-v3';
+const KEY = 'arthub-demo-v4';
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch (e) { S = seed(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -357,6 +377,34 @@ function freeSlots(tid) {
   return res;
 }
 
+// ---------- Telegram: quick sign-in and the bot's direct messages ----------
+// In the real app the mini app sends Telegram initData; the server checks its signature (auth.checkInitData)
+// and knows the person's name, @username and chat id, so the bot can write to them directly.
+// Here, opened inside Telegram, the demo takes the real name from Telegram; in a browser it plays a signed-in demo user.
+function tgUser() {
+  const p = person(me());
+  if (!S.ui.tgLogin) return null;
+  return { name: p.name, handle: p.tg || '', real: !!S.ui.realTg };
+}
+function bot(pid, t, kb) { (S.inbox[pid] = S.inbox[pid] || []).push({ at: Date.now(), t, kb: kb || [] }); }
+function unread(pid) { return (S.inbox[pid] || []).filter((m) => !m.read).length; }
+function nextSession(cid) { const now = new Date(); return sessions().filter((s) => s.cls === cid && s.start > now).sort((a, b) => a.start - b.start)[0]; }
+const whenRoom = (s) => s ? `${dayName(s.start)}, ${hm(s.start)}, зал ${room(s.room).title}` : 'время пришлём отдельно';
+function renderBot() {
+  const b = document.getElementById('botBtn'); const m = me();
+  const show = ['student', 'renter', 'teacher'].includes(role());
+  b.hidden = !show; if (!show) return;
+  const n = unread(m); b.innerHTML = `💬 Бот в Telegram${n ? `<span class="badge">${n}</span>` : ''}`;
+}
+window.addEventListener('load', () => {
+  const tg = window.Telegram && window.Telegram.WebApp; const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+  if (!u) return;
+  try { tg.ready(); tg.expand(); } catch (e) {}
+  S.people.s1.name = [u.first_name, u.last_name].filter(Boolean).join(' ') || S.people.s1.name;
+  S.people.s1.tg = u.username ? '@' + u.username : '';
+  S.ui.realTg = true; S.ui.tgLogin = true; render(true);
+});
+
 // ---------- shell ----------
 const TABS = { catalog: 'Каталог', schedule: 'Расписание', rent: 'Аренда', profile: 'Профиль', school: 'Школа' };
 function tabsFor(r) { return r === 'renter' ? ['rent', 'catalog', 'profile'] : r === 'admin' || r === 'owner' ? ['catalog', 'schedule', 'rent', 'profile', 'school'] : ['catalog', 'schedule', 'rent', 'profile']; }
@@ -375,7 +423,7 @@ function renderNav() {
 }
 let ec = null;
 function render(keep) {
-  save(); renderRoles(); renderNav();
+  save(); renderRoles(); renderNav(); renderBot();
   if (ec) { try { EventCalendar.destroy(ec); } catch (e) {} ec = null; }
   const v = document.getElementById('view');
   v.innerHTML = ({ catalog: viewCatalog, schedule: viewSchedule, rent: viewRent, profile: viewProfile, school: viewSchool })[S.ui.tab]();
@@ -625,11 +673,18 @@ function reqRow(q) {
   const act = q.status === 'new' ? `<div class="row" style="justify-content:flex-end"><button class="btn small" data-act="rqAccept" data-id="${q.id}">Принять</button><button class="btn ghost small" data-act="rqMove" data-id="${q.id}">Другое время</button><button class="btn ghost small" data-act="rqDecline" data-id="${q.id}">Отказать</button></div>`
     : q.status === 'accepted' && staff() ? `<button class="btn ghost small" data-act="rqTrial" data-id="${q.id}">Был на пробном</button>`
     : q.status === 'trial' && staff() ? `<button class="btn ghost small" data-act="rqPaid" data-id="${q.id}">Оплатил</button>` : `<span class="pill ${cl}">${label}</span>`;
-  return `<div class="item" style="flex-wrap:wrap"><div><b>${esc(person(q.student).name)}</b><span class="muted">${esc(reqText(q))}<br>Источник: ${esc(q.src)} · ${ago < 48 ? ago + ' ч назад' : Math.round(ago / 24) + ' дн назад'}</span></div>${act}</div>`;
+  return `<div class="item" style="flex-wrap:wrap"><div><b>${esc(person(q.student).name)}</b><span class="muted">${esc(reqText(q))}<br>Источник: ${esc(q.src)}${person(q.student).tg && q.src === 'Telegram' ? ' ' + esc(person(q.student).tg) : ''}${q.exp ? ' · опыт: ' + esc(q.exp.toLowerCase()) : ''} · ${ago < 48 ? ago + ' ч назад' : Math.round(ago / 24) + ' дн назад'}</span></div>${act}</div>`;
 }
 function setStatus(id, st) {
   const q = S.requests.find((x) => x.id === id); if (!q) return;
   q.status = st;
+  const c0 = q.kind === 'class' ? cls(q.cls) : null;
+  const what = c0 ? `<b>${esc(c0.dir)}</b>` : `<b>персональное</b> с ${esc(person(q.teacher).name)}`;
+  if (st === 'accepted') bot(q.student, c0 ? `✅ Вы записаны на ${c0.status === 'live' ? 'пробное' : 'занятие'}: ${what}, ${whenRoom(nextSession(c0.id))}. Пробное 15 ₾, оплата на месте. Накануне вечером напомню.` : `✅ Персональное подтверждено: ${what}. Накануне вечером напомню.`, ['Буду', 'Не смогу']);
+  if (st === 'moved') bot(q.student, `🔁 На это время по ${what} записаться не получится. Выберите другое окно:`, ['Пн 11:00', 'Ср 12:00', 'Пт 13:00']);
+  if (st === 'declined') bot(q.student, `Сейчас по ${what} мест нет. Добавить вас в лист ожидания?`, ['Да', 'Нет']);
+  if (st === 'trial') bot(q.student, `💛 Спасибо, что пришли на ${what}! Если оформите абонемент сегодня, 8 занятий будут стоить <b>${Math.round(200 * (1 - TRIAL_DISCOUNT))} ₾</b> вместо 200. Предложение действует до 23:59.`, [`Оформить за ${Math.round(200 * (1 - TRIAL_DISCOUNT))} ₾`]);
+  if (st === 'paid') bot(q.student, `🎉 Оплата получена: абонемент ${what}, 8 занятий на месяц. Расписание группы уже в вашем календаре.`);
   if (st === 'accepted') {
     if (q.kind === 'class') { const c = cls(q.cls); if (c && !c.students.includes(q.student)) c.students.push(q.student); }
     else {
@@ -678,7 +733,8 @@ function viewProfile() {
   return `<div class="card"><h2>${esc(p.name)}</h2><p class="muted">${r === 'owner' ? 'Видит всё, включая деньги и оплату преподавателей. Назначает администраторов.' : 'Ведёт расписание, заявки и залы. Не видит зарплаты.'}</p></div>${settingsCard()}`;
 }
 function settingsCard() {
-  return `<div class="card"><h3>Настройки</h3><div class="form"><label class="f">Язык<select><option>Русский</option><option>English</option><option>ქართული</option></select></label><label class="f">Напоминать о занятии<select><option>За день и за 2 часа</option><option>За 2 часа</option><option>Не напоминать</option></select></label></div><p class="muted">Напоминания приходят от бота в Telegram, с кнопками «Буду» и «Не смогу».</p></div>`;
+  const tu = tgUser();
+  return `<div class="card"><h3>Настройки</h3>${tu ? `<div class="tgme"><span class="ava">${initials(tu.name)}</span><div style="flex:1;min-width:0"><b>Вход через Telegram</b><span class="muted">${esc(tu.handle || tu.name)}${tu.real ? '' : ' · в демо'}. Заявки без анкеты, сообщения приходят в личку от бота.</span></div></div>` : `<div class="row"><span class="muted">Вход через Telegram выключен: в заявках нужно вводить имя и телефон.</span><button class="btn small" data-act="tgOn">Войти через Telegram</button></div>`}<div class="form"><label class="f">Язык<select><option>Русский</option><option>English</option><option>ქართული</option></select></label><label class="f">Напоминать о занятии<select><option>За день и за 2 часа</option><option>За 2 часа</option><option>Не напоминать</option></select></label></div><p class="muted">Напоминания приходят от бота в Telegram, с кнопками «Буду» и «Не смогу».</p></div>`;
 }
 
 // ---------- school (admin, owner) ----------
@@ -733,12 +789,12 @@ const ACT = {
     const c = cls(d.id); const t = person(c.teacher);
     openDlg(`<h3 style="font:700 20px var(--display)">${c.status === 'paused' ? 'Лист ожидания' : c.type === 'workshop' ? 'Запись' : 'Пробное занятие · 15 ₾'}: ${esc(c.dir)}</h3>
       <div class="muted">${classWhen(c)} · ${esc(room(c.room).title)} · ${esc(t.name)}</div>
-      <div class="form"><label class="f">Имя<input type="text" value="${esc(person(me()).name)}"></label><label class="f">Телефон<input type="tel" value="${esc(person(me()).phone || '')}"></label>
-      ${isKids(c.age) ? '<label class="f">Возраст ребёнка<input type="number" min="3" max="17" value="8"></label>' : ''}
-      <label class="f">Опыт<select><option>Никогда не занимался(ась)</option><option>Немного</option><option>Больше года</option></select></label></div>
-      <p class="muted">Администратор подтвердит запись в Telegram и пришлёт адрес. ${c.status === 'paused' ? 'Группа на паузе: бот напишет, когда наберётся состав и будет старт.' : seatsLeft(c) ? 'Если после пробного оформите абонемент в тот же день, будет скидка 10%.' : 'Мест нет: вы попадёте в лист ожидания.'}</p>
+      ${tgUser() ? `<div class="tgme"><span class="ava">${initials(tgUser().name)}</span><div style="flex:1;min-width:0"><b>${esc(tgUser().name)}</b><span class="muted">${esc(tgUser().handle || 'Telegram')} · вход через Telegram</span></div><button type="button" class="btn ghost small" data-act="tgOff">Не я</button></div>` : `<label class="f">Имя<input type="text" value="${esc(person(me()).name)}"></label><label class="f">Телефон<input type="tel" value="${esc(person(me()).phone || '')}"></label>`}
+      <div class="form">${isKids(c.age) ? '<label class="f">Возраст ребёнка<input type="number" min="3" max="17" value="8"></label>' : ''}
+      <label class="f">Опыт<select id="apExp"><option>Никогда не занимался(ась)</option><option>Немного</option><option>Больше года</option></select></label></div>
+      <p class="muted">${tgUser() ? 'Подтверждение, время, зал и напоминание накануне придут вам в личку от бота.' : 'Администратор подтвердит запись и пришлёт адрес.'} ${c.status === 'paused' ? 'Группа на паузе: бот напишет, когда наберётся состав и будет старт.' : seatsLeft(c) ? 'Если после пробного оформите абонемент в тот же день, будет скидка 10%.' : 'Мест нет: вы попадёте в лист ожидания.'}</p>
       <div class="row"><button class="btn ghost" onclick="closeDlg()">Отмена</button><button class="btn" id="apOk">Отправить заявку</button></div>`);
-    document.getElementById('apOk').onclick = () => { S.requests.push({ id: nid('q'), student: me(), kind: 'class', cls: c.id, status: 'new', src: 'Instagram', at: Date.now() }); closeDlg(); render(); toast('Заявка отправлена. Ответ придёт от бота.'); };
+    document.getElementById('apOk').onclick = () => { const exp = document.getElementById('apExp').value; S.requests.push({ id: nid('q'), student: me(), kind: 'class', cls: c.id, status: 'new', src: tgUser() ? 'Telegram' : 'Instagram', exp, at: Date.now() }); bot(me(), c.status === 'paused' ? `📝 Вы в листе ожидания группы <b>${esc(c.dir)}</b>. Напишу, как только наберётся состав.` : `📝 Заявка на ${c.type === 'workshop' ? 'мастер-класс' : 'пробное'} <b>${esc(c.dir)}</b> принята. Ближайшее занятие: ${whenRoom(nextSession(c.id))}. Администратор подтвердит, и я сразу напишу.`); closeDlg(); render(); toast(tgUser() ? 'Заявка отправлена. Бот уже написал вам в Telegram.' : 'Заявка отправлена. Ответ придёт от бота.'); };
   },
   teacher: (d) => {
     const t = person(d.id); const groups = S.classes.filter((c) => c.teacher === d.id && c.status === 'live');
@@ -755,7 +811,7 @@ const ACT = {
     document.querySelectorAll('.slot').forEach((x) => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true');
     const w = new Date(d.w); document.getElementById('slotSel').textContent = dayName(w) + ', ' + hm(w);
     const ok = document.getElementById('slotOk'); ok.disabled = false;
-    ok.onclick = () => { S.requests.push({ id: nid('q'), student: me(), kind: 'private', teacher: d.t, when: d.w, room: d.r, status: 'new', src: 'Каталог', at: Date.now() }); closeDlg(); render(); toast('Заявка отправлена преподавателю. Время держится 30 минут.'); };
+    ok.onclick = () => { S.requests.push({ id: nid('q'), student: me(), kind: 'private', teacher: d.t, when: d.w, room: d.r, status: 'new', src: tgUser() ? 'Telegram' : 'Каталог', at: Date.now() }); bot(me(), `📝 Заявка на персональное с ${esc(person(d.t).name)} отправлена: ${dayName(new Date(d.w))}, ${hm(new Date(d.w))}. Время держу, пока преподаватель не ответит.`); closeDlg(); render(); toast('Заявка отправлена преподавателю. Время держится 30 минут.'); };
   },
   roster: (d) => {
     const c = cls(d.id); const named = c.students.filter((x) => S.people[x]);
@@ -795,18 +851,35 @@ const ACT = {
   rqDecline: (d) => { setStatus(d.id, 'declined'); render(); toast('Отказ отправлен ученику'); },
   rqMove: (d) => { setStatus(d.id, 'moved'); render(); toast('Ученику предложены другие окна'); },
   rqTrial: (d) => { setStatus(d.id, 'trial'); S.requests.find((x) => x.id === d.id).trialAt = Date.now(); render(); toast(`Ученику ушло предложение: абонемент −10% до конца дня, ${Math.round(200 * (1 - TRIAL_DISCOUNT))} ₾ вместо 200`); },
-  unpause: (d) => { const c = cls(d.id); c.status = 'live'; const ids = [...(c.wait || [])]; S.requests.filter((q) => q.cls === c.id && q.status === 'new').forEach((q) => { q.status = 'accepted'; ids.push(q.student); }); c.students.push(...ids.filter((x) => !c.students.includes(x))); c.wait = []; render(); toast(`Группа запущена. ${ids.length} человек из листа ожидания получили приглашение от бота.`); },
-  trialBuy: (d) => { const q = S.requests.find((x) => x.id === d.id); const c = cls(q.cls); q.status = 'paid'; if (!c.students.includes(q.student)) c.students.push(q.student); render(); toast(`Абонемент «${c.dir}» за ${Math.round(200 * (1 - TRIAL_DISCOUNT))} ₾ оформлен. Счёт пришлёт бот.`); },
+  unpause: (d) => { const c = cls(d.id); c.status = 'live'; const ids = [...(c.wait || [])]; S.requests.filter((q) => q.cls === c.id && q.status === 'new').forEach((q) => { q.status = 'accepted'; ids.push(q.student); }); c.students.push(...ids.filter((x) => !c.students.includes(x))); c.wait = []; ids.forEach((x) => bot(x, `🚀 Группа <b>${esc(c.dir)}</b> стартует! Первое занятие: ${whenRoom(nextSession(c.id))}.`, ['Буду', 'Не смогу'])); render(); toast(`Группа запущена. ${ids.length} человек из листа ожидания получили приглашение от бота.`); },
+  trialBuy: (d) => { const q = S.requests.find((x) => x.id === d.id); const c = cls(q.cls); setStatus(q.id, 'paid'); if (!c.students.includes(q.student)) c.students.push(q.student); render(); toast(`Абонемент «${c.dir}» за ${Math.round(200 * (1 - TRIAL_DISCOUNT))} ₾ оформлен. Счёт пришлёт бот.`); },
   rentSet: (d) => { S.ui.rent[d.k] = d.k === 'day' ? +d.v : d.v; render(true); },
   rentBook: () => {
     const u = S.ui.rent; const st = rentStart(); const pr = rentPrice(u.room, u.type, st, u.min, u.regular);
     if (pr.error || rentClash()) { toast(pr.error || 'Зал в это время занят'); return; }
     const base = monday(new Date()); const who = role() === 'renter' ? me() : null; const name = who ? person(who).name : 'Новый клиент';
     S.bookings.push({ id: nid('b'), type: u.type, room: u.room, day: Math.round((at(st, '00:00') - base) / 864e5), at: u.at, min: u.min, title: TYPES[u.type] + ': ' + name, who, price: pr.total, paid: 0, regular: u.regular });
+    if (who) bot(who, `🏠 Бронь ${room(u.room).title}: ${dayName(st)}, ${u.at}, ${u.min / 60} ч. К оплате сейчас <b>${Math.round(pr.total * u.prepay)} ₾</b>.`, ['Оплатить', 'Отменить']);
     render(true); toast(`Бронь стоит в календаре и в админ-чате. Счёт на предоплату ${Math.round(pr.total * u.prepay)} ₾ придёт от бота.`);
   },
   pack: (d) => { toast(`Пакет ${d.h} ч за ${d.p} ₾: счёт придёт от бота, часы спишутся при брони съёмок`); },
   ods: () => { const st = at(new Date(), '00:00'); const free = S.rooms.filter((r) => !sessions().some((s) => s.room === r.id && overlaps(s, { start: at(st, '10:00'), end: at(st, '14:00') }))).map((r) => r.title); toast(`ODS на сегодня, ${ODS_PRICE} ₾. Свободно 10:00–14:00: ${free.join(', ') || 'нет залов'}. Бот пришлёт напоминание.`); },
+  inbox: () => {
+    const m = me(); const list = S.inbox[m] || []; const tu = tgUser();
+    openDlg(`<h3>Бот ArtHub</h3><div class="muted">Личные сообщения в Telegram${tu && tu.handle ? ' · ' + esc(tu.handle) : ''}</div>
+      <div class="chat">${list.map((x) => `<div class="msg ${x.read ? '' : 'new'}">${x.t}${x.kb && x.kb.length ? `<div class="kb">${x.kb.map((k) => `<button type="button" data-act="botKb" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div>` : ''}<time>${new Date(x.at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</time></div>`).join('') || '<p class="muted">Сообщений пока нет. Запишитесь на занятие, и бот напишет сюда.</p>'}</div>
+      <p class="muted">В настоящем приложении это ваш личный чат с ботом школы в Telegram, а кнопки под сообщениями сразу отвечают школе.</p>`);
+    list.forEach((x) => { x.read = true; }); save(); renderBot();
+    const ch = document.querySelector('.chat'); ch.scrollTop = ch.scrollHeight;
+  },
+  botKb: (d) => {
+    const m = me(); const k = d.k;
+    if (/^Оформить/.test(k)) { const q = S.requests.find((x) => x.student === m && x.status === 'trial'); if (q) { closeDlg(); ACT.trialBuy({ id: q.id }); return; } }
+    if (/^Оплатить/.test(k)) { const b = S.bookings.filter((x) => x.who === m && x.paid < 1).pop(); if (b) { b.paid = 1; bot(m, `✅ Оплата ${b.price} ₾ получена. Ждём вас!`); save(); ACT.inbox(); return; } }
+    toast(k === 'Не смогу' ? 'Школа увидит, что вы не придёте, и место освободится' : k === 'Буду' ? 'Отметили: вы придёте' : 'Ответ отправлен школе');
+  },
+  tgOff: () => { S.ui.tgLogin = false; closeDlg(); toast('Вышли из Telegram-входа: заполните имя и телефон вручную'); render(true); },
+  tgOn: () => { S.ui.tgLogin = true; render(true); toast('Вход через Telegram включён'); },
   payRest: (d) => { const b = S.bookings.find((x) => x.id === d.id); b.paid = 1; render(true); toast('Остаток оплачен, админ видит это в чате'); },
   rqPaid: (d) => { setStatus(d.id, 'paid'); render(); toast('Оплата отмечена'); },
   approve: (d) => { cls(d.id).status = 'live'; render(); toast('Занятие в каталоге. Преподаватель получит сообщение.'); },
