@@ -112,6 +112,15 @@ dialog .x{position:absolute;right:12px;top:12px;border:var(--b);background:var(-
 #ec .ec-day-head{font-weight:700}
 .ev b{font-family:var(--display);font-size:13.5px;text-transform:uppercase;letter-spacing:.2px}
 .ev small{display:block}
+#ec .ec-event{overflow:hidden}
+#ec .ec-event-body{overflow:hidden;min-width:0}
+.ev-c{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;line-height:1.05;padding-top:1px;width:100%;overflow:hidden}
+.ev-c i{font-style:normal;font-size:12px;line-height:1}
+.ev-c b{font:700 11.5px/1.05 var(--display);letter-spacing:0;white-space:nowrap}
+.ev-c em{font:700 10px/1 var(--display);font-style:normal;border:1.5px solid currentColor;border-radius:3px;padding:0 2px;margin-top:2px}
+#ec .ec-header .ec-col-head{font:600 12px var(--display);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.codes{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;align-items:center;border:2px dashed var(--ink);border-radius:6px;padding:8px 10px;background:var(--paper)}
+.codes code{font:700 12px var(--display);border:2px solid var(--ink);border-radius:4px;padding:0 4px;margin-right:4px;background:var(--white)}
 nav.bottom{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:var(--b);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;z-index:10}
 nav.bottom div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%;max-width:900px;gap:8px}
 nav.bottom button{border:2px solid var(--ink);background:var(--white);font:700 13.5px var(--display);text-transform:uppercase;letter-spacing:.3px;padding:10px 2px;border-radius:6px;position:relative;box-shadow:2px 2px 0 var(--ink);min-height:44px}
@@ -148,6 +157,16 @@ const LEVELS = { start: 'С нуля', mid: 'Продолжающие', pro: 'П
 const TYPES = { group: 'Группа', private: 'Персональное', workshop: 'Мастер-класс', rent: 'Аренда зала', shoot: 'Съёмка' };
 const COLORS = { group: 'var(--c-group)', workshop: 'var(--c-group)', private: 'var(--c-private)', rent: 'var(--c-rent)', shoot: 'var(--c-shoot)' };
 const HEX = { group: '#00c2cb', workshop: '#00c2cb', private: '#ff2bd6', rent: '#ffd400', shoot: '#0b0b0b' };
+// Short codes for the week view, where a column is too narrow for words.
+const CODE = { 'Латина': 'ЛАТ', 'Бачата': 'БАЧ', 'Контемп': 'КНТ', 'Хип-хоп': 'ХИП', 'Хорео': 'ХОР', 'Балет': 'БАЛ', 'Растяжка': 'РСТ' };
+const AGE1 = { kids: 'Д', teens: 'П', adults: 'В' };
+const ROOM1 = { r1: 'Б', r2: 'М', r3: 'Ф' };
+function shortOf(s) {
+  if (s.kind === 'rent') return { sym: '▣', code: 'АР', sub: '' };
+  if (s.kind === 'shoot') return { sym: '◉', code: 'ФТ', sub: '' };
+  if (s.kind === 'private') { const t = person(s.teacher); return { sym: '★', code: CODE[(t.dirs || [])[0]] || 'ПЕРС', sub: '' }; }
+  const c = cls(s.cls); return { sym: s.kind === 'workshop' ? '✦' : '', code: CODE[c.dir] || c.dir.slice(0, 3).toUpperCase(), sub: AGE1[c.age] };
+}
 const WD = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 const RQ = { new: ['Новая', 'wait'], accepted: ['Записан', 'ok'], trial: ['Был на пробном', 'ok'], paid: ['Оплатил', 'ok'], declined: ['Отказ', 'no'], moved: ['Предложено другое время', 'wait'] };
 
@@ -365,7 +384,8 @@ function viewSchedule() {
   }
   if (staff()) head = `<p class="muted">День по залам. Выделите свободное время, чтобы добавить аренду или съёмку; перетащите занятие, чтобы перенести его.</p>`;
   const legend = `<div class="legend"><span><span class="dot" style="background:var(--c-group)"></span>Группа</span><span><span class="dot" style="background:var(--c-private)"></span>Персональное</span><span><span class="dot" style="background:var(--c-rent)"></span>Аренда</span><span><span class="dot" style="background:var(--c-shoot)"></span>Съёмка</span></div>`;
-  return `<div class="card"><div class="row"><h2>Расписание</h2><button class="btn ghost small" data-act="ics">Добавить в мой календарь</button></div>${head}${legend}<div id="ec"></div></div>${extra}`;
+  const codes = `<div class="codes" id="codes" hidden><b>Коды недели:</b> ${Object.entries(CODE).map(([d, c]) => `<span><code>${c}</code>${d.toLowerCase()}</span>`).join('')}<span><code>Д</code>дети</span><span><code>П</code>подростки</span><span><code>В</code>взрослые</span><span><code>★</code>персональное (код направления преподавателя)</span><span><code>✦</code>мастер-класс</span><span><code>▣ АР</code>аренда</span><span><code>◉ ФТ</code>съёмка</span>${staff() ? '<span><code>Б</code>большой зал</span><span><code>М</code>малый</span><span><code>Ф</code>фотостудия</span>' : ''}<span class="muted">Нажмите на блок, чтобы увидеть подробности.</span></div>`;
+  return `<div class="card"><div class="row"><h2>Расписание</h2><button class="btn ghost small" data-act="ics">Добавить в мой календарь</button></div>${head}${legend}<div id="ec"></div>${codes}</div>${extra}`;
 }
 function calEvents() {
   const r = role(); const m = me(); let list = sessions();
@@ -386,18 +406,35 @@ function mountCalendar() {
   const r = role(); const narrow = window.innerWidth < 640;
   const view = r === 'student' && !S.ui.schedAll ? 'listWeek' : staff() ? 'resourceTimeGridDay' : (narrow ? 'timeGridDay' : 'timeGridWeek');
   const views = r === 'student' && !S.ui.schedAll ? 'listWeek,timeGridWeek' : staff() ? 'resourceTimeGridDay,resourceTimeGridWeek' : 'timeGridDay,timeGridWeek,listWeek';
+  S.ui.resTitles = 'long';
   ec = EventCalendar.create(document.getElementById('ec'), {
-    view, locale: 'ru', firstDay: 1, allDaySlot: false, nowIndicator: true,
+    view, locale: 'ru', firstDay: 1, allDaySlot: false, nowIndicator: true, slotEventOverlap: false,
+    dayHeaderFormat: (d) => d.toLocaleDateString('ru-RU', { weekday: 'short' }) + ' ' + d.getDate(),
+    datesAboveResources: true,
+    views: { resourceTimeGridWeek: narrow ? { columnWidth: '36px' } : {}, timeGridWeek: { slotHeight: 26 } },
     slotMinTime: '09:00', slotMaxTime: '23:00', slotDuration: '00:30', height: staff() || r === 'teacher' || S.ui.schedAll ? '640px' : 'auto',
     headerToolbar: { start: 'prev,next today', center: 'title', end: views },
     buttonText: (t) => ({ ...t, today: 'Сегодня', listWeek: 'Список', timeGridDay: 'День', timeGridWeek: 'Неделя', resourceTimeGridDay: 'День', resourceTimeGridWeek: 'Неделя' }),
     noEventsContent: 'На этой неделе занятий нет. Найдите группу в каталоге.',
     resources: S.rooms.map((x) => ({ id: x.id, title: x.title })),
     events: calEvents(),
-    eventContent: ({ event, timeText }) => {
+    eventContent: ({ event, timeText, view }) => {
       const s = event.extendedProps.s; if (!s) return '';
       const t = s.teacher ? person(s.teacher).name : '';
-      return { html: `<div class="ev"><b>${esc(event.title)}</b><small>${timeText}${t ? ' · ' + esc(t) : ''}${!staff() ? ' · ' + esc(room(s.room).title) : ''}</small></div>` };
+      const full = `${event.title} · ${timeText}${t ? ' · ' + t : ''} · ${room(s.room).title}`;
+      if (/Week$/.test(view.type) && !/^list/.test(view.type)) {
+        const k = shortOf(s);
+        return { html: `<div class="ev ev-c" title="${esc(full)}">${k.sym ? `<i>${k.sym}</i>` : ''}<b>${esc(k.code)}</b>${k.sub ? `<em>${k.sub}</em>` : ''}</div>` };
+      }
+      return { html: `<div class="ev" title="${esc(full)}"><b>${esc(event.title)}</b><small>${timeText}${t ? ' · ' + esc(t) : ''}${!staff() ? ' · ' + esc(room(s.room).title) : ''}</small></div>` };
+    },
+    datesSet: ({ view }) => {
+      const week = /Week$/.test(view.type) && !/^list/.test(view.type);
+      const key = document.getElementById('codes'); if (key) key.hidden = !week;
+      if (staff() && ec) {
+        const want = week ? 'short' : 'long';
+        if (S.ui.resTitles !== want) { S.ui.resTitles = want; ec.setOption('resources', S.rooms.map((x) => ({ id: x.id, title: week ? ROOM1[x.id] : x.title }))); }
+      }
     },
     eventClick: ({ event }) => { const s = event.extendedProps.s; if (s) sessionDlg(s); },
     selectable: staff(), editable: staff(), eventDurationEditable: false,
