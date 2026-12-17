@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Бот встреч клуба: инструкция администратора</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+/* Kit: how an administrator of the club's meetups works with the bot (src/meetbot.js). Phone first, read-only,
+   in the palette of the meetup demo (public/demo/meetup.html). */
+:root{--bg:#f6edcc;--ink:#1d1a16;--soft:#4a443b;--or:#ec7c55;--bl:#9cb6de;--ye:#f2d14b;--mi:#8fd0b9;--card:#fffaf0;color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16.5px/1.55 Onest,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+h1,h2,p{margin:0}
+.wrap{max-width:720px;margin:0 auto;padding:18px 16px;display:flex;flex-direction:column;gap:24px}
+.hero{background:var(--or);border:1.5px solid var(--ink);border-radius:22px;padding:22px 20px}
+.hero small{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+h1{font-size:30px;line-height:1.12;font-weight:800;margin:8px 0 10px}
+.card{background:var(--card);border:1.5px solid var(--ink);border-radius:20px;padding:18px 18px 20px}
+.card.bl{background:var(--bl)}.card.mi{background:var(--mi)}.card.ye{background:var(--ye)}
+h2{font-size:21px;font-weight:800;margin-bottom:12px;display:flex;gap:10px;align-items:center}
+h2 i{font-style:normal;width:30px;height:30px;flex:none;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:15px}
+ol,ul{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px}
+p+p,p+ol,ol+p,p+pre,pre+p,ul+p{margin-top:10px}
+code{font:600 14.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:rgba(29,26,22,.08);border-radius:6px;padding:1px 5px;white-space:nowrap}
+pre{position:relative;margin:0;background:var(--ink);color:#f6edcc;border-radius:14px;padding:14px;font:13.5px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+.copy{position:absolute;top:8px;right:8px;border:0;border-radius:99px;background:var(--ye);color:var(--ink);font:700 13px Onest,sans-serif;padding:6px 12px;cursor:pointer}
+.cmds{display:flex;flex-direction:column;gap:10px}
+.cmd{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:1.5px solid var(--ink);border-radius:14px;background:var(--card)}
+.cmd code{align-self:flex-start;background:var(--ye)}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;border:1.5px solid var(--ink);font-weight:700;font-size:14px}
+.ok{background:var(--mi)}.bad{background:var(--or)}
+.check li{list-style:none;margin-left:-22px;padding-left:30px;position:relative}
+.check li:before{content:"";position:absolute;left:0;top:3px;width:18px;height:18px;border:1.5px solid var(--ink);border-radius:5px;background:var(--card)}
+.note{color:var(--soft);font-size:15px}
+.go{display:block;margin-top:14px;text-align:center;text-decoration:none;border:1.5px solid var(--ink);border-radius:99px;background:var(--ink);color:var(--bg);font-weight:700;font-size:17px;padding:14px}
+/* screens: one card at a time, the hero only on the first */
+body.paged{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+body.paged .wrap>section,body.paged .wrap>header{display:none}
+body.paged .wrap>.on{display:block}
+.dots{display:flex;gap:6px;justify-content:center}
+.dots i{width:8px;height:8px;border-radius:99px;background:rgba(29,26,22,.25);transition:width .2s}
+.dots i.on{width:22px;background:var(--ink)}
+.nav{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 35%);display:flex;flex-direction:column;gap:10px}
+.nav div{display:flex;gap:10px;max-width:688px;margin:0 auto;width:100%}
+.nav button{flex:1;border:1.5px solid var(--ink);border-radius:99px;font:700 16px Onest,sans-serif;padding:14px;cursor:pointer;background:var(--card);color:var(--ink)}
+.nav button.fw{background:var(--ink);color:var(--bg)}
+.nav button[hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <small>Business Club · Батуми</small>
+  <h1>Бот встреч: инструкция администратора</h1>
+  <p>Гости регистрируются через бота и платят за билет переводом на карту клуба. Администратор подтверждает оплаты и проверяет билеты на входе. Всё делается командами боту, отдельное приложение не нужно.</p>
+</header>
+
+<section class="card">
+  <h2><i>1</i>Подготовка, один раз</h2>
+  <ol>
+    <li>Николай отправляет боту <code>/meet_admin @ваш_ник</code>: так вы становитесь администратором встреч.</li>
+    <li>Откройте ссылку регистрации на встречу и нажмите Start. Без этого бот не сможет присылать вам скриншоты оплат.</li>
+    <li>Бот ответит «Вы администратор встреч». Все команды: <code>/meet_help</code>.</li>
+  </ol>
+</section>
+
+<section class="card">
+  <h2><i>2</i>Настроить встречу</h2>
+  <p>Отправьте боту <code>/meet_setup</code>: откроется анкета встречи. Заполните название, дату, место, число мест, цену, реквизиты карты клуба и спикеров, затем нажмите «Сохранить».</p>
+  <p>Бот пришлёт итог и ссылку для анонса: её публикуем в канале и рассылаем гостям. Чтобы что-то поменять, снова откройте анкету: поля уже будут заполнены.</p>
+  <a class="go" href="/meet/setup">📝 Открыть анкету встречи</a>
+  <p class="note">Новая дата начинает новую встречу со своим списком гостей.</p>
+</section>
+
+<section class="card bl">
+  <h2><i>3</i>Подтверждать оплаты</h2>
+  <ol>
+    <li>Гость нажимает «Регистрация», переводит деньги на карту клуба и присылает скриншот, ФИО и телефон.</li>
+    <li>Вам приходит скриншот с данными гостя и двумя кнопками.</li>
+    <li>Проверьте в банке, что деньги пришли, и нажмите <span class="tag ok">✅ Подтвердить</span>. Гость получит условия участия, а после «Ознакомлен(а)» QR-билет с номером стола.</li>
+    <li>Если денег нет, нажмите <span class="tag bad">❌ Не вижу оплату</span>: гостя попросят проверить перевод и прислать скриншот ещё раз.</li>
+  </ol>
+  <p>Вопросы гостей кнопкой «Вопрос менеджеру» тоже приходят вам. Отвечайте гостю напрямую в Telegram, ник есть в сообщении.</p>
+</section>
+
+<section class="card">
+  <h2><i>4</i>Полезные команды</h2>
+  <div class="cmds">
+    <div class="cmd"><code>/meet_list</code><span>Все гости по статусам: оплатили, на проверке, пришли, лист ожидания.</span></div>
+    <div class="cmd"><code>/meet_send текст</code><span>Сообщение всем, кто оплатил.</span></div>
+    <div class="cmd"><code>/meet_seats 45</code><span>Изменить число мест. Если места освободились, бот сам предложит их листу ожидания.</span></div>
+    <div class="cmd"><code>/meet_door</code><span>Ссылка для телефона на входе.</span></div>
+    <div class="cmd"><code>/meet_in BC-XXXXXXX</code><span>Отметить вход вручную по коду билета.</span></div>
+    <div class="cmd"><code>/meet_reset да</code><span>Удалить все регистрации встречи. Только после теста!</span></div>
+  </div>
+  <p class="note">Когда места заканчиваются, бот записывает новых гостей в лист ожидания без оплаты. Если кто-то отменил участие, место получает следующий, у него 2 часа на оплату. Напоминания гостям бот шлёт сам: за сутки и за 2 часа до начала.</p>
+</section>
+
+<section class="card mi">
+  <h2><i>5</i>Вход на встрече</h2>
+  <ol>
+    <li>Отправьте <code>/meet_door</code> и откройте полученную ссылку на телефоне, которым будете проверять вход. Это делается один раз.</li>
+    <li>Сканируйте QR гостя обычной камерой этого телефона. Билет действует: <span class="tag ok">зелёная страница</span> с именем и номером стола.</li>
+    <li>Тот же билет второй раз: <span class="tag bad">красная страница</span> «уже использован». Скорее всего, это скриншот чужого билета: не пропускайте и позовите организатора.</li>
+    <li>Камера не работает: отправьте боту <code>/meet_in</code> и код билета, он написан под QR.</li>
+  </ol>
+</section>
+
+<section class="card">
+  <h2><i>6</i>Тест перед встречей</h2>
+  <ol>
+    <li>Настройте встречу через <code>/meet_setup</code>.</li>
+    <li>Зарегистрируйтесь по ссылке как гость и пришлите любой скриншот.</li>
+    <li>Подтвердите свою оплату и получите QR-билет.</li>
+    <li>Включите вход через <code>/meet_door</code> и отсканируйте свой билет дважды: первый раз зелёная страница, второй красная.</li>
+    <li>Отправьте <code>/meet_reset да</code>, чтобы удалить тестовые регистрации.</li>
+  </ol>
+</section>
+
+<section class="card ye">
+  <h2><i>7</i>Что узнать у ресторана</h2>
+  <p>Еда оплачивается ресторану отдельно от билета. Чтобы бот принимал предзаказ до 17:00, нужно узнать у Music Lab:</p>
+  <ul class="check">
+    <li>Реквизиты карты ресторана для оплаты еды.</li>
+    <li>Кто в ресторане подтверждает оплату еды: ник в Telegram.</li>
+    <li>Куда отправлять заказы: чат кухни или конкретный повар (ник).</li>
+    <li>Согласны ли на сеты и цены: Лёгкий 45 ₾, Вегетарианский 45 ₾, Грузинский 60 ₾, Сытный 70 ₾, на стол из 4 человек 190 ₾.</li>
+    <li>Какой процент получает клуб с заказов (в ТЗ 10–15%).</li>
+  </ul>
+  <p>Пока этих данных нет, еду на встрече заказываем как обычно, на месте.</p>
+</section>
+
+<section class="card mi">
+  <h2><i>✓</i>Всё готово</h2>
+  <p>Начните с анкеты встречи: заполните её, и бот пришлёт ссылку для анонса.</p>
+  <a class="go" href="/meet/setup">📝 Открыть анкету встречи</a>
+</section>
+
+</div>
+<script>
+(function () {
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#f6edcc'); tg.setBackgroundColor('#f6edcc'); } catch (e) {} }
+  // screens: the hero goes with the first card, then one card a screen
+  var wrap = document.querySelector('.wrap'), cards = [].slice.call(wrap.children);
+  var pages = [[cards[0], cards[1]]].concat(cards.slice(2).map(function (c) { return [c]; }));
+  document.body.classList.add('paged');
+  var nav = document.createElement('nav'); nav.className = 'nav';
+  nav.innerHTML = '<span class="dots"></span><div><button type="button" class="bk">Назад</button><button type="button" class="fw">Далее</button></div>';
+  document.body.appendChild(nav);
+  var dots = nav.querySelector('.dots'), bk = nav.querySelector('.bk'), fw = nav.querySelector('.fw'), at = 0;
+  pages.forEach(function () { dots.appendChild(document.createElement('i')); });
+  function go(n) {
+    at = Math.max(0, Math.min(pages.length - 1, n));
+    cards.forEach(function (c) { c.classList.remove('on'); });
+    pages[at].forEach(function (c) { c.classList.add('on'); });
+    [].forEach.call(dots.children, function (d, i) { d.classList.toggle('on', i === at); });
+    bk.hidden = at === 0; fw.hidden = at === pages.length - 1;
+    window.scrollTo(0, 0);
+    if (tg && tg.BackButton) { try { at ? tg.BackButton.show() : tg.BackButton.hide(); } catch (e) {} }
+  }
+  bk.onclick = function () { go(at - 1); }; fw.onclick = function () { go(at + 1); };
+  if (tg && tg.BackButton) { try { tg.BackButton.onClick(function () { go(at - 1); }); } catch (e) {} }
+  go(0);
+})();
+</script>
+</body>
+</html>

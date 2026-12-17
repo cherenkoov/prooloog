@@ -4309,6 +4309,24 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   const when = p2(at.getUTCDate()) + '.' + p2(at.getUTCMonth() + 1) + '.' + at.getUTCFullYear() + ' 18:00';
   await update(msg(OWNER, { text: '/meet_setup\nНазвание: Форум нетворкинг пати\nДата: ' + when + '\nМесто: Music Lab\nМест: 2\nЦена: 35\nРеквизиты: TBC 0000, Клуб\nСпикеры: Анна — продажи; Давид — маркетинг' }));
   assert.match(lastSay().params.text, /Встреча настроена[\s\S]*t\.me\/prooloog_test_bot\?start=meet/);
+  // the bare command opens the form of the meeting in the mini app; the form reads and saves only for an admin
+  await update(msg(OWNER, { text: '/meet_setup' }));
+  assert.match(JSON.stringify(lastSay().params.reply_markup), /web_app[\s\S]*\/meet\/setup/);
+  assert.match((await call('GET', '/meet/setup')).text, /Анкета встречи/);
+  assert.equal((await call('POST', '/meet/api/setup', { json: { initData: initData(EVE) } })).status, 403);
+  assert.equal((await call('POST', '/meet/api/setup', { json: { initData: 'bad' } })).status, 403);
+  const form = (await call('POST', '/meet/api/setup', { json: { initData: initData(OWNER) } })).json.form;
+  assert.equal(form.title, 'Форум нетворкинг пати');
+  assert.equal(form.time, '18:00');
+  const saved = await call('POST', '/meet/api/setup', { json: { initData: initData(OWNER), fields: Object.assign({}, form, { venue: 'Music Lab, 2 этаж', speakers: 'Анна — продажи\nДавид — маркетинг\nНино — финансы', seats: '2' }) } });
+  assert.equal(saved.json.ok, true);
+  assert.equal(saved.json.ready, true);
+  assert.match(saved.json.link, /start=meet/);
+  const again = (await call('POST', '/meet/api/setup', { json: { initData: initData(OWNER) } })).json.form;
+  assert.equal(again.venue, 'Music Lab, 2 этаж');
+  assert.equal(again.speakers, 'Анна — продажи\nДавид — маркетинг\nНино — финансы');
+  assert.equal(again.date, form.date);
+  assert.match(again.rules, /QR-билет/);
   // a stranger who is not an admin cannot set a meeting up
   await update(msg(EVE, { text: '/meet_setup\nНазвание: Чужая' }));
   assert.doesNotMatch(lastSay().params.text, /настроена/);
@@ -4355,6 +4373,12 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
 
   await update(msg(OWNER, { text: '/meet_list' }));
   assert.match(lastSay().params.text, /Пришли \(1\)/);
+  // the administrator's instruction opens from the bot as a kit page
+  assert.match((await call('GET', '/kit/meet-admin')).text, /инструкция администратора/);
+  await update(msg(OWNER, { text: '/meet_help' }));
+  assert.match(lastSay().params.text, /start=kit_meet-admin/);
+  await update(msg(GUEST, { text: '/start kit_meet-admin' }));
+  assert.match(JSON.stringify(lastSay().params.reply_markup), /\/kit\/meet-admin/);
   await update(msg(OWNER, { text: '/meet_reset да' }));
   assert.match(lastSay().params.text, /Удалено регистраций: 1/);
   // an ordinary message from someone outside a meeting's dialog still goes to the Prooloog bot
