@@ -4306,6 +4306,9 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   const at = new Date(Date.now() + 7 * 86400e3 + 4 * 3600e3);
   const p2 = (x) => String(x).padStart(2, '0');
   await update(msg(OWNER, { text: '/start' }));   // the owner is known to the bot
+  // an admin can be added before the first meeting
+  await update(msg(OWNER, { text: '/meet_admin @bob_editor' }));
+  assert.match(lastSay().params.text, /@bob_editor теперь администратор встреч[\s\S]*start=kit_meet-admin/);
   const when = p2(at.getUTCDate()) + '.' + p2(at.getUTCMonth() + 1) + '.' + at.getUTCFullYear() + ' 18:00';
   await update(msg(OWNER, { text: '/meet_setup\nНазвание: Форум нетворкинг пати\nДата: ' + when + '\nМесто: Music Lab\nМест: 2\nЦена: 35\nРеквизиты: TBC 0000, Клуб\nСпикеры: Анна — продажи; Давид — маркетинг' }));
   assert.match(lastSay().params.text, /Встреча настроена[\s\S]*t\.me\/prooloog_test_bot\?start=meet/);
