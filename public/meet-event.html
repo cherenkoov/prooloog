@@ -102,8 +102,14 @@ h2{font-size:21px;font-weight:800;margin-bottom:14px}
     var q = ll ? ll[1] + ',' + ll[2] : where;
     if (q) {
       var mp = el('div', 'map'), fr = el('iframe');
-      fr.src = 'https://maps.google.com/maps?q=' + encodeURIComponent(q) + '&z=16&hl=ru&output=embed';
-      fr.loading = 'lazy'; fr.title = 'Карта: ' + where; fr.referrerPolicy = 'no-referrer-when-downgrade';
+      // the map centres on the pin for the size the frame has when it loads: Telegram grows the window after the
+      // page opens, so the map is loaded once the window has its size, and again if the width changes after that
+      var src = 'https://maps.google.com/maps?q=' + encodeURIComponent(q) + '&z=16&hl=ru&output=embed', loadedW = 0;
+      var load = function () { var w = mp.clientWidth; if (!w || Math.abs(w - loadedW) < 8) return; loadedW = w; fr.src = src; };
+      fr.title = 'Карта: ' + where; fr.referrerPolicy = 'no-referrer-when-downgrade';
+      setTimeout(load, 350);
+      window.addEventListener('resize', function () { clearTimeout(mp._t); mp._t = setTimeout(load, 300); });
+      if (tg && tg.onEvent) try { tg.onEvent('viewportChanged', function (ev) { if (!ev || ev.isStateStable) { clearTimeout(mp._t); mp._t = setTimeout(load, 200); } }); } catch (x) {}
       mp.appendChild(fr);
       var link = e.map || 'https://maps.google.com/?q=' + encodeURIComponent(q);
       var op = el('a', 'open', 'Открыть в Картах ↗'); op.href = link; op.target = '_blank'; op.rel = 'noopener';
