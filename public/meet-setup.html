@@ -40,6 +40,14 @@ input[type=date],input[type=time]{min-width:0;max-width:100%}
 .msg.ok{background:var(--mi)}.msg.bad{background:var(--or)}
 .msg a{color:var(--ink);word-break:break-all}
 [hidden]{display:none!important}
+.people{display:flex;flex-direction:column;gap:14px}
+.sp{border:1.5px solid var(--ink);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px;background:#fff8e8}
+.sp .top{display:flex;gap:12px;align-items:center}
+.sp .ph{width:76px;height:76px;flex:none;border-radius:50%;border:1.5px solid var(--ink);background:var(--bl) center/cover no-repeat;display:grid;place-items:center;font-size:12px;text-align:center;cursor:pointer;overflow:hidden}
+.sp .ph span{padding:4px}
+.sp .top label{flex:1}
+.sp .rm{align-self:flex-end;border:0;background:none;color:#b3402a;font:600 14px Onest,sans-serif;cursor:pointer;padding:0}
+.add{border:1.5px dashed var(--ink);border-radius:14px;background:transparent;font:700 15px Onest,sans-serif;padding:12px;cursor:pointer;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -77,13 +85,24 @@ input[type=date],input[type=time]{min-width:0;max-width:100%}
           <label>Цена, ₾<input name="price" type="number" min="1" max="9999" inputmode="numeric"></label>
           <label>За столом<input name="perTable" type="number" min="1" max="50" inputmode="numeric"></label>
         </div>
-        <label><span class="req">Реквизиты карты клуба</span><em>Банк, номер карты, получатель. Гость увидит их после «Регистрации».</em><textarea name="card" maxlength="300" required style="min-height:70px"></textarea></label>
+        <label>Банк<input name="bank" maxlength="100" placeholder="TBC Bank"></label>
+        <label><span class="req">Номер счёта или карты</span><em>Гость скопирует его одним нажатием</em><input name="account" maxlength="80" required placeholder="GE00TB0000000000000000"></label>
+        <label>Получатель<em>Имя, как в банке</em><input name="recipient" maxlength="100" placeholder="Имя Фамилия"></label>
       </section>
 
       <section class="card mi">
         <h2>Программа</h2>
-        <label>Спикеры<em>Каждый с новой строки: Имя — тема</em><textarea name="speakers" placeholder="Анна — продажи в B2B&#10;Давид — маркетинг в Instagram"></textarea></label>
-        <label>Программа<em>Каждый пункт с новой строки. Пусто: стандартная программа</em><textarea name="plan" placeholder="18:00 знакомство и самопрезентации&#10;18:30 спикеры&#10;19:30 ужин и нетворкинг"></textarea></label>
+        <label>Программа<em>Каждый пункт с новой строки, время в начале: 18:00 Сбор гостей</em><textarea name="plan" style="min-height:120px" placeholder="18:00 Сбор гостей и знакомство&#10;18:45 Выступления спикеров&#10;Ужин и нетворкинг"></textarea></label>
+      </section>
+
+      <section class="card">
+        <h2>Спикеры</h2>
+        <div id="people" class="people"></div>
+        <button type="button" id="addP" class="add">+ Добавить спикера</button>
+      </section>
+
+      <section class="card mi">
+        <h2>Условия</h2>
         <label>Условия участия<em>Каждый пункт с новой строки. Гость подтверждает их перед получением билета</em><textarea name="rules" style="min-height:140px"></textarea></label>
       </section>
     </div>
@@ -106,21 +125,53 @@ input[type=date],input[type=time]{min-width:0;max-width:100%}
     return fetch('/meet/api/setup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().then(function (j) { j.status = r.status; return j; }); });
   }
+  var box = document.getElementById('people');
+  function addPerson(p) {
+    p = p || {};
+    var d = document.createElement('div'); d.className = 'sp';
+    d.innerHTML = '<div class="top"><div class="ph" title="Фото"><span>Фото</span></div><label>Имя<input class="n" maxlength="80"></label></div>' +
+      '<label>Тема выступления<input class="t" maxlength="160"></label><label>О спикере<textarea class="a" maxlength="600"></textarea></label>' +
+      '<input type="file" accept="image/*" hidden><button type="button" class="rm">Удалить спикера</button>';
+    d.querySelector('.n').value = p.name || ''; d.querySelector('.t').value = p.topic || ''; d.querySelector('.a').value = p.about || '';
+    var ph = d.querySelector('.ph'), file = d.querySelector('input[type=file]');
+    function setPhoto(u) { d.dataset.photo = u || ''; ph.style.backgroundImage = u ? 'url(' + u + ')' : ''; ph.firstChild.hidden = !!u; }
+    setPhoto(p.photo);
+    ph.onclick = function () { file.click(); };
+    file.onchange = function () {
+      var f = file.files && file.files[0]; if (!f) return;
+      ph.firstChild.hidden = false; ph.firstChild.textContent = 'Загрузка…';
+      var img = new Image(), url = URL.createObjectURL(f);
+      img.onload = function () {
+        var s = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = 480;
+        c.getContext('2d').drawImage(img, (img.width - s) / 2, 0, s, s, 0, 0, 480, 480);
+        URL.revokeObjectURL(url);
+        fetch('/meet/api/photo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ initData: initData, data: c.toDataURL('image/jpeg', 0.85) }) })
+          .then(function (r) { return r.json(); }).then(function (j) { if (j.url) setPhoto(j.url); else { ph.firstChild.textContent = 'Не вышло'; } })
+          .catch(function () { ph.firstChild.textContent = 'Нет связи'; });
+      };
+      img.src = url;
+    };
+    d.querySelector('.rm').onclick = function () { d.remove(); };
+    box.appendChild(d);
+  }
+  document.getElementById('addP').onclick = function () { addPerson({}); };
   if (!initData) { show('Откройте анкету из бота: команда /meet_setup.'); return; }
   post({}).then(function (j) {
     if (j.status === 403) return show('Анкета только для администраторов встреч. Попросите владельца добавить вас: /meet_admin @ник.');
     if (!j.form) return show('Не получилось загрузить анкету. Попробуйте ещё раз.');
-    Object.keys(j.form).forEach(function (k) { if (form.elements[k] && j.form[k] != null && j.form[k] !== '') form.elements[k].value = j.form[k]; });
+    Object.keys(j.form).forEach(function (k) { if (k !== 'people' && form.elements[k] && !form.elements[k].length && j.form[k] != null && j.form[k] !== '') form.elements[k].value = j.form[k]; });
+    (j.form.people || []).forEach(addPerson);
     form.hidden = false; bar.hidden = false;
   }).catch(function () { show('Нет связи с сервером. Попробуйте ещё раз.'); });
   btn.onclick = function () {
     if (!form.reportValidity()) return;
     var fields = {};
     Array.prototype.forEach.call(form.elements, function (el) { if (el.name) fields[el.name] = el.value; });
+    fields.people = [].map.call(box.children, function (d) { return { name: d.querySelector('.n').value, topic: d.querySelector('.t').value, about: d.querySelector('.a').value, photo: d.dataset.photo || '' }; });
     btn.disabled = true; btn.textContent = 'Сохраняю…';
     post({ fields: fields }).then(function (j) {
       btn.disabled = false; btn.textContent = 'Сохранить';
-      if (!j.ok) return show(j.error === 'missing' ? 'Заполните название, дату, время и реквизиты.' : 'Не сохранилось. Попробуйте ещё раз.');
+      if (!j.ok) return show(j.error === 'missing' ? 'Заполните название, дату, время и номер счёта.' : 'Не сохранилось. Попробуйте ещё раз.');
       if (tg && tg.HapticFeedback) try { tg.HapticFeedback.notificationOccurred('success'); } catch (e) {}
       show((j.bad && j.bad.length ? 'Сохранено, но не понял: ' + j.bad.join(', ') + '. ' : 'Сохранено! Итог пришёл в чат с ботом. ') + 'Ссылка для анонса:', true, j.link);
     }).catch(function () { btn.disabled = false; btn.textContent = 'Сохранить'; show('Нет связи с сервером. Попробуйте ещё раз.'); });

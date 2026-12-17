@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Встреча клуба</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+/* The page of a club meeting for guests (src/meetbot.js): programme, speakers, the requisites to copy. */
+:root{--bg:#f6edcc;--ink:#1d1a16;--soft:#5a5247;--or:#ec7c55;--bl:#9cb6de;--ye:#f2d14b;--mi:#8fd0b9;--card:#fffaf0;color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+h1,h2,h3,p{margin:0}
+.wrap{max-width:640px;margin:0 auto;padding:18px 16px;display:flex;flex-direction:column;gap:24px}
+.hero{background:var(--or);border:1.5px solid var(--ink);border-radius:24px;padding:20px 18px}
+.hero small{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+h1{font-size:30px;line-height:1.1;font-weight:800;margin:8px 0 14px}
+.facts{display:flex;flex-direction:column;gap:6px;font-weight:600}
+.facts a{color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{border:1.5px solid var(--ink);border-radius:99px;padding:5px 12px;font-weight:700;font-size:14px;background:var(--card)}
+.chip.y{background:var(--ye)}
+.card{background:var(--card);border:1.5px solid var(--ink);border-radius:22px;padding:18px}
+.card.bl{background:var(--bl)}.card.mi{background:var(--mi)}.card.ye{background:var(--ye)}
+h2{font-size:21px;font-weight:800;margin-bottom:14px}
+/* programme: a timeline */
+.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.tl li{display:grid;grid-template-columns:62px 22px 1fr;align-items:start;min-height:44px}
+.tl .t{font-weight:800;font-size:15px;padding-top:1px}
+.tl .d{position:relative;height:100%}
+.tl .d:before{content:"";position:absolute;left:5px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--ink)}
+.tl .d:after{content:"";position:absolute;left:10px;top:18px;bottom:-2px;width:2px;background:var(--ink);opacity:.35}
+.tl li:last-child .d:after{display:none}
+.tl .x{font-weight:600;padding-bottom:14px}
+/* speakers */
+.people{display:flex;flex-direction:column;gap:16px}
+.sp{background:var(--card);border:1.5px solid var(--ink);border-radius:22px;overflow:hidden}
+.sp .ph{aspect-ratio:1/1;max-height:340px;width:100%;object-fit:cover;object-position:center top;display:block;border-bottom:1.5px solid var(--ink);background:var(--bl)}
+.sp .in{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px}
+.sp .tag{align-self:flex-start;background:var(--ye);border:1.5px solid var(--ink);border-radius:99px;padding:2px 10px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.sp h3{font-size:22px;font-weight:800;line-height:1.15}
+.sp .topic{font-weight:700;font-size:17px;line-height:1.3}
+.sp .about{color:var(--soft);font-size:15px}
+/* requisites */
+.pay{display:flex;flex-direction:column;gap:10px}
+.row{border:1.5px solid var(--ink);border-radius:16px;background:#fff;padding:10px 12px;display:flex;align-items:center;gap:10px}
+.row div{flex:1;min-width:0}
+.row small{display:block;color:var(--soft);font-size:13px;font-weight:600}
+.row b{display:block;font-size:17px;word-break:break-all}
+.row button{flex:none;border:1.5px solid var(--ink);border-radius:99px;background:var(--ye);font:700 14px Onest,sans-serif;padding:8px 12px;cursor:pointer;color:var(--ink)}
+.row button.ok{background:var(--mi)}
+.sum{font-size:26px;font-weight:800}
+.steps{margin:4px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-weight:500}
+.rules{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+.bar a{display:block;max-width:608px;margin:0 auto;text-align:center;text-decoration:none;border:1.5px solid var(--ink);border-radius:99px;background:var(--ink);color:var(--bg);font-weight:700;font-size:17px;padding:15px}
+.empty{text-align:center;padding:40px 10px;font-weight:600}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="empty">Загружаю встречу…</p></div>
+<div class="bar" id="bar" hidden><a id="go" href="#">✅ Зарегистрироваться в боте</a></div>
+<script>
+(function () {
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#f6edcc'); tg.setBackgroundColor('#f6edcc'); } catch (e) {} }
+  var app = document.getElementById('app');
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function copyRow(label, value) {
+    var r = el('div', 'row'), d = el('div'); d.appendChild(el('small', '', label)); d.appendChild(el('b', '', value)); r.appendChild(d);
+    var b = el('button', '', 'Копировать'); b.type = 'button';
+    b.onclick = function () {
+      var done = function () { b.textContent = 'Скопировано'; b.className = 'ok'; if (tg && tg.HapticFeedback) try { tg.HapticFeedback.notificationOccurred('success'); } catch (e) {} setTimeout(function () { b.textContent = 'Копировать'; b.className = ''; }, 1600); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(value).then(done, function () { fallback(value); done(); }); else { fallback(value); done(); }
+    };
+    r.appendChild(b); return r;
+  }
+  function fallback(v) { var t = el('textarea'); t.value = v; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) {} t.remove(); }
+  fetch('/meet/api/event').then(function (r) { return r.json(); }).then(function (j) {
+    var e = j.event; app.innerHTML = '';
+    if (!e) { app.appendChild(el('p', 'empty', 'Регистрация на следующую встречу скоро откроется.')); return; }
+    document.title = e.title;
+    // hero
+    var h = el('header', 'hero'); h.appendChild(el('small', '', 'Business Club · Батуми')); h.appendChild(el('h1', '', e.title));
+    var f = el('div', 'facts'); f.appendChild(el('span', '', '🗓 ' + e.when));
+    if (e.venue || e.address) { var pl = el('span', '', '📍 ' + [e.venue, e.address].filter(Boolean).join(', ')); f.appendChild(pl); }
+    if (e.map) { var a = el('a', '', 'Открыть на карте →'); a.href = e.map; a.target = '_blank'; a.rel = 'noopener'; a.onclick = function (ev) { if (tg && tg.openLink) { ev.preventDefault(); tg.openLink(e.map); } }; f.appendChild(a); }
+    h.appendChild(f);
+    var ch = el('div', 'chips'); ch.appendChild(el('span', 'chip y', 'Участие ' + e.price + ' ₾')); ch.appendChild(el('span', 'chip', e.left > 0 ? 'Осталось мест: ' + e.left : 'Мест нет, есть лист ожидания')); h.appendChild(ch);
+    app.appendChild(h);
+    // programme
+    if (e.plan.length) {
+      var p = el('section', 'card'); p.appendChild(el('h2', '', 'Программа'));
+      var ul = el('ul', 'tl'); e.plan.forEach(function (x) { var li = el('li'); li.appendChild(el('span', 't', x.time)); li.appendChild(el('span', 'd')); li.appendChild(el('span', 'x', x.text)); ul.appendChild(li); });
+      p.appendChild(ul); app.appendChild(p);
+    }
+    // speakers
+    if (e.people.length) {
+      var s = el('section'); s.appendChild(el('h2', '', 'Спикеры')); var list = el('div', 'people');
+      e.people.forEach(function (x) {
+        var c = el('article', 'sp');
+        if (x.photo) { var im = el('img', 'ph'); im.src = x.photo; im.alt = x.name; im.loading = 'lazy'; c.appendChild(im); }
+        var i = el('div', 'in'); i.appendChild(el('span', 'tag', 'Спикер')); i.appendChild(el('h3', '', x.name));
+        if (x.topic) i.appendChild(el('p', 'topic', '«' + x.topic + '»'));
+        if (x.about) i.appendChild(el('p', 'about', x.about));
+        c.appendChild(i); list.appendChild(c);
+      });
+      s.appendChild(list); app.appendChild(s);
+    }
+    // requisites
+    var pay = el('section', 'card bl'); pay.id = 'pay'; pay.appendChild(el('h2', '', 'Оплата участия'));
+    var pw = el('div', 'pay'); pw.appendChild(el('div', 'sum', e.price + ' ₾'));
+    if (e.bank) pw.appendChild(el('p', '', 'Банк: ' + e.bank));
+    if (e.account) pw.appendChild(copyRow('Номер счёта', e.account));
+    if (e.recipient) pw.appendChild(copyRow('Получатель', e.recipient));
+    if (e.card) pw.appendChild(copyRow('Реквизиты', e.card));
+    var st = el('ol', 'steps'); ['Переведите сумму на счёт клуба', 'Вернитесь в бот и пришлите скриншот перевода', 'После проверки придёт QR-билет'].forEach(function (t) { st.appendChild(el('li', '', t)); });
+    pw.appendChild(st); pw.appendChild(el('p', '', 'Еда оплачивается отдельно, ресторану.'));
+    pay.appendChild(pw); app.appendChild(pay);
+    if (e.rules.length) { var r = el('section', 'card mi'); r.appendChild(el('h2', '', 'Условия участия')); var ol = el('ul', 'rules'); e.rules.forEach(function (t) { ol.appendChild(el('li', '', t)); }); r.appendChild(ol); app.appendChild(r); }
+    // back to the bot
+    var go = document.getElementById('go'), link = e.bot ? 'https://t.me/' + e.bot + '?start=meet' : '';
+    if (tg && tg.initData) { go.textContent = '↩ Вернуться в бот'; go.onclick = function (ev) { ev.preventDefault(); tg.close(); }; document.getElementById('bar').hidden = false; }
+    else if (link) { go.href = link; document.getElementById('bar').hidden = false; }
+    if (location.hash === '#pay') setTimeout(function () { pay.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 100);
+  }).catch(function () { app.innerHTML = ''; app.appendChild(el('p', 'empty', 'Нет связи с сервером. Попробуйте ещё раз.')); });
+})();
+</script>
+</body>
+</html>
