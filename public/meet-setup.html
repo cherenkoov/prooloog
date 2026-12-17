@@ -47,6 +47,13 @@ input[type=date],input[type=time]{min-width:0;max-width:100%}
 .sp .ph span{padding:4px}
 .sp .top label{flex:1}
 .sp .rm{align-self:flex-end;border:0;background:none;color:#b3402a;font:600 14px Onest,sans-serif;cursor:pointer;padding:0}
+.agenda{display:flex;flex-direction:column;gap:10px}
+.pt{display:grid;grid-template-columns:1fr 34px;gap:8px;align-items:center;border:1.5px solid var(--ink);border-radius:16px;padding:10px;background:#fff8e8}
+.pt .tx{grid-column:1/3}
+.pt input{padding:10px}
+.pt .tm{font-weight:700}
+.pt .x{border:1.5px solid var(--ink);border-radius:50%;width:34px;height:34px;background:var(--card);font:700 16px Onest,sans-serif;cursor:pointer;padding:0;color:#b3402a}
+.agenda .hd{font-size:13.5px;color:var(--soft)}
 .add{border:1.5px dashed var(--ink);border-radius:14px;background:transparent;font:700 15px Onest,sans-serif;padding:12px;cursor:pointer;color:var(--ink)}
 </style>
 </head>
@@ -92,7 +99,8 @@ input[type=date],input[type=time]{min-width:0;max-width:100%}
 
       <section class="card mi">
         <h2>Программа</h2>
-        <label>Программа<em>Каждый пункт с новой строки, время в начале: 18:00 Сбор гостей</em><textarea name="plan" style="min-height:120px" placeholder="18:00 Сбор гостей и знакомство&#10;18:45 Выступления спикеров&#10;Ужин и нетворкинг"></textarea></label>
+        <div id="agenda" class="agenda"></div>
+        <button type="button" id="addA" class="add">+ Добавить пункт</button>
       </section>
 
       <section class="card">
@@ -154,6 +162,17 @@ input[type=date],input[type=time]{min-width:0;max-width:100%}
     d.querySelector('.rm').onclick = function () { d.remove(); };
     box.appendChild(d);
   }
+  var ag = document.getElementById('agenda');
+  var hd = document.createElement('div'); hd.className = 'hd'; hd.textContent = 'Время можно писать словами: «После спикеров», «В конце вечера».'; ag.appendChild(hd);
+  function addPoint(p) {
+    p = p || {};
+    var d = document.createElement('div'); d.className = 'pt';
+    d.innerHTML = '<input class="tm" maxlength="40" placeholder="Время или этап: 18:00"><button type="button" class="x" title="Удалить пункт">×</button><input class="tx" maxlength="200" placeholder="Что происходит">';
+    d.querySelector('.tm').value = p.time || ''; d.querySelector('.tx').value = p.text || '';
+    d.querySelector('.x').onclick = function () { d.remove(); };
+    ag.appendChild(d);
+  }
+  document.getElementById('addA').onclick = function () { addPoint({}); var all = ag.querySelectorAll('.pt .tm'); if (all.length) all[all.length - 1].focus(); };
   document.getElementById('addP').onclick = function () { addPerson({}); };
   if (!initData) { show('Откройте анкету из бота: команда /meet_setup.'); return; }
   post({}).then(function (j) {
@@ -161,12 +180,14 @@ input[type=date],input[type=time]{min-width:0;max-width:100%}
     if (!j.form) return show('Не получилось загрузить анкету. Попробуйте ещё раз.');
     Object.keys(j.form).forEach(function (k) { if (k !== 'people' && form.elements[k] && !form.elements[k].length && j.form[k] != null && j.form[k] !== '') form.elements[k].value = j.form[k]; });
     (j.form.people || []).forEach(addPerson);
+    (j.form.agenda || []).forEach(addPoint);
     form.hidden = false; bar.hidden = false;
   }).catch(function () { show('Нет связи с сервером. Попробуйте ещё раз.'); });
   btn.onclick = function () {
     if (!form.reportValidity()) return;
     var fields = {};
     Array.prototype.forEach.call(form.elements, function (el) { if (el.name) fields[el.name] = el.value; });
+    fields.agenda = [].map.call(ag.querySelectorAll('.pt'), function (d) { return { time: d.querySelector('.tm').value, text: d.querySelector('.tx').value }; });
     fields.people = [].map.call(box.children, function (d) { return { name: d.querySelector('.n').value, topic: d.querySelector('.t').value, about: d.querySelector('.a').value, photo: d.dataset.photo || '' }; });
     btn.disabled = true; btn.textContent = 'Сохраняю…';
     post({ fields: fields }).then(function (j) {

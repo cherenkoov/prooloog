@@ -4329,7 +4329,7 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   assert.match(photo, /^\/f\//);
   assert.equal((await call('GET', photo)).status, 200);
   const people = [{ name: 'Анна', topic: 'Продажи', about: 'О ней', photo }, { name: 'Давид', topic: 'Маркетинг', photo: 'https://evil.test/x.jpg' }, { name: 'Нино', topic: 'Финансы', photo: '/meet/speakers/khoroshilova.jpg' }];
-  const saved = await call('POST', '/meet/api/setup', { json: { initData: initData(OWNER), fields: Object.assign({}, form, { venue: 'Music Lab, 2 этаж', bank: 'TBC Bank', account: 'GE29TB7777777777777777', recipient: 'Club Batumi', people, plan: '18:00 Сбор гостей\n18:45 Спикеры\nУжин', seats: '2' }) } });
+  const saved = await call('POST', '/meet/api/setup', { json: { initData: initData(OWNER), fields: Object.assign({}, form, { venue: 'Music Lab, 2 этаж', bank: 'TBC Bank', account: 'GE29TB7777777777777777', recipient: 'Club Batumi', people, agenda: [{ time: '18:00', text: 'Сбор гостей' }, { time: '18:45', text: 'Спикеры' }, { time: 'После спикеров', text: 'Ужин' }, { time: '', text: '' }], seats: '2' }) } });
   assert.equal(saved.json.ok, true);
   assert.equal(saved.json.ready, true);
   assert.match(saved.json.link, /start=meet/);
@@ -4340,6 +4340,9 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   // the guests' page: programme as a timeline, speakers, requisites; nothing of the admin
   const pub = (await call('GET', '/meet/api/event')).json.event;
   assert.deepEqual(pub.plan[1], { time: '18:45', text: 'Спикеры' });
+  assert.deepEqual(pub.plan[2], { time: 'После спикеров', text: 'Ужин' });
+  assert.equal(pub.plan.length, 3, 'an empty point is dropped');
+  assert.equal(again.agenda.length, 3);
   assert.equal(pub.people[0].name, 'Анна');
   assert.equal(pub.recipient, 'Club Batumi');
   assert.equal(pub.left, 2);

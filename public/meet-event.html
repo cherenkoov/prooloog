@@ -21,6 +21,13 @@ h1,h2,h3,p{margin:0}
 h1{font-size:30px;line-height:1.1;font-weight:800;margin:8px 0 14px}
 .facts{display:flex;flex-direction:column;gap:6px;font-weight:600}
 .facts a{color:var(--ink)}
+.map{margin:4px 0 2px;border:1.5px solid var(--ink);border-radius:16px;overflow:hidden;background:var(--bl);height:190px}
+.map{position:relative}
+/* Google's own «Карты» box sits in the frame's top corner and cannot be styled: our pill in the club's style
+   covers it, the pin stays in the middle */
+.map{height:210px}
+.map iframe{display:block;width:100%;height:100%;border:0}
+.map .open{position:absolute;left:4px;top:4px;min-height:46px;padding-left:16px!important;display:flex;align-items:center;border:1.5px solid var(--ink);border-radius:99px;background:var(--ye);color:var(--ink);font:700 14px Onest,sans-serif;padding:6px 12px;text-decoration:none;box-shadow:0 2px 0 var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .chip{border:1.5px solid var(--ink);border-radius:99px;padding:5px 12px;font-weight:700;font-size:14px;background:var(--card)}
 .chip.y{background:var(--ye)}
@@ -36,6 +43,7 @@ h2{font-size:21px;font-weight:800;margin-bottom:14px}
 .tl .d:after{content:"";position:absolute;left:10px;top:18px;bottom:-2px;width:2px;background:var(--ink);opacity:.35}
 .tl li:last-child .d:after{display:none}
 .tl .x{font-weight:600;padding-bottom:14px}
+.tl .st{display:block;font-style:normal;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--or)}
 /* speakers */
 .people{display:flex;flex-direction:column;gap:16px}
 .sp{background:var(--card);border:1.5px solid var(--ink);border-radius:22px;overflow:hidden}
@@ -88,15 +96,36 @@ h2{font-size:21px;font-weight:800;margin-bottom:14px}
     // hero
     var h = el('header', 'hero'); h.appendChild(el('small', '', 'Business Club · Батуми')); h.appendChild(el('h1', '', e.title));
     var f = el('div', 'facts'); f.appendChild(el('span', '', '🗓 ' + e.when));
-    if (e.venue || e.address) { var pl = el('span', '', '📍 ' + [e.venue, e.address].filter(Boolean).join(', ')); f.appendChild(pl); }
-    if (e.map) { var a = el('a', '', 'Открыть на карте →'); a.href = e.map; a.target = '_blank'; a.rel = 'noopener'; a.onclick = function (ev) { if (tg && tg.openLink) { ev.preventDefault(); tg.openLink(e.map); } }; f.appendChild(a); }
+    // the map with the place's pin, above the address: coordinates from the map link when it has them, else the address
+    var where = [e.venue, e.address].filter(Boolean).join(', ');
+    var ll = /[@=](-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/.exec(e.map || '');
+    var q = ll ? ll[1] + ',' + ll[2] : where;
+    if (q) {
+      var mp = el('div', 'map'), fr = el('iframe');
+      fr.src = 'https://maps.google.com/maps?q=' + encodeURIComponent(q) + '&z=16&hl=ru&output=embed';
+      fr.loading = 'lazy'; fr.title = 'Карта: ' + where; fr.referrerPolicy = 'no-referrer-when-downgrade';
+      mp.appendChild(fr);
+      var link = e.map || 'https://maps.google.com/?q=' + encodeURIComponent(q);
+      var op = el('a', 'open', 'Открыть в Картах ↗'); op.href = link; op.target = '_blank'; op.rel = 'noopener';
+      op.onclick = function (ev) { if (tg && tg.openLink) { ev.preventDefault(); tg.openLink(link); } };
+      mp.appendChild(op); f.appendChild(mp);
+    }
+    if (where) { var pl = el('span', '', '📍 ' + where); f.appendChild(pl); }
+    if (e.map && !q) { var a = el('a', '', 'Открыть на карте →'); a.href = e.map; a.target = '_blank'; a.rel = 'noopener'; a.onclick = function (ev) { if (tg && tg.openLink) { ev.preventDefault(); tg.openLink(e.map); } }; f.appendChild(a); }
     h.appendChild(f);
     var ch = el('div', 'chips'); ch.appendChild(el('span', 'chip y', 'Участие ' + e.price + ' ₾')); ch.appendChild(el('span', 'chip', e.left > 0 ? 'Осталось мест: ' + e.left : 'Мест нет, есть лист ожидания')); h.appendChild(ch);
     app.appendChild(h);
     // programme
     if (e.plan.length) {
       var p = el('section', 'card'); p.appendChild(el('h2', '', 'Программа'));
-      var ul = el('ul', 'tl'); e.plan.forEach(function (x) { var li = el('li'); li.appendChild(el('span', 't', x.time)); li.appendChild(el('span', 'd')); li.appendChild(el('span', 'x', x.text)); ul.appendChild(li); });
+      var ul = el('ul', 'tl'); e.plan.forEach(function (x) {
+        // a clock time sits in its column; a stage in words («После спикеров») goes as a label over the text
+        var clock = /^\d{1,2}[:.]\d{2}$/.test(x.time || ''), li = el('li'), tx = el('span', 'x');
+        li.appendChild(el('span', 't', clock ? x.time : '')); li.appendChild(el('span', 'd'));
+        if (x.time && !clock) tx.appendChild(el('em', 'st', x.time));
+        if (x.text) tx.appendChild(document.createTextNode(x.text));
+        li.appendChild(tx); ul.appendChild(li);
+      });
       p.appendChild(ul); app.appendChild(p);
     }
     // speakers

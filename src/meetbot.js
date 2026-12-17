@@ -122,7 +122,7 @@ function faq(ev, k) {
   return {
     when: `📍 ${ev.venue || ''}${ev.address ? ', ' + ev.address : ''}${ev.map ? '\n' + ev.map : ''}\n🗓 ${fmt(ev.at)}. Приходите за 15–20 минут.`,
     who: Array.isArray(ev.people) && ev.people.length ? ev.people.map((x) => '🎤 ' + x.name + (x.topic ? ' — ' + x.topic : '')).join('\n') : ev.speakers ? '🎤 ' + ev.speakers.split('\n').join('\n🎤 ') : 'Спикеров объявим чуть позже.',
-    plan: ev.plan || `${hm(ev.at)} знакомство и самопрезентации\n+30 минут спикеры\nпотом ужин, нетворкинг, розыгрыши от партнёров`,
+    plan: Array.isArray(ev.agenda) && ev.agenda.length ? ev.agenda.map((x) => [x.time, x.text].filter(Boolean).join(' — ')).join('\n') : ev.plan || `${hm(ev.at)} знакомство и самопрезентации\n+30 минут спикеры\nпотом ужин, нетворкинг, розыгрыши от партнёров`,
     price: `Участие ${ev.price} ₾, оплата переводом на карту клуба. Еда оплачивается отдельно, ресторану.`,
   }[k];
 }
@@ -186,7 +186,9 @@ async function adminCommand(m, ev) {
     if (!text.includes('\n') && /^https:\/\//.test(cfg.baseUrl)) return say(chat, 'Анкета встречи: нажмите кнопку, заполните поля и сохраните. Можно и текстом, как в /meet_help.', { inline_keyboard: [[{ text: '📝 Анкета встречи', web_app: { url: cfg.baseUrl + '/meet/setup' } }]] });
     if (!text.includes('\n')) return say(chat, 'Пришлите одним сообщением, каждое поле с новой строки:\n\n/meet_setup\nНазвание: Форум нетворкинг пати\nДата: 18.12.2026 18:00\nМесто: Music Lab\nАдрес: Шериф Химшиашвили 7а, Батуми\nКарта: https://maps.app.goo.gl/…\nМест: 40\nЦена: 35\nЗа столом: 6\nРеквизиты: банк, номер карты, получатель\nСпикеры: Имя — тема; Имя — тема\n\nНеобязательно: Программа, Условия (пункты через «;»). Новая дата начинает новую встречу со своим списком.');
     // requisites typed as one line replace those the form split into bank, account and recipient
-    return saveSetup(chat, text, ev && /\nреквизиты\s*:/i.test(text) ? Object.assign({}, ev, { bank: '', account: '', recipient: '' }) : ev);
+    let cur = ev && /\nреквизиты\s*:/i.test(text) ? Object.assign({}, ev, { bank: '', account: '', recipient: '' }) : ev;
+    if (cur && /\nпрограмма\s*:/i.test(text)) { cur = Object.assign({}, cur); delete cur.agenda; }
+    return saveSetup(chat, text, cur);
   }
   // an admin is added before any meeting is set up
   if (cmd === '/admin' && text.split(/\s+/)[1]) {
@@ -257,15 +259,21 @@ function cleanPeople(list) {
   return (Array.isArray(list) ? list : []).map((x) => ({ name: one(x && x.name, 80), topic: one(x && x.topic, 160), about: one(x && x.about, 600), photo: PHOTO_RE.test(String(x && x.photo || '')) ? String(x.photo) : '' })).filter((x) => x.name).slice(0, 8);
 }
 // «18:00 Text» lines into items with an optional time
+// the programme as the form keeps it: points, each a time or a stage in words and what happens
+function cleanAgenda(list) {
+  const one = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+  return (Array.isArray(list) ? list : []).map((x) => ({ time: one(x && x.time, 40), text: one(x && x.text, 200) })).filter((x) => x.time || x.text).slice(0, 20);
+}
+const agendaOf = (ev) => (Array.isArray(ev && ev.agenda) ? ev.agenda : planItems((ev && ev.plan) || DEFAULT_PLAN));
 const planItems = (plan) => String(plan || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const m = /^(\d{1,2}[:.]\d{2})\s*[—–-]?\s*(.*)$/.exec(l); return m ? { time: m[1].replace('.', ':'), text: m[2] } : { time: '', text: l }; });
 
 // the meeting as the form shows it: the date split in two, lists one item a line
 function formOf(ev) {
-  if (!ev) return { seats: 40, price: 35, perTable: 6, rules: DEFAULT_RULES, plan: DEFAULT_PLAN, people: DEFAULT_PEOPLE };
+  if (!ev) return { seats: 40, price: 35, perTable: 6, rules: DEFAULT_RULES, agenda: planItems(DEFAULT_PLAN), people: DEFAULT_PEOPLE };
   const d = ev.at ? new Date(ev.at + OFFSET * 3600e3).toISOString() : '';
   return { title: ev.title || '', date: d.slice(0, 10), time: d.slice(11, 16), venue: ev.venue || '', address: ev.address || '', map: ev.map || '', seats: ev.seats, price: ev.price, perTable: ev.perTable,
     bank: ev.bank || '', account: ev.account || (ev.bank ? '' : ev.card || ''), recipient: ev.recipient || '',
-    people: Array.isArray(ev.people) ? ev.people : DEFAULT_PEOPLE, plan: ev.plan || DEFAULT_PLAN, rules: ev.rules || '' };
+    people: Array.isArray(ev.people) ? ev.people : DEFAULT_PEOPLE, agenda: agendaOf(ev), rules: ev.rules || '' };
 }
 // the form's fields back into the lines of /meet_setup, so that both ways go through parseSetup
 function linesOf(f) {
@@ -280,13 +288,13 @@ function linesOf(f) {
   for (const [k, n] of [['Мест', 'seats'], ['Цена', 'price'], ['За столом', 'perTable']]) if (+f[n] > 0) put(k, Math.round(+f[n]));
   put('Реквизиты', [one(f.bank, 100), one(f.account, 80), one(f.recipient, 100)].filter(Boolean).join(', ') || one(f.card, 300));
   put('Спикеры', cleanPeople(f.people).map((x) => (x.name + (x.topic ? ' — ' + x.topic : '')).replace(/;/g, ',')).join('; '));
-  put('Программа', many(f.plan)); if (many(f.rules)) put('Условия', many(f.rules));
+  put('Программа', Array.isArray(f.agenda) ? cleanAgenda(f.agenda).map((x) => [x.time, x.text].filter(Boolean).join(' ').replace(/;/g, ',')).join('; ') : many(f.plan)); if (many(f.rules)) put('Условия', many(f.rules));
   return out.join('\n');
 }
 // what a guest's page shows: no admin's data
 function publicOf(ev, left) {
   return { title: ev.title, when: fmt(ev.at), date: fmt(ev.at, { day: 'numeric', month: 'long' }), time: hm(ev.at), venue: ev.venue || '', address: ev.address || '', map: /^https:\/\//.test(ev.map || '') ? ev.map : '',
-    price: ev.price, left, people: Array.isArray(ev.people) ? ev.people : ev.id === '2026-12-18' ? DEFAULT_PEOPLE : [], plan: planItems(ev.plan || DEFAULT_PLAN), bank: ev.bank || '', account: ev.account || '', recipient: ev.recipient || '', card: ev.account ? '' : ev.card || '', rules: String(ev.rules || '').split('\n').filter(Boolean), bot: botName() };
+    price: ev.price, left, people: Array.isArray(ev.people) ? ev.people : ev.id === '2026-12-18' ? DEFAULT_PEOPLE : [], plan: agendaOf(ev), bank: ev.bank || '', account: ev.account || '', recipient: ev.recipient || '', card: ev.account ? '' : ev.card || '', rules: String(ev.rules || '').split('\n').filter(Boolean), bot: botName() };
 }
 
 // What the restaurant answered, for the food of the meetings: gathered by an admin on the last screen of the instruction.
@@ -333,6 +341,7 @@ function routes(app, limiter) {
       if (!known[String(u.id)]) { known[String(u.id)] = u.id; await db.kvSet('meet:admins', known); }
       const one = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
       const extra = { bank: one(f.bank, 100), account: one(f.account, 80), recipient: one(f.recipient, 100), people: cleanPeople(f.people) };
+      if (Array.isArray(f.agenda)) extra.agenda = cleanAgenda(f.agenda);
       const r = await saveSetup(u.id, linesOf(f), Object.assign({}, ev || {}, extra)).catch(async (e) => { console.warn('[meetbot] setup not told:', e.message); return { ev: await meeting(), bad: [] }; });
       res.json({ ok: true, ready: !!ready(r.ev), bad: r.bad, link: botName() ? 'https://t.me/' + botName() + '?start=meet' : '' });
     } catch (e) { next(e); }
