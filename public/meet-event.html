@@ -10,7 +10,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 /* The page of a club meeting for guests (src/meetbot.js): programme, speakers, the requisites to copy. */
-:root{--bg:#f6edcc;--ink:#1d1a16;--soft:#5a5247;--or:#ec7c55;--bl:#9cb6de;--ye:#f2d14b;--mi:#8fd0b9;--card:#fffaf0;color-scheme:light}
+:root{--bg:#f6edcc;--ink:#1d1a16;--soft:#5a5247;--or:#f2d14b;--bl:#9cb6de;--ye:#f2d14b;--mi:#9cb6de;--card:#fffaf0;color-scheme:light}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
@@ -30,7 +30,7 @@ h1{font-size:30px;line-height:1.1;font-weight:800;margin:8px 0 14px}
 .map .open{position:absolute;left:4px;top:4px;min-height:46px;padding-left:16px!important;display:flex;align-items:center;border:1.5px solid var(--ink);border-radius:99px;background:var(--ye);color:var(--ink);font:700 14px Onest,sans-serif;padding:6px 12px;text-decoration:none;box-shadow:0 2px 0 var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .chip{border:1.5px solid var(--ink);border-radius:99px;padding:5px 12px;font-weight:700;font-size:14px;background:var(--card)}
-.chip.y{background:var(--ye)}
+.chip.y{background:var(--ink);color:var(--bg)}
 .card{background:var(--card);border:1.5px solid var(--ink);border-radius:22px;padding:18px}
 .card.bl{background:var(--bl)}.card.mi{background:var(--mi)}.card.ye{background:var(--ye)}
 h2{font-size:21px;font-weight:800;margin-bottom:14px}
@@ -43,7 +43,7 @@ h2{font-size:21px;font-weight:800;margin-bottom:14px}
 .tl .d:after{content:"";position:absolute;left:10px;top:18px;bottom:-2px;width:2px;background:var(--ink);opacity:.35}
 .tl li:last-child .d:after{display:none}
 .tl .x{font-weight:600;padding-bottom:14px}
-.tl .st{display:block;font-style:normal;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--or)}
+.tl .st{display:block;font-style:normal;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--soft)}
 /* speakers */
 .people{display:flex;flex-direction:column;gap:16px}
 .sp{background:var(--card);border:1.5px solid var(--ink);border-radius:22px;overflow:hidden}
@@ -102,8 +102,14 @@ h2{font-size:21px;font-weight:800;margin-bottom:14px}
     var q = ll ? ll[1] + ',' + ll[2] : where;
     if (q) {
       var mp = el('div', 'map'), fr = el('iframe');
-      fr.src = 'https://maps.google.com/maps?q=' + encodeURIComponent(q) + '&z=16&hl=ru&output=embed';
-      fr.loading = 'lazy'; fr.title = 'Карта: ' + where; fr.referrerPolicy = 'no-referrer-when-downgrade';
+      // the map centres on the pin for the size the frame has when it loads: Telegram grows the window after the
+      // page opens, so the map is loaded once the window has its size, and again if the width changes after that
+      var src = 'https://maps.google.com/maps?q=' + encodeURIComponent(q) + '&z=16&hl=ru&output=embed', loadedW = 0;
+      var load = function () { var w = mp.clientWidth; if (!w || Math.abs(w - loadedW) < 8) return; loadedW = w; fr.src = src; };
+      fr.title = 'Карта: ' + where; fr.referrerPolicy = 'no-referrer-when-downgrade';
+      setTimeout(load, 350);
+      window.addEventListener('resize', function () { clearTimeout(mp._t); mp._t = setTimeout(load, 300); });
+      if (tg && tg.onEvent) try { tg.onEvent('viewportChanged', function (ev) { if (!ev || ev.isStateStable) { clearTimeout(mp._t); mp._t = setTimeout(load, 200); } }); } catch (x) {}
       mp.appendChild(fr);
       var link = e.map || 'https://maps.google.com/?q=' + encodeURIComponent(q);
       var op = el('a', 'open', 'Открыть в Картах ↗'); op.href = link; op.target = '_blank'; op.rel = 'noopener';
