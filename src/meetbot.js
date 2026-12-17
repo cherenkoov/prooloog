@@ -325,6 +325,24 @@ async function geoOf(ev) {
   await db.kvSet('meet:geo', Object.assign({ q, at: Date.now() }, geo || {}));
   return geo;
 }
+// the guest's Telegram avatar as our own file, for a new profile: looked up once a day per guest (kv meet:ava:<tg>)
+async function tgAvatar(uid) {
+  const key = 'meet:ava:' + uid; const known = await db.kvGet(key);
+  if (known && Date.now() - known.at < 86400e3) return known.url || '';
+  let url = '';
+  try {
+    const ph = await tg('getUserProfilePhotos', { user_id: Number(uid), limit: 1 });
+    const sizes = ph && ph.photos && ph.photos[0]; const best = sizes && (sizes.find((x) => x.width >= 320) || sizes[sizes.length - 1]);
+    if (best) {
+      const f = await tg('getFile', { file_id: best.file_id });
+      const r = await fetch(`${cfg.tgApiRoot}/file/bot${cfg.botToken}/${f.file_path}`, { signal: AbortSignal.timeout(15000) });
+      const buf = Buffer.from(await r.arrayBuffer());
+      if (r.ok && buf.length > 100 && buf.length < 2e6 && buf[0] === 0xff && buf[1] === 0xd8) url = '/f/' + await db.putFile('image/jpeg', buf, String(uid));
+    }
+  } catch (e) { console.warn('[meetbot] avatar:', e.message); }
+  await db.kvSet(key, { url, at: Date.now() });
+  return url;
+}
 // a guest's profile from the cabinet: plain text, links only http(s) or @nick, a photo only our own file
 function cleanProfile(f, cur, u) {
   const one = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
@@ -531,7 +549,7 @@ function routes(app, limiter) {
         reg: r ? { st: r.st, stText: ST[r.st] || r.st, fio: r.fio || '', table: ticket ? r.table : '', code: ticket ? r.code : '' } : null,
         qr: ticket && r.st === 'paid' ? await QR.toDataURL(ticketUrl(r.code), { width: 480, margin: 1 }) : '',
         order: r && r.food ? { st: r.food.st, items: r.food.items, total: r.food.total } : null, foodOpen: foodOpen(ev),
-        profile: prof || { name: (r && r.fio) || [u.first_name, u.last_name].filter(Boolean).join(' '), show: true, fresh: true },
+        profile: prof || { name: (r && r.fio) || [u.first_name, u.last_name].filter(Boolean).join(' '), photo: ticket ? await tgAvatar(u.id) : '', show: true, fresh: true },
         bot: botName(), admin: await isAdmin(u),
       });
     } catch (e) { next(e); }

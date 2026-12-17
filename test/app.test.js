@@ -4468,7 +4468,10 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   assert.match(JSON.stringify(lastSay().params.reply_markup), /\/meet\/me#profile/);
   for (const pg of ['/meet/app', '/meet/me', '/meet/people', '/meet/nav.js']) assert.equal((await call('GET', pg)).status, 200, pg);
   assert.equal((await call('POST', '/meet/api/me', { json: { initData: 'bad' } })).status, 403);
+  tgPhotos[String(GUEST.id)] = [{ file_id: 'AVA_S', width: 160 }, { file_id: 'AVA_M', width: 640 }]; tgFiles['files/AVA_M'] = Buffer.concat([Buffer.from([0xff, 0xd8]), Buffer.alloc(400, 3)]);
   let me = (await call('POST', '/meet/api/me', { json: { initData: initData(GUEST) } })).json;
+  assert.match(me.profile.photo, /^\/f\//, 'a new profile starts from the Telegram avatar');
+  assert.equal((await call('GET', me.profile.photo)).status, 200);
   assert.equal(me.reg.table, '1'); assert.equal(me.profile.fresh, true); assert.equal(me.profile.name, 'Беридзе Гия'); assert.equal(me.order.st, 'paid');
   assert.equal((await call('POST', '/meet/api/me', { json: { initData: initData(EVE), profile: { name: 'Eve' } } })).status, 400, 'no ticket, no profile');
   me = (await call('POST', '/meet/api/me', { json: { initData: initData(GUEST), profile: { name: 'Гия Беридзе', role: 'Винодел', about: 'Делаю вино', services: 'Дегустации', offer: '−10% участникам', links: ['@gia_wine', 'https://gia.ge', 'javascript:alert(1)'], photo: 'https://evil.test/x.jpg', show: true } } })).json;
