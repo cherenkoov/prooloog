@@ -343,6 +343,12 @@ function foodText(d) {
     SETS.map(([k, n, p]) => `• ${n}: ${d.sets[k] || p} ₾`).join('\n') + `\nПроцент клуба: ${d.share || '—'}` + (d.note ? `\nКомментарий: ${d.note}` : '');
 }
 
+// the button by the message box opens the meeting's app for a guest; the owner keeps Prooloog's own button there
+async function meetMenuButton(chat, from) {
+  if (!/^https:\/\//.test(cfg.baseUrl) || String(from.id) === String(await auth.ownerId())) return;
+  await tg('setChatMenuButton', { chat_id: chat, menu_button: { type: 'web_app', text: 'Встреча', web_app: { url: cfg.baseUrl + '/demo/meetup' } } }).catch((e) => console.warn('[meetbot] menu button:', e.message));
+}
+
 /* ---------- food: «Твоё блюдо уже ждёт» ---------- */
 const MENU = require('./meet-menu.json');
 // the club sets: the dishes are fixed, the price is the restaurant's (kv meet:food) or the proposal
@@ -554,7 +560,7 @@ async function handleMessage(m) {
     if (/^\/meet_(setup|list|door|in|send|seats|reset|admin|help|food)\b/i.test(text)) return adminCommand(m, ev);
   }
   if (/^\/meet_cancel\b/i.test(text)) return cancel(m.from, ev);
-  if (/^\/(start\s+meet|meet)\b/i.test(text)) { await setSt(m.chat.id, {}); if (admin) await say(m.chat.id, 'Вы администратор встреч: оплаты будут приходить сюда. Команды: /meet_help'); return welcome(m.chat.id, ev); }
+  if (/^\/(start\s+meet|meet)\b/i.test(text)) { await setSt(m.chat.id, {}); await meetMenuButton(m.chat.id, m.from); if (admin) await say(m.chat.id, 'Вы администратор встреч: оплаты будут приходить сюда. Команды: /meet_help'); return welcome(m.chat.id, ev); }
   if (/^\/meet_/i.test(text)) return say(m.chat.id, admin ? 'Команды: /meet_help' : 'Ближайшая встреча: /meet');
   const st = await getSt(m.from.id);
   if (st.step === 'ask' && text) {

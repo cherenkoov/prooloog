@@ -4358,8 +4358,11 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   await update(msg(EVE, { text: '/meet_setup\nНазвание: Чужая' }));
   assert.doesNotMatch(lastSay().params.text, /настроена/);
 
+  const n0 = tgCalls.length;
   await update(msg(GUEST, { text: '/start meet' }));
   assert.match(lastSay().params.text, /Форум нетворкинг пати/);
+  const mb = sinceMark(n0, 'setChatMenuButton').find((c) => String(c.params.chat_id) === String(GUEST.id));
+  assert.ok(mb, 'the guest gets the meeting app by the message box'); assert.match(mb.params.menu_button.web_app.url, /\/demo\/meetup$/);
   assert.match(JSON.stringify(lastSay().params.reply_markup), /\/meet\/event/);
   await update(tap(GUEST, 'm:reg'));
   assert.match(lastSay().params.text, /35 ₾[\s\S]*Банк: TBC Bank[\s\S]*<code>GE29TB7777777777777777<\/code>[\s\S]*<code>Club Batumi<\/code>/);
