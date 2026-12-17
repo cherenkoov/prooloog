@@ -9,6 +9,8 @@
 // door scanner with /meet_door. Records: kv meet:event (the meeting), meet:admins (admins' chats), meet:adminnames,
 // meet:st:<tg> (where a guest is in the dialog); docs meetregs/<event>:<tg> (a registration).
 const crypto = require('crypto');
+const path = require('path');
+const express = require('express');
 const QR = require('qrcode');
 const cfg = require('./config');
 const db = require('./db');
@@ -156,14 +158,21 @@ async function offerSeat(ev) {
   return next;
 }
 
+// Saves a meeting from «Key: value» lines (the command or the form) and tells the admin what came of it.
+async function saveSetup(chat, text, ev) {
+  const { ev: next, bad } = parseSetup(text, ev);
+  await db.kvSet('meet:event', next);
+  await say(chat, (bad.length ? '⚠️ Не понял: ' + bad.join(', ') + '\n\n' : '') + (ready(next) ? '✅ Встреча настроена:\n\n' + announce(next) + `\nМест ${next.seats}, за столом ${next.perTable}.\nРеквизиты: ${next.card}\n\nСсылка для анонса: https://t.me/${botName()}?start=meet` : 'Пока не хватает: ' + ['title', 'at', 'card'].filter((k) => !next[k]).map((k) => ({ title: 'Название', at: 'Дата', card: 'Реквизиты' }[k])).join(', ')));
+  return { ev: next, bad, ready: !!ready(next) };
+}
+
 /* ---------- admin commands ---------- */
 async function adminCommand(m, ev) {
   const chat = m.chat.id; const text = String(m.text || '').trim(); const cmd = text.split(/\s|@/)[0].toLowerCase().replace(/^\/meet_/, '/');
   if (cmd === '/setup') {
+    if (!text.includes('\n') && /^https:\/\//.test(cfg.baseUrl)) return say(chat, 'Анкета встречи: нажмите кнопку, заполните поля и сохраните. Можно и текстом, как в /meet_help.', { inline_keyboard: [[{ text: '📝 Анкета встречи', web_app: { url: cfg.baseUrl + '/meet/setup' } }]] });
     if (!text.includes('\n')) return say(chat, 'Пришлите одним сообщением, каждое поле с новой строки:\n\n/meet_setup\nНазвание: Форум нетворкинг пати\nДата: 18.12.2026 18:00\nМесто: Music Lab\nАдрес: Шериф Химшиашвили 7а, Батуми\nКарта: https://maps.app.goo.gl/…\nМест: 40\nЦена: 35\nЗа столом: 6\nРеквизиты: банк, номер карты, получатель\nСпикеры: Имя — тема; Имя — тема\n\nНеобязательно: Программа, Условия (пункты через «;»). Новая дата начинает новую встречу со своим списком.');
-    const { ev: next, bad } = parseSetup(text, ev);
-    await db.kvSet('meet:event', next);
-    return say(chat, (bad.length ? '⚠️ Не понял: ' + bad.join(', ') + '\n\n' : '') + (ready(next) ? '✅ Встреча настроена:\n\n' + announce(next) + `\nМест ${next.seats}, за столом ${next.perTable}.\nРеквизиты: ${next.card}\n\nСсылка для анонса: https://t.me/${botName()}?start=meet` : 'Пока не хватает: ' + ['title', 'at', 'card'].filter((k) => !next[k]).map((k) => ({ title: 'Название', at: 'Дата', card: 'Реквизиты' }[k])).join(', ')));
+    return saveSetup(chat, text, ev);
   }
   if (!ev) return say(chat, 'Сначала настройте встречу: /meet_setup');
   if (cmd === '/list') {
@@ -199,9 +208,9 @@ async function adminCommand(m, ev) {
     const u = text.split(/\s+/)[1].replace(/^@/, '').toLowerCase(); const list = (await db.kvGet('meet:adminnames')) || [];
     if (!/^[a-z0-9_]{4,40}$/.test(u)) return say(chat, 'Например: /meet_admin @username');
     if (!list.includes(u)) { list.push(u); await db.kvSet('meet:adminnames', list); }
-    return say(chat, `@${u} теперь администратор встреч. Пусть откроет https://t.me/${botName()}?start=meet и нажмёт Start: тогда оплаты будут приходить ему.`);
+    return say(chat, `@${u} теперь администратор встреч. Пусть откроет https://t.me/${botName()}?start=meet и нажмёт Start: тогда оплаты будут приходить ему.\n\nИнструкция для него: https://t.me/${botName()}?start=kit_meet-admin`);
   }
-  return say(chat, 'Команды встреч:\n/meet_setup настроить встречу\n/meet_list гости и статусы\n/meet_door включить вход на телефоне\n/meet_in КОД отметить вход вручную\n/meet_send текст всем оплатившим\n/meet_seats N сколько мест\n/meet_admin @ник добавить администратора (владелец)\n/meet_reset да удалить регистрации после теста');
+  return say(chat, `Команды встреч:\n/meet_setup настроить встречу\n/meet_list гости и статусы\n/meet_door включить вход на телефоне\n/meet_in КОД отметить вход вручную\n/meet_send текст всем оплатившим\n/meet_seats N сколько мест\n/meet_admin @ник добавить администратора (владелец)\n/meet_reset да удалить регистрации после теста\n\nИнструкция: https://t.me/${botName()}?start=kit_meet-admin`);
 }
 
 /* ---------- the door ---------- */
@@ -221,7 +230,73 @@ function page(title, body, color) {
 }
 const escH = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const doorOk = (req) => String(req.headers.cookie || '').split(/;\s*/).some((c) => c === 'meetdoor=' + doorKey());
+// the meeting as the form shows it: the date split in two, lists one item a line
+function formOf(ev) {
+  if (!ev) return { seats: 40, price: 35, perTable: 6, rules: DEFAULT_RULES };
+  const d = ev.at ? new Date(ev.at + OFFSET * 3600e3).toISOString() : '';
+  return { title: ev.title || '', date: d.slice(0, 10), time: d.slice(11, 16), venue: ev.venue || '', address: ev.address || '', map: ev.map || '', seats: ev.seats, price: ev.price, perTable: ev.perTable, card: ev.card || '', speakers: ev.speakers || '', plan: ev.plan || '', rules: ev.rules || '' };
+}
+// the form's fields back into the lines of /meet_setup, so that both ways go through parseSetup
+function linesOf(f) {
+  const one = (v, n) => String(v == null ? '' : v).replace(/[\r\n]+/g, ' ').trim().slice(0, n || 300);
+  const many = (v) => String(v == null ? '' : v).split(/\r?\n/).map((x) => one(x).replace(/;/g, ',')).filter(Boolean).join('; ').slice(0, 2000);
+  const out = ['/meet_setup'];
+  const put = (k, v) => out.push(k + ': ' + v);
+  put('Название', one(f.title, 120));
+  const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(f.date || '')), tm = /^(\d{2}):(\d{2})$/.exec(String(f.time || ''));
+  if (dm && tm) put('Дата', `${dm[3]}.${dm[2]}.${dm[1]} ${tm[1]}:${tm[2]}`);
+  put('Место', one(f.venue, 120)); put('Адрес', one(f.address, 200)); put('Карта', one(f.map, 300));
+  for (const [k, n] of [['Мест', 'seats'], ['Цена', 'price'], ['За столом', 'perTable']]) if (+f[n] > 0) put(k, Math.round(+f[n]));
+  put('Реквизиты', one(f.card, 300)); put('Спикеры', many(f.speakers)); put('Программа', many(f.plan)); if (many(f.rules)) put('Условия', many(f.rules));
+  return out.join('\n');
+}
+
+// What the restaurant answered, for the food of the meetings: gathered by an admin on the last screen of the instruction.
+const SETS = [['light', 'Лёгкий', 45], ['veg', 'Вегетарианский', 45], ['geo', 'Грузинский', 60], ['big', 'Сытный', 70], ['table4', 'На стол из 4 человек', 190]];
+function foodOf(f, by) {
+  const one = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n || 200);
+  const sets = {}; for (const [k] of SETS) { const v = +((f.sets || {})[k]); if (v > 0 && v < 10000) sets[k] = Math.round(v); }
+  return { card: one(f.card, 300), confirm: one(f.confirm, 60).replace(/^@?/, f.confirm ? '@' : ''), kitchen: one(f.kitchen, 200), setsOk: ['yes', 'no', 'changed'].includes(f.setsOk) ? f.setsOk : '', sets, share: one(f.share, 40), note: one(f.note, 600), by, at: Date.now() };
+}
+function foodText(d) {
+  const ok = { yes: 'согласны', no: 'не согласны', changed: 'согласны с изменениями' }[d.setsOk] || '—';
+  return `🍽 Данные ресторана для заказа еды (заполнил ${d.by}):\n\nКарта ресторана: ${d.card || '—'}\nПодтверждает оплату: ${d.confirm || '—'}\nЗаказы отправлять: ${d.kitchen || '—'}\nСеты и цены: ${ok}\n` +
+    SETS.map(([k, n, p]) => `• ${n}: ${d.sets[k] || p} ₾`).join('\n') + `\nПроцент клуба: ${d.share || '—'}` + (d.note ? `\nКомментарий: ${d.note}` : '');
+}
+
 function routes(app, limiter) {
+  app.post('/meet/api/food', limiter(30, 60000), express.json({ limit: '32kb' }), async (req, res, next) => {
+    try {
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const u = auth.checkInitData(String(body.initData || ''));
+      if (!u || !(await isAdmin(u))) return res.status(403).json({ error: 'forbidden' });
+      if (!body.fields || typeof body.fields !== 'object') return res.json({ food: (await db.kvGet('meet:food')) || null, sets: SETS });
+      const d = foodOf(body.fields, u.username ? '@' + u.username : [u.first_name, u.last_name].filter(Boolean).join(' '));
+      await db.kvSet('meet:food', d);
+      // the owner and the other admins hear of it, the one who filled it in sees it too
+      const chats = new Set((await adminChats()).map(String)); chats.add(String(u.id));
+      const owner = await auth.ownerId(); if (owner) chats.add(String(owner));
+      for (const c of chats) await say(c, foodText(d)).catch((e) => console.warn('[meetbot] food not told:', e.message));
+      res.json({ ok: true });
+    } catch (e) { next(e); }
+  });
+  // the form of a meeting, opened from /meet_setup inside Telegram; only an admin of meetings reads or saves it
+  app.get('/meet/setup', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(__dirname, '..', 'public', 'meet-setup.html')); });
+  app.post('/meet/api/setup', limiter(30, 60000), express.json({ limit: '32kb' }), async (req, res, next) => {
+    try {
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const u = auth.checkInitData(String(body.initData || ''));
+      if (!u || !(await isAdmin(u))) return res.status(403).json({ error: 'forbidden' });
+      const ev = await meeting();
+      if (!body.fields || typeof body.fields !== 'object') return res.json({ form: formOf(ev) });
+      const f = body.fields;
+      if (!String(f.title || '').trim() || !String(f.card || '').trim() || !f.date || !f.time) return res.status(400).json({ error: 'missing' });
+      const known = (await db.kvGet('meet:admins')) || {};
+      if (!known[String(u.id)]) { known[String(u.id)] = u.id; await db.kvSet('meet:admins', known); }
+      const r = await saveSetup(u.id, linesOf(f), ev).catch(async (e) => { console.warn('[meetbot] setup not told:', e.message); return { ev: await meeting(), bad: [] }; });
+      res.json({ ok: true, ready: !!ready(r.ev), bad: r.bad, link: botName() ? 'https://t.me/' + botName() + '?start=meet' : '' });
+    } catch (e) { next(e); }
+  });
   app.get('/meet/door/:key', limiter(30, 60000), (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     if (String(req.params.key) !== doorKey()) return res.status(404).type('text').send('Not found');
@@ -364,4 +439,4 @@ function use(o) { if (o && o.bot) botName = o.bot; }
 function start() { if (cfg.botToken && !timer) { timer = setInterval(() => tick().catch((e) => console.error('[meetbot] reminders:', e.message)), 60000); timer.unref(); } }
 function stop() { if (timer) { clearInterval(timer); timer = null; } }
 
-module.exports = { routes, use, start, stop, claims, handleMessage, onTap, tick, checkIn, parseSetup, doorKey };
+module.exports = { linesOf, formOf, routes, use, start, stop, claims, handleMessage, onTap, tick, checkIn, parseSetup, doorKey };

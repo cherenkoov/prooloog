@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Анкета встречи</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+/* The form of a club meeting (src/meetbot.js): opened from /meet_setup in Telegram, saved as the same fields. */
+:root{--bg:#f6edcc;--ink:#1d1a16;--soft:#5a5247;--or:#ec7c55;--bl:#9cb6de;--ye:#f2d14b;--mi:#8fd0b9;--card:#fffaf0;color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Onest,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+.wrap{max-width:640px;margin:0 auto;padding:18px 16px;display:flex;flex-direction:column;gap:24px}
+.hero{background:var(--or);border:1.5px solid var(--ink);border-radius:22px;padding:18px 18px 20px}
+.hero small{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+h1{font-size:27px;line-height:1.15;font-weight:800;margin:6px 0 6px}
+.hero p{margin:0}
+.card{background:var(--card);border:1.5px solid var(--ink);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.card.bl{background:var(--bl)}.card.mi{background:var(--mi)}
+h2{font-size:18px;font-weight:800;margin:0}
+label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14.5px}
+label em{font-style:normal;font-weight:400;color:var(--soft);font-size:13.5px}
+input,textarea{width:100%;font:16px/1.4 Onest,system-ui,sans-serif;color:var(--ink);background:#fff;border:1.5px solid var(--ink);border-radius:12px;padding:11px 12px;outline:none;-webkit-appearance:none;appearance:none}
+input:focus,textarea:focus{box-shadow:0 0 0 3px var(--ye)}
+textarea{min-height:88px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.row>label,.row3>label{min-width:0}
+input[type=date],input[type=time]{min-width:0;max-width:100%}
+.req:after{content:" *";color:#c2452a}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+.bar button{display:block;width:100%;max-width:608px;margin:0 auto;border:1.5px solid var(--ink);border-radius:99px;background:var(--ink);color:var(--bg);font:700 17px Onest,sans-serif;padding:15px;cursor:pointer}
+.bar button:disabled{opacity:.5}
+.msg{border:1.5px solid var(--ink);border-radius:16px;padding:14px 16px;font-weight:600}
+.msg.ok{background:var(--mi)}.msg.bad{background:var(--or)}
+.msg a{color:var(--ink);word-break:break-all}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <small>Business Club · Батуми</small>
+    <h1>Анкета встречи</h1>
+    <p>Заполните поля и нажмите «Сохранить». Гости увидят это в боте при регистрации.</p>
+  </header>
+
+  <div id="note" class="msg bad" hidden></div>
+
+  <form id="f" hidden>
+    <div class="wrap" style="padding:0">
+      <section class="card">
+        <h2>Встреча</h2>
+        <label><span class="req">Название</span><input name="title" maxlength="120" placeholder="Форум нетворкинг пати" required></label>
+        <div class="row">
+          <label><span class="req">Дата</span><input name="date" type="date" required></label>
+          <label><span class="req">Начало</span><input name="time" type="time" value="18:00" required></label>
+        </div>
+      </section>
+
+      <section class="card bl">
+        <h2>Место</h2>
+        <label>Название места<input name="venue" maxlength="120" placeholder="Music Lab"></label>
+        <label>Адрес<input name="address" maxlength="200" placeholder="улица, дом, Батуми"></label>
+        <label>Ссылка на карту<input name="map" type="url" maxlength="300" placeholder="https://maps.app.goo.gl/…"></label>
+      </section>
+
+      <section class="card">
+        <h2>Билеты и оплата</h2>
+        <div class="row3">
+          <label>Мест<input name="seats" type="number" min="1" max="999" inputmode="numeric"></label>
+          <label>Цена, ₾<input name="price" type="number" min="1" max="9999" inputmode="numeric"></label>
+          <label>За столом<input name="perTable" type="number" min="1" max="50" inputmode="numeric"></label>
+        </div>
+        <label><span class="req">Реквизиты карты клуба</span><em>Банк, номер карты, получатель. Гость увидит их после «Регистрации».</em><textarea name="card" maxlength="300" required style="min-height:70px"></textarea></label>
+      </section>
+
+      <section class="card mi">
+        <h2>Программа</h2>
+        <label>Спикеры<em>Каждый с новой строки: Имя — тема</em><textarea name="speakers" placeholder="Анна — продажи в B2B&#10;Давид — маркетинг в Instagram"></textarea></label>
+        <label>Программа<em>Каждый пункт с новой строки. Пусто: стандартная программа</em><textarea name="plan" placeholder="18:00 знакомство и самопрезентации&#10;18:30 спикеры&#10;19:30 ужин и нетворкинг"></textarea></label>
+        <label>Условия участия<em>Каждый пункт с новой строки. Гость подтверждает их перед получением билета</em><textarea name="rules" style="min-height:140px"></textarea></label>
+      </section>
+    </div>
+  </form>
+</div>
+<div class="bar" id="bar" hidden><button id="save" type="button">Сохранить</button></div>
+<script>
+(function () {
+  var tg = window.Telegram && window.Telegram.WebApp;
+  var initData = tg && tg.initData || '';
+  if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#f6edcc'); tg.setBackgroundColor('#f6edcc'); } catch (e) {} }
+  var form = document.getElementById('f'), note = document.getElementById('note'), bar = document.getElementById('bar'), btn = document.getElementById('save');
+  function show(text, ok, link) {
+    note.hidden = false; note.className = 'msg ' + (ok ? 'ok' : 'bad'); note.textContent = text;
+    if (link) { note.appendChild(document.createElement('br')); var a = document.createElement('a'); a.href = link; a.textContent = link; note.appendChild(a); }
+    note.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  function post(body) {
+    body.initData = initData;
+    return fetch('/meet/api/setup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { j.status = r.status; return j; }); });
+  }
+  if (!initData) { show('Откройте анкету из бота: команда /meet_setup.'); return; }
+  post({}).then(function (j) {
+    if (j.status === 403) return show('Анкета только для администраторов встреч. Попросите владельца добавить вас: /meet_admin @ник.');
+    if (!j.form) return show('Не получилось загрузить анкету. Попробуйте ещё раз.');
+    Object.keys(j.form).forEach(function (k) { if (form.elements[k] && j.form[k] != null && j.form[k] !== '') form.elements[k].value = j.form[k]; });
+    form.hidden = false; bar.hidden = false;
+  }).catch(function () { show('Нет связи с сервером. Попробуйте ещё раз.'); });
+  btn.onclick = function () {
+    if (!form.reportValidity()) return;
+    var fields = {};
+    Array.prototype.forEach.call(form.elements, function (el) { if (el.name) fields[el.name] = el.value; });
+    btn.disabled = true; btn.textContent = 'Сохраняю…';
+    post({ fields: fields }).then(function (j) {
+      btn.disabled = false; btn.textContent = 'Сохранить';
+      if (!j.ok) return show(j.error === 'missing' ? 'Заполните название, дату, время и реквизиты.' : 'Не сохранилось. Попробуйте ещё раз.');
+      if (tg && tg.HapticFeedback) try { tg.HapticFeedback.notificationOccurred('success'); } catch (e) {}
+      show((j.bad && j.bad.length ? 'Сохранено, но не понял: ' + j.bad.join(', ') + '. ' : 'Сохранено! Итог пришёл в чат с ботом. ') + 'Ссылка для анонса:', true, j.link);
+    }).catch(function () { btn.disabled = false; btn.textContent = 'Сохранить'; show('Нет связи с сервером. Попробуйте ещё раз.'); });
+  };
+})();
+</script>
+</body>
+</html>
