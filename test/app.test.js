@@ -4322,6 +4322,10 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   assert.equal(form.title, 'Форум нетворкинг пати');
   assert.equal(form.time, '18:00');
   assert.equal(form.account, 'TBC 0000, Клуб', 'requisites typed in one line come to the account field');
+  const { reqOf } = require('../src/meetbot');
+  assert.deepEqual(reqOf({ card: 'Bank of Georgia GE12BG0000000012345678 получатель Nikolai Ch' }), { bank: 'Bank of Georgia', account: 'GE12BG0000000012345678', recipient: 'Nikolai Ch' });
+  assert.deepEqual(reqOf({ card: 'Получатель: Club Batumi; Банк: Liberty; Счёт: GE11 LB00 0000 0000 0000 01' }), { bank: 'Liberty', account: 'GE11LB0000000000000001', recipient: 'Club Batumi' });
+  assert.deepEqual(reqOf({ card: '4402 1234 5678 9012, TBC, Ольга' }), { bank: 'TBC', account: '4402123456789012', recipient: 'Ольга' });
   assert.equal(form.people.length, 2, 'the form starts from the speakers of the first meeting');
   assert.equal((await call('POST', '/meet/api/photo', { json: { initData: initData(EVE), data: 'data:image/jpeg;base64,AAAA' } })).status, 403);
   const jpeg = 'data:image/jpeg;base64,' + Buffer.concat([Buffer.from([0xff, 0xd8]), Buffer.alloc(300, 7)]).toString('base64');

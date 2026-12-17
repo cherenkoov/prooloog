@@ -52,10 +52,27 @@ const sayH = (chat, html, markup) => tg('sendMessage', Object.assign({ chat_id: 
 const escT = (s) => String(s == null ? '' : s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 // the page of the meeting in the mini app: programme, speakers, the requisites to copy
 const appRow = (text, hash) => (/^https:\/\//.test(cfg.baseUrl) ? [{ text, web_app: { url: cfg.baseUrl + '/meet/event' + (hash || '') } }] : null);
+// The requisites split in three. A meeting saved before the split keeps them in one line (`card`): the account
+// is the IBAN or the card number in it, the bank is the part that names a bank, the rest is the recipient.
+const BANK_RE = /(bank|банк|tbc|bog\b|liberty|credo|basis|halyk|procredit|тбс|либерти)/i;
+function reqOf(ev) {
+  if (!ev) return { bank: '', account: '', recipient: '' };
+  if (ev.account) return { bank: ev.bank || '', account: ev.account, recipient: ev.recipient || '' };
+  const line = String(ev.card || '').replace(/\s+/g, ' ').trim();
+  if (!line) return { bank: '', account: '', recipient: '' };
+  const num = /\b[A-Z]{2}\d{2}\s?[A-Z]{2}(?:\s?\d){16}\b|\b\d{4}(?:[ -]?\d{4}){3}\b|\b\d{10,20}\b/.exec(line.toUpperCase());
+  if (!num) return { bank: '', account: line, recipient: '' };
+  const account = line.slice(num.index, num.index + num[0].length).replace(/[ -]/g, '');
+  const rest = (line.slice(0, num.index) + ',' + line.slice(num.index + num[0].length)).split(/[,;\n]|\s[—–-]\s/).map((x) => x.trim().replace(/^(банк|bank|получатель|recipient|счёт|счет|карта|iban)\s*:\s*/i, '').replace(/^(получатель|recipient)\s+/i, '').replace(/^(счёт|счет|карта|iban)\s*:?$/i, '').trim()).filter(Boolean);
+  const bankIdx = rest.findIndex((x) => BANK_RE.test(x));
+  const bank = bankIdx >= 0 ? rest.splice(bankIdx, 1)[0] : '';
+  return { bank, account, recipient: rest.join(', ') };
+}
 // the club's requisites: the account and the name tap-to-copy in Telegram (<code>)
 function payHtml(ev) {
-  if (!ev.account) return escT(ev.card || '');
-  return (ev.bank ? 'Банк: ' + escT(ev.bank) + '\n' : '') + 'Счёт: <code>' + escT(ev.account) + '</code>' + (ev.recipient ? '\nПолучатель: <code>' + escT(ev.recipient) + '</code>' : '') + '\n<i>Нажмите на номер или имя, чтобы скопировать.</i>';
+  const q = reqOf(ev);
+  if (!q.account) return escT(ev.card || '');
+  return (q.bank ? 'Банк: ' + escT(q.bank) + '\n' : '') + 'Счёт: <code>' + escT(q.account) + '</code>' + (q.recipient ? '\nПолучатель: <code>' + escT(q.recipient) + '</code>' : '') + '\n<i>Нажмите на номер или имя, чтобы скопировать.</i>';
 }
 const kb = (rows) => ({ inline_keyboard: rows.map((r) => r.map(([text, data]) => ({ text, callback_data: data }))) });
 
@@ -264,7 +281,7 @@ function formOf(ev) {
   if (!ev) return { seats: 40, price: 35, perTable: 6, rules: DEFAULT_RULES, plan: DEFAULT_PLAN, people: DEFAULT_PEOPLE };
   const d = ev.at ? new Date(ev.at + OFFSET * 3600e3).toISOString() : '';
   return { title: ev.title || '', date: d.slice(0, 10), time: d.slice(11, 16), venue: ev.venue || '', address: ev.address || '', map: ev.map || '', seats: ev.seats, price: ev.price, perTable: ev.perTable,
-    bank: ev.bank || '', account: ev.account || (ev.bank ? '' : ev.card || ''), recipient: ev.recipient || '',
+    ...reqOf(ev),
     people: Array.isArray(ev.people) ? ev.people : DEFAULT_PEOPLE, plan: ev.plan || DEFAULT_PLAN, rules: ev.rules || '' };
 }
 // the form's fields back into the lines of /meet_setup, so that both ways go through parseSetup
@@ -286,7 +303,7 @@ function linesOf(f) {
 // what a guest's page shows: no admin's data
 function publicOf(ev, left) {
   return { title: ev.title, when: fmt(ev.at), date: fmt(ev.at, { day: 'numeric', month: 'long' }), time: hm(ev.at), venue: ev.venue || '', address: ev.address || '', map: /^https:\/\//.test(ev.map || '') ? ev.map : '',
-    price: ev.price, left, people: Array.isArray(ev.people) ? ev.people : ev.id === '2026-12-18' ? DEFAULT_PEOPLE : [], plan: planItems(ev.plan || DEFAULT_PLAN), bank: ev.bank || '', account: ev.account || '', recipient: ev.recipient || '', card: ev.account ? '' : ev.card || '', rules: String(ev.rules || '').split('\n').filter(Boolean), bot: botName() };
+    price: ev.price, left, people: Array.isArray(ev.people) ? ev.people : ev.id === '2026-12-18' ? DEFAULT_PEOPLE : [], plan: planItems(ev.plan || DEFAULT_PLAN), ...reqOf(ev), card: reqOf(ev).account ? '' : ev.card || '', rules: String(ev.rules || '').split('\n').filter(Boolean), bot: botName() };
 }
 
 // What the restaurant answered, for the food of the meetings: gathered by an admin on the last screen of the instruction.
@@ -502,4 +519,4 @@ function use(o) { if (o && o.bot) botName = o.bot; }
 function start() { if (cfg.botToken && !timer) { timer = setInterval(() => tick().catch((e) => console.error('[meetbot] reminders:', e.message)), 60000); timer.unref(); } }
 function stop() { if (timer) { clearInterval(timer); timer = null; } }
 
-module.exports = { linesOf, formOf, publicOf, planItems, routes, use, start, stop, claims, handleMessage, onTap, tick, checkIn, parseSetup, doorKey };
+module.exports = { reqOf, linesOf, formOf, publicOf, planItems, routes, use, start, stop, claims, handleMessage, onTap, tick, checkIn, parseSetup, doorKey };
