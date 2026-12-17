@@ -2,6 +2,7 @@
 // Prooloog server: serves the dashboard page, its data API, live updates and the Telegram webhook.
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const express = require('express');
 const cfg = require('./config');
 const db = require('./db');
@@ -69,6 +70,11 @@ function collOf(req, res, write) {
   if (write && coll === 'audit') { res.status(403).json({ error: 'forbidden' }); return null; } // the journal is written by the server only
   return coll;
 }
+// Compares secrets in constant time, so the time of an answer says nothing about how much of a guess was right.
+function sameSecret(given, want) {
+  const a = crypto.createHash('sha256').update(String(given || '')).digest(), b = crypto.createHash('sha256').update(String(want || '')).digest();
+  return !!want && crypto.timingSafeEqual(a, b);
+}
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const srcOf = (req) => String(req.headers['x-client'] || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
 
@@ -79,6 +85,10 @@ function build() {
   app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
+    // Browsers keep to HTTPS for a year once they have seen the site over it; Render serves every deployment over HTTPS.
+    if (req.secure) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+    // The app needs no camera, microphone or location from the page itself.
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
     next();
   });
 
@@ -120,7 +130,7 @@ function build() {
 
   /* ---------- Telegram webhook ---------- */
   app.post('/tg/:secret', express.json({ limit: '2mb' }), async (req, res) => {
-    if (req.params.secret !== cfg.webhookPath || req.headers['x-telegram-bot-api-secret-token'] !== cfg.webhookSecret) return res.status(404).end();
+    if (!sameSecret(req.params.secret, cfg.webhookPath) || !sameSecret(req.headers['x-telegram-bot-api-secret-token'], cfg.webhookSecret)) return res.status(404).end();
     // Answer only after the update is handled, so a crash makes Telegram deliver it again.
     const work = bot.handleUpdate(req.body);
     const timeout = new Promise((r) => setTimeout(r, 25000));

@@ -1,0 +1,52 @@
+# ArtHub: a standalone deployment on the school's own Render account and domain.
+# It shares no server, database, bot or secrets with the Prooloog instance.
+#
+# In Render: New > Blueprint, pick this repository and set the Blueprint path to deploy/arthub/render.yaml.
+# Paid plans on purpose (the same ones the root render.yaml names for real use): a free database is deleted 30 days after it is created and has no backups,
+# and a free service falls asleep after 15 minutes, so the bot would answer late.
+databases:
+  - name: arthub-db
+    plan: 0.1c-256mb
+    region: frankfurt
+    databaseName: arthub
+    user: arthub
+    # No connections from the internet: only services in the same Render account and region reach the database.
+    ipAllowList: []
+
+services:
+  - type: web
+    name: arthub
+    runtime: node
+    plan: 0.5c-512mb
+    region: frankfurt
+    buildCommand: npm ci --omit=dev
+    startCommand: node src/server.js
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    # The school's own address. Add its DNS record as Render shows it, then the certificate is issued by Render.
+    # domains:
+    #   - app.example.ge
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: arthub-db
+          property: connectionString
+      # The token of the school's own bot from @BotFather. Asked for once, when the Blueprint is created.
+      - key: BOT_TOKEN
+        sync: false
+      # The Telegram username of the school owner: the first /start from it makes them the owner.
+      - key: OWNER_USERNAME
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: WEBHOOK_SECRET
+        generateValue: true
+      - key: APP_NAME
+        value: ArtHub
+      - key: APP_TZ
+        value: Asia/Tbilisi
+      # A copy of all data goes to the owner in Telegram every day.
+      - key: BACKUP_DAYS
+        value: "1"
+      # No ANTHROPIC_API_KEY or STT_API_KEY here: the AI and speech features stay off,
+      # so no school data leaves the school's server for an outside service.
