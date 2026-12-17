@@ -4365,6 +4365,7 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   await update(msg(GUEST, { text: 'вот' }));
   assert.match(lastSay().params.text, /скриншот/);
   await update(msg(GUEST, { photo: [{ file_id: 'SHOT1' }, { file_id: 'SHOT1BIG' }] }));
+  assert.match(lastSay().params.text, /фамилию, имя и отчество/);
   await update(msg(GUEST, { text: 'Беридзе Гия' }));
   let n = tgCalls.length;
   await update(msg(GUEST, { contact: { phone_number: '995555123456', user_id: GUEST.id } }));

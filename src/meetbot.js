@@ -129,7 +129,7 @@ function faq(ev, k) {
 async function welcome(chat, ev) {
   if (!ready(ev)) return say(chat, 'Здравствуйте! Это бот мероприятий клуба. Регистрация на следующую встречу скоро откроется, мы напишем здесь.');
   const r = await getReg(ev, chat);
-  if (r && ['paid', 'came'].includes(r.st)) return say(chat, `Вы уже зарегистрированы: ${ev.title}, ${fmt(ev.at)}. Ваш стол № ${r.table}. Билет выше в чате; прислать ещё раз?`, kb([[['🎫 Прислать билет', 'm:ticket']], [['Не смогу прийти', 'm:cancel']]]));
+  if (r && ['paid', 'came'].includes(r.st)) return say(chat, `Вы уже зарегистрированы: ${ev.title}, ${fmt(ev.at)}. Ваш стол № ${r.table}. Билет выше в чате; прислать ещё раз?`, kb([[['🎫 Прислать билет', 'm:ticket']]]));
   if (r && r.st === 'review') return say(chat, 'Ваш скриншот на проверке. Как только подтвердим оплату, пришлём QR-билет.');
   const full = (await taken(ev)) >= ev.seats;
   return say(chat, `Здравствуйте! Это бот мероприятий клуба.\n\n${announce(ev)}\n\nНажмите «Регистрация» или задайте вопрос кнопками ниже.`, faqKb(full));
@@ -141,7 +141,7 @@ async function askPay(chat, ev) {
 }
 async function sendTicket(chat, ev, r) {
   const png = await QR.toBuffer(ticketUrl(r.code), { width: 600, margin: 2 });
-  await sendPng(chat, png, `🎫 ${ev.title}\n${fmt(ev.at)}\n📍 ${ev.venue || ''}${ev.address ? ', ' + ev.address : ''}\nСтол № ${r.table} · билет ${r.code}\n\nПокажите этот QR на входе. Билет одноразовый.`, kb([[['Не смогу прийти', 'm:cancel']]]));
+  await sendPng(chat, png, `🎫 ${ev.title}\n${fmt(ev.at)}\n📍 ${ev.venue || ''}${ev.address ? ', ' + ev.address : ''}\nСтол № ${r.table} · билет ${r.code}\n\nПокажите этот QR на входе. Билет одноразовый.`);
 }
 async function finishForm(from, ev, st) {
   const wait = !!st.wait;
@@ -154,7 +154,7 @@ async function finishForm(from, ev, st) {
     return;
   }
   await say(from.id, 'Спасибо! Скриншот отправлен на проверку. Как только оплату подтвердят, придёт QR-билет.', { remove_keyboard: true });
-  const caption = `🧾 Новая оплата · ${ev.title}, ${fmt(ev.at, { day: 'numeric', month: 'short' })}\nФИО: ${r.fio}\nТелефон: ${r.phone}   Telegram: ${r.nick || '—'}\nСумма: ${ev.price} ₾\nВремя: ${fmt(Date.now(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
+  const caption = `🧾 Новая оплата · ${ev.title}, ${fmt(ev.at, { day: 'numeric', month: 'short' })}\nФИО: ${r.fio}\n${r.phone ? 'Телефон: ' + r.phone + '   ' : ''}Telegram: ${r.nick || '—'}\nСумма: ${ev.price} ₾\nВремя: ${fmt(Date.now(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
   const markup = kb([[['✅ Подтвердить', 'm:ok:' + from.id], ['❌ Не вижу оплату', 'm:no:' + from.id]]]);
   await toAdmins((chat) => (r.shot && r.shot.photo ? tg('sendPhoto', { chat_id: chat, photo: r.shot.photo, caption, reply_markup: markup })
     : r.shot && r.shot.doc ? tg('sendDocument', { chat_id: chat, document: r.shot.doc, caption, reply_markup: markup })
@@ -203,7 +203,7 @@ async function adminCommand(m, ev) {
     const list = (await regsOf(ev)).sort((a, b) => a.at - b.at);
     const by = (st) => list.filter((r) => st.includes(r.st));
     const paid = by(['paid', 'came']);
-    const line = (r) => `• ${r.fio || '—'} ${r.nick || ''} ${r.phone || ''}${r.table ? ' · стол ' + r.table : ''}`;
+    const line = (r) => '• ' + [r.fio || '—', r.nick, r.phone].filter(Boolean).join(' ') + (r.table ? ' · стол ' + r.table : '');
     const parts = [`${ev.title}, ${fmt(ev.at, { day: 'numeric', month: 'short' })}\nВ боте ${list.length} · оплатили ${paid.length}/${ev.seats} (${paid.length * ev.price} ₾) · пришли ${by(['came']).length}`];
     for (const [st, title] of [['came', 'Пришли'], ['paid', 'Оплатили, ещё не пришли'], ['review', 'На проверке'], ['nopay', 'Не видим оплату'], ['offer', 'Предложено место'], ['wait', 'Лист ожидания'], ['start', 'Начали и не закончили']]) {
       const l = by([st]); if (l.length) parts.push(title + ' (' + l.length + '):\n' + l.map(line).join('\n'));
