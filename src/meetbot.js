@@ -174,6 +174,14 @@ async function adminCommand(m, ev) {
     if (!text.includes('\n')) return say(chat, 'Пришлите одним сообщением, каждое поле с новой строки:\n\n/meet_setup\nНазвание: Форум нетворкинг пати\nДата: 18.12.2026 18:00\nМесто: Music Lab\nАдрес: Шериф Химшиашвили 7а, Батуми\nКарта: https://maps.app.goo.gl/…\nМест: 40\nЦена: 35\nЗа столом: 6\nРеквизиты: банк, номер карты, получатель\nСпикеры: Имя — тема; Имя — тема\n\nНеобязательно: Программа, Условия (пункты через «;»). Новая дата начинает новую встречу со своим списком.');
     return saveSetup(chat, text, ev);
   }
+  // an admin is added before any meeting is set up
+  if (cmd === '/admin' && text.split(/\s+/)[1]) {
+    if (String(m.from.id) !== String(await auth.ownerId())) return say(chat, 'Добавлять администраторов может только владелец.');
+    const u = text.split(/\s+/)[1].replace(/^@/, '').toLowerCase(); const list = (await db.kvGet('meet:adminnames')) || [];
+    if (!/^[a-z0-9_]{4,40}$/.test(u)) return say(chat, 'Например: /meet_admin @username');
+    if (!list.includes(u)) { list.push(u); await db.kvSet('meet:adminnames', list); }
+    return say(chat, `@${u} теперь администратор встреч. Пусть откроет https://t.me/${botName()}?start=meet и нажмёт Start: тогда оплаты будут приходить ему.\n\nИнструкция для него: https://t.me/${botName()}?start=kit_meet-admin`);
+  }
   if (!ev) return say(chat, 'Сначала настройте встречу: /meet_setup');
   if (cmd === '/list') {
     const list = (await regsOf(ev)).sort((a, b) => a.at - b.at);
@@ -202,13 +210,6 @@ async function adminCommand(m, ev) {
     if (!/да$/i.test(text)) return say(chat, 'Это удалит все регистрации текущей встречи (для очистки после теста). Чтобы подтвердить: /meet_reset да');
     const list = await regsOf(ev); for (const r of list) await db.deleteDoc('meetregs', regId(ev, r.tg));
     return say(chat, `Удалено регистраций: ${list.length}.`);
-  }
-  if (cmd === '/admin' && text.split(/\s+/)[1]) {
-    if (String(m.from.id) !== String(await auth.ownerId())) return say(chat, 'Добавлять администраторов может только владелец.');
-    const u = text.split(/\s+/)[1].replace(/^@/, '').toLowerCase(); const list = (await db.kvGet('meet:adminnames')) || [];
-    if (!/^[a-z0-9_]{4,40}$/.test(u)) return say(chat, 'Например: /meet_admin @username');
-    if (!list.includes(u)) { list.push(u); await db.kvSet('meet:adminnames', list); }
-    return say(chat, `@${u} теперь администратор встреч. Пусть откроет https://t.me/${botName()}?start=meet и нажмёт Start: тогда оплаты будут приходить ему.\n\nИнструкция для него: https://t.me/${botName()}?start=kit_meet-admin`);
   }
   return say(chat, `Команды встреч:\n/meet_setup настроить встречу\n/meet_list гости и статусы\n/meet_door включить вход на телефоне\n/meet_in КОД отметить вход вручную\n/meet_send текст всем оплатившим\n/meet_seats N сколько мест\n/meet_admin @ник добавить администратора (владелец)\n/meet_reset да удалить регистрации после теста\n\nИнструкция: https://t.me/${botName()}?start=kit_meet-admin`);
 }
