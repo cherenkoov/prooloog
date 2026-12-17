@@ -154,7 +154,7 @@ async function finishForm(from, ev, st) {
     return;
   }
   await say(from.id, 'Спасибо! Скриншот отправлен на проверку. Как только оплату подтвердят, придёт QR-билет.', { remove_keyboard: true });
-  const caption = `🧾 Новая оплата · ${ev.title}, ${fmt(ev.at, { day: 'numeric', month: 'short' })}\nФИО: ${r.fio}\nТелефон: ${r.phone}   Telegram: ${r.nick || '—'}\nСумма: ${ev.price} ₾\nВремя: ${fmt(Date.now(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
+  const caption = `🧾 Новая оплата · ${ev.title}, ${fmt(ev.at, { day: 'numeric', month: 'short' })}\nФИО: ${r.fio}\n${r.phone ? 'Телефон: ' + r.phone + '   ' : ''}Telegram: ${r.nick || '—'}\nСумма: ${ev.price} ₾\nВремя: ${fmt(Date.now(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
   const markup = kb([[['✅ Подтвердить', 'm:ok:' + from.id], ['❌ Не вижу оплату', 'm:no:' + from.id]]]);
   await toAdmins((chat) => (r.shot && r.shot.photo ? tg('sendPhoto', { chat_id: chat, photo: r.shot.photo, caption, reply_markup: markup })
     : r.shot && r.shot.doc ? tg('sendDocument', { chat_id: chat, document: r.shot.doc, caption, reply_markup: markup })
@@ -203,7 +203,7 @@ async function adminCommand(m, ev) {
     const list = (await regsOf(ev)).sort((a, b) => a.at - b.at);
     const by = (st) => list.filter((r) => st.includes(r.st));
     const paid = by(['paid', 'came']);
-    const line = (r) => `• ${r.fio || '—'} ${r.nick || ''} ${r.phone || ''}${r.table ? ' · стол ' + r.table : ''}`;
+    const line = (r) => '• ' + [r.fio || '—', r.nick, r.phone].filter(Boolean).join(' ') + (r.table ? ' · стол ' + r.table : '');
     const parts = [`${ev.title}, ${fmt(ev.at, { day: 'numeric', month: 'short' })}\nВ боте ${list.length} · оплатили ${paid.length}/${ev.seats} (${paid.length * ev.price} ₾) · пришли ${by(['came']).length}`];
     for (const [st, title] of [['came', 'Пришли'], ['paid', 'Оплатили, ещё не пришли'], ['review', 'На проверке'], ['nopay', 'Не видим оплату'], ['offer', 'Предложено место'], ['wait', 'Лист ожидания'], ['start', 'Начали и не закончили']]) {
       const l = by([st]); if (l.length) parts.push(title + ' (' + l.length + '):\n' + l.map(line).join('\n'));
@@ -418,14 +418,13 @@ async function handleMessage(m) {
     const doc = m.document && /^image\/|pdf/.test(m.document.mime_type || '') ? m.document.file_id : '';
     if (!photo && !doc) return say(m.chat.id, 'Пришлите, пожалуйста, скриншот перевода картинкой.');
     const next = Object.assign({}, st, { shot: photo ? { photo } : { doc } });
-    if (st.again && st.fio && st.phone) return finishForm(m.from, ev, next);
+    if (st.again && st.fio) return finishForm(m.from, ev, next);
     await setSt(m.from.id, Object.assign(next, { step: 'fio' }));
-    return say(m.chat.id, 'Спасибо! Теперь напишите, пожалуйста, фамилию, имя и отчество.');
+    return say(m.chat.id, 'Спасибо! Теперь напишите, пожалуйста, имя и фамилию.');
   }
   if (st.step === 'fio') {
-    if (text.split(/\s+/).length < 2 || text.length > 120) return say(m.chat.id, 'Напишите фамилию и имя (отчество по желанию), например: Иванов Иван Иванович');
-    await setSt(m.from.id, Object.assign(st, { step: 'phone', fio: text }));
-    return say(m.chat.id, 'И телефон: нажмите кнопку ниже или напишите номер.', { keyboard: [[{ text: '📱 Поделиться номером', request_contact: true }]], resize_keyboard: true, one_time_keyboard: true });
+    if (text.split(/\s+/).length < 2 || text.length > 120) return say(m.chat.id, 'Напишите имя и фамилию, например: Иван Иванов');
+    return finishForm(m.from, ev, Object.assign(st, { fio: text }));
   }
   if (st.step === 'phone') {
     const phone = m.contact && m.contact.user_id === m.from.id ? m.contact.phone_number : text;
@@ -463,7 +462,7 @@ async function onTap(q) {
     if (r && ['paid', 'came', 'review'].includes(r.st)) return welcome(chat, ev);
     const full = (await taken(ev)) >= ev.seats;
     if (!r) await putReg(ev, from.id, (x) => Object.assign(x, { st: 'start', at: Date.now(), nick: from.username ? '@' + from.username : '' }));
-    if (full) { await setSt(from.id, { step: 'fio', wait: true }); return say(chat, 'Мест сейчас нет. Запишем вас в лист ожидания, оплачивать пока не нужно. Напишите фамилию, имя и отчество.'); }
+    if (full) { await setSt(from.id, { step: 'fio', wait: true }); return say(chat, 'Мест сейчас нет. Запишем вас в лист ожидания, оплачивать пока не нужно. Напишите имя и фамилию.'); }
     return askPay(chat, ev);
   }
   if (data === 'agree') {
