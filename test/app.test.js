@@ -4358,8 +4358,11 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   await update(msg(EVE, { text: '/meet_setup\nНазвание: Чужая' }));
   assert.doesNotMatch(lastSay().params.text, /настроена/);
 
+  const n0 = tgCalls.length;
   await update(msg(GUEST, { text: '/start meet' }));
   assert.match(lastSay().params.text, /Форум нетворкинг пати/);
+  const mb = sinceMark(n0, 'setChatMenuButton').find((c) => String(c.params.chat_id) === String(GUEST.id));
+  assert.ok(mb, 'the guest gets the meeting app by the message box'); assert.match(mb.params.menu_button.web_app.url, /\/meet\/app$/);
   assert.match(JSON.stringify(lastSay().params.reply_markup), /\/meet\/event/);
   await update(tap(GUEST, 'm:reg'));
   assert.match(lastSay().params.text, /35 ₾[\s\S]*Банк: TBC Bank[\s\S]*<code>GE29TB7777777777777777<\/code>[\s\S]*<code>Club Batumi<\/code>/);
@@ -4459,6 +4462,24 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   assert.match(toKitchen.params.text, /Fried chicken \/ შემწვარი წიწილა × 2/);
   assert.doesNotMatch(toKitchen.params.text, /Жареный/, 'no Russian for the kitchen');
   assert.equal((await call('POST', '/meet/api/menu', { json: { initData: initData(GUEST), items: { '7455ff': 1 } } })).status, 400, 'a paid order stays');
+  // after the ticket and the food: the profile in the club's app; the other guests see it, strangers do not
+  assert.match(lastSay().params.text, /Создайте профиль/);
+  assert.match(JSON.stringify(lastSay().params.reply_markup), /\/meet\/me#profile/);
+  for (const pg of ['/meet/app', '/meet/me', '/meet/people', '/meet/nav.js']) assert.equal((await call('GET', pg)).status, 200, pg);
+  assert.equal((await call('POST', '/meet/api/me', { json: { initData: 'bad' } })).status, 403);
+  let me = (await call('POST', '/meet/api/me', { json: { initData: initData(GUEST) } })).json;
+  assert.equal(me.reg.table, '1'); assert.equal(me.profile.fresh, true); assert.equal(me.profile.name, 'Беридзе Гия'); assert.equal(me.order.st, 'paid');
+  assert.equal((await call('POST', '/meet/api/me', { json: { initData: initData(EVE), profile: { name: 'Eve' } } })).status, 400, 'no ticket, no profile');
+  me = (await call('POST', '/meet/api/me', { json: { initData: initData(GUEST), profile: { name: 'Гия Беридзе', role: 'Винодел', about: 'Делаю вино', services: 'Дегустации', offer: '−10% участникам', links: ['@gia_wine', 'https://gia.ge', 'javascript:alert(1)'], photo: 'https://evil.test/x.jpg', show: true } } })).json;
+  assert.deepEqual(me.profile.links, ['@gia_wine', 'https://gia.ge']); assert.equal(me.profile.photo, '');
+  assert.equal((await call('POST', '/meet/api/photo', { json: { initData: initData(GUEST), data: jpeg } })).status, 200, 'a guest uploads their own photo');
+  assert.equal((await call('POST', '/meet/api/photo', { json: { initData: initData(EVE), data: jpeg } })).status, 403);
+  let ppl = (await call('POST', '/meet/api/people', { json: { initData: initData(EVE) } })).json;
+  assert.equal(ppl.allowed, false); assert.equal(ppl.people.length, 0, 'strangers see nobody');
+  ppl = (await call('POST', '/meet/api/people', { json: { initData: initData(GUEST) } })).json;
+  assert.equal(ppl.allowed, true); assert.equal(ppl.people[0].name, 'Гия Беридзе'); assert.equal(ppl.people[0].offer, '−10% участникам'); assert.equal(ppl.people[0].me, true);
+  await call('POST', '/meet/api/me', { json: { initData: initData(GUEST), profile: Object.assign({}, me.profile, { show: false }) } });
+  assert.equal((await call('POST', '/meet/api/people', { json: { initData: initData(OWNER) } })).json.people.length, 0, 'a hidden profile is not shown');
   await update(msg(OWNER, { text: '/meet_food' }));
   assert.match(lastSay().params.text, /Оплачено: 1, на 135 ₾[\s\S]*Жареный цыплёнок × 2[\s\S]*Стол 1 · Беридзе Гия/);
   await update(msg(OWNER, { text: '/meet_reset да' }));

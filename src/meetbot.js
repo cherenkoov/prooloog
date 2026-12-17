@@ -324,6 +324,14 @@ async function geoOf(ev) {
   await db.kvSet('meet:geo', Object.assign({ q, at: Date.now() }, geo || {}));
   return geo;
 }
+// a guest's profile from the cabinet: plain text, links only http(s) or @nick, a photo only our own file
+function cleanProfile(f, cur, u) {
+  const one = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+  const text = (v, n) => String(v == null ? '' : v).replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, n);
+  const links = (Array.isArray(f.links) ? f.links : []).map((x) => one(x, 200)).filter((x) => /^https:\/\/[^\s<>"]+$/i.test(x) || /^@[A-Za-z0-9_]{4,40}$/.test(x)).slice(0, 4);
+  return { name: one(f.name, 80) || (cur && cur.name) || [u.first_name, u.last_name].filter(Boolean).join(' '), role: one(f.role, 120), about: text(f.about, 600), services: text(f.services, 600), offer: text(f.offer, 400),
+    links, photo: /^\/f\/[A-Za-z0-9_-]{8,40}$/.test(String(f.photo || '')) ? String(f.photo) : '', show: f.show !== false, nick: u.username ? '@' + u.username : '', at: Date.now(), since: (cur && cur.since) || Date.now() };
+}
 // what a guest's page shows: no admin's data
 function publicOf(ev, left) {
   return { title: ev.title, when: fmt(ev.at), date: fmt(ev.at, { day: 'numeric', month: 'long' }), time: hm(ev.at), venue: ev.venue || '', address: ev.address || '', map: /^https:\/\//.test(ev.map || '') ? ev.map : '',
@@ -343,6 +351,12 @@ function foodText(d) {
     SETS.map(([k, n, p]) => `• ${n}: ${d.sets[k] || p} ₾`).join('\n') + `\nПроцент клуба: ${d.share || '—'}` + (d.note ? `\nКомментарий: ${d.note}` : '');
 }
 
+// the button by the message box opens the meeting's app for a guest; the owner keeps Prooloog's own button there
+async function meetMenuButton(chat, from) {
+  if (!/^https:\/\//.test(cfg.baseUrl) || String(from.id) === String(await auth.ownerId())) return;
+  await tg('setChatMenuButton', { chat_id: chat, menu_button: { type: 'web_app', text: 'Встреча', web_app: { url: cfg.baseUrl + '/meet/app' } } }).catch((e) => console.warn('[meetbot] menu button:', e.message));
+}
+
 /* ---------- food: «Твоё блюдо уже ждёт» ---------- */
 const MENU = require('./meet-menu.json');
 // the club sets: the dishes are fixed, the price is the restaurant's (kv meet:food) or the proposal
@@ -360,10 +374,16 @@ const orderText = (o) => o.items.map(([, n, q, p]) => `• ${n} × ${q} — ${q 
 function foodPayHtml(food) { return food && food.card ? 'Карта ресторана: <code>' + escT(food.card) + '</code>\n<i>Нажмите, чтобы скопировать.</i>' : 'Реквизиты ресторана пришлёт менеджер.'; }
 const menuRow = (text) => (/^https:\/\//.test(cfg.baseUrl) ? [{ text, web_app: { url: cfg.baseUrl + '/meet/menu' } }] : null);
 // the offer right after the ticket
+// the club's app: after the ticket and the food the guest makes a profile, which the other guests see
+async function offerProfile(chat) {
+  if (!/^https:\/\//.test(cfg.baseUrl)) return;
+  const p = await db.getDoc('meetprofiles', String(chat)); if (p) return;
+  await say(chat, '👤 Создайте профиль в приложении клуба: расскажите о себе, своих услугах и каналах, добавьте предложение для участников клуба.\n\nПрофиль увидят другие гости встречи, и вы заранее поймёте, с кем знакомиться. Там же ваш билет и заказ.', { inline_keyboard: [[{ text: '👤 Создать профиль', web_app: { url: cfg.baseUrl + '/meet/me#profile' } }]] }).catch((e) => console.warn('[meetbot] profile not offered:', e.message));
+}
 async function offerFood(chat, ev, r) {
-  if (!foodOpen(ev) || (r.food && ['review', 'paid'].includes(r.food.st))) return;
+  if (!foodOpen(ev) || (r.food && ['review', 'paid'].includes(r.food.st))) return offerProfile(chat);
   const row = menuRow('🍽 Выбрать блюдо'); if (!row) return;
-  await say(chat, `🍽 Твоё блюдо уже ждёт!\n\nЗакажи ужин заранее, до 17:00 ${fmt(ev.at, { day: 'numeric', month: 'long' })}: кухня приготовит его к началу, и он будет на твоём столе № ${r.table}, когда ты придёшь. Без очереди и ожидания.\n\nЕда оплачивается отдельно, ресторану.`, { inline_keyboard: [row] });
+  await say(chat, `🍽 Твоё блюдо уже ждёт!\n\nЗакажи ужин заранее, до 17:00 ${fmt(ev.at, { day: 'numeric', month: 'long' })}: кухня приготовит его к началу, и он будет на твоём столе № ${r.table}, когда ты придёшь. Без очереди и ожидания.\n\nЕда оплачивается отдельно, ресторану.`, { inline_keyboard: [row, [{ text: '👤 Без еды, создать профиль', web_app: { url: cfg.baseUrl + '/meet/me#profile' } }]] });
 }
 // who confirms the payments for food: the admins and the restaurant's person from kv meet:food
 async function foodConfirmer(from) { if (await isAdmin(from)) return true; const f = (await db.kvGet('meet:food')) || {}; return !!(f.confirm && from && from.username && f.confirm.toLowerCase() === '@' + from.username.toLowerCase()); }
@@ -393,7 +413,8 @@ async function foodTap(q, ev, chat, data) {
     await mark('✅ Оплата есть · ' + by);
     const sent = await toKitchen(`🍽 ახალი შეკვეთა / New order\nმაგიდა / Table № ${r.table} · ${kitchenDate(ev)}\n\n${kitchenLines(r.food.items)}\n\n✅ გადახდილია / Paid`);
     await toFood((c) => (String(c) === String(chat) ? Promise.resolve() : say(c, (sent ? '✅ Передано в группу кухни. ' : '⚠️ Группа кухни не подключена (/meet_kitchen в группе). ') + `👨‍🍳 На кухню · стол № ${r.table} · ${r.fio}\nК ${hm(ev.at)}, ${fmt(ev.at, { day: 'numeric', month: 'long' })}\n\n${orderText(r.food)}\n\nПодтвердил оплату ${by}`)));
-    return say(id, `✅ Оплата получена! Твоё блюдо уже ждёт: заказ передан на кухню, его подадут на твой стол № ${r.table}.\n\n${orderText(r.food)}`);
+    await say(id, `✅ Оплата получена! Твоё блюдо уже ждёт: заказ передан на кухню, его подадут на твой стол № ${r.table}.\n\n${orderText(r.food)}`);
+    return offerProfile(id);
   }
   await putReg(ev, id, (x) => Object.assign(x, { food: Object.assign(x.food, { st: 'pay', by }) }));
   await setSt(id, { step: 'foodshot' });
@@ -429,6 +450,51 @@ async function foodSummary(chat, ev) {
 
 function routes(app, limiter) {
   // the menu in the mini app: anyone may look, a guest with a ticket orders until 17:00 of the meeting's day
+  // The meeting's app with real data: one bottom menu over the pages (public/meet-nav.js). /meet/app is where the
+  // bot's menu button leads: a guest with a ticket lands in the cabinet, anyone else on the meeting's page.
+  app.get('/meet/nav.js', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, '..', 'public', 'meet-nav.js')); });
+  app.get('/meet/app', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(__dirname, '..', 'public', 'meet-app.html')); });
+  for (const [route, file] of [['/meet/me', 'meet-me.html'], ['/meet/people', 'meet-people.html']]) app.get(route, (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(__dirname, '..', 'public', file)); });
+  // the cabinet: the ticket with its QR, the food order and the guest's profile (meetprofiles/<tg>), saved here too
+  app.post('/meet/api/me', limiter(60, 60000), express.json({ limit: '32kb' }), async (req, res, next) => {
+    try {
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const u = auth.checkInitData(String(body.initData || ''));
+      if (!u) return res.status(403).json({ error: 'forbidden' });
+      const ev = await meeting(); const r = ready(ev) ? await getReg(ev, u.id) : null;
+      const ticket = !!(r && ['paid', 'came'].includes(r.st));
+      let prof = await db.getDoc('meetprofiles', String(u.id)); prof = prof ? prof.data : null;
+      if (body.profile && typeof body.profile === 'object') {
+        if (!ticket && !prof) return res.status(400).json({ error: 'Профиль можно создать после покупки билета.' });
+        prof = cleanProfile(body.profile, prof, u);
+        await db.mutateDoc('meetprofiles', String(u.id), () => prof);
+      }
+      res.json({
+        event: ready(ev) ? { title: ev.title, when: fmt(ev.at), venue: [ev.venue, ev.address].filter(Boolean).join(', ') } : null,
+        reg: r ? { st: r.st, stText: ST[r.st] || r.st, fio: r.fio || '', table: ticket ? r.table : '', code: ticket ? r.code : '' } : null,
+        qr: ticket && r.st === 'paid' ? await QR.toDataURL(ticketUrl(r.code), { width: 480, margin: 1 }) : '',
+        order: r && r.food ? { st: r.food.st, items: r.food.items, total: r.food.total } : null, foodOpen: foodOpen(ev),
+        profile: prof || { name: (r && r.fio) || [u.first_name, u.last_name].filter(Boolean).join(' '), show: true, fresh: true },
+        bot: botName(),
+      });
+    } catch (e) { next(e); }
+  });
+  // the participants: profiles of this meeting's guests who agreed to be seen, shown only to the other guests
+  app.post('/meet/api/people', limiter(60, 60000), express.json({ limit: '8kb' }), async (req, res, next) => {
+    try {
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const u = auth.checkInitData(String(body.initData || ''));
+      if (!u) return res.status(403).json({ error: 'forbidden' });
+      const ev = await meeting(); if (!ready(ev)) return res.json({ people: [], allowed: false });
+      const list = (await regsOf(ev)).filter((r) => ['paid', 'came'].includes(r.st));
+      const mine = list.some((r) => r.tg === String(u.id)) || await isAdmin(u);
+      if (!mine) return res.json({ people: [], allowed: false, count: list.length });
+      const profs = new Map((await db.listDocs('meetprofiles')).map((d) => [d.id, d.data]));
+      const people = list.map((r) => [r, profs.get(r.tg)]).filter(([, p]) => p && p.show && p.name)
+        .map(([r, p]) => ({ name: p.name, role: p.role, about: p.about, services: p.services, offer: p.offer, links: p.links, photo: p.photo, nick: r.nick || '', table: r.table || '', me: r.tg === String(u.id) }));
+      res.json({ people, allowed: true, count: list.length });
+    } catch (e) { next(e); }
+  });
   app.get('/meet/menu', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(__dirname, '..', 'public', 'meet-menu.html')); });
   app.post('/meet/api/menu', limiter(60, 60000), express.json({ limit: '16kb' }), async (req, res, next) => {
     try {
@@ -503,7 +569,10 @@ function routes(app, limiter) {
     try {
       const body = req.body && typeof req.body === 'object' ? req.body : {};
       const u = auth.checkInitData(String(body.initData || ''));
-      if (!u || !(await isAdmin(u))) return res.status(403).json({ error: 'forbidden' });
+      // an admin's speakers, or a guest's own photo for the profile
+      let may = u && await isAdmin(u);
+      if (u && !may) { const ev = await meeting(); const r = ready(ev) ? await getReg(ev, u.id) : null; may = !!(r && ['paid', 'came'].includes(r.st)) || !!(await db.getDoc('meetprofiles', String(u.id))); }
+      if (!may) return res.status(403).json({ error: 'forbidden' });
       const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(body.data || ''));
       const buf = m ? Buffer.from(m[1], 'base64') : null;
       if (!buf || buf.length < 100 || buf.length > 600000 || buf[0] !== 0xff || buf[1] !== 0xd8) return res.status(400).json({ error: 'bad_image' });
@@ -554,7 +623,7 @@ async function handleMessage(m) {
     if (/^\/meet_(setup|list|door|in|send|seats|reset|admin|help|food)\b/i.test(text)) return adminCommand(m, ev);
   }
   if (/^\/meet_cancel\b/i.test(text)) return cancel(m.from, ev);
-  if (/^\/(start\s+meet|meet)\b/i.test(text)) { await setSt(m.chat.id, {}); if (admin) await say(m.chat.id, 'Вы администратор встреч: оплаты будут приходить сюда. Команды: /meet_help'); return welcome(m.chat.id, ev); }
+  if (/^\/(start\s+meet|meet)\b/i.test(text)) { await setSt(m.chat.id, {}); await meetMenuButton(m.chat.id, m.from); if (admin) await say(m.chat.id, 'Вы администратор встреч: оплаты будут приходить сюда. Команды: /meet_help'); return welcome(m.chat.id, ev); }
   if (/^\/meet_/i.test(text)) return say(m.chat.id, admin ? 'Команды: /meet_help' : 'Ближайшая встреча: /meet');
   const st = await getSt(m.from.id);
   if (st.step === 'ask' && text) {
