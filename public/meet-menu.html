@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Меню встречи</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+/* The menu of a club meeting (src/meetbot.js): a guest with a ticket pre-orders until 17:00, the dish waits at the table. */
+:root{--bg:#f6edcc;--ink:#1d1a16;--soft:#5a5247;--bl:#9cb6de;--ye:#f2d14b;--card:#fffaf0;color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Onest,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+h1,h2,h3,p{margin:0}
+button{font:inherit;color:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:18px 16px;display:flex;flex-direction:column;gap:22px}
+.hero{background:#fff;border:1.5px solid var(--ink);border-radius:24px;padding:20px 18px;display:flex;flex-direction:column;gap:10px}
+.hero small{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+h1{font-size:30px;line-height:1.1;font-weight:800}
+.hero p{font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--ink);border-radius:99px;padding:5px 12px;font-weight:700;font-size:14px;background:var(--card)}
+.chip.y{background:var(--ink);color:var(--bg)}
+.note{background:var(--bl);border:1.5px solid var(--ink);border-radius:16px;padding:12px 14px;font-weight:600}
+.cats{position:sticky;top:0;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:10px 16px;margin:0 -16px;background:var(--bg);scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cats button{flex:none;border:1.5px solid var(--ink);border-radius:99px;background:#fff;padding:7px 14px;font-weight:700;font-size:14px;cursor:pointer}
+.cats button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+h2{font-size:22px;font-weight:800;margin-bottom:12px;scroll-margin-top:64px}
+.sub{color:var(--soft);font-weight:500;margin:-6px 0 12px}
+/* sets: a card with a strip of the real photos of its dishes */
+.sets{display:flex;flex-direction:column;gap:14px}
+.set{background:var(--card);border:1.5px solid var(--ink);border-radius:22px;overflow:hidden}
+.strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-bottom:1.5px solid var(--ink);scrollbar-width:none;background:var(--bl)}
+.strip::-webkit-scrollbar{display:none}
+.strip figure{flex:none;width:100%;margin:0;scroll-snap-align:start;position:relative}
+.strip img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.strip figcaption{position:absolute;left:10px;bottom:10px;background:#fff;border:1.5px solid var(--ink);border-radius:99px;padding:2px 10px;font-size:13px;font-weight:700}
+.dots{display:flex;gap:5px;justify-content:center;padding:8px 0 0}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--ink);opacity:.25}
+.dots i.on{opacity:1}
+.set .in{padding:12px 16px 16px;display:flex;flex-direction:column;gap:8px}
+.set h3{font-size:20px;font-weight:800}
+.set .what{color:var(--soft);font-weight:500;font-size:15px}
+/* dishes */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.dish{background:var(--card);border:1.5px solid var(--ink);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.dish img,.dish .noimg{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border-bottom:1.5px solid var(--ink);background:var(--bl)}
+.dish .noimg{display:grid;place-items:center;font-size:34px}
+.dish .in{padding:10px 10px 12px;display:flex;flex-direction:column;gap:8px;flex:1}
+.dish b{font-size:15px;line-height:1.25;flex:1}
+.buy{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.price{font-weight:800;font-size:17px;white-space:nowrap}
+.add.round{width:38px;height:38px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center}
+.add.round svg{width:60%;height:60%}
+.add{border:1.5px solid var(--ink);border-radius:99px;background:var(--ye);font-weight:800;padding:6px 14px;cursor:pointer;min-height:38px;box-shadow:0 2px 0 var(--ink)}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:36px;height:36px;border:1.5px solid var(--ink);border-radius:50%;background:var(--ye);display:grid;place-items:center;cursor:pointer;padding:0}
+.step button svg{width:60%;height:60%}
+.step span{min-width:18px;text-align:center;font-weight:800}
+.ro .add,.ro .step{display:none}
+/* the order */
+.card{background:var(--card);border:1.5px solid var(--ink);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.card.bl{background:var(--bl)}
+.lines{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-weight:600}
+.lines li{display:flex;justify-content:space-between;gap:12px}
+.total{font-size:26px;font-weight:800}
+.row{border:1.5px solid var(--ink);border-radius:16px;background:#fff;padding:10px 12px;display:flex;align-items:center;gap:10px}
+.row div{flex:1;min-width:0}
+.row small{display:block;color:var(--soft);font-size:13px;font-weight:600}
+.row b{display:block;font-size:17px;word-break:break-all}
+.row button{flex:none;border:1.5px solid var(--ink);border-radius:99px;background:var(--ye);font-weight:700;font-size:14px;padding:8px 12px;cursor:pointer}
+.row button.ok{background:#fff}
+.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-weight:500}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:9;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+.bar button{display:block;width:100%;max-width:608px;margin:0 auto;border:1.5px solid var(--ink);border-radius:99px;background:var(--ink);color:var(--bg);font-weight:700;font-size:17px;padding:15px;cursor:pointer}
+.bar button:disabled{opacity:.6}
+.err{color:#a3261b;font-weight:700}
+.empty{text-align:center;padding:40px 10px;font-weight:600}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="empty">Загружаю меню…</p></div>
+<div class="bar" id="bar" hidden><button type="button" id="go"></button></div>
+<script>
+(function () {
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#f6edcc'); tg.setBackgroundColor('#f6edcc'); } catch (e) {} }
+  var initData = (tg && tg.initData) || '';
+  var app = document.getElementById('app'), bar = document.getElementById('bar'), go = document.getElementById('go');
+  var D = null, cart = {}, price = {}, names = {}, view = 'menu';
+  var PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+  var MINUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12h14"/></svg>';
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function haptic() { if (tg && tg.HapticFeedback) try { tg.HapticFeedback.selectionChanged(); } catch (e) {} }
+  function api(body) { return fetch('/meet/api/menu', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ initData: initData }, body || {})) }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Ошибка'); return j; }); }); }
+  function copyRow(label, value) {
+    var r = el('div', 'row'), d = el('div'); d.appendChild(el('small', '', label)); d.appendChild(el('b', '', value)); r.appendChild(d);
+    var b = el('button', '', 'Копировать'); b.type = 'button';
+    b.onclick = function () {
+      var done = function () { b.textContent = 'Скопировано'; b.className = 'ok'; setTimeout(function () { b.textContent = 'Копировать'; b.className = ''; }, 1800); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(value).then(done, done); else done();
+    };
+    r.appendChild(b); return r;
+  }
+  var canOrder = function () { return D.ticket && D.open && !(D.order && (D.order.st === 'review' || D.order.st === 'paid')); };
+  function sum() { var s = 0, n = 0; Object.keys(cart).forEach(function (k) { s += cart[k] * price[k]; n += cart[k]; }); return { s: s, n: n }; }
+  function buyBox(id, small) {
+    var box = el('div', 'buy-ctl'), draw = function () {
+      box.innerHTML = '';
+      if (!cart[id]) { var a = el('button', small ? 'add round' : 'add', small ? null : 'Добавить'); a.type = 'button'; if (small) { a.innerHTML = PLUS; a.setAttribute('aria-label', 'Добавить'); } a.onclick = function () { cart[id] = 1; haptic(); draw(); drawBar(); }; box.appendChild(a); return; }
+      var s = el('div', 'step'), m = el('button'), p = el('button'); m.type = p.type = 'button'; m.innerHTML = MINUS; p.innerHTML = PLUS; m.setAttribute('aria-label', 'Меньше'); p.setAttribute('aria-label', 'Больше');
+      m.onclick = function () { cart[id]--; if (cart[id] <= 0) delete cart[id]; haptic(); draw(); drawBar(); };
+      p.onclick = function () { if (cart[id] < 20) cart[id]++; haptic(); draw(); drawBar(); };
+      s.appendChild(m); s.appendChild(el('span', '', String(cart[id]))); s.appendChild(p); box.appendChild(s);
+    };
+    draw(); return box;
+  }
+  function drawBar() {
+    if (view === 'order') { bar.hidden = false; go.disabled = false; go.textContent = '↩ Вернуться в бот'; go.onclick = function () { if (tg && tg.close) tg.close(); else if (D.bot) location.href = 'https://t.me/' + D.bot + '?start=meet'; }; return; }
+    if (!canOrder()) { bar.hidden = !(D.order); go.textContent = 'Мой заказ'; go.onclick = function () { view = 'order'; draw(); }; return; }
+    var t = sum(); bar.hidden = !t.n; go.disabled = false;
+    go.textContent = 'Заказать · ' + t.n + ' шт. · ' + t.s + ' ₾';
+    go.onclick = function () {
+      go.disabled = true; go.textContent = 'Отправляю…';
+      api({ items: cart }).then(function (j) { D = j; cart = {}; view = 'order'; draw(); window.scrollTo(0, 0); })
+        .catch(function (e) { go.disabled = false; drawBar(); alertMsg(e.message); });
+    };
+  }
+  function alertMsg(t) { if (tg && tg.showAlert) try { tg.showAlert(t); return; } catch (e) {} var p = document.getElementById('msg'); if (p) p.textContent = t; }
+  function hero() {
+    var h = el('header', 'hero'); h.appendChild(el('small', '', 'Business Club · меню вечера')); h.appendChild(el('h1', '', 'Твоё блюдо уже ждёт'));
+    h.appendChild(el('p', '', D.open ? 'Закажи ужин заранее: кухня приготовит его к началу, и он будет на твоём столе, когда ты придёшь. Без очереди и ожидания.' : 'Меню ресторана на вечер встречи.'));
+    var ch = el('div', 'chips');
+    if (D.ticket && D.table) ch.appendChild(el('span', 'chip y', 'Стол № ' + D.table));
+    if (D.until) ch.appendChild(el('span', 'chip', D.open ? 'Предзаказ до ' + D.until : 'Предзаказ закрыт'));
+    if (ch.children.length) h.appendChild(ch);
+    if (!D.ticket && D.open) h.appendChild(el('p', 'note', 'Заказать можно после покупки билета: откройте меню из бота по кнопке под QR-билетом.'));
+    else if (!D.open) h.appendChild(el('p', 'note', 'Предзаказ закрыт в 17:00. На месте заказывайте у официанта.'));
+    var m = el('p', 'err'); m.id = 'msg'; h.appendChild(m);
+    return h;
+  }
+  function setCard(s) {
+    var c = el('article', 'set'), strip = el('div', 'strip'), dots = el('div', 'dots');
+    s.parts.forEach(function (p, i) {
+      var f = el('figure'); if (p.img) { var im = el('img'); im.src = p.img; im.alt = p.name; im.loading = 'lazy'; f.appendChild(im); }
+      f.appendChild(el('figcaption', '', p.name)); strip.appendChild(f); dots.appendChild(el('i', i ? '' : 'on'));
+    });
+    strip.addEventListener('scroll', function () { var i = Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth)); [].forEach.call(dots.children, function (d, k) { d.className = k === i ? 'on' : ''; }); }, { passive: true });
+    c.appendChild(strip);
+    var i = el('div', 'in'); if (s.parts.length > 1) i.appendChild(dots);
+    i.appendChild(el('h3', '', s.name)); i.appendChild(el('p', 'what', s.parts.map(function (p) { return p.name; }).join(' + ')));
+    var b = el('div', 'buy'); b.appendChild(el('span', 'price', s.price + ' ₾')); if (canOrder()) b.appendChild(buyBox(s.id)); i.appendChild(b);
+    c.appendChild(i); return c;
+  }
+  function dishCard(d) {
+    var c = el('article', 'dish');
+    if (d.img) { var im = el('img'); im.src = d.img; im.alt = d.name; im.loading = 'lazy'; c.appendChild(im); } else c.appendChild(el('div', 'noimg', '🍽'));
+    var i = el('div', 'in'); i.appendChild(el('b', '', d.name));
+    var b = el('div', 'buy'); b.appendChild(el('span', 'price', d.price + ' ₾')); if (canOrder()) b.appendChild(buyBox(d.id, true)); i.appendChild(b);
+    c.appendChild(i); return c;
+  }
+  function drawMenu() {
+    app.appendChild(hero());
+    if (D.order && !canOrder() && D.ticket) { var o = el('button', 'add', 'Мой заказ: ' + D.order.total + ' ₾ →'); o.type = 'button'; o.onclick = function () { view = 'order'; draw(); }; app.appendChild(o); }
+    var cats = el('nav', 'cats'), secs = [];
+    var all = [{ id: 'sets', title: 'Клубные сеты' }].concat(D.menu.cats);
+    all.forEach(function (c, i) {
+      var b = el('button', '', c.title); b.type = 'button'; b.setAttribute('aria-pressed', i ? 'false' : 'true');
+      b.onclick = function () { var s = document.getElementById('cat-' + c.id); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+      cats.appendChild(b);
+    });
+    app.appendChild(cats);
+    var ss = el('section'); var h = el('h2', '', 'Клубные сеты'); h.id = 'cat-sets'; ss.appendChild(h);
+    ss.appendChild(el('p', 'sub', 'Готовый ужин по клубной цене. Листайте фото, чтобы увидеть каждое блюдо.'));
+    var sl = el('div', 'sets'); D.menu.sets.forEach(function (s) { sl.appendChild(setCard(s)); }); ss.appendChild(sl); app.appendChild(ss); secs.push(h);
+    D.menu.cats.forEach(function (c) {
+      var s = el('section'); var t = el('h2', '', c.title); t.id = 'cat-' + c.id; s.appendChild(t);
+      var g = el('div', 'grid'); c.items.forEach(function (d) { g.appendChild(dishCard(d)); }); s.appendChild(g); app.appendChild(s); secs.push(t);
+    });
+    // the chip of the section on screen lights up
+    window.onscroll = function () {
+      var cur = 0; secs.forEach(function (s, i) { if (s.getBoundingClientRect().top < 120) cur = i; });
+      [].forEach.call(cats.children, function (b, i) { var on = i === cur; if ((b.getAttribute('aria-pressed') === 'true') !== on) { b.setAttribute('aria-pressed', on ? 'true' : 'false'); if (on) cats.scrollTo({ left: b.offsetLeft - 16, behavior: 'smooth' }); } });
+    };
+  }
+  function drawOrder() {
+    var o = D.order;
+    var h = el('header', 'hero'); h.appendChild(el('small', '', 'Предзаказ · стол № ' + D.table));
+    h.appendChild(el('h1', '', o.st === 'paid' ? 'Твоё блюдо уже ждёт' : o.st === 'review' ? 'Проверяем оплату' : 'Осталось оплатить'));
+    h.appendChild(el('p', '', o.st === 'paid' ? 'Оплата получена, заказ на кухне. Его подадут на твой стол к началу встречи.' : o.st === 'review' ? 'Скриншот у ресторана. Как только подтвердят, заказ уйдёт на кухню, и бот напишет тебе.' : 'Переведи сумму ресторану и пришли скриншот в бот. Заказ уйдёт на кухню после подтверждения.'));
+    app.appendChild(h);
+    var c = el('section', 'card'); c.appendChild(el('h2', '', 'Заказ'));
+    var ul = el('ul', 'lines'); o.items.forEach(function (x) { var li = el('li'); li.appendChild(el('span', '', x[1] + (x[2] > 1 ? ' × ' + x[2] : ''))); li.appendChild(el('span', '', x[2] * x[3] + ' ₾')); ul.appendChild(li); });
+    c.appendChild(ul); c.appendChild(el('div', 'total', 'Итого ' + o.total + ' ₾')); app.appendChild(c);
+    if (o.st === 'pay') {
+      var p = el('section', 'card bl'); p.appendChild(el('h2', '', 'Оплата ресторану'));
+      if (D.card) p.appendChild(copyRow('Карта ресторана', D.card)); else p.appendChild(el('p', '', 'Реквизиты ресторана пришлёт менеджер в боте.'));
+      var st = el('ol', 'steps'); ['Переведи ' + o.total + ' ₾ на карту ресторана', 'Вернись в бот и пришли скриншот перевода', 'После подтверждения заказ уйдёт на кухню'].forEach(function (t) { st.appendChild(el('li', '', t)); });
+      p.appendChild(st); p.appendChild(el('p', '', 'Это оплата ресторану, отдельно от билета клуба.'));
+      app.appendChild(p);
+    }
+    if (canOrder()) { var b = el('button', 'add', '← Изменить заказ'); b.type = 'button'; b.onclick = function () { view = 'menu'; o.items.forEach(function (x) { cart[x[0]] = x[2]; }); draw(); }; app.appendChild(b); }
+    else { var m = el('button', 'add', '← Всё меню'); m.type = 'button'; m.onclick = function () { view = 'menu'; draw(); }; app.appendChild(m); }
+  }
+  function draw() {
+    app.innerHTML = ''; window.onscroll = null;
+    D.menu.sets.forEach(function (s) { price[s.id] = s.price; names[s.id] = s.name; });
+    D.menu.cats.forEach(function (c) { c.items.forEach(function (d) { price[d.id] = d.price; names[d.id] = d.name; }); });
+    if (view === 'order' && D.order) drawOrder(); else { view = 'menu'; app.classList.toggle('ro', !canOrder()); drawMenu(); }
+    drawBar();
+  }
+  api().then(function (j) { D = j; if (D.order && D.ticket && (D.order.st !== 'pay' || location.hash === '#order')) view = 'order'; draw(); })
+    .catch(function () { app.innerHTML = ''; app.appendChild(el('p', 'empty', 'Нет связи с сервером. Попробуйте ещё раз.')); });
+})();
+</script>
+</body>
+</html>
