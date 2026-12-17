@@ -4300,3 +4300,64 @@ test('a trip: «/trip» under a .json file makes the project, events in the zone
   assert.equal((await call('GET', '/api/db/events', { token: ownerToken })).json.docs.filter((e) => e.data.project === p.id).length, 2);
   assert.equal((await call('GET', '/api/db/tasks', { token: ownerToken })).json.docs.find((x) => x.id === task.id).data.status, 'done');
 });
+
+test('a club meetup in the same bot: setup, a guest pays by screenshot, the organizer confirms, the QR ticket lets in once', async () => {
+  const GUEST = { id: 777301, first_name: 'Гия', username: 'gia_guest' };
+  const at = new Date(Date.now() + 7 * 86400e3 + 4 * 3600e3);
+  const p2 = (x) => String(x).padStart(2, '0');
+  await update(msg(OWNER, { text: '/start' }));   // the owner is known to the bot
+  const when = p2(at.getUTCDate()) + '.' + p2(at.getUTCMonth() + 1) + '.' + at.getUTCFullYear() + ' 18:00';
+  await update(msg(OWNER, { text: '/meet_setup\nНазвание: Форум нетворкинг пати\nДата: ' + when + '\nМесто: Music Lab\nМест: 2\nЦена: 35\nРеквизиты: TBC 0000, Клуб\nСпикеры: Анна — продажи; Давид — маркетинг' }));
+  assert.match(lastSay().params.text, /Встреча настроена[\s\S]*t\.me\/prooloog_test_bot\?start=meet/);
+  // a stranger who is not an admin cannot set a meeting up
+  await update(msg(EVE, { text: '/meet_setup\nНазвание: Чужая' }));
+  assert.doesNotMatch(lastSay().params.text, /настроена/);
+
+  await update(msg(GUEST, { text: '/start meet' }));
+  assert.match(lastSay().params.text, /Форум нетворкинг пати/);
+  await update(tap(GUEST, 'm:reg'));
+  assert.match(lastSay().params.text, /35 ₾[\s\S]*TBC 0000/);
+  await update(msg(GUEST, { text: 'вот' }));
+  assert.match(lastSay().params.text, /скриншот/);
+  await update(msg(GUEST, { photo: [{ file_id: 'SHOT1' }, { file_id: 'SHOT1BIG' }] }));
+  await update(msg(GUEST, { text: 'Беридзе Гия' }));
+  let n = tgCalls.length;
+  await update(msg(GUEST, { contact: { phone_number: '995555123456', user_id: GUEST.id } }));
+  const toOwner = sinceMark(n, 'sendPhoto').find((c) => String(c.params.chat_id) === String(OWNER.id));
+  assert.ok(toOwner, 'the organizer gets the screenshot');
+  assert.equal(toOwner.params.photo, 'SHOT1BIG');
+  assert.match(toOwner.params.caption, /Беридзе Гия[\s\S]*\+995555123456/);
+
+  // only an admin can confirm
+  await update(tap(EVE, 'm:ok:' + GUEST.id));
+  await update(tap(OWNER, 'm:ok:' + GUEST.id));
+  assert.match(lastSay().params.text, /Вы зарегистрированы[\s\S]*Условия участия/);
+  n = tgCalls.length;
+  await update(tap(GUEST, 'm:agree'));
+  const ticket = sinceMark(n, 'sendPhoto').find((c) => c.params.multipart);
+  assert.ok(ticket, 'the guest gets a QR picture');
+  assert.equal(String(ticket.params.chat_id), String(GUEST.id));
+  // the stand-in keeps only the caption's first line: the code is read from the list instead
+  await update(msg(OWNER, { text: '/meet_list' }));
+  assert.match(lastSay().params.text, /оплатили 1\/2[\s\S]*Беридзе Гия @gia_guest \+995555123456 · стол 1/);
+  const reg = (await require('../src/db').listDocs('meetregs')).find((d) => d.id.endsWith(':' + GUEST.id));
+  const code = reg.data.code;
+  assert.match(code, /^BC-[A-Z0-9]{7}$/);
+
+  // the door: without the door's cookie the link only shows the ticket; with it the first scan lets in, the second does not
+  const plain = await call('GET', '/meet/t/' + code);
+  assert.match(plain.text, /Покажите этот QR/);
+  assert.equal((await call('GET', '/meet/door/wrong')).status, 404);
+  const door = await fetch(BASE + '/meet/door/' + require('../src/meetbot').doorKey());
+  const cookie = door.headers.get('set-cookie').split(';')[0];
+  assert.match((await call('GET', '/meet/t/' + code, { headers: { cookie } })).text, /Добро пожаловать|Беридзе/);
+  assert.match((await call('GET', '/meet/t/' + code, { headers: { cookie } })).text, /уже использован/);
+
+  await update(msg(OWNER, { text: '/meet_list' }));
+  assert.match(lastSay().params.text, /Пришли \(1\)/);
+  await update(msg(OWNER, { text: '/meet_reset да' }));
+  assert.match(lastSay().params.text, /Удалено регистраций: 1/);
+  // an ordinary message from someone outside a meeting's dialog still goes to the Prooloog bot
+  await update(msg(GUEST, { text: 'привет' }));
+  assert.doesNotMatch(lastSay().params.text, /Форум нетворкинг/);
+});

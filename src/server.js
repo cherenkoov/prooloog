@@ -28,6 +28,7 @@ const notes = require('./notes');
 const offer = require('./offer');
 const pmap = require('./map');
 const kit = require('./kit');
+const meet = require('./meetbot');
 const desk = require('./desk');
 const ipath = require('./path');
 
@@ -119,6 +120,8 @@ function build() {
   });
   // A kit a team publishes from: a page with texts to copy, files to download and a plan the team marks (src/kit.js).
   kit.routes(app, limiter);
+  // the club meetup: the QR ticket a guest shows and the door that checks it in (src/meetbot.js)
+  meet.routes(app, limiter);
   // the desk of a project: the people of its team form and the tasks of that work, for those who run it
   desk.routes(app, limiter, () => bot.name());
   // the path of an intern: steps that open one by one, cards with a price, a calendar, for the intern and the mentor
@@ -646,8 +649,8 @@ async function start() {
   remind.use({ bot: () => bot.name(), also: () => offer.sendDue() });
   notes.use({ bot: () => bot.name() });
   asks.start();
-  if (process.env.REMINDERS !== '0') remind.start();
-  const stop = async () => { remind.stop(); asks.stop(); await journal.stop(); hub.closeAll(); server.close(); await db.close(); };
+  if (process.env.REMINDERS !== '0') { remind.start(); meet.start(); }
+  const stop = async () => { remind.stop(); meet.stop(); asks.stop(); await journal.stop(); hub.closeAll(); server.close(); await db.close(); };
   return { app, server, stop };
 }
 
