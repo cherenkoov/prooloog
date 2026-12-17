@@ -251,7 +251,35 @@ function linesOf(f) {
   return out.join('\n');
 }
 
+// What the restaurant answered, for the food of the meetings: gathered by an admin on the last screen of the instruction.
+const SETS = [['light', 'Лёгкий', 45], ['veg', 'Вегетарианский', 45], ['geo', 'Грузинский', 60], ['big', 'Сытный', 70], ['table4', 'На стол из 4 человек', 190]];
+function foodOf(f, by) {
+  const one = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n || 200);
+  const sets = {}; for (const [k] of SETS) { const v = +((f.sets || {})[k]); if (v > 0 && v < 10000) sets[k] = Math.round(v); }
+  return { card: one(f.card, 300), confirm: one(f.confirm, 60).replace(/^@?/, f.confirm ? '@' : ''), kitchen: one(f.kitchen, 200), setsOk: ['yes', 'no', 'changed'].includes(f.setsOk) ? f.setsOk : '', sets, share: one(f.share, 40), note: one(f.note, 600), by, at: Date.now() };
+}
+function foodText(d) {
+  const ok = { yes: 'согласны', no: 'не согласны', changed: 'согласны с изменениями' }[d.setsOk] || '—';
+  return `🍽 Данные ресторана для заказа еды (заполнил ${d.by}):\n\nКарта ресторана: ${d.card || '—'}\nПодтверждает оплату: ${d.confirm || '—'}\nЗаказы отправлять: ${d.kitchen || '—'}\nСеты и цены: ${ok}\n` +
+    SETS.map(([k, n, p]) => `• ${n}: ${d.sets[k] || p} ₾`).join('\n') + `\nПроцент клуба: ${d.share || '—'}` + (d.note ? `\nКомментарий: ${d.note}` : '');
+}
+
 function routes(app, limiter) {
+  app.post('/meet/api/food', limiter(30, 60000), express.json({ limit: '32kb' }), async (req, res, next) => {
+    try {
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const u = auth.checkInitData(String(body.initData || ''));
+      if (!u || !(await isAdmin(u))) return res.status(403).json({ error: 'forbidden' });
+      if (!body.fields || typeof body.fields !== 'object') return res.json({ food: (await db.kvGet('meet:food')) || null, sets: SETS });
+      const d = foodOf(body.fields, u.username ? '@' + u.username : [u.first_name, u.last_name].filter(Boolean).join(' '));
+      await db.kvSet('meet:food', d);
+      // the owner and the other admins hear of it, the one who filled it in sees it too
+      const chats = new Set((await adminChats()).map(String)); chats.add(String(u.id));
+      const owner = await auth.ownerId(); if (owner) chats.add(String(owner));
+      for (const c of chats) await say(c, foodText(d)).catch((e) => console.warn('[meetbot] food not told:', e.message));
+      res.json({ ok: true });
+    } catch (e) { next(e); }
+  });
   // the form of a meeting, opened from /meet_setup inside Telegram; only an admin of meetings reads or saves it
   app.get('/meet/setup', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(__dirname, '..', 'public', 'meet-setup.html')); });
   app.post('/meet/api/setup', limiter(30, 60000), express.json({ limit: '32kb' }), async (req, res, next) => {

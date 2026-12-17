@@ -4379,6 +4379,12 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   assert.match(lastSay().params.text, /start=kit_meet-admin/);
   await update(msg(GUEST, { text: '/start kit_meet-admin' }));
   assert.match(JSON.stringify(lastSay().params.reply_markup), /\/kit\/meet-admin/);
+  // the restaurant's answers from the instruction: only an admin saves them, the owner hears of them
+  assert.equal((await call('POST', '/meet/api/food', { json: { initData: initData(EVE), fields: { card: 'x' } } })).status, 403);
+  n = tgCalls.length;
+  assert.equal((await call('POST', '/meet/api/food', { json: { initData: initData(OWNER), fields: { card: 'TBC 1111, Music Lab', confirm: 'musiclab_cash', setsOk: 'changed', sets: { geo: '65' }, share: '10%' } } })).json.ok, true);
+  assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(OWNER.id)).params.text, /TBC 1111[\s\S]*@musiclab_cash[\s\S]*Грузинский: 65 ₾[\s\S]*Сытный: 70 ₾[\s\S]*10%/);
+  assert.equal((await call('POST', '/meet/api/food', { json: { initData: initData(OWNER) } })).json.food.sets.geo, 65);
   await update(msg(OWNER, { text: '/meet_reset да' }));
   assert.match(lastSay().params.text, /Удалено регистраций: 1/);
   // an ordinary message from someone outside a meeting's dialog still goes to the Prooloog bot

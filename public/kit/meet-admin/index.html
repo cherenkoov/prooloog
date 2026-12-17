@@ -38,7 +38,19 @@ pre{position:relative;margin:0;background:var(--ink);color:#f6edcc;border-radius
 .check li{list-style:none;margin-left:-22px;padding-left:30px;position:relative}
 .check li:before{content:"";position:absolute;left:0;top:3px;width:18px;height:18px;border:1.5px solid var(--ink);border-radius:5px;background:var(--card)}
 .note{color:var(--soft);font-size:15px}
-.go{display:block;margin-top:14px;text-align:center;text-decoration:none;border:1.5px solid var(--ink);border-radius:99px;background:var(--ink);color:var(--bg);font-weight:700;font-size:17px;padding:14px}
+.ff{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.ff label{display:flex;flex-direction:column;gap:5px;font-weight:600;font-size:14.5px;min-width:0}
+.ff label em{font-style:normal;font-weight:400;color:var(--soft);font-size:13.5px}
+.ff input,.ff textarea{width:100%;font:16px/1.4 Onest,system-ui,sans-serif;color:var(--ink);background:#fff;border:1.5px solid var(--ink);border-radius:12px;padding:10px 12px;outline:none;-webkit-appearance:none;appearance:none}
+.ff textarea{min-height:70px;resize:vertical}
+.ff fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ff legend{font-weight:600;font-size:14.5px;margin-bottom:6px;padding:0}
+.ff label.r{flex-direction:row;align-items:center;gap:10px;font-weight:500}
+.ff label.r input{width:20px;height:20px;padding:0;border-radius:50%;flex:none;-webkit-appearance:radio;appearance:auto;accent-color:var(--ink)}
+.sets{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fmsg{border:1.5px solid var(--ink);border-radius:14px;padding:12px 14px;font-weight:600;background:var(--mi)}
+.fmsg.bad{background:var(--or)}
+.go{display:block;width:100%;font-family:inherit;cursor:pointer;margin-top:14px;text-align:center;text-decoration:none;border:1.5px solid var(--ink);border-radius:99px;background:var(--ink);color:var(--bg);font-weight:700;font-size:17px;padding:14px}
 /* screens: one card at a time, the hero only on the first */
 body.paged{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 body.paged .wrap>section,body.paged .wrap>header{display:none}
@@ -125,16 +137,30 @@ body.paged .wrap>.on{display:block}
 </section>
 
 <section class="card ye">
-  <h2><i>7</i>Что узнать у ресторана</h2>
-  <p>Еда оплачивается ресторану отдельно от билета. Чтобы бот принимал предзаказ до 17:00, нужно узнать у Music Lab:</p>
-  <ul class="check">
-    <li>Реквизиты карты ресторана для оплаты еды.</li>
-    <li>Кто в ресторане подтверждает оплату еды: ник в Telegram.</li>
-    <li>Куда отправлять заказы: чат кухни или конкретный повар (ник).</li>
-    <li>Согласны ли на сеты и цены: Лёгкий 45 ₾, Вегетарианский 45 ₾, Грузинский 60 ₾, Сытный 70 ₾, на стол из 4 человек 190 ₾.</li>
-    <li>Какой процент получает клуб с заказов (в ТЗ 10–15%).</li>
-  </ul>
-  <p>Пока этих данных нет, еду на встрече заказываем как обычно, на месте.</p>
+  <h2><i>7</i>Данные ресторана</h2>
+  <p>Еда оплачивается ресторану отдельно от билета. Чтобы бот принимал предзаказ до 17:00, узнайте у Music Lab и заполните здесь. Ответы сразу придут Николаю, можно заполнить не всё и дополнить позже.</p>
+  <form id="food" class="ff">
+    <label>Реквизиты карты ресторана<em>Банк, номер карты, получатель</em><textarea name="card" maxlength="300"></textarea></label>
+    <label>Кто подтверждает оплату еды<em>Ник в Telegram</em><input name="confirm" maxlength="60" placeholder="@nick"></label>
+    <label>Куда отправлять заказы<em>Чат кухни или ник повара</em><input name="kitchen" maxlength="200" placeholder="чат «Кухня Music Lab» или @nick"></label>
+    <fieldset><legend>Согласны на сеты и цены?</legend>
+      <label class="r"><input type="radio" name="setsOk" value="yes"> Да, как есть</label>
+      <label class="r"><input type="radio" name="setsOk" value="changed"> Да, но с другими ценами</label>
+      <label class="r"><input type="radio" name="setsOk" value="no"> Нет</label>
+    </fieldset>
+    <div class="sets">
+      <label>Лёгкий, ₾<input name="set_light" type="number" min="1" inputmode="numeric" value="45"></label>
+      <label>Вегетарианский, ₾<input name="set_veg" type="number" min="1" inputmode="numeric" value="45"></label>
+      <label>Грузинский, ₾<input name="set_geo" type="number" min="1" inputmode="numeric" value="60"></label>
+      <label>Сытный, ₾<input name="set_big" type="number" min="1" inputmode="numeric" value="70"></label>
+      <label>На стол из 4 человек, ₾<input name="set_table4" type="number" min="1" inputmode="numeric" value="190"></label>
+    </div>
+    <label>Процент клуба с заказов<em>В ТЗ 10–15%</em><input name="share" maxlength="40" placeholder="10%"></label>
+    <label>Комментарий<textarea name="note" maxlength="600" placeholder="Что ещё сказал ресторан"></textarea></label>
+    <button type="button" id="foodSave" class="go">Отправить Николаю</button>
+    <div id="foodMsg" class="fmsg" hidden></div>
+  </form>
+  <p class="note">Пока этих данных нет, еду на встрече заказываем как обычно, на месте.</p>
 </section>
 
 <section class="card mi">
@@ -169,6 +195,35 @@ body.paged .wrap>.on{display:block}
   bk.onclick = function () { go(at - 1); }; fw.onclick = function () { go(at + 1); };
   if (tg && tg.BackButton) { try { tg.BackButton.onClick(function () { go(at - 1); }); } catch (e) {} }
   go(0);
+
+  // the restaurant's answers: loaded and saved for an admin of meetings, inside Telegram
+  var ff = document.getElementById('food'), fmsg = document.getElementById('foodMsg'), fbtn = document.getElementById('foodSave');
+  var initData = tg && tg.initData || '';
+  var KEYS = ['light', 'veg', 'geo', 'big', 'table4'];
+  function say(t, bad) { fmsg.hidden = false; fmsg.className = 'fmsg' + (bad ? ' bad' : ''); fmsg.textContent = t; }
+  function post(body) {
+    body.initData = initData;
+    return fetch('/meet/api/food', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json().then(function (j) { j.status = r.status; return j; }); });
+  }
+  if (initData) post({}).then(function (j) {
+    var d = j.food; if (!d) return;
+    ['card', 'confirm', 'kitchen', 'share', 'note'].forEach(function (k) { if (d[k]) ff.elements[k].value = d[k]; });
+    if (d.setsOk) { var r = ff.querySelector('input[name=setsOk][value=' + d.setsOk + ']'); if (r) r.checked = true; }
+    KEYS.forEach(function (k) { if (d.sets && d.sets[k]) ff.elements['set_' + k].value = d.sets[k]; });
+  }).catch(function () {});
+  fbtn.onclick = function () {
+    if (!initData) return say('Откройте инструкцию из бота, тогда ответы сохранятся.', true);
+    var f = { card: ff.elements.card.value, confirm: ff.elements.confirm.value, kitchen: ff.elements.kitchen.value, share: ff.elements.share.value, note: ff.elements.note.value, sets: {} };
+    var r = ff.querySelector('input[name=setsOk]:checked'); f.setsOk = r ? r.value : '';
+    KEYS.forEach(function (k) { f.sets[k] = ff.elements['set_' + k].value; });
+    fbtn.disabled = true; fbtn.textContent = 'Отправляю…';
+    post({ fields: f }).then(function (j) {
+      fbtn.disabled = false; fbtn.textContent = 'Отправить Николаю';
+      if (j.status === 403) return say('Сохранять могут только администраторы встреч: попросите Николая отправить боту /meet_admin @ваш_ник.', true);
+      if (!j.ok) return say('Не сохранилось. Попробуйте ещё раз.', true);
+      say('Готово! Ответы сохранены и отправлены в бот Николаю. Можно дополнить и отправить ещё раз.');
+    }).catch(function () { fbtn.disabled = false; fbtn.textContent = 'Отправить Николаю'; say('Нет связи с сервером. Попробуйте ещё раз.', true); });
+  };
 })();
 </script>
 </body>
