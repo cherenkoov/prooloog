@@ -53,7 +53,8 @@ input[type=date],input[type=time]{min-width:0;max-width:100%}
 .pt .mv{border:1.5px solid var(--ink);border-radius:50%;width:34px;height:34px;background:var(--ye);cursor:pointer;padding:0;color:var(--ink)}
 /* the icons: drawn, so they sit exactly in the middle of the circle and fill most of it */
 .pt .mv,.pt .x{display:grid;place-items:center}
-.pt .mv svg,.pt .x svg{overflow:visible;width:66%;height:66%;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;display:block}
+.pt .x svg{width:52%!important;height:52%!important}
+.pt .mv svg,.pt .x svg{overflow:visible;width:66%;height:66%;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;display:block}
 .pt .mv:disabled{opacity:.3;cursor:default}
 .pt input{padding:10px}
 .pt .tm{font-weight:700}
@@ -174,7 +175,7 @@ input[type=date],input[type=time]{min-width:0;max-width:100%}
   function addPoint(p) {
     p = p || {};
     var d = document.createElement('div'); d.className = 'pt';
-    d.innerHTML = '<input class="tm" maxlength="40" placeholder="Время или этап: 18:00"><button type="button" class="mv up" title="Выше"><svg viewBox="4 4 16 16" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button><button type="button" class="mv dn" title="Ниже"><svg viewBox="4 4 16 16" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button><button type="button" class="x" title="Удалить пункт"><svg viewBox="5 5 14 14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><input class="tx" maxlength="200" placeholder="Что происходит">';
+    d.innerHTML = '<input class="tm" maxlength="40" placeholder="Время или этап: 18:00"><button type="button" class="mv up" title="Выше"><svg viewBox="5 7 14 10" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" class="mv dn" title="Ниже"><svg viewBox="5 7 14 10" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><button type="button" class="x" title="Удалить пункт"><svg viewBox="6 6 12 12" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button><input class="tx" maxlength="200" placeholder="Что происходит">';
     d.querySelector('.tm').value = p.time || ''; d.querySelector('.tx').value = p.text || '';
     d.querySelector('.x').onclick = function () { d.remove(); arrows(); };
     d.querySelector('.up').onclick = function () { var p = d.previousElementSibling; if (p && p.classList.contains('pt')) { ag.insertBefore(d, p); arrows(); } };
