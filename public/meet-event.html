@@ -10,7 +10,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 /* The page of a club meeting for guests (src/meetbot.js): programme, speakers, the requisites to copy. */
-:root{--bg:#f6edcc;--ink:#1d1a16;--soft:#5a5247;--or:#ffffff;--bl:#9cb6de;--ye:#ffffff;--mi:#9cb6de;--card:#fffaf0;color-scheme:light}
+:root{--bg:#f6edcc;--ink:#1d1a16;--soft:#5a5247;--or:#ffffff;--bl:#9cb6de;--ye:#f2d14b;--mi:#9cb6de;--card:#fffaf0;color-scheme:light}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
@@ -32,7 +32,7 @@ h1{font-size:30px;line-height:1.1;font-weight:800;margin:8px 0 14px}
 .chip{border:1.5px solid var(--ink);border-radius:99px;padding:5px 12px;font-weight:700;font-size:14px;background:var(--card)}
 .chip.y{background:var(--ink);color:var(--bg)}
 .card{background:var(--card);border:1.5px solid var(--ink);border-radius:22px;padding:18px}
-.card.bl{background:var(--bl)}.card.mi{background:var(--mi)}.card.ye{background:var(--ye)}
+.card.bl{background:var(--bl)}.card.mi{background:var(--mi)}.card.ye{background:#fff}
 h2{font-size:21px;font-weight:800;margin-bottom:14px}
 /* programme: a timeline */
 .tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
@@ -49,7 +49,7 @@ h2{font-size:21px;font-weight:800;margin-bottom:14px}
 .sp{background:var(--card);border:1.5px solid var(--ink);border-radius:22px;overflow:hidden}
 .sp .ph{aspect-ratio:1/1;max-height:340px;width:100%;object-fit:cover;object-position:center top;display:block;border-bottom:1.5px solid var(--ink);background:var(--bl)}
 .sp .in{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px}
-.sp .tag{align-self:flex-start;background:var(--ye);border:1.5px solid var(--ink);border-radius:99px;padding:2px 10px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.sp .tag{align-self:flex-start;background:#fff;border:1.5px solid var(--ink);border-radius:99px;padding:2px 10px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
 .sp h3{font-size:22px;font-weight:800;line-height:1.15}
 .sp .topic{font-weight:700;font-size:17px;line-height:1.3}
 .sp .about{color:var(--soft);font-size:15px}
