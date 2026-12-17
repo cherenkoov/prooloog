@@ -231,7 +231,7 @@ async function adminCommand(m, ev) {
     const list = await regsOf(ev); for (const r of list) await db.deleteDoc('meetregs', regId(ev, r.tg));
     return say(chat, `Удалено регистраций: ${list.length}.`);
   }
-  return say(chat, `Команды встреч:\n/meet_setup настроить встречу\n/meet_list гости и статусы\n/meet_door включить вход на телефоне\n/meet_in КОД отметить вход вручную\n/meet_send текст всем оплатившим\n/meet_food предзаказы еды для кухни\n/meet_seats N сколько мест\n/meet_admin @ник добавить администратора (владелец)\n/meet_reset да удалить регистрации после теста\n\nИнструкция: https://t.me/${botName()}?start=kit_meet-admin`);
+  return say(chat, `Команды встреч:\n/meet_setup настроить встречу\n/meet_list гости и статусы\n/meet_door включить вход на телефоне\n/meet_in КОД отметить вход вручную\n/meet_send текст всем оплатившим\n/meet_food предзаказы еды для кухни\n/meet_kitchen отправить в группе кухни, чтобы заказы шли туда\n/meet_seats N сколько мест\n/meet_admin @ник добавить администратора (владелец)\n/meet_reset да удалить регистрации после теста\n\nИнструкция: https://t.me/${botName()}?start=kit_meet-admin`);
 }
 
 /* ---------- the door ---------- */
@@ -362,13 +362,33 @@ async function foodTap(q, ev, chat, data) {
   if (act === 'fok') {
     await putReg(ev, id, (x) => Object.assign(x, { food: Object.assign(x.food, { st: 'paid', by, paidAt: Date.now() }) }));
     await mark('✅ Оплата есть · ' + by);
-    await toFood((c) => (String(c) === String(chat) ? Promise.resolve() : say(c, `👨‍🍳 На кухню · стол № ${r.table} · ${r.fio}\nК ${hm(ev.at)}, ${fmt(ev.at, { day: 'numeric', month: 'long' })}\n\n${orderText(r.food)}\n\nПодтвердил оплату ${by}`)));
+    const sent = await toKitchen(`🍽 ახალი შეკვეთა / New order\nმაგიდა / Table № ${r.table} · ${kitchenDate(ev)}\n\n${kitchenLines(r.food.items)}\n\n✅ გადახდილია / Paid`);
+    await toFood((c) => (String(c) === String(chat) ? Promise.resolve() : say(c, (sent ? '✅ Передано в группу кухни. ' : '⚠️ Группа кухни не подключена (/meet_kitchen в группе). ') + `👨‍🍳 На кухню · стол № ${r.table} · ${r.fio}\nК ${hm(ev.at)}, ${fmt(ev.at, { day: 'numeric', month: 'long' })}\n\n${orderText(r.food)}\n\nПодтвердил оплату ${by}`)));
     return say(id, `✅ Оплата получена! Твоё блюдо уже ждёт: заказ передан на кухню, его подадут на твой стол № ${r.table}.\n\n${orderText(r.food)}`);
   }
   await putReg(ev, id, (x) => Object.assign(x, { food: Object.assign(x.food, { st: 'pay', by }) }));
   await setSt(id, { step: 'foodshot' });
   await mark('❌ Не видим оплату · ' + by);
   return sayH(id, `Ресторан пока не видит оплату заказа на ${r.food.total} ₾. Проверьте перевод и пришлите скриншот ещё раз.\n\n${foodPayHtml((await db.kvGet('meet:food')) || {})}`);
+}
+// for the kitchen: the staff is Georgian, so every dish goes in English and Georgian
+const SET_KA = { light: ['Light', 'მსუბუქი'], veg: ['Vegetarian', 'ვეგეტარიანული'], geo: ['Georgian', 'ქართული'], big: ['Hearty', 'მაძღარი'], table4: ['For a table of 4', '4 კაციან მაგიდაზე'] };
+const kaEn = (d, ru) => (d ? [d.en, d.ka].filter(Boolean).join(' / ') : ru);
+function kitchenLines(items) {
+  return items.map(([id, ru, n]) => {
+    const m = /^set:(\w+)$/.exec(id);
+    if (!m) return `• ${kaEn(DISHES[id], ru)} × ${n}`;
+    const t = SET_KA[m[1]] || [ru, '']; const parts = (SET_DISHES[m[1]] || []).map((x) => '   – ' + kaEn(byName(x), x));
+    return `• Set «${t[0]}» / სეტი «${t[1]}» × ${n}\n${parts.join('\n')}`;
+  }).join('\n');
+}
+const kitchenDate = (ev) => `${hm(ev.at)}, ${new Date(ev.at + OFFSET * 3600e3).toISOString().slice(0, 10).split('-').reverse().join('.')}`;
+async function toKitchen(text) { const k = await db.kvGet('meet:kitchen'); if (!k || !k.chat) return false; await say(k.chat, text).catch((e) => console.warn('[meetbot] kitchen not reached:', e.message)); return true; }
+async function kitchenSummary(ev) {
+  const list = (await regsOf(ev)).filter((r) => r.food && r.food.st === 'paid');
+  if (!list.length) return toKitchen(`📋 ${kitchenDate(ev)}\nწინასწარი შეკვეთები არ არის.\nNo pre-orders.`);
+  const n = {}; list.forEach((r) => r.food.items.forEach(([id, ru, q]) => { n[id] = n[id] || [id, ru, 0]; n[id][2] += q; }));
+  return toKitchen(`📋 წინასწარი შეკვეთები / Pre-orders · ${kitchenDate(ev)}\nშეკვეთა / Orders: ${list.length}\n\nსულ / Total:\n${kitchenLines(Object.values(n))}\n\nმაგიდების მიხედვით / By table:\n${list.sort((a, b) => (+a.table || 0) - (+b.table || 0)).map((r) => `#${r.table}: ${r.food.items.map(([id, ru, q]) => (DISHES[id] ? DISHES[id].en || ru : /^set:(\w+)/.test(id) ? 'Set ' + (SET_KA[id.slice(4)] || [ru])[0] : ru) + (q > 1 ? ' × ' + q : '')).join(', ')}`).join('\n')}`);
 }
 async function foodSummary(chat, ev) {
   const list = (await regsOf(ev)).filter((r) => r.food && r.food.st === 'paid');
@@ -479,16 +499,24 @@ function routes(app, limiter) {
 
 /* ---------- updates: the Prooloog bot passes on what belongs to meetings ---------- */
 const MEET_CMD = /^\/(meet(_[a-z]+)?|start\s+meet)\b/i;
+const KITCHEN_CMD = /^\/meet_kitchen(@\w+)?(\s|$)/i;
 // Does this private message belong to a meeting's dialog? A meeting command, or the guest is in the middle of one.
 async function claims(m) {
-  if (!m || !m.chat || m.chat.type !== 'private' || !m.from || m.from.is_bot) return false;
+  if (!m || !m.chat || !m.from || m.from.is_bot) return false;
   const text = String(m.text || '').trim();
+  // the kitchen's group: an admin binds it with /meet_kitchen, nothing else in groups is the meetings'
+  if (m.chat.type !== 'private') return KITCHEN_CMD.test(text);
   if (MEET_CMD.test(text)) return true;
   if (text.startsWith('/')) return false;
   return !!(await getSt(m.from.id)).step;
 }
 async function handleMessage(m) {
   const ev = await meeting(); const text = String(m.text || '').trim();
+  if (m.chat.type !== 'private') {
+    if (!KITCHEN_CMD.test(text) || !(await isAdmin(m.from))) return;
+    await db.kvSet('meet:kitchen', { chat: m.chat.id, title: m.chat.title || '', by: m.from.username ? '@' + m.from.username : String(m.from.id), at: Date.now() });
+    return say(m.chat.id, '✅ ეს ჯგუფი ახლა მიიღებს წინასწარ შეკვეთებს კლუბის შეხვედრებიდან.\nThis group now receives the pre-orders from the club meetings.');
+  }
   if (m.from.username) { const nk = (await db.kvGet('meet:nicks')) || {}; const u = m.from.username.toLowerCase(); if (nk[u] !== m.chat.id) { nk[u] = m.chat.id; await db.kvSet('meet:nicks', nk); } }
   const admin = await isAdmin(m.from);
   if (admin) {
@@ -594,6 +622,10 @@ async function tick() {
   const now = Date.now(); const sent = ev.sent || {};
   const due = [['d1', ev.at - 86400e3, (r) => `Завтра встречаемся! ${ev.title}, ${hm(ev.at)}, ${ev.venue || ''}${ev.address ? ', ' + ev.address : ''}. Приходите за 15–20 минут. Ваш стол № ${r.table}.`],
     ['h2', ev.at - 2 * 3600e3, (r) => `Через 2 часа начинаем: ${ev.venue || ''}${ev.address ? ', ' + ev.address : ''}${ev.map ? '\n' + ev.map : ''}\nВаш стол № ${r.table}. QR-билет выше в чате.`]];
+  if (!sent.food && now >= cutoff(ev) && now < cutoff(ev) + 3600e3 && await db.kvClaim('meet:sent:' + ev.id + ':food', { at: now })) {
+    ev.sent = Object.assign(sent, { food: now }); await db.kvSet('meet:event', ev);
+    await kitchenSummary(ev).catch((e) => console.warn('[meetbot] kitchen summary:', e.message));
+  }
   for (const [k, at, text] of due) {
     if (sent[k] || now < at || now > at + 3600e3) continue;
     const claimed = await db.kvClaim('meet:sent:' + ev.id + ':' + k, { at: now }); if (!claimed) continue;

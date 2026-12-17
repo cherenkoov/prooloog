@@ -4432,6 +4432,13 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   assert.equal(mn.order.total, 65 + 2 * 35); assert.equal(mn.order.items.length, 2);
   assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(GUEST.id)).params.text, /столу № 1[\s\S]*Итого: 135 ₾[\s\S]*<code>TBC 1111, Music Lab<\/code>/);
   const RESTO = { id: 4242, first_name: 'Касса', username: 'musiclab_cash' };
+  // the kitchen's group: only an admin binds it, messages go there in English and Georgian
+  const KITCHEN = { id: -100777, type: 'supergroup', title: 'Kitchen' };
+  await update(msg(EVE, { chat: KITCHEN, text: '/meet_kitchen' }));
+  assert.equal(await require('../src/db').kvGet('meet:kitchen'), null, 'a stranger cannot bind the kitchen');
+  await update(msg(OWNER, { chat: KITCHEN, text: '/meet_kitchen@prooloog_bot' }));
+  assert.match(lastSay().params.text, /ეს ჯგუფი[\s\S]*This group/);
+  assert.equal(String(lastSay().params.chat_id), String(KITCHEN.id));
   await update(msg(RESTO, { text: '/start meet' }));
   n = tgCalls.length;
   await update(msg(GUEST, { photo: [{ file_id: 'FOOD1' }] }));
@@ -4443,7 +4450,11 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   n = tgCalls.length;
   await update(tap(RESTO, 'm:fok:' + GUEST.id));
   assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(GUEST.id)).params.text, /блюдо уже ждёт[\s\S]*стол № 1/);
-  assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(OWNER.id)).params.text, /На кухню · стол № 1[\s\S]*Сет «Грузинский» × 1/);
+  assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(OWNER.id)).params.text, /Передано в группу кухни[\s\S]*На кухню · стол № 1[\s\S]*Сет «Грузинский» × 1/);
+  const toKitchen = sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(KITCHEN.id));
+  assert.match(toKitchen.params.text, /New order[\s\S]*Table № 1[\s\S]*Set «Georgian» \/ სეტი «ქართული» × 1[\s\S]*Kharcho|Set «Georgian»/);
+  assert.match(toKitchen.params.text, /Fried chicken \/ შემწვარი წიწილა × 2/);
+  assert.doesNotMatch(toKitchen.params.text, /Жареный/, 'no Russian for the kitchen');
   assert.equal((await call('POST', '/meet/api/menu', { json: { initData: initData(GUEST), items: { '7455ff': 1 } } })).status, 400, 'a paid order stays');
   await update(msg(OWNER, { text: '/meet_food' }));
   assert.match(lastSay().params.text, /Оплачено: 1, на 135 ₾[\s\S]*Жареный цыплёнок × 2[\s\S]*Стол 1 · Беридзе Гия/);
