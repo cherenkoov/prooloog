@@ -33,8 +33,9 @@ textarea{min-height:88px;resize:vertical}
 .row>label,.row3>label{min-width:0}
 input[type=date],input[type=time]{min-width:0;max-width:100%}
 .req:after{content:" *";color:var(--ink)}
+.back{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;border:1.5px solid var(--ink);border-radius:99px;background:#fff;padding:7px 14px;font-weight:700;font-size:14px;color:var(--ink);text-decoration:none}
 .bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
-.bar button{display:block;width:100%;max-width:608px;margin:0 auto;border:1.5px solid var(--ink);border-radius:99px;background:var(--ink);color:var(--bg);font:700 17px Onest,sans-serif;padding:15px;cursor:pointer}
+.bar button{display:block;width:100%;max-width:608px;margin:0 auto;border:1.5px solid var(--ink);border-radius:99px;background:var(--ye);color:var(--ink);box-shadow:0 2px 0 var(--ink);font:700 17px Onest,sans-serif;padding:15px;cursor:pointer}
 .bar button:disabled{opacity:.5}
 .msg{border:1.5px solid var(--ink);border-radius:16px;padding:14px 16px;font-weight:600}
 .msg.ok{background:var(--mi)}.msg.bad{background:var(--or)}
@@ -65,6 +66,7 @@ input[type=date],input[type=time]{min-width:0;max-width:100%}
 </head>
 <body>
 <div class="wrap">
+  <a class="back" id="back" href="/meet/admin">← Админка</a>
   <header class="hero">
     <small>Business Club · Батуми</small>
     <h1>Анкета встречи</h1>
@@ -128,6 +130,10 @@ input[type=date],input[type=time]{min-width:0;max-width:100%}
   var tg = window.Telegram && window.Telegram.WebApp;
   var initData = tg && tg.initData || '';
   if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#f6edcc'); tg.setBackgroundColor('#f6edcc'); } catch (e) {} }
+  // back to the app: Telegram's back button and the link at the top lead to the admin's page
+  var back = function () { if (document.referrer && document.referrer.indexOf(location.origin) === 0 && history.length > 1) history.back(); else location.href = '/meet/admin'; };
+  if (tg && tg.BackButton) try { tg.BackButton.onClick(back); tg.BackButton.show(); } catch (e) {}
+  var bl = document.getElementById('back'); if (bl) bl.onclick = function (e) { e.preventDefault(); back(); };
   var form = document.getElementById('f'), note = document.getElementById('note'), bar = document.getElementById('bar'), btn = document.getElementById('save');
   function show(text, ok, link) {
     note.hidden = false; note.className = 'msg ' + (ok ? 'ok' : 'bad'); note.textContent = text;
@@ -209,5 +215,6 @@ input[type=date],input[type=time]{min-width:0;max-width:100%}
   };
 })();
 </script>
+<script src="/meet/nav.js"></script>
 </body>
 </html>
