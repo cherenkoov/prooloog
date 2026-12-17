@@ -89,11 +89,12 @@ textarea{width:100%;min-height:90px;font:16px/1.4 Onest,system-ui,sans-serif;bor
     var c = el('div', 'pay');
     c.appendChild(el('h3', '', (food ? '🍽 Еда · ' + g.food.total + ' ₾' : '🎫 Билет · ' + D.event.price + ' ₾') + ' · ' + (g.fio || g.nick || g.tg)));
     var m = el('div', 'meta muted'); m.textContent = [g.phone, g.nick, food && g.table ? 'стол ' + g.table : ''].filter(Boolean).join(' · '); c.appendChild(m);
+    if (!food && g.check) c.appendChild(el('p', 'muted', 'Билет уже выдан' + (g.st === 'came' ? ', гость прошёл' : '') + '. «Не вижу оплату» отключит билет.'));
     if (food) c.appendChild(el('p', '', g.food.items.map(function (x) { return x[0] + (x[1] > 1 ? ' × ' + x[1] : ''); }).join(', ')));
     if (food ? g.food.shot : g.shot) c.appendChild(shotBox(g, food)); else c.appendChild(el('p', 'muted', 'Скриншот файлом: смотрите в боте.'));
-    var a = el('div', 'acts'), ok = el('button', 'btn', food ? '✅ Оплата есть' : '✅ Подтвердить'), no = el('button', 'btn w', '❌ Не вижу оплату'); ok.type = no.type = 'button';
+    var a = el('div', 'acts'), ok = el('button', 'btn', food || g.check ? '✅ Оплата есть' : '✅ Подтвердить'), no = el('button', 'btn w', '❌ Не вижу оплату'); ok.type = no.type = 'button';
     ok.onclick = function () { act({ act: food ? 'food' : 'ticket', tg: g.tg, ok: true }, ok); };
-    no.onclick = function () { ask('Сказать гостю, что оплата не найдена?', function () { act({ act: food ? 'food' : 'ticket', tg: g.tg, ok: false }, no); }); };
+    no.onclick = function () { ask(!food && g.check ? 'Оплата не найдена: отключить билет и сказать гостю?' : 'Сказать гостю, что оплата не найдена?', function () { act({ act: food ? 'food' : 'ticket', tg: g.tg, ok: false }, no); }); };
     a.appendChild(ok); a.appendChild(no); c.appendChild(a); return c;
   }
   var FILTERS = [['all', 'Все'], ['paid', 'Оплатили'], ['came', 'Пришли'], ['review', 'Проверка'], ['wait', 'Ожидание'], ['start', 'Не закончили'], ['cancel', 'Отменили']];
@@ -110,6 +111,8 @@ textarea{width:100%;min-height:90px;font:16px/1.4 Onest,system-ui,sans-serif;bor
     if (g.nick) { var k = el('a', '', g.nick); k.href = 'https://t.me/' + g.nick.slice(1); k.onclick = function (e) { e.preventDefault(); openLink(k.href); }; m.appendChild(k); }
     if (g.code) m.appendChild(el('span', '', g.code));
     if (g.food) m.appendChild(el('span', '', '🍽 ' + g.food.total + ' ₾ · ' + ({ pay: 'ждём оплату', review: 'на проверке', paid: 'оплачено' }[g.food.st] || g.food.st)));
+    if (g.check) m.appendChild(el('span', '', '⚠️ оплата не проверена'));
+    if (g.unpaid) m.appendChild(el('span', '', '⚠️ оплату взять на месте'));
     if (g.profile) m.appendChild(el('span', '', '👤 профиль'));
     c.appendChild(m);
     if (g.st === 'paid') { var a = el('div', 'acts'), b = el('button', 'btn w', '🚪 Отметить вход'); b.type = 'button'; b.onclick = function () { ask('Отметить, что ' + (g.fio || 'гость') + ' пришёл?', function () { act({ act: 'in', tg: g.tg }, b); }); }; a.appendChild(b); c.appendChild(a); }
@@ -132,7 +135,7 @@ textarea{width:100%;min-height:90px;font:16px/1.4 Onest,system-ui,sans-serif;bor
     t.appendChild(tile(S.wait, 'в ожидании')); t.appendChild(tile(S.profiles, 'профилей'));
     app.appendChild(t);
     // payments waiting for a decision
-    var rv = D.guests.filter(function (g) { return g.st === 'review'; }), fr = D.guests.filter(function (g) { return g.food && g.food.st === 'review'; });
+    var rv = D.guests.filter(function (g) { return g.st === 'review' || (g.check && (g.st === 'paid' || g.st === 'came')); }), fr = D.guests.filter(function (g) { return g.food && g.food.st === 'review'; });
     var pc = el('section', 'card bl'); pc.appendChild(el('h2', '', 'Ждут проверки' + (rv.length + fr.length ? ' · ' + (rv.length + fr.length) : '')));
     if (!rv.length && !fr.length) pc.appendChild(el('p', 'note', '✓ Все оплаты проверены.'));
     rv.forEach(function (g) { pc.appendChild(payCard(g, false)); }); fr.forEach(function (g) { pc.appendChild(payCard(g, true)); });

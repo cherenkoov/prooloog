@@ -4379,12 +4379,19 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   assert.ok(toOwner, 'the organizer gets the screenshot');
   assert.equal(toOwner.params.photo, 'SHOT1BIG');
   assert.match(toOwner.params.caption, /Беридзе Гия[\s\S]*\+995555123456/);
+  assert.match(toOwner.params.caption, /билет уже выдан/);
+  // nobody waits for the check: the rules (and then the ticket) come right after the screenshot
+  assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(GUEST.id) && /Вы зарегистрированы/.test(c.params.text)).params.text, /Условия участия/);
+  const regOf = async () => (await require('../src/db').listDocs('meetregs')).find((d) => d.id.endsWith(':' + GUEST.id)).data;
+  assert.deepEqual([(await regOf()).st, (await regOf()).check], ['paid', true]);
 
-  // only an admin can confirm
+  // only an admin marks the payment as seen
   await update(tap(EVE, 'm:ok:' + GUEST.id));
+  assert.equal((await regOf()).check, true);
   n = tgCalls.length;
   await update(tap(OWNER, 'm:ok:' + GUEST.id));
-  assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(GUEST.id)).params.text, /Вы зарегистрированы[\s\S]*Условия участия/);
+  assert.equal((await regOf()).check, false);
+  assert.match(lastSay().params.caption || lastSay().params.text || '', /Оплата подтверждена/);
   n = tgCalls.length;
   await update(tap(GUEST, 'm:agree'));
   const ticket = sinceMark(n, 'sendPhoto').find((c) => c.params.multipart);
@@ -4499,13 +4506,13 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   let adm = (await call('POST', '/meet/api/admin', { json: { initData: initData(OWNER) } })).json;
   assert.equal(adm.stats.came, 1); assert.equal(adm.stats.review, 1); assert.equal(adm.stats.foodPaid, 1); assert.equal(adm.stats.foodSum, 135); assert.equal(adm.stats.profiles, 1);
   assert.deepEqual(adm.dishes.find((d) => d[0] === 'Жареный цыплёнок'), ['Жареный цыплёнок', 2]);
-  const g2 = adm.guests.find((g) => g.tg === String(G2.id)); assert.equal(g2.st, 'review'); assert.equal(g2.phone, '+995 555 000 111'); assert.equal(g2.shot, true);
+  const g2 = adm.guests.find((g) => g.tg === String(G2.id)); assert.deepEqual([g2.st, g2.check], ['paid', true]); assert.equal(g2.phone, '+995 555 000 111'); assert.equal(g2.shot, true);
   assert.match(adm.links.door, /\/meet\/door\//); assert.equal(adm.restaurant.kitchen, 'Kitchen');
-  n = tgCalls.length;
+  // the payment was not checked in time: the door lets in and says to look at the transfer
+  const inn = (await call('POST', '/meet/api/admin/act', { json: { initData: initData(OWNER), act: 'in', tg: G2.id } })).json;
+  assert.equal(inn.done, true, 'the admin lets in by hand'); assert.match(inn.text, /Оплата ещё не проверена/);
   assert.equal((await call('POST', '/meet/api/admin/act', { json: { initData: initData(OWNER), act: 'ticket', tg: G2.id, ok: true } })).json.done, true);
-  assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(G2.id)).params.text, /Вы зарегистрированы/);
   assert.equal((await call('POST', '/meet/api/admin/act', { json: { initData: initData(OWNER), act: 'ticket', tg: G2.id, ok: true } })).json.done, false, 'decided once');
-  assert.equal((await call('POST', '/meet/api/admin/act', { json: { initData: initData(OWNER), act: 'in', tg: G2.id } })).json.done, true, 'the admin lets in by hand');
   n = tgCalls.length;
   assert.match((await call('POST', '/meet/api/admin/act', { json: { initData: initData(OWNER), act: 'send', text: 'Начинаем!' } })).json.text, /Отправлено 2 из 2/);
   await update(msg(OWNER, { text: '/meet_app' }));
