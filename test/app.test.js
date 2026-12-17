@@ -4321,13 +4321,31 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   const form = (await call('POST', '/meet/api/setup', { json: { initData: initData(OWNER) } })).json.form;
   assert.equal(form.title, 'Форум нетворкинг пати');
   assert.equal(form.time, '18:00');
-  const saved = await call('POST', '/meet/api/setup', { json: { initData: initData(OWNER), fields: Object.assign({}, form, { venue: 'Music Lab, 2 этаж', speakers: 'Анна — продажи\nДавид — маркетинг\nНино — финансы', seats: '2' }) } });
+  assert.equal(form.account, 'TBC 0000, Клуб', 'requisites typed in one line come to the account field');
+  assert.equal(form.people.length, 2, 'the form starts from the speakers of the first meeting');
+  assert.equal((await call('POST', '/meet/api/photo', { json: { initData: initData(EVE), data: 'data:image/jpeg;base64,AAAA' } })).status, 403);
+  const jpeg = 'data:image/jpeg;base64,' + Buffer.concat([Buffer.from([0xff, 0xd8]), Buffer.alloc(300, 7)]).toString('base64');
+  const photo = (await call('POST', '/meet/api/photo', { json: { initData: initData(OWNER), data: jpeg } })).json.url;
+  assert.match(photo, /^\/f\//);
+  assert.equal((await call('GET', photo)).status, 200);
+  const people = [{ name: 'Анна', topic: 'Продажи', about: 'О ней', photo }, { name: 'Давид', topic: 'Маркетинг', photo: 'https://evil.test/x.jpg' }, { name: 'Нино', topic: 'Финансы', photo: '/meet/speakers/khoroshilova.jpg' }];
+  const saved = await call('POST', '/meet/api/setup', { json: { initData: initData(OWNER), fields: Object.assign({}, form, { venue: 'Music Lab, 2 этаж', bank: 'TBC Bank', account: 'GE29TB7777777777777777', recipient: 'Club Batumi', people, plan: '18:00 Сбор гостей\n18:45 Спикеры\nУжин', seats: '2' }) } });
   assert.equal(saved.json.ok, true);
   assert.equal(saved.json.ready, true);
   assert.match(saved.json.link, /start=meet/);
   const again = (await call('POST', '/meet/api/setup', { json: { initData: initData(OWNER) } })).json.form;
   assert.equal(again.venue, 'Music Lab, 2 этаж');
-  assert.equal(again.speakers, 'Анна — продажи\nДавид — маркетинг\nНино — финансы');
+  assert.deepEqual(again.people.map((x) => x.photo), [photo, '', '/meet/speakers/khoroshilova.jpg'], 'only our own photos stay');
+  assert.equal(again.account, 'GE29TB7777777777777777');
+  // the guests' page: programme as a timeline, speakers, requisites; nothing of the admin
+  const pub = (await call('GET', '/meet/api/event')).json.event;
+  assert.deepEqual(pub.plan[1], { time: '18:45', text: 'Спикеры' });
+  assert.equal(pub.people[0].name, 'Анна');
+  assert.equal(pub.recipient, 'Club Batumi');
+  assert.equal(pub.left, 2);
+  assert.equal(pub.seats, undefined);
+  assert.match((await call('GET', '/meet/event')).text, /Встреча клуба/);
+  assert.equal((await call('GET', '/meet/speakers/pushkarskaya.jpg')).status, 200);
   assert.equal(again.date, form.date);
   assert.match(again.rules, /QR-билет/);
   // a stranger who is not an admin cannot set a meeting up
@@ -4336,8 +4354,11 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
 
   await update(msg(GUEST, { text: '/start meet' }));
   assert.match(lastSay().params.text, /Форум нетворкинг пати/);
+  assert.match(JSON.stringify(lastSay().params.reply_markup), /\/meet\/event/);
   await update(tap(GUEST, 'm:reg'));
-  assert.match(lastSay().params.text, /35 ₾[\s\S]*TBC 0000/);
+  assert.match(lastSay().params.text, /35 ₾[\s\S]*Банк: TBC Bank[\s\S]*<code>GE29TB7777777777777777<\/code>[\s\S]*<code>Club Batumi<\/code>/);
+  assert.equal(lastSay().params.parse_mode, 'HTML');
+  assert.match(JSON.stringify(lastSay().params.reply_markup), /\/meet\/event#pay/);
   await update(msg(GUEST, { text: 'вот' }));
   assert.match(lastSay().params.text, /скриншот/);
   await update(msg(GUEST, { photo: [{ file_id: 'SHOT1' }, { file_id: 'SHOT1BIG' }] }));

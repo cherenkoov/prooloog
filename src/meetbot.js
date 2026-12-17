@@ -48,6 +48,15 @@ async function sendPng(chatId, buf, caption, markup) {
   return j.result;
 }
 const say = (chat, text, markup) => tg('sendMessage', Object.assign({ chat_id: chat, text, disable_web_page_preview: true }, markup ? { reply_markup: markup } : {}));
+const sayH = (chat, html, markup) => tg('sendMessage', Object.assign({ chat_id: chat, text: html, parse_mode: 'HTML', link_preview_options: { is_disabled: true } }, markup ? { reply_markup: markup } : {}));
+const escT = (s) => String(s == null ? '' : s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+// the page of the meeting in the mini app: programme, speakers, the requisites to copy
+const appRow = (text, hash) => (/^https:\/\//.test(cfg.baseUrl) ? [{ text, web_app: { url: cfg.baseUrl + '/meet/event' + (hash || '') } }] : null);
+// the club's requisites: the account and the name tap-to-copy in Telegram (<code>)
+function payHtml(ev) {
+  if (!ev.account) return escT(ev.card || '');
+  return (ev.bank ? 'Банк: ' + escT(ev.bank) + '\n' : '') + 'Счёт: <code>' + escT(ev.account) + '</code>' + (ev.recipient ? '\nПолучатель: <code>' + escT(ev.recipient) + '</code>' : '') + '\n<i>Нажмите на номер или имя, чтобы скопировать.</i>';
+}
 const kb = (rows) => ({ inline_keyboard: rows.map((r) => r.map(([text, data]) => ({ text, callback_data: data }))) });
 
 /* ---------- the meeting ---------- */
@@ -104,12 +113,15 @@ async function toAdmins(fn) { for (const chat of await adminChats()) await fn(ch
 const getSt = async (id) => (await db.kvGet('meet:st:' + id)) || {};
 const setSt = (id, st) => db.kvSet('meet:st:' + id, st);
 function faqKb(full) {
-  return kb([[['📍 Где и когда', 'm:q:when'], ['🎤 Спикеры', 'm:q:who']], [['🗒 Программа', 'm:q:plan'], ['💳 Цена', 'm:q:price']], [['💬 Вопрос менеджеру', 'm:q:ask']], [[full ? '⏳ Встать в лист ожидания' : '✅ Регистрация', 'm:reg']]]);
+  const m = kb([[['📍 Где и когда', 'm:q:when'], ['💳 Цена', 'm:q:price']], [['💬 Вопрос менеджеру', 'm:q:ask']], [[full ? '⏳ Встать в лист ожидания' : '✅ Регистрация', 'm:reg']]]);
+  const row = appRow('🎤 Программа и спикеры');
+  if (row) m.inline_keyboard.unshift(row); else m.inline_keyboard.splice(1, 0, [{ text: '🎤 Спикеры', callback_data: 'm:q:who' }, { text: '🗒 Программа', callback_data: 'm:q:plan' }]);
+  return m;
 }
 function faq(ev, k) {
   return {
     when: `📍 ${ev.venue || ''}${ev.address ? ', ' + ev.address : ''}${ev.map ? '\n' + ev.map : ''}\n🗓 ${fmt(ev.at)}. Приходите за 15–20 минут.`,
-    who: ev.speakers ? '🎤 ' + ev.speakers.split('\n').join('\n🎤 ') : 'Спикеров объявим чуть позже.',
+    who: Array.isArray(ev.people) && ev.people.length ? ev.people.map((x) => '🎤 ' + x.name + (x.topic ? ' — ' + x.topic : '')).join('\n') : ev.speakers ? '🎤 ' + ev.speakers.split('\n').join('\n🎤 ') : 'Спикеров объявим чуть позже.',
     plan: ev.plan || `${hm(ev.at)} знакомство и самопрезентации\n+30 минут спикеры\nпотом ужин, нетворкинг, розыгрыши от партнёров`,
     price: `Участие ${ev.price} ₾, оплата переводом на карту клуба. Еда оплачивается отдельно, ресторану.`,
   }[k];
@@ -124,7 +136,8 @@ async function welcome(chat, ev) {
 }
 async function askPay(chat, ev) {
   await setSt(chat, { step: 'shot' });
-  return say(chat, `Стоимость участия ${ev.price} ₾. Переведите на карту клуба:\n${ev.card}\n\nПосле перевода пришлите сюда скриншот.`, kb([[['💬 Вопрос менеджеру', 'm:q:ask']]]));
+  const m = kb([[['💬 Вопрос менеджеру', 'm:q:ask']]]); const row = appRow('💳 Реквизиты в приложении', '#pay'); if (row) m.inline_keyboard.unshift(row);
+  return sayH(chat, `Стоимость участия <b>${ev.price} ₾</b>. Переведите на счёт клуба:\n\n${payHtml(ev)}\n\nПосле перевода пришлите сюда скриншот.`, m);
 }
 async function sendTicket(chat, ev, r) {
   const png = await QR.toBuffer(ticketUrl(r.code), { width: 600, margin: 2 });
@@ -153,7 +166,7 @@ async function offerSeat(ev) {
   const next = list.filter((r) => r.st === 'wait').sort((a, b) => a.at - b.at)[0];
   if (!next) return null;
   await putReg(ev, next.tg, (r) => Object.assign(r, { st: 'offer', offerAt: Date.now() }));
-  await say(next.tg, `Освободилось место на ${ev.title}, ${fmt(ev.at)}! Оплатите участие ${ev.price} ₾ в течение 2 часов:\n${ev.card}\n\nЗатем пришлите сюда скриншот.`).catch(() => {});
+  await sayH(next.tg, `Освободилось место на ${escT(ev.title)}, ${fmt(ev.at)}! Оплатите участие ${ev.price} ₾ в течение 2 часов:\n\n${payHtml(ev)}\n\nЗатем пришлите сюда скриншот.`).catch(() => {});
   await setSt(next.tg, { step: 'shot', fio: next.fio, phone: next.phone, again: true });
   return next;
 }
@@ -172,7 +185,8 @@ async function adminCommand(m, ev) {
   if (cmd === '/setup') {
     if (!text.includes('\n') && /^https:\/\//.test(cfg.baseUrl)) return say(chat, 'Анкета встречи: нажмите кнопку, заполните поля и сохраните. Можно и текстом, как в /meet_help.', { inline_keyboard: [[{ text: '📝 Анкета встречи', web_app: { url: cfg.baseUrl + '/meet/setup' } }]] });
     if (!text.includes('\n')) return say(chat, 'Пришлите одним сообщением, каждое поле с новой строки:\n\n/meet_setup\nНазвание: Форум нетворкинг пати\nДата: 18.12.2026 18:00\nМесто: Music Lab\nАдрес: Шериф Химшиашвили 7а, Батуми\nКарта: https://maps.app.goo.gl/…\nМест: 40\nЦена: 35\nЗа столом: 6\nРеквизиты: банк, номер карты, получатель\nСпикеры: Имя — тема; Имя — тема\n\nНеобязательно: Программа, Условия (пункты через «;»). Новая дата начинает новую встречу со своим списком.');
-    return saveSetup(chat, text, ev);
+    // requisites typed as one line replace those the form split into bank, account and recipient
+    return saveSetup(chat, text, ev && /\nреквизиты\s*:/i.test(text) ? Object.assign({}, ev, { bank: '', account: '', recipient: '' }) : ev);
   }
   // an admin is added before any meeting is set up
   if (cmd === '/admin' && text.split(/\s+/)[1]) {
@@ -231,11 +245,27 @@ function page(title, body, color) {
 }
 const escH = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const doorOk = (req) => String(req.headers.cookie || '').split(/;\s*/).some((c) => c === 'meetdoor=' + doorKey());
+// The speakers of the first meeting (18.12.2026), from the club's announcements; the form starts from them.
+const DEFAULT_PEOPLE = [
+  { name: 'Кристина Хорошилова', topic: 'Стратегии продвижения и развития бизнеса на грузинском рынке', about: 'Международный бизнес-консультант в ресторанной сфере с 13-летним опытом. Собственник и управленец, открывает проекты в Европе и Грузии. Проекты в Батуми: Oliva cafe, LuMeRit, Locale и др. Сопровождение и запуск ресторанных проектов.', photo: '/meet/speakers/khoroshilova.jpg' },
+  { name: 'Ксения Пушкарская', topic: 'Instagram как инструмент продвижения бизнеса', about: 'Блогер и UGC-креатор. Помогает создавать блог, который не просто «про жизнь», а про влияние, доверие и деньги. Работает с брендами, создаёт контент, который продаёт, и знает, как превратить блог в актив.', photo: '/meet/speakers/pushkarskaya.jpg' },
+];
+const DEFAULT_PLAN = '18:00 Сбор гостей и знакомство\n18:15 Самопрезентации участников\n18:45 Выступления спикеров\nУжин, нетворкинг и розыгрыши от партнёров';
+const PHOTO_RE = /^\/(f\/[A-Za-z0-9_-]{8,40}|meet\/speakers\/[a-z0-9-]{1,40}\.jpg)$/;
+function cleanPeople(list) {
+  const one = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+  return (Array.isArray(list) ? list : []).map((x) => ({ name: one(x && x.name, 80), topic: one(x && x.topic, 160), about: one(x && x.about, 600), photo: PHOTO_RE.test(String(x && x.photo || '')) ? String(x.photo) : '' })).filter((x) => x.name).slice(0, 8);
+}
+// «18:00 Text» lines into items with an optional time
+const planItems = (plan) => String(plan || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const m = /^(\d{1,2}[:.]\d{2})\s*[—–-]?\s*(.*)$/.exec(l); return m ? { time: m[1].replace('.', ':'), text: m[2] } : { time: '', text: l }; });
+
 // the meeting as the form shows it: the date split in two, lists one item a line
 function formOf(ev) {
-  if (!ev) return { seats: 40, price: 35, perTable: 6, rules: DEFAULT_RULES };
+  if (!ev) return { seats: 40, price: 35, perTable: 6, rules: DEFAULT_RULES, plan: DEFAULT_PLAN, people: DEFAULT_PEOPLE };
   const d = ev.at ? new Date(ev.at + OFFSET * 3600e3).toISOString() : '';
-  return { title: ev.title || '', date: d.slice(0, 10), time: d.slice(11, 16), venue: ev.venue || '', address: ev.address || '', map: ev.map || '', seats: ev.seats, price: ev.price, perTable: ev.perTable, card: ev.card || '', speakers: ev.speakers || '', plan: ev.plan || '', rules: ev.rules || '' };
+  return { title: ev.title || '', date: d.slice(0, 10), time: d.slice(11, 16), venue: ev.venue || '', address: ev.address || '', map: ev.map || '', seats: ev.seats, price: ev.price, perTable: ev.perTable,
+    bank: ev.bank || '', account: ev.account || (ev.bank ? '' : ev.card || ''), recipient: ev.recipient || '',
+    people: Array.isArray(ev.people) ? ev.people : DEFAULT_PEOPLE, plan: ev.plan || DEFAULT_PLAN, rules: ev.rules || '' };
 }
 // the form's fields back into the lines of /meet_setup, so that both ways go through parseSetup
 function linesOf(f) {
@@ -248,8 +278,15 @@ function linesOf(f) {
   if (dm && tm) put('Дата', `${dm[3]}.${dm[2]}.${dm[1]} ${tm[1]}:${tm[2]}`);
   put('Место', one(f.venue, 120)); put('Адрес', one(f.address, 200)); put('Карта', one(f.map, 300));
   for (const [k, n] of [['Мест', 'seats'], ['Цена', 'price'], ['За столом', 'perTable']]) if (+f[n] > 0) put(k, Math.round(+f[n]));
-  put('Реквизиты', one(f.card, 300)); put('Спикеры', many(f.speakers)); put('Программа', many(f.plan)); if (many(f.rules)) put('Условия', many(f.rules));
+  put('Реквизиты', [one(f.bank, 100), one(f.account, 80), one(f.recipient, 100)].filter(Boolean).join(', ') || one(f.card, 300));
+  put('Спикеры', cleanPeople(f.people).map((x) => (x.name + (x.topic ? ' — ' + x.topic : '')).replace(/;/g, ',')).join('; '));
+  put('Программа', many(f.plan)); if (many(f.rules)) put('Условия', many(f.rules));
   return out.join('\n');
+}
+// what a guest's page shows: no admin's data
+function publicOf(ev, left) {
+  return { title: ev.title, when: fmt(ev.at), date: fmt(ev.at, { day: 'numeric', month: 'long' }), time: hm(ev.at), venue: ev.venue || '', address: ev.address || '', map: /^https:\/\//.test(ev.map || '') ? ev.map : '',
+    price: ev.price, left, people: Array.isArray(ev.people) ? ev.people : ev.id === '2026-12-18' ? DEFAULT_PEOPLE : [], plan: planItems(ev.plan || DEFAULT_PLAN), bank: ev.bank || '', account: ev.account || '', recipient: ev.recipient || '', card: ev.account ? '' : ev.card || '', rules: String(ev.rules || '').split('\n').filter(Boolean), bot: botName() };
 }
 
 // What the restaurant answered, for the food of the meetings: gathered by an admin on the last screen of the instruction.
@@ -291,11 +328,36 @@ function routes(app, limiter) {
       const ev = await meeting();
       if (!body.fields || typeof body.fields !== 'object') return res.json({ form: formOf(ev) });
       const f = body.fields;
-      if (!String(f.title || '').trim() || !String(f.card || '').trim() || !f.date || !f.time) return res.status(400).json({ error: 'missing' });
+      if (!String(f.title || '').trim() || !String(f.account || f.card || '').trim() || !f.date || !f.time) return res.status(400).json({ error: 'missing' });
       const known = (await db.kvGet('meet:admins')) || {};
       if (!known[String(u.id)]) { known[String(u.id)] = u.id; await db.kvSet('meet:admins', known); }
-      const r = await saveSetup(u.id, linesOf(f), ev).catch(async (e) => { console.warn('[meetbot] setup not told:', e.message); return { ev: await meeting(), bad: [] }; });
+      const one = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+      const extra = { bank: one(f.bank, 100), account: one(f.account, 80), recipient: one(f.recipient, 100), people: cleanPeople(f.people) };
+      const r = await saveSetup(u.id, linesOf(f), Object.assign({}, ev || {}, extra)).catch(async (e) => { console.warn('[meetbot] setup not told:', e.message); return { ev: await meeting(), bad: [] }; });
       res.json({ ok: true, ready: !!ready(r.ev), bad: r.bad, link: botName() ? 'https://t.me/' + botName() + '?start=meet' : '' });
+    } catch (e) { next(e); }
+  });
+  // the page of the meeting for guests: programme, speakers and the requisites to copy
+  app.use('/meet/speakers', express.static(path.join(__dirname, '..', 'public', 'meet', 'speakers'), { maxAge: '7d', index: false }));
+  app.get('/meet/event', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(__dirname, '..', 'public', 'meet-event.html')); });
+  app.get('/meet/api/event', limiter(120, 60000), async (req, res, next) => {
+    try {
+      res.setHeader('Cache-Control', 'no-store');
+      const ev = await meeting();
+      if (!ready(ev)) return res.json({ event: null });
+      res.json({ event: publicOf(ev, Math.max(0, ev.seats - (await taken(ev)))) });
+    } catch (e) { next(e); }
+  });
+  // a speaker's photo from the form: a JPEG the page has already made small
+  app.post('/meet/api/photo', limiter(30, 60000), express.json({ limit: '1mb' }), async (req, res, next) => {
+    try {
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const u = auth.checkInitData(String(body.initData || ''));
+      if (!u || !(await isAdmin(u))) return res.status(403).json({ error: 'forbidden' });
+      const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(body.data || ''));
+      const buf = m ? Buffer.from(m[1], 'base64') : null;
+      if (!buf || buf.length < 100 || buf.length > 600000 || buf[0] !== 0xff || buf[1] !== 0xd8) return res.status(400).json({ error: 'bad_image' });
+      res.json({ url: '/f/' + await db.putFile('image/jpeg', buf, String(u.id)) });
     } catch (e) { next(e); }
   });
   app.get('/meet/door/:key', limiter(30, 60000), (req, res) => {
@@ -440,4 +502,4 @@ function use(o) { if (o && o.bot) botName = o.bot; }
 function start() { if (cfg.botToken && !timer) { timer = setInterval(() => tick().catch((e) => console.error('[meetbot] reminders:', e.message)), 60000); timer.unref(); } }
 function stop() { if (timer) { clearInterval(timer); timer = null; } }
 
-module.exports = { linesOf, formOf, routes, use, start, stop, claims, handleMessage, onTap, tick, checkIn, parseSetup, doorKey };
+module.exports = { linesOf, formOf, publicOf, planItems, routes, use, start, stop, claims, handleMessage, onTap, tick, checkIn, parseSetup, doorKey };
