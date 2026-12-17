@@ -10,14 +10,15 @@
 <body>
 <p>Открываю…</p>
 <script>
-// The door of the club meeting's app (the bot's menu button): a guest with a ticket goes to the cabinet, others to the meeting.
+// The door of the club meeting's app (the bot's menu button): an admin goes to the admin's page, a guest with a ticket
+// to the cabinet, others to the meeting.
 (function () {
   var tg = window.Telegram && window.Telegram.WebApp; var initData = (tg && tg.initData) || '';
   if (tg) try { tg.ready(); tg.expand(); tg.setHeaderColor('#f6edcc'); tg.setBackgroundColor('#f6edcc'); } catch (e) {}
   var go = function (p) { location.replace(p); };
   if (!initData) return go('/meet/event');
   fetch('/meet/api/me', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ initData: initData }) })
-    .then(function (r) { return r.json(); }).then(function (j) { go(j.reg && j.reg.code ? '/meet/me' : '/meet/event'); }).catch(function () { go('/meet/event'); });
+    .then(function (r) { return r.json(); }).then(function (j) { go(j.admin ? '/meet/admin' : j.reg && j.reg.code ? '/meet/me' : '/meet/event'); }).catch(function () { go('/meet/event'); });
 })();
 </script>
 </body>
