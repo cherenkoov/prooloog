@@ -129,7 +129,7 @@ function faq(ev, k) {
 async function welcome(chat, ev) {
   if (!ready(ev)) return say(chat, 'Здравствуйте! Это бот мероприятий клуба. Регистрация на следующую встречу скоро откроется, мы напишем здесь.');
   const r = await getReg(ev, chat);
-  if (r && ['paid', 'came'].includes(r.st)) return say(chat, `Вы уже зарегистрированы: ${ev.title}, ${fmt(ev.at)}. Ваш стол № ${r.table}. Билет выше в чате; прислать ещё раз?`, kb([[['🎫 Прислать билет', 'm:ticket']], [['Не смогу прийти', 'm:cancel']]]));
+  if (r && ['paid', 'came'].includes(r.st)) return say(chat, `Вы уже зарегистрированы: ${ev.title}, ${fmt(ev.at)}. Ваш стол № ${r.table}. Билет выше в чате; прислать ещё раз?`, kb([[['🎫 Прислать билет', 'm:ticket']]]));
   if (r && r.st === 'review') return say(chat, 'Ваш скриншот на проверке. Как только подтвердим оплату, пришлём QR-билет.');
   const full = (await taken(ev)) >= ev.seats;
   return say(chat, `Здравствуйте! Это бот мероприятий клуба.\n\n${announce(ev)}\n\nНажмите «Регистрация» или задайте вопрос кнопками ниже.`, faqKb(full));
@@ -141,7 +141,7 @@ async function askPay(chat, ev) {
 }
 async function sendTicket(chat, ev, r) {
   const png = await QR.toBuffer(ticketUrl(r.code), { width: 600, margin: 2 });
-  await sendPng(chat, png, `🎫 ${ev.title}\n${fmt(ev.at)}\n📍 ${ev.venue || ''}${ev.address ? ', ' + ev.address : ''}\nСтол № ${r.table} · билет ${r.code}\n\nПокажите этот QR на входе. Билет одноразовый.`, kb([[['Не смогу прийти', 'm:cancel']]]));
+  await sendPng(chat, png, `🎫 ${ev.title}\n${fmt(ev.at)}\n📍 ${ev.venue || ''}${ev.address ? ', ' + ev.address : ''}\nСтол № ${r.table} · билет ${r.code}\n\nПокажите этот QR на входе. Билет одноразовый.`);
 }
 async function finishForm(from, ev, st) {
   const wait = !!st.wait;
