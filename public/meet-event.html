@@ -213,7 +213,7 @@ h2{font-size:21px;font-weight:800;margin-bottom:14px}
     if (e.account) pw.appendChild(copyRow('Номер счёта', e.account));
     if (e.recipient) pw.appendChild(copyRow('Получатель', e.recipient));
     if (e.card) pw.appendChild(copyRow('Реквизиты', e.card));
-    var st = el('ol', 'steps'); ['Переведите сумму на счёт клуба', 'Вернитесь в бот и пришлите скриншот перевода', 'После проверки придёт QR-билет'].forEach(function (t) { st.appendChild(el('li', '', t)); });
+    var st = el('ol', 'steps'); ['Переведите сумму на счёт клуба', 'Вернитесь в бот и пришлите скриншот перевода', 'Сразу придёт QR-билет'].forEach(function (t) { st.appendChild(el('li', '', t)); });
     pw.appendChild(st); pw.appendChild(el('p', '', 'Еда оплачивается отдельно, ресторану.'));
     pay.appendChild(pw); app.appendChild(pay);
     if (e.rules.length) { var r = el('section', 'card mi'); r.appendChild(el('h2', '', 'Условия участия')); var ol = el('ul', 'rules'); e.rules.forEach(function (t) { ol.appendChild(el('li', '', t)); }); r.appendChild(ol); app.appendChild(r); }
