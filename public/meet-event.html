@@ -38,6 +38,7 @@ h2{font-size:21px;font-weight:800;margin-bottom:14px}
 .tl .d:after{content:"";position:absolute;left:10px;top:18px;bottom:-2px;width:2px;background:var(--ink);opacity:.35}
 .tl li:last-child .d:after{display:none}
 .tl .x{font-weight:600;padding-bottom:14px}
+.tl .st{display:block;font-style:normal;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--or)}
 /* speakers */
 .people{display:flex;flex-direction:column;gap:16px}
 .sp{background:var(--card);border:1.5px solid var(--ink);border-radius:22px;overflow:hidden}
@@ -108,7 +109,14 @@ h2{font-size:21px;font-weight:800;margin-bottom:14px}
     // programme
     if (e.plan.length) {
       var p = el('section', 'card'); p.appendChild(el('h2', '', 'Программа'));
-      var ul = el('ul', 'tl'); e.plan.forEach(function (x) { var li = el('li'); li.appendChild(el('span', 't', x.time)); li.appendChild(el('span', 'd')); li.appendChild(el('span', 'x', x.text)); ul.appendChild(li); });
+      var ul = el('ul', 'tl'); e.plan.forEach(function (x) {
+        // a clock time sits in its column; a stage in words («После спикеров») goes as a label over the text
+        var clock = /^\d{1,2}[:.]\d{2}$/.test(x.time || ''), li = el('li'), tx = el('span', 'x');
+        li.appendChild(el('span', 't', clock ? x.time : '')); li.appendChild(el('span', 'd'));
+        if (x.time && !clock) tx.appendChild(el('em', 'st', x.time));
+        if (x.text) tx.appendChild(document.createTextNode(x.text));
+        li.appendChild(tx); ul.appendChild(li);
+      });
       p.appendChild(ul); app.appendChild(p);
     }
     // speakers
