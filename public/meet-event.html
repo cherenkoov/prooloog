@@ -21,6 +21,8 @@ h1,h2,h3,p{margin:0}
 h1{font-size:30px;line-height:1.1;font-weight:800;margin:8px 0 14px}
 .facts{display:flex;flex-direction:column;gap:6px;font-weight:600}
 .facts a{color:var(--ink)}
+.map{margin:4px 0 2px;border:1.5px solid var(--ink);border-radius:16px;overflow:hidden;background:var(--bl);height:190px}
+.map iframe{display:block;width:100%;height:100%;border:0}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .chip{border:1.5px solid var(--ink);border-radius:99px;padding:5px 12px;font-weight:700;font-size:14px;background:var(--card)}
 .chip.y{background:var(--ye)}
@@ -88,7 +90,17 @@ h2{font-size:21px;font-weight:800;margin-bottom:14px}
     // hero
     var h = el('header', 'hero'); h.appendChild(el('small', '', 'Business Club · Батуми')); h.appendChild(el('h1', '', e.title));
     var f = el('div', 'facts'); f.appendChild(el('span', '', '🗓 ' + e.when));
-    if (e.venue || e.address) { var pl = el('span', '', '📍 ' + [e.venue, e.address].filter(Boolean).join(', ')); f.appendChild(pl); }
+    // the map with the place's pin, above the address: coordinates from the map link when it has them, else the address
+    var where = [e.venue, e.address].filter(Boolean).join(', ');
+    var ll = /[@=](-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/.exec(e.map || '');
+    var q = ll ? ll[1] + ',' + ll[2] : where;
+    if (q) {
+      var mp = el('div', 'map'), fr = el('iframe');
+      fr.src = 'https://maps.google.com/maps?q=' + encodeURIComponent(q) + '&z=16&hl=ru&output=embed';
+      fr.loading = 'lazy'; fr.title = 'Карта: ' + where; fr.referrerPolicy = 'no-referrer-when-downgrade';
+      mp.appendChild(fr); f.appendChild(mp);
+    }
+    if (where) { var pl = el('span', '', '📍 ' + where); f.appendChild(pl); }
     if (e.map) { var a = el('a', '', 'Открыть на карте →'); a.href = e.map; a.target = '_blank'; a.rel = 'noopener'; a.onclick = function (ev) { if (tg && tg.openLink) { ev.preventDefault(); tg.openLink(e.map); } }; f.appendChild(a); }
     h.appendChild(f);
     var ch = el('div', 'chips'); ch.appendChild(el('span', 'chip y', 'Участие ' + e.price + ' ₾')); ch.appendChild(el('span', 'chip', e.left > 0 ? 'Осталось мест: ' + e.left : 'Мест нет, есть лист ожидания')); h.appendChild(ch);
