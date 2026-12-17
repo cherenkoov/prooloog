@@ -57,7 +57,7 @@ const appRow = (text, hash) => (/^https:\/\//.test(cfg.baseUrl) ? [{ text, web_a
 // the club's requisites: the account and the name tap-to-copy in Telegram (<code>)
 function payHtml(ev) {
   if (!ev.account) return escT(ev.card || '');
-  return (ev.bank ? 'Банк: ' + escT(ev.bank) + '\n' : '') + 'Счёт: <code>' + escT(ev.account) + '</code>' + (ev.recipient ? '\nПолучатель: <code>' + escT(ev.recipient) + '</code>' : '') + '\n<i>Нажмите на номер или имя, чтобы скопировать.</i>';
+  return (ev.bank ? 'Банк: ' + escT(ev.bank) + '\n' : '') + 'Счёт: <code>' + escT(ev.account) + '</code> 👈 <b>нажми</b>' + (ev.recipient ? '\nПолучатель: <code>' + escT(ev.recipient) + '</code> 👈 <b>нажми</b>' : '') + '\n<i>Нажмите на номер или имя, чтобы скопировать.</i>';
 }
 const kb = (rows) => ({ inline_keyboard: rows.map((r) => r.map(([text, data]) => ({ text, callback_data: data }))) });
 
@@ -148,7 +148,10 @@ async function sendTicket(chat, ev, r) {
 }
 async function finishForm(from, ev, st) {
   const wait = !!st.wait;
-  const out = await putReg(ev, from.id, (r) => Object.assign(r, { st: wait ? 'wait' : 'review', fio: st.fio, phone: st.phone, nick: from.username ? '@' + from.username : '', shot: st.shot || r.shot || null, at: Date.now() }));
+  // The ticket comes right after the screenshot: the payment is checked later, by an admin or at the door,
+  // so a guest is never held up waiting for a confirmation. Until it is checked the ticket carries check: true.
+  const seat = wait ? {} : { st: 'paid', table: nextTable(ev, await regsOf(ev)), code: newCode(), check: !st.free, free: !!st.free, by: st.free ? 'код-слово' : '', paidAt: Date.now() };
+  const out = await putReg(ev, from.id, (r) => Object.assign(r, { st: wait ? 'wait' : 'review', fio: st.fio, phone: st.phone, nick: from.username ? '@' + from.username : '', shot: st.shot || r.shot || null, at: Date.now() }, seat));
   await setSt(from.id, {});
   const r = out.data;
   if (wait) {
@@ -156,9 +159,11 @@ async function finishForm(from, ev, st) {
     await say(from.id, `Вы в листе ожидания, ${pos}-й. Как только освободится место, бот сразу предложит его вам.`, { remove_keyboard: true });
     return;
   }
-  await say(from.id, 'Спасибо! Скриншот отправлен на проверку. Как только оплату подтвердят, придёт QR-билет.', { remove_keyboard: true });
-  const caption = `🧾 Новая оплата · ${ev.title}, ${fmt(ev.at, { day: 'numeric', month: 'short' })}\nФИО: ${r.fio}\n${r.phone ? 'Телефон: ' + r.phone + '   ' : ''}Telegram: ${r.nick || '—'}\nСумма: ${ev.price} ₾\nВремя: ${fmt(Date.now(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
-  const markup = kb([[['✅ Подтвердить', 'm:ok:' + from.id], ['❌ Не вижу оплату', 'm:no:' + from.id]]]);
+  await say(from.id, 'Спасибо, скриншот получили!', { remove_keyboard: true });
+  await sayRules(from.id, ev).catch(() => {});
+  if (st.free) return toAdmins((chat) => say(chat, `🔑 Вход по код-слову, без оплаты · ${ev.title}, ${fmt(ev.at, { day: 'numeric', month: 'short' })}\nФИО: ${r.fio}\n${r.phone ? 'Телефон: ' + r.phone + '   ' : ''}Telegram: ${r.nick || '—'}\nСтол ${r.table}`));
+  const caption = `🧾 Новая оплата · билет уже выдан, стол ${r.table} · ${ev.title}, ${fmt(ev.at, { day: 'numeric', month: 'short' })}\nФИО: ${r.fio}\n${r.phone ? 'Телефон: ' + r.phone + '   ' : ''}Telegram: ${r.nick || '—'}\nСумма: ${ev.price} ₾\nВремя: ${fmt(Date.now(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
+  const markup = kb([[['✅ Оплата пришла', 'm:ok:' + from.id], ['❌ Не вижу оплату', 'm:no:' + from.id]]]);
   await toAdmins((chat) => (r.shot && r.shot.photo ? tg('sendPhoto', { chat_id: chat, photo: r.shot.photo, caption, reply_markup: markup })
     : r.shot && r.shot.doc ? tg('sendDocument', { chat_id: chat, document: r.shot.doc, caption, reply_markup: markup })
       : say(chat, caption + '\n(скриншота нет)', markup)));
@@ -244,7 +249,8 @@ async function checkIn(code) {
   if (hit.st === 'came') return { ok: false, text: `⛔ Билет уже использован в ${hm(hit.cameAt)} (${hit.fio}). Возможно, это скриншот чужого билета: не пропускать, позвать организатора.` };
   if (hit.st !== 'paid') return { ok: false, text: '⛔ Билет не действует: ' + (ST[hit.st] || hit.st) + '.' };
   await putReg(ev, hit.tg, (r) => Object.assign(r, { st: 'came', cameAt: Date.now() }));
-  return { ok: true, text: `✅ ${hit.fio}, стол № ${hit.table}`, name: hit.fio, table: hit.table };
+  const warn = hit.check ? `Оплата ещё не проверена: посмотрите перевод ${ev.price} ₾ у гостя.` : '';
+  return { ok: true, text: `✅ ${hit.fio}, стол № ${hit.table}` + (warn ? '\n⚠️ ' + warn : ''), name: hit.fio, table: hit.table, warn };
 }
 function page(title, body, color) {
   return `<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title>
@@ -325,6 +331,24 @@ async function geoOf(ev) {
   await db.kvSet('meet:geo', Object.assign({ q, at: Date.now() }, geo || {}));
   return geo;
 }
+// the guest's Telegram avatar as our own file, for a new profile: looked up once a day per guest (kv meet:ava:<tg>)
+async function tgAvatar(uid) {
+  const key = 'meet:ava:' + uid; const known = await db.kvGet(key);
+  if (known && Date.now() - known.at < 86400e3) return known.url || '';
+  let url = '';
+  try {
+    const ph = await tg('getUserProfilePhotos', { user_id: Number(uid), limit: 1 });
+    const sizes = ph && ph.photos && ph.photos[0]; const best = sizes && (sizes.find((x) => x.width >= 320) || sizes[sizes.length - 1]);
+    if (best) {
+      const f = await tg('getFile', { file_id: best.file_id });
+      const r = await fetch(`${cfg.tgApiRoot}/file/bot${cfg.botToken}/${f.file_path}`, { signal: AbortSignal.timeout(15000) });
+      const buf = Buffer.from(await r.arrayBuffer());
+      if (r.ok && buf.length > 100 && buf.length < 2e6 && buf[0] === 0xff && buf[1] === 0xd8) url = '/f/' + await db.putFile('image/jpeg', buf, String(uid));
+    }
+  } catch (e) { console.warn('[meetbot] avatar:', e.message); }
+  await db.kvSet(key, { url, at: Date.now() });
+  return url;
+}
 // a guest's profile from the cabinet: plain text, links only http(s) or @nick, a photo only our own file
 function cleanProfile(f, cur, u) {
   const one = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
@@ -372,7 +396,7 @@ function menuOf(food) {
 function priced(id, food) { if (DISHES[id]) return { name: DISHES[id].name, price: DISHES[id].price }; const m = /^set:(\w+)$/.exec(id); const s = m && SETS.find(([k]) => k === m[1]); return s ? { name: 'Сет «' + s[1] + '»', price: (food && food.sets && food.sets[s[0]]) || s[2] } : null; }
 const foodOpen = (ev) => ready(ev) && Date.now() < cutoff(ev);
 const orderText = (o) => o.items.map(([, n, q, p]) => `• ${n} × ${q} — ${q * p} ₾`).join('\n') + `\nИтого: ${o.total} ₾`;
-function foodPayHtml(food) { return food && food.card ? 'Карта ресторана: <code>' + escT(food.card) + '</code>\n<i>Нажмите, чтобы скопировать.</i>' : 'Реквизиты ресторана пришлёт менеджер.'; }
+function foodPayHtml(food) { return food && food.card ? 'Карта ресторана: <code>' + escT(food.card) + '</code> 👈 <b>нажми</b>\n<i>Нажмите, чтобы скопировать.</i>' : 'Реквизиты ресторана пришлёт менеджер.'; }
 const menuRow = (text) => (/^https:\/\//.test(cfg.baseUrl) ? [{ text, web_app: { url: cfg.baseUrl + '/meet/menu' } }] : null);
 // the offer right after the ticket
 // the club's app: after the ticket and the food the guest makes a profile, which the other guests see
@@ -475,9 +499,9 @@ function routes(app, limiter) {
       const fd = (await db.kvGet('meet:food')) || {}; const kitchen = await db.kvGet('meet:kitchen');
       res.json({
         event: { title: ev.title, when: fmt(ev.at), seats: ev.seats, price: ev.price, perTable: ev.perTable, open: ready(ev), foodOpen: foodOpen(ev) },
-        stats: { inBot: list.length, paid: by(['paid', 'came']).length, came: by(['came']).length, review: by(['review']).length, wait: by(['wait', 'offer']).length, sum: by(['paid', 'came']).length * ev.price,
+        stats: { inBot: list.length, paid: by(['paid', 'came']).length, came: by(['came']).length, review: list.filter((r) => r.st === 'review' || (r.check && ['paid', 'came'].includes(r.st))).length, wait: by(['wait', 'offer']).length, sum: by(['paid', 'came']).filter((r) => !r.free).length * ev.price, free: list.filter((r) => r.free && ['paid', 'came'].includes(r.st)).length,
           foodPaid: fpaid.length, foodSum: fpaid.reduce((a, r) => a + r.food.total, 0), foodReview: food.filter((r) => r.food.st === 'review').length, profiles: list.filter((r) => profs.has(r.tg)).length },
-        guests: list.map((r) => ({ tg: r.tg, fio: r.fio || '', phone: r.phone || '', nick: r.nick || '', st: r.st, stText: ST[r.st] || r.st, table: r.table || '', code: r.code || '', at: r.at || 0, by: r.by || '', shot: !!(r.shot && r.shot.photo),
+        guests: list.map((r) => ({ tg: r.tg, fio: r.fio || '', phone: r.phone || '', nick: r.nick || '', st: r.st, stText: ST[r.st] || r.st, table: r.table || '', code: r.code || '', at: r.at || 0, by: r.by || '', check: !!r.check, free: !!r.free, unpaid: !!r.unpaid, shot: !!(r.shot && r.shot.photo),
           food: r.food ? { st: r.food.st, total: r.food.total, items: r.food.items.map(([, n, q]) => [n, q]), shot: !!(r.food.shot && r.food.shot.photo), by: r.food.by || '' } : null, profile: profs.has(r.tg) })),
         dishes: Object.entries(dishes).sort((a, b) => b[1] - a[1]),
         restaurant: { card: fd.card || '', confirm: fd.confirm || '', kitchen: kitchen ? kitchen.title || 'подключена' : '' },
@@ -531,7 +555,7 @@ function routes(app, limiter) {
         reg: r ? { st: r.st, stText: ST[r.st] || r.st, fio: r.fio || '', table: ticket ? r.table : '', code: ticket ? r.code : '' } : null,
         qr: ticket && r.st === 'paid' ? await QR.toDataURL(ticketUrl(r.code), { width: 480, margin: 1 }) : '',
         order: r && r.food ? { st: r.food.st, items: r.food.items, total: r.food.total } : null, foodOpen: foodOpen(ev),
-        profile: prof || { name: (r && r.fio) || [u.first_name, u.last_name].filter(Boolean).join(' '), show: true, fresh: true },
+        profile: prof || { name: (r && r.fio) || [u.first_name, u.last_name].filter(Boolean).join(' '), photo: ticket ? await tgAvatar(u.id) : '', show: true, fresh: true },
         bot: botName(), admin: await isAdmin(u),
       });
     } catch (e) { next(e); }
@@ -647,7 +671,7 @@ function routes(app, limiter) {
       res.setHeader('Cache-Control', 'no-store');
       if (!doorOk(req)) return res.send(page('Билет', '<b>🎫 Билет на встречу клуба</b>Покажите этот QR на входе.'));
       const r = await checkIn(req.params.code);
-      res.send(page('Вход', `<b>${escH(r.text)}</b>${r.ok ? 'Выдайте наклейку-бейдж.' : ''}`, r.ok ? '#8fd0b9' : '#ec7c55'));
+      res.send(page('Вход', `<b>${escH(r.ok ? '✅ ' + r.name + ', стол № ' + r.table : r.text)}</b>${r.warn ? '<p>⚠️ <b style="display:inline;font-size:inherit">' + escH(r.warn) + '</b></p>' : ''}${r.ok ? 'Выдайте наклейку-бейдж.' : ''}`, r.ok ? '#8fd0b9' : '#ec7c55'));
     } catch (e) { next(e); }
   });
 }
@@ -693,8 +717,11 @@ async function handleMessage(m) {
   if (st.step === 'shot') {
     const photo = m.photo && m.photo.length ? m.photo[m.photo.length - 1].file_id : '';
     const doc = m.document && /^image\/|pdf/.test(m.document.mime_type || '') ? m.document.file_id : '';
-    if (!photo && !doc) return say(m.chat.id, 'Пришлите, пожалуйста, скриншот перевода картинкой.');
-    const next = Object.assign({}, st, { shot: photo ? { photo } : { doc } });
+    // the club's code word lets in without paying for the ticket: «богдан», in any case
+    const free = !photo && !doc && isCodeWord(text);
+    if (!photo && !doc && !free) return say(m.chat.id, 'Пришлите, пожалуйста, скриншот перевода картинкой.');
+    const next = Object.assign({}, st, free ? { free: true, shot: null } : { shot: photo ? { photo } : { doc } });
+    if (free) await say(m.chat.id, '🔑 Код-слово принято: билет без оплаты.');
     if (st.again && st.fio && st.phone) return finishForm(m.from, ev, next);
     await setSt(m.from.id, Object.assign(next, { step: 'fio' }));
     return say(m.chat.id, 'Спасибо! Теперь напишите, пожалуйста, фамилию, имя и отчество.');
@@ -760,14 +787,24 @@ async function onTap(q) {
     return mark((await decideTicket(ev, id, act === 'ok', '@' + from.username)).text);
   }
 }
+const isCodeWord = (t) => String(t || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я]/g, '') === 'богдан';
+const sayRules = (id, ev) => say(id, `✅ Вы зарегистрированы на ${ev.title}, ${fmt(ev.at)}, ${ev.venue || ''}${ev.address ? ', ' + ev.address : ''}.\n\nУсловия участия:\n• ${ev.rules.split('\n').join('\n• ')}`, kb([[['Ознакомлен(а), прислать билет', 'm:agree']]]));
 // an admin's answer on a ticket payment, from the bot's buttons or the admin's app
 async function decideTicket(ev, id, ok, by) {
   const list = await regsOf(ev); const cur = list.find((r) => r.tg === String(id));
+  if (cur && cur.check && ['paid', 'came'].includes(cur.st)) {
+    // the ticket is out already: the answer only marks the payment, or takes the ticket back
+    if (ok) { await putReg(ev, id, (r) => Object.assign(r, { check: false, by, checkedAt: Date.now() })); return { done: true, text: `✅ Оплата подтверждена · ${by}` }; }
+    if (cur.st === 'came') { await putReg(ev, id, (r) => Object.assign(r, { check: false, unpaid: true, by })); return { done: true, text: `❌ Не видим оплату · ${by}. Гость уже прошёл: возьмите оплату на месте.` }; }
+    await putReg(ev, id, (r) => Object.assign(r, { st: 'nopay', check: false, by }));
+    await say(id, 'Мы не видим оплату, поэтому билет пока не действует. Проверьте, пожалуйста, перевод и пришлите скриншот ещё раз или задайте вопрос менеджеру. Оплатить можно и на входе.', kb([[['📎 Прислать скриншот ещё раз', 'm:repay']], [['💬 Вопрос менеджеру', 'm:q:ask']]])).catch(() => {});
+    return { done: true, text: `❌ Не видим оплату · ${by}. Билет отключён.` };
+  }
   if (!cur || cur.st !== 'review') return { done: false, text: cur ? `Уже обработано: ${ST[cur.st]}${cur.by ? ' (' + cur.by + ')' : ''}` : 'Регистрация не найдена' };
   if (ok) {
     const table = nextTable(ev, list); const code = newCode();
     await putReg(ev, id, (r) => Object.assign(r, { st: 'paid', table, code, by, paidAt: Date.now() }));
-    await say(id, `✅ Вы зарегистрированы на ${ev.title}, ${fmt(ev.at)}, ${ev.venue || ''}${ev.address ? ', ' + ev.address : ''}.\n\nУсловия участия:\n• ${ev.rules.split('\n').join('\n• ')}`, kb([[['Ознакомлен(а), прислать билет', 'm:agree']]])).catch(() => {});
+    await sayRules(id, ev).catch(() => {});
     return { done: true, text: `✅ Подтвердил ${by} · стол ${table}` };
   }
   await putReg(ev, id, (r) => Object.assign(r, { st: 'nopay', by }));

@@ -29,7 +29,12 @@ h1{font-size:30px;line-height:1.1;font-weight:800;margin:8px 0 14px}
 .map iframe{display:block;width:100%;height:100%;border:0}
 .map .lf{position:absolute;inset:0;background:#f2efe6}
 .map .pin{background:none;border:0}
-.map .leaflet-control-attribution{font:10px Onest,sans-serif;background:rgba(255,255,255,.75)}
+/* the map's credits (OpenStreetMap's licence asks for them) fold into a small «i» in the corner and open on a tap */
+.map .maplibregl-ctrl-attrib{font:10px Onest,sans-serif;background:rgba(255,255,255,.9)}
+.map .maplibregl-ctrl-attrib.maplibregl-compact{min-height:24px;min-width:24px;border:1.5px solid var(--ink);margin:0 6px 6px 0}
+.map .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show){width:24px;height:24px;padding:0;border-radius:50%}
+.map .maplibregl-compact:not(.maplibregl-compact-show) .maplibregl-ctrl-attrib-button{right:-1px;top:-1px;width:24px;height:24px}
+.map .maplibregl-ctrl-attrib a{color:var(--ink)}
 .map .open{z-index:500}
 .map .open{position:absolute;left:4px;top:4px;min-height:46px;padding-left:16px!important;display:flex;align-items:center;border:1.5px solid var(--ink);border-radius:99px;background:var(--ye);color:var(--ink);font:700 14px Onest,sans-serif;padding:6px 12px;text-decoration:none;box-shadow:0 2px 0 var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
@@ -93,21 +98,42 @@ h2{font-size:21px;font-weight:800;margin-bottom:14px}
     r.appendChild(b); return r;
   }
   function fallback(v) { var t = el('textarea'); t.value = v; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) {} t.remove(); }
-  // our own map: Leaflet with CARTO tiles, the pin's body exactly in the middle of the box, whatever size the box
-  // gets while Telegram opens the window
+  // our own map: MapLibre with OpenFreeMap's vector tiles (no key) drawn in the app's colours: cream land, white streets
+  // with dark edges, outlined buildings, blue water. The pin's body is exactly in the middle of the box (the padding at
+  // the top moves the point, the pin's tip, so low that the pin's head is in the middle), whatever size the box gets while Telegram opens the window.
+  var STYLE = {
+    version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+    sources: { omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '© OpenFreeMap © OpenMapTiles © OpenStreetMap' } },
+    layers: [
+      { id: 'bg', type: 'background', paint: { 'background-color': '#f6edcc' } },
+      { id: 'green', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['in', ['get', 'class'], ['literal', ['grass', 'wood', 'farmland']]], paint: { 'fill-color': '#e6e2bf' } },
+      { id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-color': '#e6e2bf' } },
+      { id: 'sand', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['==', ['get', 'class'], 'sand'], paint: { 'fill-color': '#f2e3b0' } },
+      { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': '#9cb6de', 'fill-outline-color': '#1d1a16' } },
+      { id: 'water-edge', type: 'line', source: 'omt', 'source-layer': 'water', paint: { 'line-color': '#1d1a16', 'line-width': 1.2, 'line-opacity': .7 } },
+      { id: 'road-edge', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['match', ['get', 'class'], ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service'], true, false], layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#1d1a16', 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 13, ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], 4, ['secondary', 'tertiary'], 3, 1.5], 18, ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], 30, ['secondary', 'tertiary'], 24, 14]] } },
+      { id: 'road', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['match', ['get', 'class'], ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service'], true, false], layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], '#f2d14b', '#ffffff'], 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 13, ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], 2.6, ['secondary', 'tertiary'], 1.8, .6], 18, ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], 26, ['secondary', 'tertiary'], 20, 11]] } },
+      { id: 'path', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['match', ['get', 'class'], ['path', 'track', 'pedestrian'], true, false], paint: { 'line-color': '#1d1a16', 'line-opacity': .22, 'line-width': 1, 'line-dasharray': [2, 2] } },
+      { id: 'building', type: 'fill', source: 'omt', 'source-layer': 'building', minzoom: 14, paint: { 'fill-color': '#fffaf0', 'fill-outline-color': '#1d1a16' } },
+      { id: 'building-edge', type: 'line', source: 'omt', 'source-layer': 'building', minzoom: 14, paint: { 'line-color': '#1d1a16', 'line-width': .8, 'line-opacity': .55 } },
+      { id: 'street-name', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom: 14, layout: { 'symbol-placement': 'line', 'text-field': ['coalesce', ['get', 'name:ru'], ['get', 'name:latin'], ['get', 'name']], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-letter-spacing': .02 },
+        paint: { 'text-color': '#1d1a16', 'text-halo-color': '#ffffff', 'text-halo-width': 1.6 } },
+      { id: 'water-name', type: 'symbol', source: 'omt', 'source-layer': 'water_name', layout: { 'text-field': ['coalesce', ['get', 'name:ru'], ['get', 'name:latin'], ['get', 'name']], 'text-font': ['Noto Sans Italic'], 'text-size': 12 }, paint: { 'text-color': '#1d1a16', 'text-halo-color': '#9cb6de', 'text-halo-width': 1 } },
+    ],
+  };
   function ownMap(box, geo, where) {
-    var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css);
-    var js = document.createElement('script'); js.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';
+    var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css'; document.head.appendChild(css);
+    var js = document.createElement('script'); js.src = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js';
     var inner = el('div', 'lf'); box.appendChild(inner);
     js.onload = function () {
-      var L = window.L, at = [geo.lat, geo.lng];
-      var map = L.map(inner, { zoomControl: false, attributionControl: true, scrollWheelZoom: false, dragging: !L.Browser.mobile, tap: false, zoomSnap: 0.25 });
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 19, attribution: '© OpenStreetMap © CARTO' }).addTo(map);
-      map.attributionControl.setPrefix('');
-      var pin = '<svg viewBox="0 0 40 52" width="40" height="52"><path d="M20 50C20 50 37 31 37 19A17 17 0 0 0 3 19C3 31 20 50 20 50Z" fill="#f2d14b" stroke="#1d1a16" stroke-width="2.5"/><circle cx="20" cy="19" r="6.5" fill="#1d1a16"/></svg>';
-      L.marker(at, { icon: L.divIcon({ className: 'pin', html: pin, iconSize: [40, 52], iconAnchor: [20, 50] }), title: where, keyboard: false }).addTo(map);
-      // the point is the tip of the pin: the view goes 25px lower, so the middle of the pin is the middle of the box
-      var centre = function () { map.invalidateSize(false); map.setView(at, 16, { animate: false }); map.panBy([0, -25], { animate: false }); };
+      var ml = window.maplibregl, at = [geo.lng, geo.lat];
+      var map = new ml.Map({ container: inner, style: STYLE, center: at, zoom: 15.5, interactive: false, attributionControl: false, fadeDuration: 0 });
+      map.addControl(new ml.AttributionControl({ compact: true }), 'bottom-right');
+      var pin = el('div', 'pin'); pin.innerHTML = '<svg viewBox="0 0 40 52" width="40" height="52"><path d="M20 50C20 50 37 31 37 19A17 17 0 0 0 3 19C3 31 20 50 20 50Z" fill="#f2d14b" stroke="#1d1a16" stroke-width="2.5"/><circle cx="20" cy="19" r="6.5" fill="#1d1a16"/></svg>'; pin.title = where;
+      new ml.Marker({ element: pin, anchor: 'bottom' }).setLngLat(at).addTo(map);
+      var centre = function () { map.resize(); map.jumpTo({ center: at, zoom: 15.5, padding: { top: 76, bottom: 0, left: 0, right: 0 } }); };
       centre();
       if (window.ResizeObserver) try { new ResizeObserver(function () { clearTimeout(box._t); box._t = setTimeout(centre, 120); }).observe(inner); } catch (x) {}
       window.addEventListener('resize', function () { clearTimeout(box._t); box._t = setTimeout(centre, 150); });
@@ -187,7 +213,7 @@ h2{font-size:21px;font-weight:800;margin-bottom:14px}
     if (e.account) pw.appendChild(copyRow('Номер счёта', e.account));
     if (e.recipient) pw.appendChild(copyRow('Получатель', e.recipient));
     if (e.card) pw.appendChild(copyRow('Реквизиты', e.card));
-    var st = el('ol', 'steps'); ['Переведите сумму на счёт клуба', 'Вернитесь в бот и пришлите скриншот перевода', 'После проверки придёт QR-билет'].forEach(function (t) { st.appendChild(el('li', '', t)); });
+    var st = el('ol', 'steps'); ['Переведите сумму на счёт клуба', 'Вернитесь в бот и пришлите скриншот перевода', 'Сразу придёт QR-билет'].forEach(function (t) { st.appendChild(el('li', '', t)); });
     pw.appendChild(st); pw.appendChild(el('p', '', 'Еда оплачивается отдельно, ресторану.'));
     pay.appendChild(pw); app.appendChild(pay);
     if (e.rules.length) { var r = el('section', 'card mi'); r.appendChild(el('h2', '', 'Условия участия')); var ol = el('ul', 'rules'); e.rules.forEach(function (t) { ol.appendChild(el('li', '', t)); }); r.appendChild(ol); app.appendChild(r); }
