@@ -112,6 +112,7 @@ textarea{width:100%;min-height:90px;font:16px/1.4 Onest,system-ui,sans-serif;bor
     if (g.code) m.appendChild(el('span', '', g.code));
     if (g.food) m.appendChild(el('span', '', '🍽 ' + g.food.total + ' ₾ · ' + ({ pay: 'ждём оплату', review: 'на проверке', paid: 'оплачено' }[g.food.st] || g.food.st)));
     if (g.check) m.appendChild(el('span', '', '⚠️ оплата не проверена'));
+    if (g.free) m.appendChild(el('span', '', '🔑 по код-слову'));
     if (g.unpaid) m.appendChild(el('span', '', '⚠️ оплату взять на месте'));
     if (g.profile) m.appendChild(el('span', '', '👤 профиль'));
     c.appendChild(m);

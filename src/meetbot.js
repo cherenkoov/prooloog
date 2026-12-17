@@ -150,7 +150,7 @@ async function finishForm(from, ev, st) {
   const wait = !!st.wait;
   // The ticket comes right after the screenshot: the payment is checked later, by an admin or at the door,
   // so a guest is never held up waiting for a confirmation. Until it is checked the ticket carries check: true.
-  const seat = wait ? {} : { st: 'paid', table: nextTable(ev, await regsOf(ev)), code: newCode(), check: true, by: '', paidAt: Date.now() };
+  const seat = wait ? {} : { st: 'paid', table: nextTable(ev, await regsOf(ev)), code: newCode(), check: !st.free, free: !!st.free, by: st.free ? 'код-слово' : '', paidAt: Date.now() };
   const out = await putReg(ev, from.id, (r) => Object.assign(r, { st: wait ? 'wait' : 'review', fio: st.fio, phone: st.phone, nick: from.username ? '@' + from.username : '', shot: st.shot || r.shot || null, at: Date.now() }, seat));
   await setSt(from.id, {});
   const r = out.data;
@@ -161,6 +161,7 @@ async function finishForm(from, ev, st) {
   }
   await say(from.id, 'Спасибо, скриншот получили!', { remove_keyboard: true });
   await sayRules(from.id, ev).catch(() => {});
+  if (st.free) return toAdmins((chat) => say(chat, `🔑 Вход по код-слову, без оплаты · ${ev.title}, ${fmt(ev.at, { day: 'numeric', month: 'short' })}\nФИО: ${r.fio}\n${r.phone ? 'Телефон: ' + r.phone + '   ' : ''}Telegram: ${r.nick || '—'}\nСтол ${r.table}`));
   const caption = `🧾 Новая оплата · билет уже выдан, стол ${r.table} · ${ev.title}, ${fmt(ev.at, { day: 'numeric', month: 'short' })}\nФИО: ${r.fio}\n${r.phone ? 'Телефон: ' + r.phone + '   ' : ''}Telegram: ${r.nick || '—'}\nСумма: ${ev.price} ₾\nВремя: ${fmt(Date.now(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
   const markup = kb([[['✅ Оплата пришла', 'm:ok:' + from.id], ['❌ Не вижу оплату', 'm:no:' + from.id]]]);
   await toAdmins((chat) => (r.shot && r.shot.photo ? tg('sendPhoto', { chat_id: chat, photo: r.shot.photo, caption, reply_markup: markup })
@@ -498,9 +499,9 @@ function routes(app, limiter) {
       const fd = (await db.kvGet('meet:food')) || {}; const kitchen = await db.kvGet('meet:kitchen');
       res.json({
         event: { title: ev.title, when: fmt(ev.at), seats: ev.seats, price: ev.price, perTable: ev.perTable, open: ready(ev), foodOpen: foodOpen(ev) },
-        stats: { inBot: list.length, paid: by(['paid', 'came']).length, came: by(['came']).length, review: list.filter((r) => r.st === 'review' || (r.check && ['paid', 'came'].includes(r.st))).length, wait: by(['wait', 'offer']).length, sum: by(['paid', 'came']).length * ev.price,
+        stats: { inBot: list.length, paid: by(['paid', 'came']).length, came: by(['came']).length, review: list.filter((r) => r.st === 'review' || (r.check && ['paid', 'came'].includes(r.st))).length, wait: by(['wait', 'offer']).length, sum: by(['paid', 'came']).filter((r) => !r.free).length * ev.price, free: list.filter((r) => r.free && ['paid', 'came'].includes(r.st)).length,
           foodPaid: fpaid.length, foodSum: fpaid.reduce((a, r) => a + r.food.total, 0), foodReview: food.filter((r) => r.food.st === 'review').length, profiles: list.filter((r) => profs.has(r.tg)).length },
-        guests: list.map((r) => ({ tg: r.tg, fio: r.fio || '', phone: r.phone || '', nick: r.nick || '', st: r.st, stText: ST[r.st] || r.st, table: r.table || '', code: r.code || '', at: r.at || 0, by: r.by || '', check: !!r.check, unpaid: !!r.unpaid, shot: !!(r.shot && r.shot.photo),
+        guests: list.map((r) => ({ tg: r.tg, fio: r.fio || '', phone: r.phone || '', nick: r.nick || '', st: r.st, stText: ST[r.st] || r.st, table: r.table || '', code: r.code || '', at: r.at || 0, by: r.by || '', check: !!r.check, free: !!r.free, unpaid: !!r.unpaid, shot: !!(r.shot && r.shot.photo),
           food: r.food ? { st: r.food.st, total: r.food.total, items: r.food.items.map(([, n, q]) => [n, q]), shot: !!(r.food.shot && r.food.shot.photo), by: r.food.by || '' } : null, profile: profs.has(r.tg) })),
         dishes: Object.entries(dishes).sort((a, b) => b[1] - a[1]),
         restaurant: { card: fd.card || '', confirm: fd.confirm || '', kitchen: kitchen ? kitchen.title || 'подключена' : '' },
@@ -716,8 +717,11 @@ async function handleMessage(m) {
   if (st.step === 'shot') {
     const photo = m.photo && m.photo.length ? m.photo[m.photo.length - 1].file_id : '';
     const doc = m.document && /^image\/|pdf/.test(m.document.mime_type || '') ? m.document.file_id : '';
-    if (!photo && !doc) return say(m.chat.id, 'Пришлите, пожалуйста, скриншот перевода картинкой.');
-    const next = Object.assign({}, st, { shot: photo ? { photo } : { doc } });
+    // the club's code word lets in without paying for the ticket: «богдан», in any case
+    const free = !photo && !doc && isCodeWord(text);
+    if (!photo && !doc && !free) return say(m.chat.id, 'Пришлите, пожалуйста, скриншот перевода картинкой.');
+    const next = Object.assign({}, st, free ? { free: true, shot: null } : { shot: photo ? { photo } : { doc } });
+    if (free) await say(m.chat.id, '🔑 Код-слово принято: билет без оплаты.');
     if (st.again && st.fio && st.phone) return finishForm(m.from, ev, next);
     await setSt(m.from.id, Object.assign(next, { step: 'fio' }));
     return say(m.chat.id, 'Спасибо! Теперь напишите, пожалуйста, фамилию, имя и отчество.');
@@ -783,6 +787,7 @@ async function onTap(q) {
     return mark((await decideTicket(ev, id, act === 'ok', '@' + from.username)).text);
   }
 }
+const isCodeWord = (t) => String(t || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я]/g, '') === 'богдан';
 const sayRules = (id, ev) => say(id, `✅ Вы зарегистрированы на ${ev.title}, ${fmt(ev.at)}, ${ev.venue || ''}${ev.address ? ', ' + ev.address : ''}.\n\nУсловия участия:\n• ${ev.rules.split('\n').join('\n• ')}`, kb([[['Ознакомлен(а), прислать билет', 'm:agree']]]));
 // an admin's answer on a ticket payment, from the bot's buttons or the admin's app
 async function decideTicket(ev, id, ok, by) {

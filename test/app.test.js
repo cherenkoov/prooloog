@@ -4519,6 +4519,20 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   assert.match(JSON.stringify(lastSay().params.reply_markup), /\/meet\/admin/);
   await update(msg(OWNER, { text: '/meet_reset да' }));
   assert.match(lastSay().params.text, /Удалено регистраций: 2/);
+  // the code word lets in without paying, in any case: no screenshot, no check
+  const G3 = { id: 777303, first_name: 'Дато', username: 'dato_g' };
+  await update(msg(G3, { text: '/start meet' })); await update(tap(G3, 'm:reg'));
+  await update(msg(G3, { text: 'нет' }));
+  assert.match(lastSay().params.text, /скриншот перевода/);
+  await update(msg(G3, { text: ' БоГдАн ' }));
+  assert.match(lastSay().params.text, /фамилию, имя и отчество/);
+  await update(msg(G3, { text: 'Гелашвили Дато' }));
+  n = tgCalls.length;
+  await update(msg(G3, { text: '+995 555 000 222' }));
+  assert.ok(sinceMark(n, 'sendMessage').some((c) => String(c.params.chat_id) === String(OWNER.id) && /код-слову/.test(c.params.text)), 'the admins hear of it');
+  const r3 = (await require('../src/db').listDocs('meetregs')).find((d) => d.id.endsWith(':' + G3.id)).data;
+  assert.deepEqual([r3.st, r3.free, r3.check], ['paid', true, false]);
+  await update(msg(OWNER, { text: '/meet_reset да' }));
   // an ordinary message from someone outside a meeting's dialog still goes to the Prooloog bot
   await update(msg(GUEST, { text: 'привет' }));
   assert.doesNotMatch(lastSay().params.text, /Форум нетворкинг/);
