@@ -48,8 +48,10 @@ input[type=date],input[type=time]{min-width:0;max-width:100%}
 .sp .top label{flex:1}
 .sp .rm{align-self:flex-end;border:0;background:none;color:#b3402a;font:600 14px Onest,sans-serif;cursor:pointer;padding:0}
 .agenda{display:flex;flex-direction:column;gap:10px}
-.pt{display:grid;grid-template-columns:1fr 34px;gap:8px;align-items:center;border:1.5px solid var(--ink);border-radius:16px;padding:10px;background:#fff8e8}
-.pt .tx{grid-column:1/3}
+.pt{display:grid;grid-template-columns:1fr 34px 34px 34px;gap:8px;align-items:center;border:1.5px solid var(--ink);border-radius:16px;padding:10px;background:#fff8e8}
+.pt .tx{grid-column:1/5}
+.pt .mv{border:1.5px solid var(--ink);border-radius:50%;width:34px;height:34px;background:var(--ye);font:800 16px Onest,sans-serif;cursor:pointer;padding:0;color:var(--ink)}
+.pt .mv:disabled{opacity:.3;cursor:default}
 .pt input{padding:10px}
 .pt .tm{font-weight:700}
 .pt .x{border:1.5px solid var(--ink);border-radius:50%;width:34px;height:34px;background:var(--card);font:700 16px Onest,sans-serif;cursor:pointer;padding:0;color:#b3402a}
@@ -164,13 +166,17 @@ input[type=date],input[type=time]{min-width:0;max-width:100%}
   }
   var ag = document.getElementById('agenda');
   var hd = document.createElement('div'); hd.className = 'hd'; hd.textContent = 'Время можно писать словами: «После спикеров», «В конце вечера».'; ag.appendChild(hd);
+  // the first point cannot go up, the last cannot go down
+  function arrows() { var pts = ag.querySelectorAll('.pt'); [].forEach.call(pts, function (d, i) { d.querySelector('.up').disabled = i === 0; d.querySelector('.dn').disabled = i === pts.length - 1; }); }
   function addPoint(p) {
     p = p || {};
     var d = document.createElement('div'); d.className = 'pt';
-    d.innerHTML = '<input class="tm" maxlength="40" placeholder="Время или этап: 18:00"><button type="button" class="x" title="Удалить пункт">×</button><input class="tx" maxlength="200" placeholder="Что происходит">';
+    d.innerHTML = '<input class="tm" maxlength="40" placeholder="Время или этап: 18:00"><button type="button" class="mv up" title="Выше">↑</button><button type="button" class="mv dn" title="Ниже">↓</button><button type="button" class="x" title="Удалить пункт">×</button><input class="tx" maxlength="200" placeholder="Что происходит">';
     d.querySelector('.tm').value = p.time || ''; d.querySelector('.tx').value = p.text || '';
-    d.querySelector('.x').onclick = function () { d.remove(); };
-    ag.appendChild(d);
+    d.querySelector('.x').onclick = function () { d.remove(); arrows(); };
+    d.querySelector('.up').onclick = function () { var p = d.previousElementSibling; if (p && p.classList.contains('pt')) { ag.insertBefore(d, p); arrows(); } };
+    d.querySelector('.dn').onclick = function () { var n = d.nextElementSibling; if (n) { ag.insertBefore(n, d); arrows(); } };
+    ag.appendChild(d); arrows();
   }
   document.getElementById('addA').onclick = function () { addPoint({}); var all = ag.querySelectorAll('.pt .tm'); if (all.length) all[all.length - 1].focus(); };
   document.getElementById('addP').onclick = function () { addPerson({}); };
