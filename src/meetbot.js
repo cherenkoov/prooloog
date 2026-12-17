@@ -418,13 +418,14 @@ async function handleMessage(m) {
     const doc = m.document && /^image\/|pdf/.test(m.document.mime_type || '') ? m.document.file_id : '';
     if (!photo && !doc) return say(m.chat.id, 'Пришлите, пожалуйста, скриншот перевода картинкой.');
     const next = Object.assign({}, st, { shot: photo ? { photo } : { doc } });
-    if (st.again && st.fio) return finishForm(m.from, ev, next);
+    if (st.again && st.fio && st.phone) return finishForm(m.from, ev, next);
     await setSt(m.from.id, Object.assign(next, { step: 'fio' }));
-    return say(m.chat.id, 'Спасибо! Теперь напишите, пожалуйста, имя и фамилию.');
+    return say(m.chat.id, 'Спасибо! Теперь напишите, пожалуйста, фамилию, имя и отчество.');
   }
   if (st.step === 'fio') {
-    if (text.split(/\s+/).length < 2 || text.length > 120) return say(m.chat.id, 'Напишите имя и фамилию, например: Иван Иванов');
-    return finishForm(m.from, ev, Object.assign(st, { fio: text }));
+    if (text.split(/\s+/).length < 2 || text.length > 120) return say(m.chat.id, 'Напишите фамилию и имя (отчество по желанию), например: Иванов Иван Иванович');
+    await setSt(m.from.id, Object.assign(st, { step: 'phone', fio: text }));
+    return say(m.chat.id, 'И телефон: нажмите кнопку ниже или напишите номер.', { keyboard: [[{ text: '📱 Поделиться номером', request_contact: true }]], resize_keyboard: true, one_time_keyboard: true });
   }
   if (st.step === 'phone') {
     const phone = m.contact && m.contact.user_id === m.from.id ? m.contact.phone_number : text;
@@ -462,7 +463,7 @@ async function onTap(q) {
     if (r && ['paid', 'came', 'review'].includes(r.st)) return welcome(chat, ev);
     const full = (await taken(ev)) >= ev.seats;
     if (!r) await putReg(ev, from.id, (x) => Object.assign(x, { st: 'start', at: Date.now(), nick: from.username ? '@' + from.username : '' }));
-    if (full) { await setSt(from.id, { step: 'fio', wait: true }); return say(chat, 'Мест сейчас нет. Запишем вас в лист ожидания, оплачивать пока не нужно. Напишите имя и фамилию.'); }
+    if (full) { await setSt(from.id, { step: 'fio', wait: true }); return say(chat, 'Мест сейчас нет. Запишем вас в лист ожидания, оплачивать пока не нужно. Напишите фамилию, имя и отчество.'); }
     return askPay(chat, ev);
   }
   if (data === 'agree') {

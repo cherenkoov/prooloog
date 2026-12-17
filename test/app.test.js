@@ -4365,14 +4365,14 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   await update(msg(GUEST, { text: 'вот' }));
   assert.match(lastSay().params.text, /скриншот/);
   await update(msg(GUEST, { photo: [{ file_id: 'SHOT1' }, { file_id: 'SHOT1BIG' }] }));
-  assert.match(lastSay().params.text, /имя и фамилию/);
+  assert.match(lastSay().params.text, /фамилию, имя и отчество/);
+  await update(msg(GUEST, { text: 'Беридзе Гия' }));
   let n = tgCalls.length;
-  await update(msg(GUEST, { text: 'Гия Беридзе' }));
+  await update(msg(GUEST, { contact: { phone_number: '995555123456', user_id: GUEST.id } }));
   const toOwner = sinceMark(n, 'sendPhoto').find((c) => String(c.params.chat_id) === String(OWNER.id));
   assert.ok(toOwner, 'the organizer gets the screenshot');
   assert.equal(toOwner.params.photo, 'SHOT1BIG');
-  assert.match(toOwner.params.caption, /Гия Беридзе/);
-  assert.doesNotMatch(toOwner.params.caption, /Телефон/, 'no phone is asked any more');
+  assert.match(toOwner.params.caption, /Беридзе Гия[\s\S]*\+995555123456/);
 
   // only an admin can confirm
   await update(tap(EVE, 'm:ok:' + GUEST.id));
@@ -4385,7 +4385,7 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   assert.equal(String(ticket.params.chat_id), String(GUEST.id));
   // the stand-in keeps only the caption's first line: the code is read from the list instead
   await update(msg(OWNER, { text: '/meet_list' }));
-  assert.match(lastSay().params.text, /оплатили 1\/2[\s\S]*Гия Беридзе @gia_guest · стол 1/);
+  assert.match(lastSay().params.text, /оплатили 1\/2[\s\S]*Беридзе Гия @gia_guest \+995555123456 · стол 1/);
   const reg = (await require('../src/db').listDocs('meetregs')).find((d) => d.id.endsWith(':' + GUEST.id));
   const code = reg.data.code;
   assert.match(code, /^BC-[A-Z0-9]{7}$/);
