@@ -4338,7 +4338,10 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   assert.deepEqual(again.people.map((x) => x.photo), [photo, '', '/meet/speakers/khoroshilova.jpg'], 'only our own photos stay');
   assert.equal(again.account, 'GE29TB7777777777777777');
   // the guests' page: programme as a timeline, speakers, requisites; nothing of the admin
+  let asked = 0; require('../src/meetbot').use({ geocode: async (q) => { asked++; assert.match(q, /Music Lab, 2 этаж/); return { lat: 41.6404274, lng: 41.6139301 }; } });
   const pub = (await call('GET', '/meet/api/event')).json.event;
+  assert.deepEqual(pub.geo, { lat: 41.6404274, lng: 41.6139301 }, 'the page gets the place to draw its own map');
+  await call('GET', '/meet/api/event'); assert.equal(asked, 1, 'the place is looked up once');
   assert.deepEqual(pub.plan[1], { time: '18:45', text: 'Спикеры' });
   assert.deepEqual(pub.plan[2], { time: 'После спикеров', text: 'Ужин' });
   assert.equal(pub.plan.length, 3, 'an empty point is dropped');

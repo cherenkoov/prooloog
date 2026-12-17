@@ -295,6 +295,35 @@ function linesOf(f) {
   put('Программа', Array.isArray(f.agenda) ? cleanAgenda(f.agenda).map((x) => [x.time, x.text].filter(Boolean).join(' ').replace(/;/g, ',')).join('; ') : many(f.plan)); if (many(f.rules)) put('Условия', many(f.rules));
   return out.join('\n');
 }
+// The place on the map: coordinates from the map link when it has them, else Google's own answer for «venue, address»
+// (read from its embed page once, kept in kv meet:geo). The page draws its own map with the pin exactly in the middle:
+// Google's embed put the pin off centre, or left it out, on phones.
+function coordsIn(link) {
+  const m = /@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/.exec(link || '') || /!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/.exec(link || '') || /[?&](?:q|ll|query)=(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/.exec(link || '');
+  return m ? { lat: +m[1], lng: +m[2] } : null;
+}
+let geocode = async (q) => {
+  const html = await (await fetch('https://maps.google.com/maps?output=embed&hl=en&q=' + encodeURIComponent(q), { signal: AbortSignal.timeout(5000) })).text();
+  const place = /\["0x[0-9a-f]+:0x[0-9a-f]+","[^"]*",\[(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)\]/.exec(html);
+  const view = /\[\[\[[\d.]+,(-?\d{1,3}\.\d+),(-?\d{1,2}\.\d+)\]/.exec(html);
+  return place ? { lat: +place[1], lng: +place[2] } : view ? { lat: +view[2], lng: +view[1], rough: true } : null;
+};
+async function geoOf(ev) {
+  const own = coordsIn(ev.map); if (own) return own;
+  const q = [ev.venue, ev.address].filter(Boolean).join(', '); if (!q) return null;
+  const known = await db.kvGet('meet:geo');
+  if (known && known.q === q && (known.lat || Date.now() - known.at < 3600e3)) return known.lat ? { lat: known.lat, lng: known.lng } : null;
+  // the club is in Batumi: the city helps Google find the place itself rather than the middle of a street
+  const city = (x) => (/батуми|batumi/i.test(x) ? x : x + ', Batumi');
+  let geo = null;
+  for (const c of [...new Set([city(q), ev.venue ? city(ev.venue) : ''])].filter(Boolean)) {
+    try { const g = await geocode(c); if (g && (!geo || geo.rough)) geo = g; } catch (e) { console.warn('[meetbot] the place is not found on the map:', e.message); }
+    if (geo && !geo.rough) break;
+  }
+  if (geo) geo = { lat: geo.lat, lng: geo.lng };
+  await db.kvSet('meet:geo', Object.assign({ q, at: Date.now() }, geo || {}));
+  return geo;
+}
 // what a guest's page shows: no admin's data
 function publicOf(ev, left) {
   return { title: ev.title, when: fmt(ev.at), date: fmt(ev.at, { day: 'numeric', month: 'long' }), time: hm(ev.at), venue: ev.venue || '', address: ev.address || '', map: /^https:\/\//.test(ev.map || '') ? ev.map : '',
@@ -466,7 +495,7 @@ function routes(app, limiter) {
       res.setHeader('Cache-Control', 'no-store');
       const ev = await meeting();
       if (!ready(ev)) return res.json({ event: null });
-      res.json({ event: publicOf(ev, Math.max(0, ev.seats - (await taken(ev)))) });
+      res.json({ event: Object.assign(publicOf(ev, Math.max(0, ev.seats - (await taken(ev)))), { geo: await geoOf(ev) }) });
     } catch (e) { next(e); }
   });
   // a speaker's photo from the form: a JPEG the page has already made small
@@ -634,7 +663,7 @@ async function tick() {
   }
 }
 
-function use(o) { if (o && o.bot) botName = o.bot; }
+function use(o) { if (o && o.bot) botName = o.bot; if (o && o.geocode) geocode = o.geocode; }
 function start() { if (cfg.botToken && !timer) { timer = setInterval(() => tick().catch((e) => console.error('[meetbot] reminders:', e.message)), 60000); timer.unref(); } }
 function stop() { if (timer) { clearInterval(timer); timer = null; } }
 
