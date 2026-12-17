@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Кабинет</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+/* The guest's cabinet in the club meeting's app (src/meetbot.js): the ticket with its QR, the food order, the profile. */
+:root{--bg:#f6edcc;--ink:#1d1a16;--soft:#5a5247;--bl:#9cb6de;--ye:#f2d14b;--card:#fffaf0;color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Onest,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3,p{margin:0}
+button{font:inherit;color:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:18px 16px;display:flex;flex-direction:column;gap:20px}
+.hero{background:#fff;border:1.5px solid var(--ink);border-radius:24px;padding:20px 18px;display:flex;flex-direction:column;gap:8px}
+.hero small{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+h1{font-size:30px;line-height:1.1;font-weight:800}
+h2{font-size:21px;font-weight:800}
+.card{background:var(--card);border:1.5px solid var(--ink);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px;scroll-margin-top:12px}
+.card.bl{background:var(--bl)}
+.muted{color:var(--soft);font-weight:500}
+.qr{align-self:center;width:min(240px,70vw);aspect-ratio:1/1;border:1.5px solid var(--ink);border-radius:18px;background:#fff;padding:10px}
+.qr img{display:block;width:100%;height:100%}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--ink);border-radius:99px;padding:5px 12px;font-weight:700;font-size:14px;background:#fff}
+.chip.y{background:var(--ink);color:var(--bg)}
+.lines{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-weight:600}
+.lines li{display:flex;justify-content:space-between;gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--ink);border-radius:99px;background:var(--ye);font-weight:800;padding:11px 18px;cursor:pointer;text-decoration:none;color:var(--ink);box-shadow:0 2px 0 var(--ink);font-size:16px}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.6}
+label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14.5px}
+label small{font-weight:500;color:var(--soft)}
+input,textarea{width:100%;font:16px/1.4 Onest,system-ui,sans-serif;color:var(--ink);background:#fff;border:1.5px solid var(--ink);border-radius:12px;padding:11px 12px;outline:none;-webkit-appearance:none;appearance:none}
+input:focus,textarea:focus{box-shadow:0 0 0 3px var(--bl)}
+textarea{min-height:84px;resize:vertical}
+.links{display:flex;flex-direction:column;gap:8px}
+.ph{display:flex;align-items:center;gap:14px}
+.ph .av{width:86px;height:86px;border-radius:50%;border:1.5px solid var(--ink);background:var(--bl) center/cover no-repeat;display:grid;place-items:center;font-size:30px;font-weight:800;flex:none}
+.ph .btn{padding:8px 14px;font-size:14px}
+.check{flex-direction:row;align-items:center;gap:10px;font-weight:600}
+.check input{width:22px;height:22px;flex:none;padding:0;border-radius:6px;accent-color:var(--ink);-webkit-appearance:auto;appearance:auto}
+.ok{font-weight:700}
+.err{color:#a3261b;font-weight:700}
+.empty{text-align:center;padding:40px 10px;font-weight:600}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="empty">Загружаю кабинет…</p></div>
+<script>
+(function () {
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#f6edcc'); tg.setBackgroundColor('#f6edcc'); } catch (e) {} }
+  var initData = (tg && tg.initData) || '';
+  var app = document.getElementById('app'), D = null;
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function api(body) { return fetch('/meet/api/me', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ initData: initData }, body || {})) }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Ошибка'); return j; }); }); }
+  function openBot() { var u = 'https://t.me/' + (D.bot || '') + '?start=meet'; if (tg && tg.openTelegramLink) tg.openTelegramLink(u); else location.href = u; }
+  function field(label, hint, value, area, ph) {
+    var l = el('label'); l.appendChild(document.createTextNode(label)); if (hint) l.appendChild(el('small', '', hint));
+    var i = el(area ? 'textarea' : 'input'); i.value = value || ''; if (ph) i.placeholder = ph; l.appendChild(i); l.input = i; return l;
+  }
+  function ticketCard() {
+    var c = el('section', 'card'), r = D.reg;
+    c.appendChild(el('h2', '', 'Билет'));
+    if (!r || !r.code) {
+      c.appendChild(el('p', 'muted', r ? 'Статус: ' + r.stText + '. Билет придёт в бот, как только оплату подтвердят.' : 'Билета пока нет. Зарегистрируйтесь в боте: оплата переводом, затем придёт QR-билет.'));
+      var b = el('button', 'btn wide', r ? 'Открыть бот' : '✅ Зарегистрироваться'); b.type = 'button'; b.onclick = openBot; c.appendChild(b); return c;
+    }
+    if (D.qr) { var q = el('div', 'qr'), im = el('img'); im.src = D.qr; im.alt = 'QR-билет'; q.appendChild(im); c.appendChild(q); }
+    var ch = el('div', 'chips'); ch.appendChild(el('span', 'chip y', 'Стол № ' + r.table)); ch.appendChild(el('span', 'chip', r.code)); c.appendChild(ch);
+    c.appendChild(el('p', 'muted', r.st === 'came' ? '✓ Вы уже на встрече. Билет использован.' : 'Покажите этот QR на входе. Билет личный и одноразовый.'));
+    return c;
+  }
+  function orderCard() {
+    if (!D.reg || !D.reg.code) return null;
+    var c = el('section', 'card'), o = D.order; c.appendChild(el('h2', '', 'Ужин'));
+    if (!o) {
+      c.appendChild(el('p', 'muted', D.foodOpen ? 'Закажите заранее, до 17:00, и блюдо будет ждать на вашем столе.' : 'Предзаказ закрыт. На месте заказывайте у официанта.'));
+      if (D.foodOpen) { var a = el('a', 'btn wide', '🍽 Выбрать блюдо'); a.href = '/meet/menu'; c.appendChild(a); }
+      return c;
+    }
+    c.appendChild(el('p', 'ok', { pay: 'Ждём оплату ресторану', review: 'Оплата на проверке у ресторана', paid: '✓ Оплачено, заказ на кухне' }[o.st] || o.st));
+    var ul = el('ul', 'lines'); o.items.forEach(function (x) { var li = el('li'); li.appendChild(el('span', '', x[1] + (x[2] > 1 ? ' × ' + x[2] : ''))); li.appendChild(el('span', '', x[2] * x[3] + ' ₾')); ul.appendChild(li); });
+    c.appendChild(ul); c.appendChild(el('p', 'ok', 'Итого ' + o.total + ' ₾'));
+    var m = el('a', 'btn wide', o.st === 'pay' ? 'Оплатить или изменить' : 'Открыть меню'); m.href = '/meet/menu#order'; c.appendChild(m);
+    return c;
+  }
+  function profileCard() {
+    var p = D.profile, c = el('section', 'card bl'); c.id = 'profile';
+    c.appendChild(el('h2', '', p.fresh ? 'Создайте профиль' : 'Мой профиль'));
+    c.appendChild(el('p', '', 'Его увидят другие гости встречи во вкладке «Участники». Расскажите, чем вы полезны, и добавьте предложение для клуба.'));
+    var photo = p.photo || '', ph = el('div', 'ph'), av = el('div', 'av'), up = el('button', 'btn', photo ? 'Сменить фото' : 'Добавить фото'), file = el('input');
+    var showAv = function () { av.style.backgroundImage = photo ? 'url(' + photo + ')' : ''; av.textContent = photo ? '' : (name.input.value || '?').trim().charAt(0).toUpperCase(); };
+    file.type = 'file'; file.accept = 'image/*'; file.hidden = true; up.type = 'button'; up.onclick = function () { file.click(); };
+    file.onchange = function () {
+      var f = file.files && file.files[0]; if (!f) return; up.textContent = 'Загружаю…';
+      var img = new Image(), url = URL.createObjectURL(f);
+      img.onload = function () {
+        var s = Math.min(img.width, img.height), cv = document.createElement('canvas'); cv.width = cv.height = 480;
+        cv.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 480, 480); URL.revokeObjectURL(url);
+        fetch('/meet/api/photo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ initData: initData, data: cv.toDataURL('image/jpeg', 0.85) }) })
+          .then(function (r) { return r.json(); }).then(function (j) { if (j.url) { photo = j.url; showAv(); up.textContent = 'Сменить фото'; } else up.textContent = 'Не вышло'; })
+          .catch(function () { up.textContent = 'Нет связи'; });
+      };
+      img.src = url;
+    };
+    ph.appendChild(av); ph.appendChild(up); ph.appendChild(file);
+    var name = field('Имя и фамилия', '', p.name), role = field('Чем занимаетесь', 'Должность, компания или проект', p.role, false, 'Основатель студии дизайна «…»');
+    var about = field('О себе', '', p.about, true, 'Коротко: опыт, чем гордитесь, с кем хотите познакомиться');
+    var services = field('Услуги', 'Что вы можете предложить людям и бизнесу', p.services, true);
+    var offer = field('Предложение для клуба', 'Скидка, бонус или особые условия для участников', p.offer, true, 'Например: −15% на первый заказ для участников клуба');
+    var lw = el('label'); lw.appendChild(document.createTextNode('Каналы и ссылки')); lw.appendChild(el('small', '', 'Telegram-канал, Instagram, сайт: ссылка https://… или @ник'));
+    var links = el('div', 'links'), li = []; for (var i = 0; i < 4; i++) { var x = el('input'); x.value = (p.links || [])[i] || ''; x.placeholder = i ? 'https://…' : '@mychannel'; x.inputMode = 'url'; li.push(x); links.appendChild(x); }
+    lw.appendChild(links);
+    var show = el('label', 'check'), cb = el('input'); cb.type = 'checkbox'; cb.checked = p.show !== false; show.appendChild(cb); show.appendChild(document.createTextNode('Показывать мой профиль участникам встречи'));
+    var msg = el('p'), save = el('button', 'btn wide', p.fresh ? 'Создать профиль' : 'Сохранить'); save.type = 'button';
+    save.onclick = function () {
+      save.disabled = true; msg.className = ''; msg.textContent = '';
+      var links2 = li.map(function (x) { var v = x.value.trim(); if (/^[A-Za-z0-9_]{4,40}$/.test(v)) v = '@' + v; if (/^(t\.me|www\.|instagram\.com)/i.test(v)) v = 'https://' + v; return v; }).filter(Boolean);
+      api({ profile: { name: name.input.value, role: role.input.value, about: about.input.value, services: services.input.value, offer: offer.input.value, links: links2, photo: photo, show: cb.checked } })
+        .then(function (j) { D = j; save.disabled = false; save.textContent = 'Сохранить'; msg.className = 'ok'; msg.textContent = '✓ Профиль сохранён'; c.querySelector('h2').textContent = 'Мой профиль'; if (tg && tg.HapticFeedback) try { tg.HapticFeedback.notificationOccurred('success'); } catch (e) {} })
+        .catch(function (e) { save.disabled = false; msg.className = 'err'; msg.textContent = e.message; });
+    };
+    [ph, name, role, about, services, offer, lw, show, save, msg].forEach(function (x) { c.appendChild(x); });
+    name.input.oninput = showAv; showAv();
+    return c;
+  }
+  function draw() {
+    app.innerHTML = '';
+    var h = el('header', 'hero'); h.appendChild(el('small', '', 'Business Club · кабинет')); h.appendChild(el('h1', '', D.profile && !D.profile.fresh ? D.profile.name : 'Мой кабинет'));
+    if (D.event) h.appendChild(el('p', 'muted', D.event.title + ' · ' + D.event.when)); app.appendChild(h);
+    app.appendChild(ticketCard());
+    var o = orderCard(); if (o) app.appendChild(o);
+    if ((D.reg && D.reg.code) || !D.profile.fresh) app.appendChild(profileCard());
+    if (location.hash === '#profile') setTimeout(function () { var p = document.getElementById('profile'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150);
+  }
+  if (!initData) { app.innerHTML = ''; app.appendChild(el('p', 'empty', 'Откройте кабинет из бота клуба в Telegram.')); return; }
+  api().then(function (j) { D = j; draw(); }).catch(function () { app.innerHTML = ''; app.appendChild(el('p', 'empty', 'Нет связи с сервером. Попробуйте ещё раз.')); });
+})();
+</script>
+<script src="/meet/nav.js"></script>
+</body>
+</html>

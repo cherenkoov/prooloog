@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Участники</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+/* The participants of the club meeting (src/meetbot.js): profiles of this meeting's guests, seen only by the other guests. */
+:root{--bg:#f6edcc;--ink:#1d1a16;--soft:#5a5247;--bl:#9cb6de;--ye:#f2d14b;--card:#fffaf0;color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Onest,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3,p{margin:0}
+button{font:inherit;color:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:18px 16px;display:flex;flex-direction:column;gap:18px}
+.hero{background:#fff;border:1.5px solid var(--ink);border-radius:24px;padding:20px 18px;display:flex;flex-direction:column;gap:8px}
+.hero small{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+h1{font-size:30px;line-height:1.1;font-weight:800}
+.muted{color:var(--soft);font-weight:500}
+.search{width:100%;font:16px Onest,system-ui,sans-serif;border:1.5px solid var(--ink);border-radius:99px;padding:11px 16px;background:#fff;outline:none}
+.pp{background:var(--card);border:1.5px solid var(--ink);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.pp.me{background:#fff}
+.top{display:flex;gap:12px;align-items:center}
+.av{width:64px;height:64px;border-radius:50%;border:1.5px solid var(--ink);background:var(--bl) center/cover no-repeat;display:grid;place-items:center;font-size:24px;font-weight:800;flex:none}
+.top h3{font-size:19px;font-weight:800;line-height:1.2}
+.top p{color:var(--soft);font-weight:600;font-size:14.5px}
+.tag{align-self:flex-start;background:var(--ye);border:1.5px solid var(--ink);border-radius:99px;padding:2px 10px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.blk b{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);margin-bottom:2px}
+.blk p{white-space:pre-line}
+.offer{background:var(--bl);border:1.5px solid var(--ink);border-radius:14px;padding:10px 12px}
+.offer b{color:var(--ink)}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.links a{border:1.5px solid var(--ink);border-radius:99px;padding:6px 12px;font-weight:700;font-size:14px;background:#fff;color:var(--ink);text-decoration:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--ink);border-radius:99px;background:var(--ye);font-weight:800;padding:11px 18px;cursor:pointer;text-decoration:none;color:var(--ink);box-shadow:0 2px 0 var(--ink);font-size:16px}
+.empty{text-align:center;padding:30px 10px;font-weight:600}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="empty">Загружаю участников…</p></div>
+<script>
+(function () {
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#f6edcc'); tg.setBackgroundColor('#f6edcc'); } catch (e) {} }
+  var initData = (tg && tg.initData) || '';
+  var app = document.getElementById('app');
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function open(u) { if (/^https:\/\/t\.me\//.test(u) && tg && tg.openTelegramLink) tg.openTelegramLink(u); else if (tg && tg.openLink) tg.openLink(u); else window.open(u, '_blank', 'noopener'); }
+  function linkOf(x) { return x.charAt(0) === '@' ? 'https://t.me/' + x.slice(1) : x; }
+  function label(x) { return x.charAt(0) === '@' ? x : x.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, ''); }
+  function card(p) {
+    var c = el('article', 'pp' + (p.me ? ' me' : '')), t = el('div', 'top'), av = el('div', 'av'), w = el('div');
+    if (p.photo) av.style.backgroundImage = 'url(' + p.photo + ')'; else av.textContent = p.name.charAt(0).toUpperCase();
+    w.appendChild(el('h3', '', p.name)); if (p.role) w.appendChild(el('p', '', p.role));
+    t.appendChild(av); t.appendChild(w); c.appendChild(t);
+    if (p.me) c.appendChild(el('span', 'tag', 'Это вы'));
+    var blk = function (title, text, cls) { if (!text) return; var b = el('div', 'blk' + (cls ? ' ' + cls : '')); b.appendChild(el('b', '', title)); b.appendChild(el('p', '', text)); c.appendChild(b); };
+    blk('О себе', p.about); blk('Услуги', p.services); blk('Предложение для клуба', p.offer, 'offer');
+    var links = (p.links || []).slice(); if (p.nick && links.indexOf(p.nick) < 0) links.unshift(p.nick);
+    if (links.length) { var l = el('div', 'links'); links.forEach(function (x) { var a = el('a', '', label(x)); a.href = linkOf(x); a.onclick = function (e) { e.preventDefault(); open(linkOf(x)); }; l.appendChild(a); }); c.appendChild(l); }
+    c.dataset.q = [p.name, p.role, p.about, p.services, p.offer].join(' ').toLowerCase();
+    return c;
+  }
+  function draw(j) {
+    app.innerHTML = '';
+    var h = el('header', 'hero'); h.appendChild(el('small', '', 'Business Club · участники')); h.appendChild(el('h1', '', 'Кто придёт'));
+    app.appendChild(h);
+    if (!j.allowed) { h.appendChild(el('p', 'muted', 'Профили гостей видны только участникам встречи. Купите билет в боте, создайте свой профиль, и здесь появятся все, с кем стоит познакомиться.')); return; }
+    var mine = j.people.some(function (p) { return p.me; });
+    h.appendChild(el('p', 'muted', 'Гостей с билетом: ' + j.count + '. Профилей: ' + j.people.length + '. Знакомьтесь заранее и договаривайтесь о встрече на вечере.'));
+    if (!mine) { var a = el('a', 'btn', '👤 Создать свой профиль'); a.href = '/meet/me#profile'; h.appendChild(a); }
+    if (!j.people.length) { app.appendChild(el('p', 'empty', 'Пока никто не заполнил профиль. Будьте первым!')); return; }
+    var s = el('input', 'search'); s.type = 'search'; s.placeholder = 'Поиск: имя, услуга, сфера'; app.appendChild(s);
+    var list = el('div'); list.style.cssText = 'display:flex;flex-direction:column;gap:14px';
+    j.people.sort(function (a, b) { return (b.me ? 1 : 0) - (a.me ? 1 : 0); }).forEach(function (p) { list.appendChild(card(p)); }); app.appendChild(list);
+    s.oninput = function () { var q = s.value.trim().toLowerCase(); [].forEach.call(list.children, function (c) { c.hidden = q && c.dataset.q.indexOf(q) < 0; }); };
+  }
+  if (!initData) { app.innerHTML = ''; app.appendChild(el('p', 'empty', 'Откройте приложение из бота клуба в Telegram.')); return; }
+  fetch('/meet/api/people', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ initData: initData }) })
+    .then(function (r) { return r.json(); }).then(draw).catch(function () { app.innerHTML = ''; app.appendChild(el('p', 'empty', 'Нет связи с сервером. Попробуйте ещё раз.')); });
+})();
+</script>
+<script src="/meet/nav.js"></script>
+</body>
+</html>
