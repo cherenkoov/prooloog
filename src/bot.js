@@ -30,6 +30,7 @@ const trip = require('./trip');
 const desk = require('./desk');
 const ipath = require('./path');
 const kit = require('./kit');
+const meet = require('./meetbot');
 
 let botName = '', botId = 0, botReadsAll = false;
 
@@ -765,6 +766,7 @@ groups.init({ say, kb, esc, projects, pname, me: () => ({ id: botId, name: botNa
 asks.init({ say, kb, esc, briefing, botName: () => botName });
 companion.init({ say, kb, esc, botName: () => botName });
 offer.init({ say, kb, esc, projects, pname, mine, matchProject, me, botName: () => botName });
+meet.use({ bot: () => botName });
 pmap.init({ say, kb, esc, projects, pname, mine, matchProject, me, botName: () => botName });
 trip.init({ say, esc, projects, pname, me });
 async function onMessage(m) {
@@ -966,7 +968,10 @@ async function teamCallback(cq, role, data, chat, ack, edit) {
 }
 async function handleUpdate(u) {
   try {
-    if (u && u.message) await onMessage(u.message);
+    // the club meetup (src/meetbot.js) answers its own commands and the guests in the middle of its form
+    if (u && u.message && await meet.claims(u.message)) await meet.handleMessage(u.message);
+    else if (u && u.callback_query && /^m:/.test(String(u.callback_query.data || ''))) await meet.onTap(u.callback_query);
+    else if (u && u.message) await onMessage(u.message);
     else if (u && u.edited_message) { if (groups.isGroup(u.edited_message.chat)) await groups.onEdited(u.edited_message); }
     else if (u && u.callback_query) await onCallback(u.callback_query);
     else if (u && u.pre_checkout_query) await offer.preCheckout(u.pre_checkout_query);
