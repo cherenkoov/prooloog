@@ -271,10 +271,18 @@ table.t th{font-weight:600;color:var(--mute);font-size:12.5px}
 .pill.info{background:var(--blue)}
 .sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
 .sc{border-radius:22px;overflow:hidden;display:flex;flex-direction:column;border:var(--b)}
-.sc > div:first-child{display:grid;gap:3px;aspect-ratio:16/10;position:relative;background:var(--ink)}
-.sc .col2{grid-template-columns:1fr 1fr}.sc .col3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}
-.sc .col3 .cph:first-child{grid-row:1/3}
-.cph{background:#2a2a2a;overflow:hidden}.cph img{width:100%;height:100%;object-fit:cover;display:block}
+.car{position:relative;aspect-ratio:4/3;background:var(--ink)}
+.track{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:smooth}
+.track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;height:100%;margin:0;scroll-snap-align:start;position:relative}
+.slide img{width:100%;height:100%;object-fit:cover;display:block}
+.slide figcaption{position:absolute;left:10px;bottom:30px;background:rgba(20,20,20,.75);color:#fff;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;max-width:calc(100% - 20px)}
+.car .dots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px;pointer-events:none}
+.car .dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.5)}
+.car .dots i.on{background:#fff;width:18px;border-radius:4px}
+.car .nav{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:0;background:rgba(251,245,223,.9);font:700 20px/1 var(--body);display:grid;place-items:center}
+.car .prev{left:8px}.car .next{right:8px}
+@media (hover:none){.car .nav{display:none}}
 .sc .save{position:absolute;right:10px;top:10px;background:var(--ink);color:var(--paper);border-radius:999px;padding:3px 10px;font-weight:700;font-size:13px}
 .sc .bd{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px}
 .sc b{font-size:17px}.sc .muted{color:#2f2c24;font-size:13.5px}
@@ -590,7 +598,10 @@ function viewMenu() {
 }
 function setCard(d) {
   const off = d.set.some((x) => S.stop[x]); const q = S.cart[d.id] || 0; const ph = d.set.map((x) => DISH[x]);
-  return `<article class="sc ${off ? 'off' : ''}" style="background:${d.color}"><div class="col${ph.length}">${ph.map((x) => `<div class="cph">${x.img ? `<img src="${esc(x.img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div>`).join('')}<span class="save">−${money(d.full - d.price)}</span></div>
+  return `<article class="sc ${off ? 'off' : ''}" style="background:${d.color}"><div class="car">
+      <div class="track" data-car>${ph.map((x, i) => `<figure class="slide">${x.img ? `<img src="${esc(x.img)}" alt="${esc(x.ru)}" loading="lazy" onerror="this.remove()">` : ''}<figcaption>${i + 1}/${ph.length} · ${esc(x.ru)}</figcaption></figure>`).join('')}</div>
+      <button class="nav prev" aria-label="Предыдущее блюдо" data-act="slide" data-dir="-1">‹</button><button class="nav next" aria-label="Следующее блюдо" data-act="slide" data-dir="1">›</button>
+      <div class="dots">${ph.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div><span class="save">−${money(d.full - d.price)}</span></div>
     <div class="bd"><b>${esc(d.ru)}</b><span class="muted">${esc(setLine(d))}</span><div class="ft"><span><span class="pr">${money(d.price)}</span> <s class="muted">${money(d.full)}</s></span>
     ${off ? '<span class="pill lock">Нет сегодня</span>' : q ? `<span class="qty"><button aria-label="Меньше" data-act="dec" data-id="${d.id}">−</button><span>${q}</span><button aria-label="Больше" data-act="inc" data-id="${d.id}">+</button></span>` : `<button class="btn small" data-act="inc" data-id="${d.id}">В заказ</button>`}</div></div></article>`;
 }
@@ -765,6 +776,7 @@ const ACT = {
     const pre = S.orders.filter((o) => o.ev === e.id && o.who === 'u1' && o.status === 'pre' && o.pay === 'paid'); pre.forEach((o) => { o.status = 'new'; });
     render(true); toast(`Официант получил: «Стол ${r.table}, гость на месте»${pre.length ? ' и несёт предзаказ' : ''}`);
   },
+  slide: (d, b) => { const t = b.closest('.car').querySelector('.track'); t.scrollBy({ left: +d.dir * t.clientWidth }); },
   cat: (d) => { S.ui.cat = d.id; render(); },
   inc: (d) => { S.cart[d.id] = (S.cart[d.id] || 0) + 1; render(true); },
   dec: (d) => { S.cart[d.id] = Math.max(0, (S.cart[d.id] || 0) - 1); if (!S.cart[d.id]) delete S.cart[d.id]; render(true); },
@@ -836,6 +848,11 @@ function eventForm(e) {
   };
 }
 document.addEventListener('input', (e) => { if (e.target.id === 'q') { S.ui.q = e.target.value; const pos = e.target.selectionStart; render(true); const q = document.getElementById('q'); q.focus(); q.setSelectionRange(pos, pos); } });
+// set carousels: the dots follow the photo in view
+document.addEventListener('scroll', (e) => {
+  const t = e.target; if (!t.dataset || !('car' in t.dataset)) return;
+  const i = Math.round(t.scrollLeft / t.clientWidth); t.parentNode.querySelectorAll('.dots i').forEach((x, k) => x.classList.toggle('on', k === i));
+}, true);
 document.addEventListener('change', (e) => { if (e.target.id === 'tEv') { S.ui.tEv = e.target.value; render(); } });
 // a demo whose saved state was made by an older version starts fresh
 if (!S.regs) { S = seed(); }
