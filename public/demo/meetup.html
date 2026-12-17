@@ -216,7 +216,82 @@ nav.bottom .badge{background:var(--orange);border:0;border-radius:999px;color:va
 .links a{border-radius:999px;border:1.5px solid var(--ink);font:600 13px var(--body);text-transform:none;background:transparent}
 .links a:hover{background:var(--mint)}
 .tg{border-radius:18px;border:0}
+/* Events page breathes more (Nikolai, 2026-12-16): wider gaps between cards and inside them. */
+.wrap{gap:28px}
+/* one spacing between blocks on every page */
+#view{display:flex;flex-direction:column;gap:24px}
+.members,.board{gap:24px}
+.item > b{white-space:nowrap}
+body{padding-left:20px;padding-right:20px}
+.ticket .date{padding:24px 26px 0}
+.ticket .bd{padding:12px 26px 26px;gap:16px}
+.plan{gap:8px;padding-left:14px}
+.spk{gap:14px}
+.ticket .row{margin-top:4px}
+/* Stage 1: dish cards with photos, bot-style registration, ticket with QR, payments queue, door scanner, guest table. */
+.cat{margin:0 -20px;padding:8px 20px}
+.dishes{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+.dc{background:var(--white);border:var(--b);border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.dc .ph{aspect-ratio:1/1;background:var(--panel) center/cover no-repeat;position:relative}
+.dc .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.dc .bd{padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px;flex:1}
+.dc b{font-size:14.5px;line-height:1.25}
+.dc .ft{display:flex;justify-content:space-between;align-items:center;margin-top:auto;gap:6px}
+.dc .pr{font:700 17px var(--body)}
+.dc.off{opacity:.5}
+.dc .tag{position:absolute;left:8px;top:8px;background:var(--ink);color:var(--paper);border-radius:999px;font-size:12px;padding:2px 9px}
+.cathead{font:700 22px/1.1 var(--display);margin:8px 0 -6px;scroll-margin-top:70px}
+.bot{display:flex;flex-direction:column;gap:10px}
+.bot .msg{background:var(--panel);border-radius:16px 16px 16px 4px;padding:10px 12px;font-size:14.5px;max-width:92%;white-space:pre-line}
+.bot .msg.me{align-self:flex-end;background:var(--blue);border-radius:16px 16px 4px 16px}
+.kbd{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.kbd button{border:1.5px solid var(--ink);background:transparent;border-radius:12px;padding:8px;font:600 13.5px var(--body)}
+.kbd button.wide{grid-column:1/-1;background:var(--ink);color:var(--paper)}
+.shot{border:1.5px dashed var(--ink);border-radius:14px;padding:10px;display:flex;gap:10px;align-items:center;font-size:13.5px}
+.shot img{width:56px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--ink)}
+.qr{background:#fff;border-radius:18px;padding:14px;display:grid;place-items:center;width:max-content;margin:0 auto;border:var(--b)}
+.qr svg,.qr img{width:200px;height:200px;display:block}
+.tk{border-radius:24px;background:var(--mint);padding:20px;display:flex;flex-direction:column;gap:14px}
+.tk .code{font:700 18px ui-monospace,monospace;letter-spacing:2px;text-align:center}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.steps span{border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600;background:var(--panel)}
+.steps span.on{background:var(--ink);color:var(--paper)}
+.steps span.done{background:var(--mint)}
+.payq{border:var(--b);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--white)}
+.payq pre{margin:0;font:400 14px/1.5 var(--body);white-space:pre-wrap}
+.payq .kbd button:first-child{background:var(--mint)}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th,table.t td{padding:8px 6px;border-bottom:1px solid #d3c9a6;text-align:left;vertical-align:top}
+table.t th{font-weight:600;color:var(--mute);font-size:12.5px}
+.tscroll{overflow-x:auto;margin:0 -4px}
+.scan{display:flex;gap:8px}
+.scan input{flex:1}
+.res{border-radius:16px;padding:14px;font-weight:600}
+.res.ok{background:var(--mint)}.res.no{background:var(--orange)}
+.pill.info{background:var(--blue)}
+.sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.sc{border-radius:22px;overflow:hidden;display:flex;flex-direction:column;border:var(--b)}
+.car{position:relative;aspect-ratio:4/3;background:var(--ink)}
+.track{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:smooth}
+.track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;height:100%;margin:0;scroll-snap-align:start;position:relative}
+.slide img{width:100%;height:100%;object-fit:cover;display:block}
+.slide figcaption{position:absolute;left:10px;bottom:30px;background:rgba(20,20,20,.75);color:#fff;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;max-width:calc(100% - 20px)}
+.car .dots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px;pointer-events:none}
+.car .dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.5)}
+.car .dots i.on{background:#fff;width:18px;border-radius:4px}
+.car .nav{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:0;background:rgba(251,245,223,.9);font:700 20px/1 var(--body);display:grid;place-items:center}
+.car .prev{left:8px}.car .next{right:8px}
+@media (hover:none){.car .nav{display:none}}
+.sc .save{position:absolute;right:10px;top:10px;background:var(--ink);color:var(--paper);border-radius:999px;padding:3px 10px;font-weight:700;font-size:13px}
+.sc .bd{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px}
+.sc b{font-size:17px}.sc .muted{color:#2f2c24;font-size:13.5px}
+.sc .ft{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+.sc .pr{font:700 20px var(--body)}.sc s{font-size:13px}
+.sc.off{opacity:.5}
+
 </style>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -224,7 +299,7 @@ nav.bottom .badge{background:var(--orange);border:0;border-radius:999px;color:va
     <div class="brand">Business Club<small><span>Нетворкинг</span><span>Спикеры</span><span>Ужин</span> каждую пятницу · прототип</small></div>
     <div class="seg" role="group" aria-label="Роль" id="roles"></div>
   </header>
-  <p class="note">Кликабельный прототип: показывает, как гость записывается на встречу, заказывает еду и рассказывает о себе, как кухня получает заказы и как организатор видит счета. Меню настоящее (Music Lab), площадка у каждой встречи своя, участники и спикеры вымышлены. Всё хранится только в этом браузере. <button type="button" class="btn ghost small" id="reset">Сбросить демо</button></p>
+  <p class="note">Кликабельный прототип бота мероприятий: регистрация и оплата билета, подтверждение Богданом, QR-билет и вход, предзаказ еды с оплатой ресторану. Меню и фото настоящие, с сайта Music Lab; участники и спикеры вымышлены. Всё хранится только в этом браузере. <button type="button" class="btn ghost small" id="reset">Сбросить демо</button></p>
   <main id="view"></main>
 </div>
 <div class="cartbar" id="cartbar" hidden></div>
@@ -233,88 +308,94 @@ nav.bottom .badge{background:var(--orange);border:0;border-radius:999px;color:va
 
 <script>
 'use strict';
-// ---------- menu (from the venue's menu file; prices in lari) ----------
-const MENU = [
-  ['cold', 'Холодные закуски', [
-    ['Сырное ассорти европейское', 'ევროპული ყველის ასორტი', 50], ['Ассорти грузинских сыров', 'ქართული ყველის ასორტი', 40], ['Сулугуни', 'სულგუნი ყველი', 25], ['Имеретинский сыр', 'იმერული ყველი', 18],
-    ['Баклажаны с грецкими орехами', 'ბადრიჯანი ნიგვზით', 22], ['Ассорти солений', 'მწნილი ასორტი', 18], ['Ассорти зелени', 'მწვანილის თაიგული', 15], ['Копчёный лосось', 'შებოლილი ორაგული', 45]]],
-  ['soup', 'Супы', [
-    ['Чечевичный суп', 'ოსპის წვნიანი', 15], ['Чихиртма', 'ჩიხირთმა', 25], ['Куриный бульон', 'ქათმის ბულიონი', 20], ['Харчо с говядиной', 'სუპ ხარჩო საქონლის', 28], ['Грибной крем-суп', 'სოკოს კრემ სუპი', 25]]],
-  ['salad', 'Салаты', [
-    ['Зелёный салат', 'მწვანე სალათი', 25], ['Греческий салат', 'ბერძნული სალათი', 28], ['Грузинский салат', 'კიტრი პომიდვრის სალათა', 20], ['Грузинский салат с орехами', 'კიტრი პომიდვრის სალათი ნიგვზით', 23],
-    ['Чобан салат', 'ჩობან სალათა', 18], ['Цезарь с курицей', 'ცეზარი ქათმით', 25], ['Цезарь с креветками', 'ცეზარი კრევეტით', 35], ['Стейк-салат', 'სტეიკ სალათი', 45]]],
-  ['sand', 'Сэндвичи', [['Клаб-сэндвич с курицей', 'კლაბ სენდვიჩი', 35], ['Врап с курицей', 'ვრაპი ქათმით', 28], ['Чизбургер с говядиной', 'ჩიზბურგერი', 40]]],
-  ['pasta', 'Паста', [['Спагетти болоньезе', 'სპაგეტი ბოლონეზი', 28], ['Спагетти карбонара', 'სპაგეტი კარბონარა', 30], ['Пенне арабьята', 'პენნე არაბიატა', 25], ['Спагетти четыре сыра', 'სპაგეტი ოთხი ყველით', 35]]],
-  ['side', 'Гарниры', [['Картофель по-мексикански', 'მექსიკური კარტოფილი', 17], ['Картофель фри', 'კარტოფილი ფრი', 15], ['Картофельное пюре', 'კარტოფილის პიურე', 10], ['Рис', 'ბრინჯი', null], ['Овощи гриль', 'ბოსტნეული გრილზე', 25], ['Картофель по-домашнему', 'კარტოფილი ოჯახურად', 18]]],
-  ['khach', 'Хачапури и хлеб', [['Хачапури по-имеретински', 'იმერული ხაჭაპური', 22], ['Хачапури по-мегрельски', 'მეგრული ხაჭაპური', 28], ['Хачапури по-аджарски', 'აჭარული ხაჭაპური', 20], ['Лобиани', 'ლობიანი', 20], ['Мчади', 'მჭადი', 4], ['Корзина хлеба', 'პურის კალათი', 5]]],
-  ['pizza', 'Пицца', [['Маргарита', 'მარგარიტა', 25], ['Пепперони', 'პეპერონი', 28], ['Комбинированная', 'კომბინირებული', 30], ['Четыре сыра', 'პიცა ოთხი ყველით', 35]]],
-  ['fish', 'Рыба и морепродукты', [['Дорадо гриль', 'დორადო გრილზე', 50], ['Сибас гриль', 'სიბასი გრილზე', 45], ['Лосось гриль', 'ორაგული გრილზე', 50], ['Креветки гриль', 'კრევეტები გრილზე', 40]]],
-  ['main', 'Основные блюда', [
-    ['Чашушули из говядины', 'ჩაშუშული საქონლის', 25], ['Жареный цыплёнок', 'შემწვარი წიწილა', 35], ['Шкмерули', 'წიწილა შქმერულად', 35], ['Оджахури с говядиной', 'ოჯახური ხბოს', 25], ['Грибы на кеци с сулугуни', 'სოკო კეცზე სულგუნით', null],
-    ['Кофте из говядины с овощами гриль', 'საქონლის ქოფთე', 30], ['Кебаб из говядины на углях', 'საქონლის ქაბაბი', 35], ['Бараньи рёбрышки с овощами', 'ბატკნის ნეკნები', 55], ['Шашлык из курицы на углях', 'ქათმის მწვადი', 20],
-    ['Куриный шницель с картофелем', 'ქათმის შნიცელი', 20], ['Куриные крылышки на углях', 'ქათმის ფრთები', 24]]],
-  ['dessert', 'Десерты', [['Фруктовое ассорти', 'ხილის ასორტი', 25], ['Фруктовое ассорти большое', 'ხილის ასორტი დიდი', 45], ['Мороженое', 'ნაყინი', 15], ['Фонданте', 'ფონდანტე', 18], ['Чизкейк', 'ჩიზქეიქი', 20]]],
-];
+// ---------- menu: Music Lab, from the restaurant's own site (music-lab.ge, 17 Dec 2026). Photos stay on their server. ----------
+const IMG = 'https://app.mindu.agency/uploads/restaurant/';
+const MENU = [["7445ca","Основные блюда",[["7455ff","Жареный цыплёнок","Fried chicken",35,"2026/10/restaurant-1791139829027-46311012e2a73cce.webp",1],["74558d","Чашушули из говядины","Beef Chashushuli",25,"2026/06/restaurant-1781766557951-4d41025d33f4c067.webp",1],["74561e","Шкмерули с курицей","Chicken shkmeruli",35,"2026/10/restaurant-1791139282236-c006c7204ebf5266.webp",1],["74565d","Оджахури с говядиной","Beef odjaxuri",35,"2026/09/restaurant-1789406021724-3a2fc62389e6e1b4.webp",1],["7456e4","Говяжья кёфте с овощами на гриле","Beef meatballs with vegetables",30,"2026/10/restaurant-1791641455616-fae0f5c18d17c129.webp",1],["74574b","Шашлык из говядины на гриле","Beef kebab on the grill",35,"2026/10/restaurant-1791641440228-bbecfad572aa094d.webp",1],["745792","Бараньи рёбрышки с овощами","Lamb ribs with vegetables",55,"2026/09/restaurant-1789400567357-32c77a098bcd7d3e.webp",1],["74569e","Грибы на шпажке с сыром сулгуни","Mushrooms on a skewer with sulguni",25,"2026/10/restaurant-1791139139722-0ea3de1b7113373f.webp",1],["382095","Грибы на палочке","Mushrooms on a stick",18,"2026/07/restaurant-1785196769786-a2e8fc55ac9b3f29.webp",1],["745873","Куриные крылышки на гриле","Chicken wings on the grill",20,"2026/10/restaurant-1791641358876-4473e85b2f4544d7.webp",1],["7457db","Куриный шашлык на гриле","Chicken barbecue on the grill",20,"2026/10/restaurant-1791641347295-3557872dcd13516f.webp",1],["382e48","Барбекю из телятины","Veal barbecue",28,"2026/10/restaurant-1791641295200-808381f94d84e72a.webp",1],["c62e9f","Барбекю из свинины","Pork barbecue",25,"2026/10/restaurant-1791641281025-67432d28b43fcf66.webp",1],["383068","Мясная доска","Meat board",150,"2026/10/restaurant-1791139080944-c08c4013cad2393f.webp",1],["c62fb8","Кордон блю","Cordomblu",40,"2026/10/restaurant-1791641242917-7328095771f57d99.webp",1],["c62fc7","Стейк","Suki's steak",65,"2026/10/restaurant-1791641267060-79b2cd7a8b7632cc.webp",1],["c62fd6","Хинкали городские","Khinkali city",15,"2026/10/restaurant-1791641651501-afa8e00b642297fb.webp",1],["c62fe5","Хинкали с грибами","Khinkali with mushrooms",15,"2026/10/restaurant-1791641662212-220bbb932ee49a28.webp",1],["c62ff4","Хинкали с сыром","Khinkali with cheese",15,"2026/10/restaurant-1791641674012-828ff981a5913c88.webp",1],["c63021","Бефстроганов","Beef Stroganoff",35,"2026/10/restaurant-1791138971446-dfa8651a688594d8.webp",1],["0a1549","Курица с соусом терияки","Chicken with teriyaki sauce",20,"2026/10/restaurant-1791648688259-7a560a69b2ad7433.webp",1],["0a155c","Свиные рёбрышки в медовом соусе","Pork ribs with honey sauce",52,"2026/10/restaurant-1791648839313-45c596c8291fc058.webp",1]]],["7445ed","Пицца",[["745c48","Маргарита","Margarita",25,"2026/10/restaurant-1791641994557-421ceab4ece5ad30.webp",1],["745c7b","Пепперони","Pepperoni",28,"2026/10/restaurant-1791642036485-0b0bc67e679a52fc.webp",1],["745caf","Комбинированная","Pizza mix",30,"2026/10/restaurant-1791642047587-99b93cdb5582a12c.webp",1],["745d18","Пицца четыре сыра","Pizza four cheeses",35,"2026/10/restaurant-1791642057071-a84d774157ba3dd1.webp",1],["c631ba","Болоньезе","Bolognese",40,"2026/10/restaurant-1791642068430-86b060efe43cf499.webp",1]]],["7445d6","Хачапури",[["7458b2","Хачапури по-имеретински","Imeretian Khachapuri",22,"2026/10/restaurant-1791642190299-f6dec3ba11088725.webp",1],["7458db","Хачапури по-мегрельски","Mingrelian Khachapuri",28,"2026/06/restaurant-1781765268171-cae06521ed6b0824.webp",1],["745905","Хачапури по-аджарски","Adjarian khachapuri",20,"2026/09/restaurant-1789400947130-ea326de72c666ad5.webp",1],["c631e8","Хачапури мегрельско-лазский","Megrelian-Lazur",35,"2026/10/restaurant-1791642177291-93d15b31f1865d5c.webp",1],["745930","Лобиани","Lobiani",20,"2026/06/restaurant-1781765129084-3fbeacdc170651df.webp",1],["745987","Мчади","Corn bread",4,"2026/10/restaurant-1791642156617-21de81c50e342a9e.webp",1],["381019","Чвиштари","CHVISHTARI",10,"2026/07/restaurant-1785196841258-893b6efbb4090797.webp",1],["0a10d9","Хачапури на шампуре","Khachapuri on a skewer",20,"2026/10/restaurant-1791645886433-9c1efc78b5983e3b.webp",1]]],["7445fc","Аджарские блюда",[["745d8d","Борано","Borano",22,"2026/08/restaurant-1785615501051-a8858e83f7e95994.webp",1],["745dc4","Борано с картофелем","Borano with potatoes",25,"2026/07/restaurant-1785330328617-ec33bd066297d586.webp",1],["745dfc","Синори","Sinori",20,"2026/08/restaurant-1785615516589-111e0e20d6bbc89b.webp",1],["c64423","Сладкое синори","ტკბილი სინორი",20,"",1]]],["744660","Салаты",[["746471","Зелёный салат","Green salad",25,"2026/09/restaurant-1789400847013-1a393d942bf1de1e.webp",1],["7464bd","Греческий салат","Greek salad",28,"2026/10/restaurant-1791139354441-a55121cec5d77491.webp",1],["74650a","Салат из огурцов и помидоров","Cucumber tomato salad",20,"2026/10/restaurant-1791642331803-10a7c60e6b86f2c0.webp",1],["74660a","Салат из огурцов и помидоров (с грецкими орехами)","Cucumber tomato salad (with walnuts)",23,"2026/10/restaurant-1791642342629-420b6d3fb72baa6a.webp",1],["746659","Салат Чобан","Choban Salad (Turkish)",18,"2026/06/restaurant-1781768799434-90426e5894ecd33c.webp",1],["7466a9","Цезарь с курицей","Caesar (with chicken)",25,"2026/09/restaurant-1789400886214-e43ef440d9af64d9.webp",1],["7466fa","Цезарь с креветками","Caesar (with shrimp)",35,"2026/10/restaurant-1791642404315-7ca8f814045e0e3d.webp",1],["74674c","Салат со стейком","Steak salad",45,"2026/09/restaurant-1789400914949-59fd3261ec0b764c.webp",1],["c633f9","Ассорти зелени","A bunch of herbs",15,"",1]]],["744619","Холодные закуски",[["74604e","Ассорти европейских сыров","Assorted European cheeses",50,"2026/10/restaurant-1791642485822-cc35985bc408693a.webp",1],["74608e","Ассорти грузинских сыров","Assorted Georgian cheeses",40,"2026/10/restaurant-1791642544611-99f271f0f5b2fb53.webp",1],["7460cf","Сулугуни","Sulguni cheese",25,"2026/10/restaurant-1791642567098-38d5f4bfc6fef057.webp",1],["746111","Имеретинский сыр","Imeretian cheese",18,"2026/10/restaurant-1791642501264-6c72869cedac9619.webp",1],["746154","Баклажаны с грецкими орехами","Eggplant with walnuts",22,"2026/10/restaurant-1791642943277-a34124a499135998.webp",1],["746198","Ассорти солений","Assorted pickles",18,"2026/10/restaurant-1791139396793-4d70a46ede7162b5.webp",1],["38262f","Ассорти закусок","Assorted snacks",30,"2026/09/restaurant-1789404509093-13f20afcbff2c8bb.webp",1],["c632f2","Оливки","Olives",10,"2026/10/restaurant-1791643697390-93136a3b17337fc1.webp",1]]],["74464f","Супы",[["746226","Чечевичный суп","Lentil soup",15,"2026/10/restaurant-1791643808575-8465a2063c062a75.webp",1],["74626d","Чихиртма","Chikhirta",25,"2026/10/restaurant-1791643967336-d23867a024c1ba36.webp",1],["7462b5","Куриный бульон","Chicken soup",20,"2026/10/restaurant-1791644030968-9ecec71dd8deeacf.webp",1],["746346","Харчо с говядиной","Supxarcho",28,"2026/10/restaurant-1791643927444-6f73f87d9e500995.webp",1],["7463d9","Грибной крем суп","Mushroom cream soup",25,"2026/10/restaurant-1791644092836-4acc3148c67a736e.webp",1],["382951","Овощной суп","Vegetable soup",18,"2026/10/restaurant-1791644105189-b401f2a5645daf27.webp",1],["c6344e","Уха","Ukha",28,"2026/10/restaurant-1791643875953-8952579efedc7385.webp",1]]],["744672","Сэндвичи",[["74679f","Клаб-сэндвич с курицей","Club sandwich (with chicken)",28,"2026/10/restaurant-1791139667417-d9676016705a1d21.webp",1],["7467f3","Ролл с курицей","Wrap (with chicken)",28,"2026/10/restaurant-1791648571333-5fcae7fb892ea07a.webp",1],["746848","Чизбургер","Cheeseburger (with beef)",40,"2026/10/restaurant-1791139436474-37bef59db87e8bed.webp",1],["c634a9","Куриный бургер","Chickenburger",35,"2026/10/restaurant-1791139472063-9b950f7999f50c20.webp",1],["c634b8","Lab-бургер","Lab Burger",45,"2026/10/restaurant-1791645986838-1ec77fa71782cee1.webp",1],["c64436","Бургер","ბურგერი",30,"2026/10/restaurant-1791646058399-7038f237b8353422.webp",1]]],["744685","Паста",[["746abc","Спагетти болоньезе","Spaghetti Bolognese",28,"2026/06/restaurant-1781769504830-4c4ea0ca814bcd22.webp",1],["746fbb","Спагетти карбонара","Spaghetti carbonara",30,"2026/06/restaurant-1781769517939-8db5e4ebd9f53a91.webp",1],["74718c","Пенне арабьята","Penne Arabiata",25,"2026/06/restaurant-1781769486937-33cafe6eabc4c876.webp",1],["747436","Спагетти с четырьмя видами сыра","Spaghetti with four cheeses",35,"2026/06/restaurant-1781769525362-4cef3e6c5caef0f7.webp",1]]],["744699","Гарниры",[["747891","Мексиканский картофель","Mexican potatoes",17,"2026/10/restaurant-1791646263071-c0bf19f2adf232a0.webp",1],["7479c7","Картофель фри","French fries",15,"2026/07/restaurant-1785330352506-b8a077dbff1aed9a.webp",1],["747cc9","Картофельное пюре","Mashed potatoes",10,"2026/06/restaurant-1781769970363-c11965e340aa4ca2.webp",1],["747eb5","Рис","Rice",10,"2026/06/restaurant-1781770043366-166a7c504fa1597c.webp",1],["7482ce","Овощи на гриле","Grilled vegetables",25,"2026/06/restaurant-1781769956540-92d7da381d2da1f9.webp",1],["c635cf","Рис в азиатском стиле","Rice in Asian style",25,"2026/10/restaurant-1791648521526-37014901b1cbb9d3.webp",1],["c635fa","Куриные стрипсы","Strips",20,"2026/10/restaurant-1791646243164-1964d415ee021df0.webp",1],["c637c3","Луковые кольца","Onion rings",20,"2026/10/restaurant-1791646222480-993c27908b60d2c1.webp",1],["c637f6","Кольца кальмара","Squid rings",25,"2026/10/restaurant-1791646202763-c06a4c707b69e77e.webp",1],["c6381f","Картофель фри с халапеньо","Fries with jalapenos",25,"2026/10/restaurant-1791646172547-56bd115ee8565dff.webp",1],["c6383e","Картофель фри с беконом","Fries with bacon",25,"2026/10/restaurant-1791646152428-4e0169eaf5a14616.webp",1]]],["74460a","Десерты",[["745e6d","Фруктовое ассорти","Fruit plater",25,"2026/09/restaurant-1789400632416-0aae7012354d2968.webp",1],["745ea7","Фондан","Fondan",18,"2026/10/restaurant-1791140387198-c6326bdb24594221.webp",1],["745fd1","Чизкейк","Cheesecake",18,"2026/06/restaurant-1781767807092-5babdd3a3101206e.webp",1],["745f1c","Мороженое","Ice cream",15,"2026/06/restaurant-1781767853928-c571570397ff7fed.webp",1]]],["74475d","Орехи",[["771453","Грузинский фундук","Georgian hazelnuts",18,"2026/06/restaurant-1781806602074-bfa4b54a203e7069.webp",1],["7714eb","Фисташки","Pistachio",18,"2026/06/restaurant-1781806609327-60501a121e5a9c45.webp",1],["771584","Арахис","Peanut",18,"2026/06/restaurant-1781806616569-8c6fc585eb9346bc.webp",1],["3803ed","Ассорти орехов","Assorted nuts",20,"2026/08/restaurant-1787328146447-38bf6fa8f6324705.webp",1]]],["384137","Соусы",[["384240","Ткемали","Tkemali",3,"2026/07/restaurant-1785194777510-c3a8aee6da8bbd62.webp",1],["384364","Кетчуп","კეტჩუპი",3,"2026/07/restaurant-1785194591145-caf4db8fd78487fc.webp",1],["38448b","Майонез","Mayonnaise",3,"2026/07/restaurant-1785194602299-a255730f0ebe0276.webp",1],["3846ff","Соус","Sauce",4,"2026/08/restaurant-1785614920161-9199fa34c0d73c93.webp",1]]],["3838ab","Завтраки",[["3839b0","Завтрак малый","საუზმე პატარა",30,"2026/07/restaurant-1785193988204-a760e9045c28bba3.webp",1],["383ac1","Завтрак большой","Breakfast is big.",50,"2026/07/restaurant-1785193952629-154ce8470c11f924.webp",1]]]];
 const DISH = {};
-MENU.forEach(([cat, , items]) => items.forEach(([ru, ka, price], i) => { DISH[cat + i] = { id: cat + i, cat, ru, ka, price }; }));
+MENU.forEach(([cat, title, items]) => items.forEach(([id, ru, en, price, img, ok]) => { DISH[id] = { id, cat, ru, en, price, img: img ? IMG + img : '', ok }; }));
+const dishBy = (ru) => Object.values(DISH).find((d) => d.ru === ru) || Object.values(DISH)[0];
+// Club sets: fixed dishes at a fixed price, agreed with the restaurant (prices here are a proposal, about 10% off the menu).
+// The picture is a collage of the real photos of the set's dishes.
+const SETS = [
+  ['set1', 'Лёгкий', 45, ['Цезарь с курицей', 'Хачапури по-имеретински'], '#9cb6de'],
+  ['set2', 'Вегетарианский', 45, ['Грибной крем суп', 'Маргарита'], '#8fd0b9'],
+  ['set3', 'Грузинский', 60, ['Харчо с говядиной', 'Хачапури по-аджарски', 'Салат из огурцов и помидоров'], '#f2d14b'],
+  ['set4', 'Сытный', 70, ['Шашлык из говядины на гриле', 'Картофель фри', 'Греческий салат'], '#ec7c55'],
+  ['set5', 'На стол из 4 человек', 190, ['Мясная доска', 'Ассорти грузинских сыров', 'Хачапури по-мегрельски'], '#9cb6de'],
+];
+SETS.forEach(([id, name, price, names, color]) => { const parts = names.map(dishBy); DISH[id] = { id, cat: 'sets', ru: 'Сет «' + name + '»', price, ok: 1, set: parts.map((d) => d.id), full: parts.reduce((s, d) => s + d.price, 0), color, img: parts[0].img }; });
+const setLine = (d) => d.set ? d.set.map((x) => DISH[x].ru).join(' + ') : '';
 
-// ---------- demo data ----------
+// ---------- rules from the club's spec ----------
+const TICKET = 35;          // ₾, paid by card transfer, screenshot to the bot
+const FOOD_CLOSE = '17:00'; // pre-orders close, unpaid ones are dropped
+// Ticket and food go to different accounts: the club confirms tickets, the restaurant confirms food.
+const CARD_CLUB = 'карта клуба: банк, номер, получатель Business Club Batumi';
+const CARD_REST = 'карта ресторана: банк, номер, получатель Music Lab';
 const ROLES = [
   { id: 'guest', name: 'Гость', me: 'u1' },
-  { id: 'kitchen', name: 'Кухня', me: 'k1' },
-  { id: 'host', name: 'Организатор', me: 'h1' },
+  { id: 'host', name: 'Богдан', me: 'h1' },
+  { id: 'door', name: 'Вход', me: 'd1' },
+  { id: 'kitchen', name: 'Ресторан', me: 'k1' },
 ];
+const REG = { start: ['Интересуется', 'lock'], review: ['Оплата на проверке', 'wait'], nopay: ['Не видим оплату', 'no'], paid: ['Оплатил', 'ok'], came: ['Пришёл', 'info'], wait: ['Лист ожидания', 'lock'], offer: ['Предложено место', 'wait'], cancel: ['Отменил', 'lock'] };
 const ST = { pre: ['Предзаказ', 'c0'], new: ['Новый', 'c1'], cook: ['Готовится', 'c2'], done: ['Отдан', 'c3'] };
 const NEXT = { pre: 'new', new: 'cook', cook: 'done' };
-const NEXT_LABEL = { pre: 'В работу к началу', new: 'Принять', cook: 'Готово, отдать' };
+const NEXT_LABEL = { pre: 'Гость на месте, нести', new: 'Принять', cook: 'Готово, отдать' };
+const PAY = { review: ['Оплата на проверке', 'wait'], paid: ['Еда оплачена', 'ok'], none: ['Не оплачен', 'no'], rest: ['Платит на месте', 'info'] };
 const CH = { instagram: 'Instagram', telegram: 'Telegram', site: 'Сайт', whatsapp: 'WhatsApp', youtube: 'YouTube', tiktok: 'TikTok', facebook: 'Facebook', other: 'Ссылка' };
-const BILL = { open: ['Открыт', 'wait'], asked: ['Просит счёт', 'no'], paid: ['Оплачен', 'ok'] };
+const SHOT = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="180"><rect width="120" height="180" rx="10" fill="#fff"/><rect x="10" y="14" width="100" height="10" rx="4" fill="#9cb6de"/><text x="60" y="70" font-size="22" font-family="sans-serif" text-anchor="middle" font-weight="700">35 ₾</text><text x="60" y="92" font-size="10" font-family="sans-serif" text-anchor="middle">Перевод выполнен</text><circle cx="60" cy="125" r="16" fill="#8fd0b9"/><path d="M52 125l6 6 11-12" stroke="#141414" stroke-width="3" fill="none"/></svg>');
 
 function nextFridays() {
   const d = new Date(); d.setHours(0, 0, 0, 0);
-  const toFri = (5 - d.getDay() + 7) % 7; const fri = addDays(d, toFri);
+  const fri = addDays(d, (5 - d.getDay() + 7) % 7);
   return [-14, -7, 0, 7, 14, 21].map((n) => addDays(fri, n));
 }
+const NAMES = ['Илья Гордеев', 'Тамара Джапаридзе', 'Сергей Пак', 'Мария Лис', 'Леван Гогава', 'Екатерина Орлова', 'Артём Белый', 'Нана Читаишвили', 'Руслан Ахмедов', 'Ольга Сафронова', 'Гия Кобахидзе', 'Вера Миронова', 'Денис Шаров', 'Кети Шенгелия', 'Игорь Климов', 'Алина Хван', 'Звиад Беридзе'];
 function seed() {
   const [p2, p1, f0, f1, f2, f3] = nextFridays();
   const iso = (d) => d.toISOString().slice(0, 10);
-  const ev = (id, d, title, speakers, extra) => Object.assign({ id, date: iso(d), at: '18:00', title, venue: 'Music Lab', address: 'Батуми', ticket: 35, minOrder: 50, seats: 40, speakers, going: [], selfpres: [] }, extra || {});
+  const ev = (id, d, title, speakers, extra) => Object.assign({ id, date: iso(d), at: '18:00', title, venue: 'Music Lab', address: 'Шериф Химшиашвили 7а, Батуми', ticket: TICKET, seats: 40, speakers, selfpres: [] }, extra || {});
+  const people = {
+    u1: { name: 'Вы (гость)', about: '', services: [], links: [], offer: '', show: true },
+    u2: { name: 'Анна Белова', about: 'Керамист, авторская посуда ручной работы и семейные наборы на заказ.', services: [['Семейный набор посуды', 'https://example.com/set']], links: [['instagram', 'https://instagram.com/']], offer: 'Скидка 20% на набор до 31 декабря', show: true, color: '#f2d14b', phone: '+995 555 11 22 33', nick: '@anna_ceramics' },
+    u3: { name: 'Давид Церетели', about: 'Инвестиции в недвижимость Грузии, подбор доходных апартаментов.', services: [['Подбор объекта', 'https://example.com/']], links: [['instagram', 'https://instagram.com/'], ['youtube', 'https://youtube.com/']], offer: 'Бесплатная консультация 30 минут', show: true, color: '#8fd0b9', phone: '+995 555 20 30 40', nick: '@david_invest' },
+    u4: { name: 'Марта Гелашвили', about: 'Эстетическая косметология, приём в Батуми и Тбилиси.', services: [], links: [['instagram', 'https://instagram.com/']], offer: 'Скидка 10% участникам клуба', show: true, color: '#ec7c55', phone: '+995 555 44 55 66', nick: '@marta_aesthetic' },
+    u5: { name: 'Павел Ершов', about: 'Таргет и платное продвижение: Facebook, Instagram, Google, TikTok.', services: [['Разбор рекламы', 'https://example.com/']], links: [['telegram', 'https://t.me/']], offer: 'Бесплатный разбор текущей рекламы', show: true, color: '#9cb6de', phone: '+995 555 70 80 90', nick: '@pavel_ads' },
+    u6: { name: 'Лия Абашидзе', about: 'Школа развития интеллекта: ментальная арифметика, программирование, английский.', services: [], links: [['site', 'https://example.com/']], offer: 'Скидка 10% на первый месяц', show: true, color: '#f2d14b', phone: '+995 555 12 34 56', nick: '@liya_school' },
+    u7: { name: 'Олег Носов', about: 'ВНЖ, ИП и налоги в Грузии для релокантов.', services: [['Консультация по ВНЖ', 'https://example.com/']], links: [['whatsapp', 'https://wa.me/']], offer: '', show: true, color: '#8fd0b9', phone: '+995 555 98 76 54', nick: '@oleg_vnzh' },
+    u8: { name: 'Светлана Арт', about: 'Арт-кафе и пиццерия: площадка для мастер-классов и встреч.', services: [['Аренда зала под мероприятие', 'https://example.com/']], links: [['telegram', 'https://t.me/']], offer: 'Кофе в подарок к любому блюду', show: true, color: '#ec7c55', phone: '+995 555 31 41 59', nick: '@svetlana_art' },
+    u9: { name: 'Нино Кикнадзе', about: 'Нейропсихолог и логопед, 15 лет практики.', services: [], links: [['instagram', 'https://instagram.com/']], offer: '', show: true, color: '#9cb6de', phone: '+995 555 26 53 58', nick: '@nino_neuro' },
+  };
+  NAMES.forEach((n, i) => { people['x' + i] = { name: n, about: '', services: [], links: [], offer: '', show: false, phone: '+995 5' + (55 + i) + ' 00 0' + (10 + i), nick: '@guest' + i }; });
+  const reg = (st, table, extra) => Object.assign({ st, table: table || '', code: table ? 'BCB-' + Math.random().toString(36).slice(2, 8).toUpperCase() : '', used: st === 'came', agreed: !!table, shot: st !== 'start', at: Date.now() - 3600e3 * (2 + Math.random() * 40) }, extra || {});
+  const full = {}; NAMES.slice(0, 16).forEach((n, i) => { full['x' + i] = reg('paid', String(1 + (i % 4))); });
   return {
     events: [
-      ev('e1', p2, 'Форум нетворкинг пати', [['Ирина Лаврова', 'Продажи в Instagram без бюджета на рекламу']], { going: ['u2', 'u3', 'u4', 'u5', 'u6'] }),
-      ev('e2', p1, 'Форум нетворкинг пати', [['Георгий Мачавариани', 'Как открыть ресторан в Батуми и не прогореть'], ['Ольга Ким', 'Threads для локального бизнеса']], { going: ['u1', 'u2', 'u3', 'u5', 'u7', 'u8'] }),
-      ev('e3', f0, 'Форум нетворкинг пати', [['Кира Смирнова', 'Ресторанный бизнес в Европе и Грузии: 13 лет опыта'], ['Максим Лебедев', 'UGC-контент, который продаёт']], { going: ['u2', 'u3', 'u4', 'u6', 'u7', 'u8', 'u9'], selfpres: ['u3', 'u7'] }),
-      ev('e4', f1, 'Бизнес-брейншторм', [['Дан, ведущий клуба', 'Жребий: разбираем бизнес одного из участников']], { at: '16:00', ticket: 30, minOrder: 0, seats: 16, going: ['u4', 'u9'] }),
-      ev('e5', f2, 'Форум нетворкинг пати', [['Спикер уточняется', 'Тема появится за неделю']], { going: [] }),
-      ev('e6', f3, 'Новогодний нетворкинг', [['Все участники', 'Итоги года: каждый за минуту о себе и своих планах']], { going: [] }),
+      ev('e1', p2, 'Форум нетворкинг пати', [['Ирина Лаврова', 'Продажи в Instagram без бюджета на рекламу']]),
+      ev('e2', p1, 'Форум нетворкинг пати', [['Георгий Мачавариани', 'Как открыть ресторан в Батуми и не прогореть'], ['Ольга Ким', 'Threads для локального бизнеса']]),
+      ev('e3', f0, 'Форум нетворкинг пати', [['Кира Смирнова', 'Ресторанный бизнес в Европе и Грузии: 13 лет опыта'], ['Максим Лебедев', 'UGC-контент, который продаёт']], { selfpres: ['u3', 'u7'] }),
+      ev('e4', f1, 'Бизнес-брейншторм', [['Дан, ведущий клуба', 'Жребий: разбираем бизнес одного из участников']], { date: iso(addDays(f1, 1)), at: '16:00', ticket: 30, seats: 16 }),
+      ev('e5', f2, 'Форум нетворкинг пати', [['Спикер уточняется', 'Тема появится за неделю']]),
+      ev('e6', f3, 'Новогодний нетворкинг', [['Все участники', 'Итоги года: каждый за минуту о себе и своих планах']]),
     ],
-    people: {
-      u1: { name: 'Вы (гость)', about: '', role: 'guest', services: [], links: [], offer: '', show: true },
-      u2: { name: 'Анна Белова', about: 'Керамист, авторская посуда ручной работы и семейные наборы на заказ.', services: [['Семейный набор посуды', 'https://example.com/set']], links: [['instagram', 'https://instagram.com/']], offer: 'Скидка 20% на набор до 31 декабря', show: true, color: '#ffd400' },
-      u3: { name: 'Давид Церетели', about: 'Инвестиции в недвижимость Грузии, подбор доходных апартаментов.', services: [['Подбор объекта', 'https://example.com/']], links: [['instagram', 'https://instagram.com/'], ['youtube', 'https://youtube.com/']], offer: 'Бесплатная консультация 30 минут', show: true, color: '#00c2cb' },
-      u4: { name: 'Марта Гелашвили', about: 'Эстетическая косметология, приём в Батуми и Тбилиси.', services: [], links: [['instagram', 'https://instagram.com/'], ['facebook', 'https://facebook.com/']], offer: 'Скидка 10% участникам клуба', show: true, color: '#ff2bd6' },
-      u5: { name: 'Павел Ершов', about: 'Таргет и платное продвижение: Facebook, Instagram, Google, TikTok.', services: [['Разбор рекламы', 'https://example.com/']], links: [['telegram', 'https://t.me/']], offer: 'Бесплатный разбор текущей рекламы', show: true, color: '#7ee8a2' },
-      u6: { name: 'Лия Абашидзе', about: 'Школа развития интеллекта: ментальная арифметика, программирование, английский.', services: [], links: [['instagram', 'https://instagram.com/'], ['site', 'https://example.com/']], offer: 'Скидка 10% на первый месяц', show: true, color: '#ffd400' },
-      u7: { name: 'Олег Носов', about: 'ВНЖ, ИП и налоги в Грузии для релокантов.', services: [['Консультация по ВНЖ', 'https://example.com/']], links: [['whatsapp', 'https://wa.me/']], offer: '', show: true, color: '#00c2cb' },
-      u8: { name: 'Светлана Арт', about: 'Арт-кафе и пиццерия: площадка для мастер-классов и встреч.', services: [['Аренда зала под мероприятие', 'https://example.com/']], links: [['telegram', 'https://t.me/'], ['instagram', 'https://instagram.com/']], offer: 'Кофе в подарок к любому блюду', show: true, color: '#ff2bd6' },
-      u9: { name: 'Нино Кикнадзе', about: 'Нейропсихолог и логопед, 15 лет практики.', services: [], links: [['instagram', 'https://instagram.com/']], offer: '', show: true, color: '#7ee8a2' },
+    regs: {
+      e1: { u2: reg('came', '1'), u3: reg('came', '2'), u4: reg('came', '2'), u5: reg('came', '3') },
+      e2: { u1: reg('came', '4', { fio: 'Гость Демо', phone: '+995 555 00 00 01' }), u2: reg('came', '1'), u3: reg('came', '1'), u5: reg('came', '2'), u7: reg('came', '3'), u8: reg('came', '3') },
+      e3: { u2: reg('paid', '1'), u3: reg('paid', '1'), u4: reg('paid', '2'), u6: reg('paid', '2'), u7: reg('paid', '3'), u8: reg('paid', '3'), u5: reg('review', '', { at: Date.now() - 50 * 60e3 }), u9: reg('review', '', { at: Date.now() - 12 * 60e3 }), x16: reg('nopay', '', { at: Date.now() - 5 * 3600e3 }), x15: reg('start') },
+      e4: Object.assign(full, { u9: reg('wait', '', { at: Date.now() - 3600e3 }) }),
     },
     orders: [
-      { id: 'o1', ev: 'e3', who: 'u2', table: '', items: [['khach2', 1], ['salad2', 1]], note: '', status: 'pre', at: Date.now() - 3600e3 * 20 },
-      { id: 'o2', ev: 'e3', who: 'u3', table: '', items: [['main6', 1], ['khach5', 2]], note: 'Без острого', status: 'pre', at: Date.now() - 3600e3 * 6 },
-      { id: 'o3', ev: 'e3', who: 'u6', table: '3', items: [['pizza0', 1]], note: '', status: 'new', at: Date.now() - 60e3 * 4 },
-      { id: 'o4', ev: 'e3', who: 'u7', table: '2', items: [['soup3', 1], ['khach0', 1]], note: '', status: 'cook', at: Date.now() - 60e3 * 15 },
-      { id: 'o5', ev: 'e3', who: 'u8', table: '2', items: [['dessert4', 2]], note: '', status: 'done', at: Date.now() - 60e3 * 30 },
-      { id: 'o6', ev: 'e2', who: 'u1', table: '4', items: [['khach0', 1], ['salad5', 1]], note: '', status: 'done', at: Date.now() - 86400e3 * 7 },
+      { id: 'o1', ev: 'e3', who: 'u2', table: '1', items: [['set3', 1]], note: '', status: 'pre', pay: 'paid', at: Date.now() - 3600e3 * 20 },
+      { id: 'o2', ev: 'e3', who: 'u3', table: '1', items: [[dishBy('Шашлык из говядины на гриле').id, 1], [dishBy('Мчади').id, 2]], note: 'Без острого', status: 'pre', pay: 'review', at: Date.now() - 3600e3 * 2 },
+      { id: 'o6', ev: 'e2', who: 'u1', table: '4', items: [[dishBy('Хачапури по-имеретински').id, 1], [dishBy('Цезарь с курицей').id, 1]], note: '', status: 'done', pay: 'paid', at: Date.now() - 86400e3 * 7 },
     ],
-    bills: { e2: { u1: 'paid', u2: 'paid', u3: 'paid', u5: 'asked', u7: 'paid', u8: 'paid' }, e3: { u2: 'open', u3: 'open', u6: 'open', u7: 'open', u8: 'asked' } },
-    stop: {},
-    cart: {},
-    ui: { role: 'guest', tab: 'events', kTab: 'e3', hTab: 'bills', q: '' },
+    people, stop: {}, cart: {}, flow: null,
+    ui: { role: 'guest', tab: 'events', kTab: 'e3', tEv: 'e3', q: '', cat: '', scan: null },
     seq: 100,
   };
 }
-const KEY = 'meetup-demo-v1';
+const KEY = 'meetup-demo-v2';
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch (e) { S = seed(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -327,47 +408,54 @@ const hm = (d) => pad(d.getHours()) + ':' + pad(d.getMinutes());
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = (u) => /^https?:\/\//i.test(u || '') ? u : '#';
 const role = () => S.ui.role;
-const me = () => ROLES.find((r) => r.id === role()).me;
 const person = (id) => S.people[id] || { name: 'Гость' };
 const initials = (n) => n.split(' ').map((w) => w[0]).slice(0, 2).join('');
 const evt = (id) => S.events.find((e) => e.id === id);
 const start = (e) => { const [h, m] = e.at.split(':').map(Number); const d = new Date(e.date + 'T00:00:00'); d.setHours(h, m, 0, 0); return d; };
-// Pre-orders close three hours before the start, so the kitchen can shop and prep.
-const deadline = (e) => new Date(+start(e) - 3 * 3600e3);
+const foodClose = (e) => { const d = new Date(e.date + 'T00:00:00'); const [h, m] = FOOD_CLOSE.split(':').map(Number); d.setHours(h, m, 0, 0); return +d < +start(e) ? d : new Date(+start(e) - 3600e3); };
 const isPast = (e) => +start(e) + 5 * 3600e3 < Date.now();
 const upcoming = () => S.events.filter((e) => !isPast(e)).sort((a, b) => start(a) - start(b));
 const current = () => upcoming()[0];
 const dLong = (d) => d.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
 const dShort = (d) => d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
 const money = (n) => n + ' ₾';
-const orderSum = (o) => o.items.reduce((s, [id, q]) => s + (DISH[id].price || 0) * q, 0);
-const cartItems = () => Object.entries(S.cart).filter(([, q]) => q > 0);
+const regs = (e) => S.regs[e.id] = S.regs[e.id] || {};
+const regOf = (e, u) => regs(e)[u];
+const going = (e) => Object.keys(regs(e)).filter((u) => ['paid', 'came'].includes(regs(e)[u].st));
+const taken = (e) => Object.values(regs(e)).filter((r) => ['paid', 'came', 'review', 'offer'].includes(r.st)).length;
+const orderSum = (o) => o.items.reduce((s, [id, q]) => s + (DISH[id] ? DISH[id].price || 0 : 0) * q, 0);
+const cartItems = () => Object.entries(S.cart).filter(([id, q]) => q > 0 && DISH[id]);
 const cartSum = () => cartItems().reduce((s, [id, q]) => s + (DISH[id].price || 0) * q, 0);
-function toast(t) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2800); }
+function toast(t) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 3000); }
 function openDlg(html) { document.getElementById('dlgIn').innerHTML = html; const d = document.getElementById('dlg'); if (!d.open) d.showModal(); }
 function closeDlg() { document.getElementById('dlg').close(); }
-const ava = (id) => { const p = person(id); return `<span class="ava" style="background:${p.color || 'var(--teal)'}">${esc(initials(p.name))}</span>`; };
-function billOf(eid, uid) { return (S.bills[eid] || {})[uid] || 'open'; }
-function setBill(eid, uid, v) { (S.bills[eid] = S.bills[eid] || {})[uid] = v; }
+const ava = (id) => { const p = person(id); return `<span class="ava" style="background:${p.color || 'var(--blue)'}">${esc(initials(p.name))}</span>`; };
+const pill = (pair) => `<span class="pill ${pair[1]}">${pair[0]}</span>`;
+function qrSvg(text) { try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 5, margin: 2, scalable: true }); } catch (e) { return `<b>${esc(text)}</b>`; } }
+function nextTable(e) { const n = {}; Object.values(regs(e)).forEach((r) => { if (r.table) n[r.table] = (n[r.table] || 0) + 1; }); for (let t = 1; t < 20; t++) if ((n[t] || 0) < 4) return String(t); return '20'; }
+const newCode = () => 'BCB-' + Math.random().toString(36).slice(2, 8).toUpperCase();
 
 // ---------- shell ----------
 const TABS = {
-  guest: { events: 'Встречи', menu: 'Меню', bill: 'Мой счёт', me: 'Кабинет', people: 'Участники' },
-  kitchen: { kitchen: 'Заказы', stop: 'Стоп-лист' },
-  host: { hevents: 'Встречи', bills: 'Счета', people: 'Участники' },
+  guest: { events: 'Встречи', menu: 'Меню', ticket: 'Билет', me: 'Кабинет', people: 'Участники' },
+  host: { pays: 'Оплаты', table: 'Таблица', hevents: 'Встречи' },
+  door: { door: 'Вход' },
+  kitchen: { fpay: 'Оплаты еды', kitchen: 'Заказы', stop: 'Стоп-лист' },
 };
 function renderRoles() { document.getElementById('roles').innerHTML = ROLES.map((r) => `<button type="button" aria-pressed="${r.id === role()}" data-role="${r.id}">${r.name}</button>`).join(''); }
+function badgeOf(t) {
+  const c = current(); let n = 0;
+  if (t === 'pays') n = S.events.reduce((s, e) => s + Object.values(regs(e)).filter((r) => r.st === 'review').length, 0);
+  if (t === 'fpay') n = S.orders.filter((o) => o.pay === 'review').length;
+  if (t === 'kitchen' && c) n = S.orders.filter((o) => o.ev === c.id && o.status === 'new').length;
+  if (t === 'menu') n = cartItems().reduce((s, [, q]) => s + q, 0);
+  if (t === 'ticket' && c) { const r = regOf(c, 'u1'); n = r && (r.st === 'nopay' || r.st === 'offer' || (r.st === 'paid' && !r.agreed)) ? 1 : 0; }
+  return n ? `<span class="badge">${n}</span>` : '';
+}
 function renderNav() {
   const tabs = Object.keys(TABS[role()]);
   if (!tabs.includes(S.ui.tab)) S.ui.tab = tabs[0];
-  const badge = (t) => {
-    let n = 0; const c = current();
-    if (t === 'kitchen' && c) n = S.orders.filter((o) => o.ev === c.id && o.status === 'new').length;
-    if (t === 'bills' && c) n = Object.values(S.bills[c.id] || {}).filter((v) => v === 'asked').length;
-    if (t === 'menu') n = cartItems().reduce((s, [, q]) => s + q, 0);
-    return n ? `<span class="badge">${n}</span>` : '';
-  };
-  document.getElementById('nav').innerHTML = tabs.map((t) => `<button type="button" data-tab="${t}" ${t === S.ui.tab ? 'aria-current="page"' : ''}>${TABS[role()][t]}${badge(t)}</button>`).join('');
+  document.getElementById('nav').innerHTML = tabs.map((t) => `<button type="button" data-tab="${t}" ${t === S.ui.tab ? 'aria-current="page"' : ''}>${TABS[role()][t]}${badgeOf(t)}</button>`).join('');
 }
 function renderCart() {
   const bar = document.getElementById('cartbar'); const n = cartItems().reduce((s, [, q]) => s + q, 0);
@@ -384,71 +472,145 @@ function render(keepScroll) {
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button,[data-act]'); if (!b) return;
   if (b.dataset.role) { S.ui.role = b.dataset.role; S.ui.tab = Object.keys(TABS[b.dataset.role])[0]; render(); return; }
-  if (b.dataset.tab) { S.ui.tab = b.dataset.tab; render(); return; }
+  if (b.dataset.tab) { S.ui.tab = b.dataset.tab; if (document.getElementById('dlg').open) closeDlg(); render(); return; }
   const a = b.dataset.act; if (!a || !ACT[a]) return;
   ACT[a](b.dataset, b);
 });
 document.getElementById('reset').onclick = () => { localStorage.removeItem(KEY); S = seed(); render(); toast('Демо сброшено'); };
 
 // ---------- guest: events ----------
+function regButton(e) {
+  const r = regOf(e, 'u1'); const full = taken(e) >= e.seats;
+  if (!r || r.st === 'start' || r.st === 'cancel') return `<span class="muted">${full ? 'Мест нет, можно встать в лист ожидания' : `Участие ${money(e.ticket)} · осталось ${e.seats - taken(e)} мест`}</span><button class="btn small" data-act="reg" data-id="${e.id}">${full ? 'В лист ожидания' : 'Регистрация'}</button>`;
+  return `${pill(REG[r.st])}<button class="btn small ghost" data-act="myTicket" data-id="${e.id}">${['paid', 'came'].includes(r.st) ? 'Билет' : 'Статус'}</button>`;
+}
 function eventCard(e, opts) {
-  const d = start(e); const going = e.going.includes('u1'); const past = isPast(e); const full = e.going.length >= e.seats;
-  const host = opts && opts.host;
+  const d = start(e); const past = isPast(e); const host = opts && opts.host;
   return `<article class="ticket ${past ? 'past' : ''}">
     <div class="date"><b>${d.getDate()}</b><span>${d.toLocaleDateString('ru-RU', { month: 'short' })}</span><span>${d.toLocaleDateString('ru-RU', { weekday: 'short' })} · ${e.at}</span></div>
     <div class="bd">
       <div class="row"><h3>${esc(e.title)}</h3>${past ? '<span class="pill lock">Прошла</span>' : e === current() ? '<span class="pill wait">Ближайшая</span>' : ''}</div>
-      <div class="muted">📍 ${esc(e.venue)}, ${esc(e.address)} · билет ${money(e.ticket)}${e.minOrder ? ' + заказ от ' + money(e.minOrder) : ''} · ${e.going.length}/${e.seats} мест</div>
+      <div class="muted">📍 ${esc(e.venue)}, ${esc(e.address)} · участие ${money(e.ticket)} · ${going(e).length}/${e.seats} мест</div>
       <div class="plan"><div><b>${e.at}</b>Знакомство и самопрезентации</div><div><b>+30 мин</b>Спикеры</div><div><b>потом</b>Ужин, нетворкинг, розыгрыши от партнёров</div></div>
-      ${e.speakers.map(([n, t]) => `<div class="spk"><span class="ava" style="background:var(--magenta)">${esc(initials(n))}</span><div><b>${esc(n)}</b><div class="muted">${esc(t)}</div></div></div>`).join('')}
-      ${host ? `<div class="row"><span class="muted">Записались: ${e.going.length} · хотят о себе рассказать: ${e.selfpres.length}</span><div class="chips"><button class="btn small ghost" data-act="roster" data-id="${e.id}">Список</button><button class="btn small" data-act="editEvent" data-id="${e.id}">Изменить</button></div></div>`
-        : past ? '' : `<div class="row">${going ? `<span class="pill ok">Вы записаны</span><div class="chips"><button class="btn small ghost" data-act="unjoin" data-id="${e.id}">Не приду</button><button class="btn small" data-act="preorder" data-id="${e.id}">Предзаказ еды</button></div>` : `<span class="muted">${full ? 'Мест нет, можно в лист ожидания' : 'Запись до начала встречи'}</span><button class="btn small" data-act="join" data-id="${e.id}">${full ? 'В лист ожидания' : 'Иду'}</button>`}</div>`}
+      ${e.speakers.map(([n, t]) => `<div class="spk"><span class="ava">${esc(initials(n))}</span><div><b>${esc(n)}</b><div class="muted">${esc(t)}</div></div></div>`).join('')}
+      ${host ? `<div class="row"><span class="muted">Оплатили ${going(e).length} · на проверке ${Object.values(regs(e)).filter((r) => r.st === 'review').length} · в листе ожидания ${Object.values(regs(e)).filter((r) => r.st === 'wait').length}</span><div class="chips"><button class="btn small ghost" data-act="openTable" data-id="${e.id}">Таблица</button><button class="btn small" data-act="editEvent" data-id="${e.id}">Изменить</button></div></div>`
+        : past ? '' : `<div class="row">${regButton(e)}</div>`}
     </div></article>`;
 }
 function viewEvents() {
   const up = upcoming(); const past = S.events.filter(isPast).reverse();
-  return `<section class="card"><h2>Встречи клуба</h2><p class="muted">Каждую пятницу в одном формате, с новыми спикерами. Запишитесь, и бот напомнит за день и за 3 часа, а предзаказ еды будет ждать вас к началу.</p></section>
+  return `<section class="card"><h2>Встречи клуба</h2><p class="muted">Каждую пятницу в одном формате, с новыми спикерами. Регистрация и оплата прямо в боте: после подтверждения придёт QR-билет, а за день и за 2 часа бот напомнит адрес и номер стола.</p></section>
     ${up.map((e) => eventCard(e)).join('')}
-    ${past.length ? `<h3 style="font:700 20px var(--display);text-transform:uppercase">Прошедшие</h3>${past.map((e) => eventCard(e)).join('')}` : ''}`;
+    ${past.length ? `<h3 class="cathead">Прошедшие</h3>${past.map((e) => eventCard(e)).join('')}` : ''}`;
 }
 
-// ---------- guest: menu ----------
+// ---------- registration: the bot conversation ----------
+function faqAnswer(e, k) {
+  const d = start(e);
+  return {
+    when: `📍 ${e.venue}, ${e.address}\n🗓 ${dLong(d)}, начало в ${e.at}. Приходите за 15–20 минут.`,
+    who: e.speakers.map(([n, t]) => `🎤 ${n}: ${t}`).join('\n'),
+    guests: `Уже идут ${going(e).length} человек: ` + going(e).filter((u) => S.people[u] && S.people[u].show).map((u) => person(u).name).slice(0, 6).join(', ') + '. Полный список во вкладке «Участники».',
+    plan: `${e.at} знакомство и самопрезентации\n+30 мин спикеры\nпотом ужин, нетворкинг, розыгрыши от партнёров`,
+    price: `Участие ${money(e.ticket)}, оплата переводом на карту клуба. Еда отдельно: предзаказ до ${FOOD_CLOSE} с оплатой ресторану или заказ на месте.`,
+    other: 'Ваш вопрос передан менеджеру клуба, он ответит здесь же, в боте.',
+  }[k];
+}
+const FAQ = { when: 'Где и когда', who: 'Спикеры', guests: 'Кто будет', plan: 'Программа', price: 'Цена', other: 'Другой вопрос' };
+function openFlow(eid) { S.flow = { ev: eid, step: 'faq', chat: [], shot: false, fio: '', phone: '' }; renderFlow(); }
+function renderFlow() {
+  const f = S.flow; const e = evt(f.ev); const full = taken(e) >= e.seats; const r = regOf(e, 'u1');
+  const steps = ['Вопросы', 'Оплата', 'Данные', 'Проверка'];
+  const idx = { faq: 0, pay: 1, data: 2, done: 3 }[f.step];
+  const head = `<h3>${esc(e.title)}, ${dShort(start(e))}</h3><div class="steps">${steps.map((s, i) => `<span class="${i === idx ? 'on' : i < idx ? 'done' : ''}">${s}</span>`).join('')}</div>`;
+  let body = '';
+  if (f.step === 'faq') {
+    body = `<div class="bot"><div class="msg">Здравствуйте! Это бот мероприятий Business Club Batumi. Ближайшая встреча: ${dLong(start(e))}, ${e.venue}. Участие ${money(e.ticket)}. Нажмите «Регистрация» или задайте вопрос кнопками ниже.</div>
+      ${f.chat.map(([q, a]) => `<div class="msg me">${esc(FAQ[q])}</div><div class="msg">${esc(a)}</div>`).join('')}</div>
+      <div class="kbd">${Object.entries(FAQ).map(([k, v]) => `<button type="button" data-act="faq" data-k="${k}">${v}</button>`).join('')}
+      <button type="button" class="wide" data-act="flowGo" data-s="${full ? 'wait' : 'pay'}">${full ? 'Мест нет: встать в лист ожидания' : 'Регистрация · ' + money(e.ticket)}</button></div>`;
+  }
+  if (f.step === 'pay') {
+    body = `<div class="bot"><div class="msg">Стоимость участия ${money(e.ticket)}. Переведите на ${CARD_CLUB} и нажмите «Оплатил(а)», затем пришлите скриншот перевода.\nЕда оплачивается отдельно и на другой счёт, ресторану.</div></div>
+      <div class="shot">${f.shot ? `<img src="${SHOT}" alt="Скриншот перевода"><div><b>Скриншот прикреплён</b><div class="muted">Уйдёт Богдану на проверку вместе с анкетой</div></div>` : `<div style="flex:1"><b>Скриншот перевода</b><div class="muted">В боте это просто фото в чат</div></div><label class="btn small ghost" style="cursor:pointer">Выбрать файл<input type="file" accept="image/*" hidden onchange="S.flow.shot=true;renderFlow()"></label><button class="btn small" data-act="demoShot">Пример</button>`}</div>
+      <div class="row"><button class="btn ghost" data-act="flowGo" data-s="faq">Назад</button><button class="btn" data-act="flowGo" data-s="data" ${f.shot ? '' : 'disabled'}>Оплатил(а)</button></div>`;
+  }
+  if (f.step === 'data') {
+    body = `<div class="bot"><div class="msg">${f.wait ? 'Запишем вас в лист ожидания. Оплачивать пока не нужно: если место освободится, бот пришлёт реквизиты. Заполните, пожалуйста: фамилия, имя, отчество и телефон.' : 'Спасибо! Скриншот отправлен на проверку. Пока заполните, пожалуйста: фамилия, имя, отчество и телефон.'}</div></div>
+      <label class="f">Фамилия, имя, отчество<input type="text" id="fFio" value="${esc(f.fio)}" placeholder="Иванов Иван Иванович" autocomplete="name"></label>
+      <label class="f">Телефон<div class="scan"><input type="tel" id="fPhone" value="${esc(f.phone)}" placeholder="+995 …"><button class="btn small" type="button" data-act="sharePhone">Поделиться номером</button></div></label>
+      <p class="muted">Ник в Telegram бот берёт сам: <b>@you</b></p>
+      <p class="muted" id="fWarn"></p>
+      <div class="row"><button class="btn ghost" data-act="flowGo" data-s="${f.wait ? 'faq' : 'pay'}">Назад</button><button class="btn" data-act="flowSubmit">Отправить</button></div>`;
+  }
+  if (f.step === 'done') {
+    const w = r && r.st === 'wait';
+    body = `<div class="bot"><div class="msg">${w ? `Мест сейчас нет, вы в листе ожидания: ${waitPos(e, 'u1')}-й. Как только кто-то отменит участие, бот предложит место вам, и на оплату будет 2 часа.` : 'Готово! Богдан проверит оплату, обычно это занимает до часа. Как только он подтвердит, здесь появятся QR-билет и номер стола.'}</div></div>
+      <div class="row"><span></span><button class="btn" data-act="toTicket">${w ? 'Понятно' : 'Мой билет'}</button></div>`;
+  }
+  openDlg(head + body);
+}
+function waitPos(e, u) { return Object.entries(regs(e)).filter(([, r]) => r.st === 'wait').sort((a, b) => a[1].at - b[1].at).findIndex(([id]) => id === u) + 1; }
+
+// ---------- guest: my ticket ----------
+function ticketFor(e) {
+  const r = regOf(e, 'u1'); const d = start(e);
+  if (!r || r.st === 'start' || r.st === 'cancel') return `<section class="card"><h2>Мой билет</h2><p>Вы ещё не зарегистрированы на ${dShort(d)}.</p><div class="row"><span></span><button class="btn" data-act="reg" data-id="${e.id}">Регистрация · ${money(e.ticket)}</button></div></section>`;
+  const head = `<div class="row"><h2>Мой билет</h2>${pill(REG[r.st])}</div><div class="muted">${esc(e.title)}, ${dLong(d)}, ${e.at} · ${esc(e.venue)}</div>`;
+  if (r.st === 'review') return `<section class="card">${head}<div class="bot"><div class="msg">Скриншот у Богдана на проверке. Как только он подтвердит оплату, здесь появится QR-билет. Если он не ответит за 2 часа, бот сам ему напомнит.</div></div></section>`;
+  if (r.st === 'nopay') return `<section class="card">${head}<div class="bot"><div class="msg">Мы пока не видим оплату. Проверьте, пожалуйста, перевод или напишите менеджеру.</div></div><div class="row"><button class="btn ghost" data-act="contact">Связаться</button><button class="btn" data-act="repay" data-id="${e.id}">Прислать скриншот ещё раз</button></div></section>`;
+  if (r.st === 'wait') return `<section class="card">${head}<p>Вы ${waitPos(e, 'u1')}-й в листе ожидания. Если кто-то отменит участие, бот сразу предложит место вам.</p><div class="row"><span></span><button class="btn ghost" data-act="cancelReg" data-id="${e.id}">Выйти из листа</button></div></section>`;
+  if (r.st === 'offer') return `<section class="card">${head}<div class="bot"><div class="msg">Освободилось место! Оплатите участие в течение 2 часов, иначе место уйдёт следующему в листе ожидания.</div></div><div class="row"><span></span><button class="btn" data-act="repay" data-id="${e.id}">Оплатить ${money(e.ticket)}</button></div></section>`;
+  if (!r.agreed) return `<section class="card">${head}<div class="bot"><div class="msg">✅ Вы зарегистрированы на ${esc(e.title)}, ${dLong(d)}, ${e.at}, ${esc(e.address)}.\n\nУсловия участия:\n• приходите за 15–20 минут, регистрация на входе по QR-билету;\n• билет личный и одноразовый, по скриншоту чужого билета не войти;\n• отмена до 17:00 дня встречи: деньги вернём или перенесём на следующую встречу;\n• еда оплачивается отдельно, ресторану.</div></div><div class="row"><span></span><button class="btn" data-act="agree" data-id="${e.id}">Ознакомлен(а)</button></div></section>`;
+  const remind1 = new Date(+d - 86400e3); const remind2 = new Date(+d - 2 * 3600e3);
+  return `<section class="card">${head}
+    <div class="tk"><div class="row"><b style="font-size:20px">Стол № ${esc(r.table)}</b><span>${e.at} · ${dShort(d)}</span></div>
+      <div class="qr">${r.used ? '<div style="width:200px;height:200px;display:grid;place-items:center;text-align:center"><b>Билет использован</b><span class="muted">Вы отмечены на входе</span></div>' : qrSvg('BCB:' + e.id + ':' + r.code)}</div>
+      <div class="code">${esc(r.code)}</div>
+      <p class="muted" style="text-align:center;color:var(--ink)">Покажите QR на входе. Билет одноразовый: после сканирования второй раз он не сработает.</p></div>
+    ${r.st === 'came' ? `<div class="row"><span>Вы на встрече. Нажмите, когда сядете за стол: официант принесёт предзаказ.</span><button class="btn" data-act="here" data-id="${e.id}" ${r.here ? 'disabled' : ''}>${r.here ? 'Официант знает' : 'Я на месте'}</button></div>` : ''}
+    <h3>Напоминания</h3>
+    <div class="bot"><div class="msg"><b>${dShort(remind1)}, ${hm(remind1)}</b>\nЗавтра встречаемся! ${e.at}, ${esc(e.address)}. Регистрация с ${hm(new Date(+d - 20 * 60e3))}, приходите за 15–20 минут. Стол № ${esc(r.table)}.</div>
+    <div class="msg"><b>${dShort(remind2)}, ${hm(remind2)}</b>\nЧерез 2 часа начинаем: ${esc(e.venue)}, ${esc(e.address)}. Ваш стол № ${esc(r.table)}.${myOrders(e).length ? '' : ` Еду можно заказать заранее до ${FOOD_CLOSE}.`}</div></div>
+    <div class="row"><span class="muted">Не получается прийти? До ${FOOD_CLOSE} дня встречи деньги вернём или перенесём.</span><button class="btn small ghost" data-act="cancelReg" data-id="${e.id}">Не приду</button></div></section>`;
+}
+const myOrders = (e) => S.orders.filter((o) => o.ev === e.id && o.who === 'u1');
+function viewTicket() {
+  const c = current(); if (!c) return '<section class="card"><h2>Встреч нет</h2></section>';
+  const os = myOrders(c);
+  const bill = `<section class="card"><h3>Оплаты</h3><div class="list">
+    <div class="item"><div><b>Билет</b><span class="muted">на карту клуба</span></div><span><b>${money(c.ticket)}</b> ${regOf(c, 'u1') ? pill(REG[regOf(c, 'u1').st]) : ''}</span></div>
+    ${os.map((o) => `<div class="item"><div><b>${o.status === 'pre' || o.pay !== 'rest' ? 'Предзаказ еды' : 'Заказ за столом ' + esc(o.table)}</b><span class="muted">${o.items.map(([id, q]) => esc(DISH[id].ru) + (q > 1 ? ' ×' + q : '')).join(', ')}</span></div><span><b>${money(orderSum(o))}</b> ${pill(PAY[o.pay])} ${o.pay === 'none' ? `<button class="btn small" data-act="payFood" data-id="${o.id}">Оплатить</button>` : ''}</span></div>`).join('') || '<div class="item muted">Еды пока не заказано</div>'}
+  </div><p class="muted">Билет оплачивается на карту клуба, еда отдельно на карту ресторана. Неоплаченный предзаказ снимается в ${FOOD_CLOSE}.</p></section>`;
+  return ticketFor(c) + bill;
+}
+
+// ---------- guest: menu with photos ----------
 function viewMenu() {
-  const c = current(); const here = c && c.going.includes('u1');
-  return `<section class="card"><h2>Меню</h2><p class="muted">Меню площадки ближайшей встречи: ${esc(c ? c.venue : '')} · цены в лари. ${here ? 'Можно заказать сейчас за столом или предзаказать к началу встречи.' : 'Чтобы заказать, запишитесь на встречу.'} Минимальный заказ на встрече ${money(c ? c.minOrder : 0)}.</p></section>
-    <div class="cat">${MENU.map(([cat, title]) => `<a class="chip" href="#cat-${cat}" style="text-decoration:none;color:inherit">${title}</a>`).join('')}</div>
-    <section class="card menu" style="gap:0">${MENU.map(([cat, title, items]) => `<h3 id="cat-${cat}">${title}</h3>${items.map((_, i) => dishRow(DISH[cat + i])).join('')}`).join('')}</section>`;
+  const c = current(); const r = c && regOf(c, 'u1'); const open = c && Date.now() < +foodClose(c);
+  const atVenue = r && r.st === 'came';
+  const hint = atVenue ? 'Вы на встрече: заказ уйдёт на кухню сразу, оплата ресторану на месте.' : open ? `Предзаказ к ${c.at} принимается до ${FOOD_CLOSE} в день встречи и только с оплатой ресторану. Блюдо принесут, как только вы отметите «Я на месте».` : 'Предзаказ на эту встречу закрыт. На месте можно заказать из этого же меню.';
+  const cats = S.ui.cat ? MENU.filter(([id]) => id === S.ui.cat) : MENU; const showSets = !S.ui.cat || S.ui.cat === 'sets';
+  return `<section class="card"><h2>Меню</h2><p class="muted">${esc(c ? c.venue : '')} · фото и цены с сайта ресторана, в лари. ${hint}</p></section>
+    <div class="cat"><button class="chip" aria-pressed="${!S.ui.cat}" data-act="cat" data-id="">Всё</button><button class="chip" aria-pressed="${S.ui.cat === 'sets'}" data-act="cat" data-id="sets">Клубные сеты</button>${MENU.map(([id, title]) => `<button class="chip" aria-pressed="${S.ui.cat === id}" data-act="cat" data-id="${id}">${esc(title)}</button>`).join('')}</div>
+    ${showSets ? `<h3 class="cathead" id="cat-sets">Клубные сеты</h3><p class="muted" style="margin-top:-8px">Готовый ужин по клубной цене. Кухня готовит сеты заранее, поэтому их удобнее всего брать в предзаказ.</p><div class="sets">${SETS.map(([id]) => setCard(DISH[id])).join('')}</div>` : ''}
+    ${(S.ui.cat === 'sets' ? [] : cats).map(([id, title, items]) => `<h3 class="cathead" id="cat-${id}">${esc(title)}</h3><div class="dishes">${items.map(([did]) => dishCard(DISH[did])).join('')}</div>`).join('')}`;
 }
-function dishRow(d) {
-  const off = S.stop[d.id] || d.price == null; const q = S.cart[d.id] || 0;
-  return `<div class="dish ${off ? 'off' : ''}"><div class="nm"><b>${esc(d.ru)}</b><small lang="ka">${esc(d.ka)}</small></div>
-    <div class="row" style="flex:none;gap:10px"><span class="pr">${d.price == null ? 'цену уточняем' : money(d.price)}</span>
-    ${off ? `<span class="pill lock">${d.price == null ? '—' : 'Нет сегодня'}</span>` : q ? `<span class="qty"><button aria-label="Меньше" data-act="dec" data-id="${d.id}">−</button><span>${q}</span><button aria-label="Больше" data-act="inc" data-id="${d.id}">+</button></span>` : `<button class="btn small" data-act="inc" data-id="${d.id}">+</button>`}</div></div>`;
+function setCard(d) {
+  const off = d.set.some((x) => S.stop[x]); const q = S.cart[d.id] || 0; const ph = d.set.map((x) => DISH[x]);
+  return `<article class="sc ${off ? 'off' : ''}" style="background:${d.color}"><div class="car">
+      <div class="track" data-car>${ph.map((x, i) => `<figure class="slide">${x.img ? `<img src="${esc(x.img)}" alt="${esc(x.ru)}" loading="lazy" onerror="this.remove()">` : ''}<figcaption>${i + 1}/${ph.length} · ${esc(x.ru)}</figcaption></figure>`).join('')}</div>
+      <button class="nav prev" aria-label="Предыдущее блюдо" data-act="slide" data-dir="-1">‹</button><button class="nav next" aria-label="Следующее блюдо" data-act="slide" data-dir="1">›</button>
+      <div class="dots">${ph.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div><span class="save">−${money(d.full - d.price)}</span></div>
+    <div class="bd"><b>${esc(d.ru)}</b><span class="muted">${esc(setLine(d))}</span><div class="ft"><span><span class="pr">${money(d.price)}</span> <s class="muted">${money(d.full)}</s></span>
+    ${off ? '<span class="pill lock">Нет сегодня</span>' : q ? `<span class="qty"><button aria-label="Меньше" data-act="dec" data-id="${d.id}">−</button><span>${q}</span><button aria-label="Больше" data-act="inc" data-id="${d.id}">+</button></span>` : `<button class="btn small" data-act="inc" data-id="${d.id}">В заказ</button>`}</div></div></article>`;
 }
-
-// ---------- guest: bill ----------
-function viewBill() {
-  const c = current();
-  if (!c || !c.going.includes('u1')) return `<section class="card"><h2>Мой счёт</h2><p>Счёт открывается, когда вы записаны на встречу. <button class="btn small" data-tab="events">К встречам</button></p></section>${pastBills()}`;
-  const mine = S.orders.filter((o) => o.ev === c.id && o.who === 'u1');
-  const food = mine.reduce((s, o) => s + orderSum(o), 0); const st = billOf(c.id, 'u1');
-  const short = c.minOrder && food < c.minOrder;
-  return `<section class="card bill"><div class="row"><h2>Мой счёт</h2><span class="pill ${BILL[st][1]}">${BILL[st][0]}</span></div>
-    <div class="muted">${esc(c.title)}, ${dLong(start(c))}, ${c.at}</div>
-    <div class="list">
-      <div class="item"><span>Билет на встречу</span><b>${money(c.ticket)}</b></div>
-      ${mine.map((o) => `<div class="item"><div><b>${o.table ? 'Стол ' + esc(o.table) : 'Предзаказ'}</b> <span class="pill ${o.status === 'done' ? 'ok' : 'wait'}">${ST[o.status][0]}</span><div class="muted">${o.items.map(([id, q]) => esc(DISH[id].ru) + (q > 1 ? ' ×' + q : '')).join(', ')}</div></div><b>${money(orderSum(o))}</b></div>`).join('') || '<div class="item muted">Заказов пока нет</div>'}
-    </div>
-    ${short ? `<p class="note" style="background:var(--yellow)">До минимального заказа не хватает ${money(c.minOrder - food)}.</p>` : ''}
-    <div class="row"><span class="sum">Итого ${money(c.ticket + food)}</span>
-    ${st === 'open' ? '<button class="btn" data-act="askBill">Попросить счёт</button>' : st === 'asked' ? '<span class="muted">Официант подойдёт со счётом. Оплата картой или наличными.</span>' : '<span class="muted">Спасибо, до встречи в пятницу!</span>'}</div>
-    <p class="muted">Если уходите раньше, нажмите «Попросить счёт»: организатор увидит это сразу, и счёт не останется открытым.</p></section>${pastBills()}`;
+function dishCard(d) {
+  const off = S.stop[d.id] || !d.ok || d.price == null; const q = S.cart[d.id] || 0;
+  return `<article class="dc ${off ? 'off' : ''}"><div class="ph">${d.img ? `<img src="${esc(d.img)}" alt="${esc(d.ru)}" loading="lazy" onerror="this.remove()">` : ''}${off ? '<span class="tag">Нет сегодня</span>' : ''}</div>
+    <div class="bd"><b>${esc(d.ru)}</b><div class="ft"><span class="pr">${money(d.price)}</span>
+    ${off ? '' : q ? `<span class="qty"><button aria-label="Меньше" data-act="dec" data-id="${d.id}">−</button><span>${q}</span><button aria-label="Больше" data-act="inc" data-id="${d.id}">+</button></span>` : `<button class="btn small" aria-label="Добавить ${esc(d.ru)}" data-act="inc" data-id="${d.id}">+</button>`}</div></div></article>`;
 }
-function pastBills() {
-  const rows = S.events.filter(isPast).map((e) => { const f = S.orders.filter((o) => o.ev === e.id && o.who === 'u1').reduce((s, o) => s + orderSum(o), 0); return e.going.includes('u1') ? `<div class="item"><span>${dShort(start(e))} · ${esc(e.title)}</span><span><b>${money(e.ticket + f)}</b> <span class="pill ${BILL[billOf(e.id, 'u1')][1]}">${BILL[billOf(e.id, 'u1')][0]}</span></span></div>` : ''; }).join('');
-  return rows ? `<section class="card"><h3>История</h3><div class="list">${rows}</div></section>` : '';
-}
-
 // ---------- guest: cabinet ----------
 function viewMe() {
   const p = S.people.u1; const c = current();
@@ -460,7 +622,7 @@ function viewMe() {
     <div><span class="muted">Каналы продвижения</span><div id="lnk" style="display:flex;flex-direction:column;gap:8px;margin-top:6px">${p.links.map((l) => linkRow(l)).join('')}</div><button class="btn small ghost" style="margin-top:8px" data-act="addLink">+ Канал</button></div>
     <label class="f">Предложение для участников клуба<input type="text" id="pOffer" value="${esc(p.offer)}" placeholder="Например: скидка 10% участникам клуба"></label>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pShow" ${p.show ? 'checked' : ''}> Показывать меня в каталоге участников</label>
-    <div class="row">${c && c.going.includes('u1') ? `<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pPres" ${c.selfpres.includes('u1') ? 'checked' : ''}> Хочу рассказать о себе ${dShort(start(c))}</label>` : '<span></span>'}<button class="btn" data-act="saveMe">Сохранить</button></div></section>
+    <div class="row">${c && going(c).includes('u1') ? `<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pPres" ${c.selfpres.includes('u1') ? 'checked' : ''}> Хочу рассказать о себе ${dShort(start(c))}</label>` : '<span></span>'}<button class="btn" data-act="saveMe">Сохранить</button></div></section>
     <section class="card"><h3>Так вас видят</h3>${memberCard('u1')}</section>`;
 }
 const svcRow = (s) => `<div class="linkrow"><input type="text" class="sT" value="${esc(s[0])}" placeholder="Услуга"><input type="url" class="sU" value="${esc(s[1])}" placeholder="https://"><button class="btn small ghost" aria-label="Убрать" onclick="this.parentNode.remove()">✕</button></div>`;
@@ -480,86 +642,173 @@ function viewPeople() {
   const ids = Object.keys(S.people).filter((id) => S.people[id].show && (S.people[id].about || id === 'u1') && (!q || (S.people[id].name + ' ' + S.people[id].about + ' ' + S.people[id].offer).toLowerCase().includes(q)));
   return `<section class="card"><h2>Участники</h2><p class="muted">Кто в клубе, чем занимается и что предлагает своим. ${c ? `Отмечены те, кто идёт ${dShort(start(c))}.` : ''}</p>
     <input type="search" id="q" placeholder="Поиск: косметолог, реклама, недвижимость…" value="${esc(S.ui.q || '')}"></section>
-    <div class="members">${ids.map((id) => c && c.going.includes(id) ? memberCard(id).replace('</b></div></div>', `</b><span class="pill ok">Будет ${dShort(start(c))}</span></div></div>`) : memberCard(id)).join('') || '<p class="muted">Никого не нашли</p>'}</div>`;
+    <div class="members">${ids.map((id) => c && going(c).includes(id) ? memberCard(id).replace('</b></div></div>', `</b><span class="pill ok">Будет ${dShort(start(c))}</span></div></div>`) : memberCard(id)).join('') || '<p class="muted">Никого не нашли</p>'}</div>`;
 }
 
-// ---------- kitchen ----------
+
+// ---------- Bogdan: payments to confirm ----------
+function viewPays() {
+  const q = [];
+  S.events.forEach((e) => Object.entries(regs(e)).forEach(([u, r]) => { if (r.st === 'review') q.push({ e, u, r }); }));
+  q.sort((a, b) => a.r.at - b.r.at);
+  const late = (r) => Date.now() - r.at > 2 * 3600e3;
+  return `<section class="card"><h2>Оплаты билетов</h2><p class="muted">Сюда, как и в личку Богдану в Telegram, приходит скриншот и анкета. Одна кнопка, и участник сразу получает QR-билет и номер стола. Если не ответить за 2 часа, бот напомнит; можно добавить второго подтверждающего. Оплаты еды подтверждает ресторан, они идут на его счёт.</p></section>
+    ${q.map(({ e, u, r }) => { const p = person(u); return `<article class="payq"><div class="row"><b>🧾 Новая оплата · ${esc(e.title)}, ${dShort(start(e))}</b>${late(r) ? '<span class="pill no">Ждёт больше 2 ч</span>' : ''}</div>
+      <div style="display:flex;gap:12px"><img src="${SHOT}" alt="Скриншот перевода" style="width:60px;height:90px;border-radius:8px;border:1px solid var(--ink)"><pre>ФИО: ${esc(r.fio || p.name)}
+Телефон: ${esc(r.phone || p.phone || '')}   Telegram: ${esc(r.nick || p.nick || '@you')}
+Чем занимается: ${esc(p.about || 'анкета ещё не заполнена')}
+Сумма: ${money(e.ticket)} · на карту клуба   Время: ${new Date(r.at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</pre></div>
+      <div class="kbd" style="grid-template-columns:repeat(3,1fr)"><button data-act="confirm" data-e="${e.id}" data-u="${u}">✅ Подтвердить</button><button data-act="nopay" data-e="${e.id}" data-u="${u}">❌ Не вижу оплату</button><button data-act="contact">💬 Написать</button></div></article>`; }).join('') || '<section class="card"><p>Все оплаты проверены 🎉</p></section>'}`;
+}
+
+// ---------- Bogdan: guest table per event ----------
+function viewTable() {
+  const evs = upcoming().concat(S.events.filter(isPast).reverse()); if (!evt(S.ui.tEv)) S.ui.tEv = evs[0].id;
+  const e = evt(S.ui.tEv); const rows = Object.entries(regs(e)).sort((a, b) => a[1].at - b[1].at);
+  const cnt = (st) => rows.filter(([, r]) => st.includes(r.st)).length;
+  const paidN = cnt(['paid', 'came']); const food = S.orders.filter((o) => o.ev === e.id && o.pay === 'paid').reduce((s, o) => s + orderSum(o), 0);
+  return `<section class="card"><div class="row"><h2>Таблица</h2><select id="tEv" style="width:auto">${evs.map((x) => `<option value="${x.id}" ${x.id === e.id ? 'selected' : ''}>${dShort(start(x))} · ${esc(x.title)}</option>`).join('')}</select></div>
+    <p class="muted">Воронка по встрече: интересуется → оплатил → пришёл. Деньги за билеты на счёт клуба, за еду на счёт ресторана.</p>
+    <div class="stats"><div class="stat"><b>${rows.length}</b><span>в боте</span></div><div class="stat"><b>${paidN}/${e.seats}</b><span>оплатили · ${money(paidN * e.ticket)}</span></div><div class="stat"><b>${cnt(['came'])}</b><span>пришли</span></div></div>
+    <p class="muted">Ещё: на проверке ${cnt(['review'])}, не видим оплату ${cnt(['nopay'])}, в листе ожидания ${cnt(['wait', 'offer'])}. Предзаказ еды оплачен ресторану на ${money(food)}.</p></section>
+    <section class="card"><div class="tscroll"><table class="t"><thead><tr><th>Гость</th><th>Телефон · Telegram</th><th>Статус</th><th>Стол</th><th>Еда</th><th></th></tr></thead><tbody>
+    ${rows.map(([u, r]) => { const p = person(u); const f = S.orders.filter((o) => o.ev === e.id && o.who === u).reduce((s, o) => s + orderSum(o), 0); return `<tr><td><b>${esc(r.fio || p.name)}</b></td><td>${esc(r.phone || p.phone || '—')}<br><span class="muted">${esc(r.nick || p.nick || '')}</span></td><td>${pill(REG[r.st])}</td><td>${esc(r.table || '—')}</td><td>${f ? money(f) : '—'}</td><td>${['paid'].includes(r.st) && !isPast(e) ? `<button class="btn small ghost" data-act="hostCancel" data-e="${e.id}" data-u="${u}">Отмена</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="6" class="muted">Пока никого</td></tr>'}
+    </tbody></table></div></section>`;
+}
+function viewHostEvents() {
+  return `<section class="card"><div class="row"><h2>Встречи</h2><button class="btn" data-act="newEvent">+ Встреча</button></div><p class="muted">Создайте встречу и впишите спикеров: бот разошлёт анонс с кнопкой «Регистрация» и QR, а дальше всё идёт через бота.</p></section>
+    ${upcoming().map((e) => eventCard(e, { host: true })).join('')}`;
+}
+
+// ---------- door: one-time QR tickets ----------
+function viewDoor() {
+  const e = current(); if (!e) return '<section class="card"><h2>Встреч нет</h2></section>';
+  const list = Object.entries(regs(e)).filter(([, r]) => ['paid', 'came'].includes(r.st));
+  const came = list.filter(([, r]) => r.st === 'came').length; const res = S.ui.scan;
+  return `<section class="card"><h2>Вход</h2><p class="muted">${esc(e.title)}, ${dShort(start(e))} Администратор сканирует QR-билет камерой телефона: гость отмечается «пришёл», второй раз тот же билет не пройдёт.</p>
+    <div class="stats"><div class="stat"><b>${came}/${list.length}</b><span>пришли из оплативших</span></div></div>
+    <div class="scan"><input type="text" id="code" placeholder="Код билета, например BCB-7Q2K9A" autocomplete="off"><button class="btn" data-act="scanCode">Проверить</button></div>
+    ${res ? `<div class="res ${res.ok ? 'ok' : 'no'}">${esc(res.text)}</div>` : ''}</section>
+    <section class="card"><h3>Демо: «навести камеру» на билет гостя</h3><div class="list">${list.map(([u, r]) => `<div class="item"><div><b>${esc(r.fio || person(u).name)}</b><span class="muted">${esc(r.code)} · стол ${esc(r.table)}</span></div>${r.st === 'came' ? `<button class="btn small ghost" data-act="scan" data-c="${r.code}">Скан ещё раз</button>` : `<button class="btn small" data-act="scan" data-c="${r.code}">Скан</button>`}</div>`).join('') || '<div class="item muted">Оплативших пока нет</div>'}</div></section>`;
+}
+
+// ---------- restaurant: food payments, orders, stop list ----------
+function viewFoodPays() {
+  const q = S.orders.filter((o) => o.pay === 'review');
+  const c = current();
+  return `<section class="card"><h2>Оплаты еды</h2><p class="muted">Предзаказ оплачивается на карту ресторана, поэтому подтверждает его ресторан. На кухню заказ уходит только после подтверждения. Неоплаченные снимаются в ${FOOD_CLOSE}${c ? ', ' + dShort(start(c)) : ''}. В 15:00 бот напоминает тем, кто не заказал, в 16:30 тем, кто не оплатил.</p></section>
+    ${q.map((o) => `<article class="payq"><b>🍽 Предзаказ · стол ${esc(o.table || '—')} · ${esc(person(o.who).name)}</b><div style="display:flex;gap:12px"><img src="${SHOT}" alt="Скриншот перевода" style="width:60px;height:90px;border-radius:8px;border:1px solid var(--ink)"><pre>${o.items.map(([id, q2]) => '• ' + DISH[id].ru + (q2 > 1 ? ' ×' + q2 : '')).join('\n')}${o.note ? '\n💬 ' + o.note : ''}
+Сумма: ${money(orderSum(o))} · на карту ресторана</pre></div>
+      <div class="kbd"><button data-act="foodOk" data-id="${o.id}">✅ Оплата есть</button><button data-act="foodNo" data-id="${o.id}">❌ Не вижу оплату</button></div></article>`).join('') || '<section class="card"><p>Все оплаты еды проверены.</p></section>'}`;
+}
 function viewKitchen() {
   const evs = upcoming().slice(0, 3); if (!evs.find((e) => e.id === S.ui.kTab)) S.ui.kTab = evs[0] && evs[0].id;
   const e = evt(S.ui.kTab); if (!e) return '<section class="card"><h2>Заказов нет</h2></section>';
-  const os = S.orders.filter((o) => o.ev === e.id);
+  const os = S.orders.filter((o) => o.ev === e.id && (o.pay === 'paid' || o.pay === 'rest'));
   const pre = os.filter((o) => o.status === 'pre'); const totals = {};
-  pre.forEach((o) => o.items.forEach(([id, q]) => { totals[id] = (totals[id] || 0) + q; }));
-  return `<section class="card"><div class="row"><h2>Кухня</h2><div class="seg">${evs.map((x) => `<button type="button" aria-pressed="${x.id === e.id}" data-act="kEv" data-id="${x.id}">${dShort(start(x))}</button>`).join('')}</div></div>
-    <p class="muted">${esc(e.title)} · ${esc(e.venue)} · начало ${e.at}. Предзаказы закрываются в ${hm(deadline(e))}: после этого видно, что закупить и что готовить к началу.</p>
-    ${pre.length ? `<div class="note" style="background:var(--paper)"><b>Заготовить к ${e.at}:</b> ${Object.entries(totals).map(([id, q]) => esc(DISH[id].ru) + ' ×' + q).join(', ')}</div>` : ''}</section>
+  pre.forEach((o) => o.items.forEach(([id, q]) => (DISH[id].set || [id]).forEach((x) => { totals[x] = (totals[x] || 0) + q; })));
+  const byTable = {}; pre.forEach((o) => { (byTable[o.table || '—'] = byTable[o.table || '—'] || []).push(o); });
+  return `<section class="card"><div class="row"><h2>Заказы</h2><div class="seg">${evs.map((x) => `<button type="button" aria-pressed="${x.id === e.id}" data-act="kEv" data-id="${x.id}">${dShort(start(x))}</button>`).join('')}</div></div>
+    <p class="muted">${esc(e.title)} · ${esc(e.venue)} · начало ${e.at}. В ${FOOD_CLOSE} бот присылает сюда и в чат кухни сводку: заказы по столам и итог для кухни.</p>
+    ${pre.length ? `<div class="note"><b>Сводка на ${FOOD_CLOSE}.</b> По столам: ${Object.entries(byTable).map(([t, l]) => `стол ${esc(t)}: ${l.map((o) => esc(person(o.who).name)).join(', ')}`).join('; ')}.<br><b>Итог для кухни:</b> ${Object.entries(totals).map(([id, q]) => esc(DISH[id].ru) + ' ×' + q).join(', ')}. Сумма ${money(pre.reduce((s, o) => s + orderSum(o), 0))}.</div>` : ''}</section>
     <div class="board">${Object.entries(ST).map(([k, [t, cl]]) => { const list = os.filter((o) => o.status === k).sort((a, b) => a.at - b.at); return `<div class="col ${cl}"><h3>${t}<span>${list.length}</span></h3><div class="in">${list.map(orderCard).join('') || '<span class="muted">Пусто</span>'}</div></div>`; }).join('')}</div>
-    <section class="card"><h3>Так заказ приходит в чат кухни</h3><p class="muted">Бот присылает каждый заказ в Telegram-группу кухни или повару в личку, как удобнее заведению. Повар жмёт кнопку прямо в сообщении, и гость видит статус у себя. Если у ресторана своя система заказов, бот может отправлять заказы и туда.</p>${tgPreview(os.find((o) => o.status === 'new') || os[0], e)}</section>`;
+    <section class="card"><h3>Так заказ приходит в чат кухни</h3><p class="muted">Каждый заказ бот присылает в Telegram-группу кухни или повару в личку. Кнопки прямо в сообщении, и гость видит статус у себя. Если у ресторана своя система заказов, можно отправлять и туда.</p>${tgPreview(os.find((o) => o.status === 'new') || os[0], e)}</section>`;
 }
 function orderCard(o) {
-  return `<div class="ord"><div class="hd"><span>${o.table ? 'Стол ' + esc(o.table) : 'Предзаказ'}</span><span>${new Date(o.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span></div>
-    <div class="muted" style="font-size:13px">${esc(person(o.who).name)}</div>
-    <ul>${o.items.map(([id, q]) => `<li>${esc(DISH[id].ru)}${q > 1 ? ' <b>×' + q + '</b>' : ''}</li>`).join('')}</ul>
+  const r = regOf(evt(o.ev), o.who) || {};
+  return `<div class="ord"><div class="hd"><span>Стол ${esc(o.table || '—')}</span><span>${new Date(o.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span></div>
+    <div class="muted" style="font-size:13px">${esc(person(o.who).name)} · ${pill(PAY[o.pay])}${o.status === 'pre' && r.here ? ' <span class="pill ok">На месте</span>' : ''}</div>
+    <ul>${o.items.map(([id, q]) => `<li>${esc(DISH[id].ru)}${q > 1 ? ' <b>×' + q + '</b>' : ''}${DISH[id].set ? `<br><small>${esc(setLine(DISH[id]))}</small>` : ''}</li>`).join('')}</ul>
     ${o.note ? `<div class="com">${esc(o.note)}</div>` : ''}
     ${NEXT[o.status] ? `<button class="btn small" data-act="advance" data-id="${o.id}">${NEXT_LABEL[o.status]}</button>` : ''}</div>`;
 }
 function tgPreview(o, e) {
   if (!o) return '<p class="muted">Заказов пока нет.</p>';
-  const txt = `🍽 ${o.table ? 'Стол ' + o.table : 'ПРЕДЗАКАЗ к ' + e.at + ', ' + dShort(start(e))}\n👤 ${person(o.who).name}\n${o.items.map(([id, q]) => '• ' + DISH[id].ru + (q > 1 ? ' ×' + q : '')).join('\n')}${o.note ? '\n💬 ' + o.note : ''}\nСумма: ${money(orderSum(o))}`;
-  return `<div class="tg"><div class="msg">${esc(txt)}</div><div class="kb"><span>✅ Принят</span><span>🔥 Готовится</span><span>🍽 Отдан</span><span>⛔ Нет блюда</span></div></div>`;
+  const txt = `🍽 Стол ${o.table || '—'}${o.status === 'pre' ? ' · ПРЕДЗАКАЗ к ' + e.at : ''}\n👤 ${person(o.who).name}\n${o.items.map(([id, q]) => '• ' + DISH[id].ru + (q > 1 ? ' ×' + q : '')).join('\n')}${o.note ? '\n💬 ' + o.note : ''}\nСумма: ${money(orderSum(o))} · ${PAY[o.pay][0].toLowerCase()}`;
+  return `<div class="tg"><div class="msg">${esc(txt)}</div><div class="kbd" style="grid-template-columns:1fr 1fr"><span class="pill lock" style="text-align:center">✅ Принят</span><span class="pill lock" style="text-align:center">🔥 Готовится</span><span class="pill lock" style="text-align:center">🍽 Отдан</span><span class="pill lock" style="text-align:center">⛔ Нет блюда</span></div></div>`;
 }
 function viewStop() {
   return `<section class="card"><h2>Стоп-лист</h2><p class="muted">Отметьте, чего сегодня нет: гости не смогут это заказать, а в уже оформленных заказах бот предложит замену.</p></section>
-    <section class="card menu" style="gap:0">${MENU.map(([cat, title, items]) => `<h3>${title}</h3>${items.map((_, i) => { const d = DISH[cat + i]; return `<div class="dish ${S.stop[d.id] ? 'off' : ''}"><div class="nm"><b>${esc(d.ru)}</b></div><button class="btn small ${S.stop[d.id] ? 'danger' : 'ghost'}" data-act="stop" data-id="${d.id}" aria-pressed="${!!S.stop[d.id]}">${S.stop[d.id] ? 'В стопе' : 'Есть'}</button></div>`; }).join('')}`).join('')}</section>`;
+    <section class="card menu" style="gap:0">${MENU.map(([cat, title, items]) => `<h3>${esc(title)}</h3>${items.map(([id]) => { const d = DISH[id]; return `<div class="dish ${S.stop[id] ? 'off' : ''}"><div class="nm"><b>${esc(d.ru)}</b><small>${money(d.price)}</small></div><button class="btn small ${S.stop[id] ? 'danger' : 'ghost'}" data-act="stop" data-id="${id}" aria-pressed="${!!S.stop[id]}">${S.stop[id] ? 'В стопе' : 'Есть'}</button></div>`; }).join('')}`).join('')}</section>`;
 }
 
-// ---------- host ----------
-function viewHostEvents() {
-  return `<section class="card"><div class="row"><h2>Встречи</h2><button class="btn" data-act="newEvent">+ Встреча</button></div><p class="muted">Формат повторяется каждую пятницу: создайте встречу, впишите спикеров, и бот разошлёт анонс в чат клуба, а записавшимся напомнит за день и за 3 часа.</p></section>
-    ${upcoming().map((e) => eventCard(e, { host: true })).join('')}`;
-}
-function viewBills() {
-  const e = current(); if (!e) return '<section class="card"><h2>Нет встреч</h2></section>';
-  const rows = e.going.map((u) => { const f = S.orders.filter((o) => o.ev === e.id && o.who === u).reduce((s, o) => s + orderSum(o), 0); return { u, f, st: billOf(e.id, u) }; });
-  const total = rows.reduce((s, r) => s + r.f + e.ticket, 0); const paid = rows.filter((r) => r.st === 'paid').length;
-  return `<section class="card"><h2>Счета</h2><p class="muted">${esc(e.title)}, ${dLong(start(e))}. Кто попросил счёт, наверху. Перед закрытием встречи бот напомнит всем, у кого счёт открыт.</p>
-    <div class="stats"><div class="stat"><b>${rows.length}</b><span>гостей</span></div><div class="stat"><b>${money(total)}</b><span>билеты и еда</span></div><div class="stat"><b>${paid}/${rows.length}</b><span>оплатили</span></div></div></section>
-    <section class="card"><div class="list">${rows.sort((a, b) => (b.st === 'asked') - (a.st === 'asked')).map((r) => `<div class="item"><div style="display:flex;gap:10px;align-items:center">${ava(r.u)}<div><b>${esc(person(r.u).name)}</b><span class="muted">Билет ${money(e.ticket)} · еда ${money(r.f)}${e.minOrder && r.f < e.minOrder ? ' · <span class="pill wait">меньше минимума</span>' : ''}</span></div></div>
-      <div class="chips"><span class="pill ${BILL[r.st][1]}">${BILL[r.st][0]}</span>${r.st !== 'paid' ? `<button class="btn small" data-act="paid" data-u="${r.u}">Оплачен</button>` : ''}</div></div>`).join('') || '<div class="item muted">Пока никто не записался</div>'}</div>
-    <div class="row"><span></span><button class="btn ghost" data-act="remindBills">Напомнить про открытые счета</button></div></section>`;
-}
-
-const VIEWS = { events: viewEvents, menu: viewMenu, bill: viewBill, me: viewMe, people: viewPeople, kitchen: viewKitchen, stop: viewStop, hevents: viewHostEvents, bills: viewBills };
+const VIEWS = { events: viewEvents, menu: viewMenu, ticket: viewTicket, me: viewMe, people: viewPeople, pays: viewPays, table: viewTable, hevents: viewHostEvents, door: viewDoor, fpay: viewFoodPays, kitchen: viewKitchen, stop: viewStop };
 
 // ---------- actions ----------
+function freeSeat(e) {
+  const next = Object.entries(regs(e)).filter(([, r]) => r.st === 'wait').sort((a, b) => a[1].at - b[1].at)[0];
+  if (next) { next[1].st = 'offer'; next[1].offerAt = Date.now(); return person(next[0]).name; }
+  return '';
+}
+function payDialog(o) {
+  openDlg(`<h3>Оплата еды</h3><div class="bot"><div class="msg">Предзаказ ${money(orderSum(o))}. Переведите на ${CARD_REST} и пришлите скриншот. Это отдельный платёж, не на карту клуба: еду оплачиваете ресторану напрямую.\nОплатить нужно до ${FOOD_CLOSE}, иначе заказ снимется.</div></div>
+    <div class="list">${o.items.map(([id, q]) => `<div class="item"><span>${esc(DISH[id].ru)}${q > 1 ? ' ×' + q : ''}</span><b>${money(DISH[id].price * q)}</b></div>`).join('')}</div>
+    <div class="shot"><img src="${SHOT}" alt="Скриншот перевода"><div><b>Скриншот перевода</b><div class="muted">В демо прикрепляется пример</div></div></div>
+    <div class="row"><button class="btn ghost" onclick="closeDlg()">Оплачу позже</button><button class="btn" data-act="foodSent" data-id="${o.id}">Оплатил(а), отправить скриншот</button></div>`);
+}
 const ACT = {
-  join: (d) => { const e = evt(d.id); if (!e.going.includes('u1')) e.going.push('u1'); setBill(e.id, 'u1', 'open'); render(true); toast('Вы записаны. Бот напомнит за день и за 3 часа.'); },
-  unjoin: (d) => { const e = evt(d.id); e.going = e.going.filter((x) => x !== 'u1'); e.selfpres = e.selfpres.filter((x) => x !== 'u1'); S.orders = S.orders.filter((o) => !(o.ev === e.id && o.who === 'u1' && o.status === 'pre')); render(true); toast('Запись отменена, предзаказ снят'); },
-  preorder: () => { S.ui.tab = 'menu'; render(); },
+  reg: (d) => openFlow(d.id),
+  myTicket: () => { S.ui.tab = 'ticket'; render(); },
+  faq: (d) => { S.flow.chat.push([d.k, faqAnswer(evt(S.flow.ev), d.k)]); renderFlow(); const b = document.querySelector('#dlgIn .bot'); if (b) b.lastElementChild.scrollIntoView({ block: 'nearest' }); },
+  flowGo: (d) => { if (d.s === 'wait') { S.flow.wait = true; S.flow.step = 'data'; } else { S.flow.step = d.s; } renderFlow(); },
+  demoShot: () => { S.flow.shot = true; renderFlow(); },
+  sharePhone: () => { document.getElementById('fPhone').value = '+995 555 00 00 01'; },
+  flowSubmit: () => {
+    const fio = document.getElementById('fFio').value.trim(); const phone = document.getElementById('fPhone').value.trim();
+    if (fio.split(/\s+/).length < 2 || phone.replace(/\D/g, '').length < 9) { document.getElementById('fWarn').textContent = 'Нужны фамилия и имя (отчество по желанию) и телефон.'; return; }
+    const e = evt(S.flow.ev); const old = regOf(e, 'u1') || {};
+    regs(e).u1 = Object.assign(old, { st: S.flow.wait ? 'wait' : 'review', fio, phone, nick: '@you', shot: !S.flow.wait, at: Date.now(), table: '', code: '', used: false, agreed: false });
+    if (S.people.u1.name === 'Вы (гость)') S.people.u1.name = fio.split(/\s+/).slice(0, 2).reverse().join(' ');
+    S.flow.step = 'done'; renderFlow(); render(true);
+  },
+  toTicket: () => { closeDlg(); S.ui.tab = 'ticket'; render(); },
+  repay: (d) => { S.flow = { ev: d.id, step: 'pay', chat: [], shot: false, fio: (regOf(evt(d.id), 'u1') || {}).fio || '', phone: (regOf(evt(d.id), 'u1') || {}).phone || '' }; renderFlow(); },
+  agree: (d) => { regOf(evt(d.id), 'u1').agreed = true; render(); toast('Отлично! Билет ниже. Заполните анкету в «Кабинете»: она попадёт на ваш бейдж.'); },
+  cancelReg: (d) => {
+    const e = evt(d.id); const r = regOf(e, 'u1'); const wasPaid = ['paid', 'offer'].includes(r.st); r.st = 'cancel';
+    S.orders = S.orders.filter((o) => !(o.ev === e.id && o.who === 'u1' && o.status === 'pre' && o.pay !== 'paid'));
+    const who = wasPaid ? freeSeat(e) : ''; render();
+    toast(wasPaid ? (Date.now() < +foodClose(e) ? 'Участие отменено: деньги вернём или перенесём на следующую встречу.' : 'Участие отменено.') + (who ? ` Место предложено: ${who}.` : '') : 'Вы вышли из листа ожидания');
+  },
+  contact: () => toast('Откроется чат с менеджером клуба'),
+  here: (d) => {
+    const e = evt(d.id); const r = regOf(e, 'u1'); r.here = true;
+    const pre = S.orders.filter((o) => o.ev === e.id && o.who === 'u1' && o.status === 'pre' && o.pay === 'paid'); pre.forEach((o) => { o.status = 'new'; });
+    render(true); toast(`Официант получил: «Стол ${r.table}, гость на месте»${pre.length ? ' и несёт предзаказ' : ''}`);
+  },
+  slide: (d, b) => { const t = b.closest('.car').querySelector('.track'); t.scrollBy({ left: +d.dir * t.clientWidth }); },
+  cat: (d) => { S.ui.cat = d.id; render(); },
   inc: (d) => { S.cart[d.id] = (S.cart[d.id] || 0) + 1; render(true); },
   dec: (d) => { S.cart[d.id] = Math.max(0, (S.cart[d.id] || 0) - 1); if (!S.cart[d.id]) delete S.cart[d.id]; render(true); },
   checkout: () => {
-    const c = current();
-    if (!c || !c.going.includes('u1')) { openDlg(`<h3>Сначала запишитесь</h3><p>Заказ привязан к встрече: так кухня знает, к какому дню готовить, а организатор видит ваш счёт.</p><div class="row"><span></span><button class="btn" onclick="closeDlg();S.ui.tab='events';render()">К встречам</button></div>`); return; }
-    const canPre = Date.now() < +deadline(c);
-    openDlg(`<h3>Ваш заказ</h3>
+    const c = current(); const r = c && regOf(c, 'u1');
+    if (!r || !['paid', 'came', 'review'].includes(r.st)) { openDlg(`<h3>Сначала регистрация</h3><p>Предзаказ привязан к вашему месту за столом: зарегистрируйтесь на встречу, и номер стола появится в билете.</p><div class="row"><span></span><button class="btn" data-act="reg" data-id="${c.id}">Регистрация</button></div>`); return; }
+    const atVenue = r.st === 'came'; const open = Date.now() < +foodClose(c);
+    if (!atVenue && !open) { openDlg(`<h3>Предзаказ закрыт</h3><p>Предзаказы принимались до ${FOOD_CLOSE}. На месте можно заказать из этого же меню.</p>`); return; }
+    openDlg(`<h3>${atVenue ? 'Заказ за столом ' + esc(r.table) : 'Предзаказ к ' + c.at}</h3>
       <div class="list">${cartItems().map(([id, q]) => `<div class="item"><span>${esc(DISH[id].ru)}${q > 1 ? ' ×' + q : ''}</span><b>${money(DISH[id].price * q)}</b></div>`).join('')}<div class="item"><b>Итого</b><b>${money(cartSum())}</b></div></div>
-      <div class="chips" role="radiogroup" id="mode">
-        <button type="button" class="chip" aria-pressed="${canPre}" data-m="pre" ${canPre ? '' : 'disabled'} onclick="pickMode(this)">Предзаказ к ${c.at}, ${dShort(start(c))}</button>
-        <button type="button" class="chip" aria-pressed="${!canPre}" data-m="now" onclick="pickMode(this)">Я уже за столом</button></div>
-      <p class="muted">${canPre ? `Предзаказ принимается до ${hm(deadline(c))} ${dShort(deadline(c))}, блюдо принесут к началу.` : 'Предзаказ на эту встречу уже закрыт, можно заказать за столом.'}  Во время встречи заказывайте сколько угодно раз: всё попадёт в один счёт.</p>
-      <label class="f" id="tblWrap" ${canPre ? 'hidden' : ''}>Номер стола<input type="text" id="tbl" inputmode="numeric" placeholder="Например, 3"></label>
+      <p class="muted">${atVenue ? 'Заказ сразу уйдёт на кухню. Оплата ресторану на месте.' : `Предзаказ оплачивается ресторану до ${FOOD_CLOSE}, отдельно от билета. После оплаты кухня готовит к началу, и блюдо принесут, когда вы нажмёте «Я на месте». Отмена до ${FOOD_CLOSE} с возвратом, позже нет: блюдо уже готовится.`}</p>
       <label class="f">Комментарий для кухни<input type="text" id="note" placeholder="Без лука, острое отдельно…"></label>
-      <div class="row"><button class="btn ghost" onclick="closeDlg()">Назад</button><button class="btn" id="send">Отправить на кухню</button></div>`);
+      <div class="row"><button class="btn ghost" onclick="closeDlg()">Назад</button><button class="btn" id="send">${atVenue ? 'Отправить на кухню' : 'Дальше: оплата'}</button></div>`);
     document.getElementById('send').onclick = () => {
-      const m = document.querySelector('#mode [aria-pressed="true"]').dataset.m; const tbl = document.getElementById('tbl').value.trim();
-      if (m === 'now' && !tbl) { document.getElementById('tbl').focus(); toast('Укажите номер стола'); return; }
-      S.orders.push({ id: nid('o'), ev: c.id, who: 'u1', table: m === 'now' ? tbl : '', items: cartItems(), note: document.getElementById('note').value.trim(), status: m === 'now' ? 'new' : 'pre', at: Date.now() });
-      S.cart = {}; setBill(c.id, 'u1', billOf(c.id, 'u1') === 'paid' ? 'open' : billOf(c.id, 'u1'));
-      closeDlg(); S.ui.tab = 'bill'; render(); toast(m === 'now' ? 'Заказ ушёл на кухню. Статус в «Моём счёте».' : 'Предзаказ принят. Кухня приготовит к началу.');
+      const o = { id: nid('o'), ev: c.id, who: 'u1', table: r.table, items: cartItems(), note: document.getElementById('note').value.trim(), status: atVenue ? 'new' : 'pre', pay: atVenue ? 'rest' : 'none', at: Date.now() };
+      S.orders.push(o); S.cart = {}; render(true);
+      if (atVenue) { closeDlg(); toast('Заказ ушёл на кухню'); } else payDialog(o);
     };
   },
-  askBill: () => { setBill(current().id, 'u1', 'asked'); render(true); toast('Организатор и официант получили запрос на счёт'); },
+  payFood: (d) => payDialog(S.orders.find((o) => o.id === d.id)),
+  foodSent: (d) => { S.orders.find((o) => o.id === d.id).pay = 'review'; closeDlg(); S.ui.tab = 'ticket'; render(); toast('Скриншот ушёл ресторану на проверку'); },
+  confirm: (d) => { const e = evt(d.e); const r = regOf(e, d.u); r.st = 'paid'; r.table = nextTable(e); r.code = newCode(); r.agreed = false; render(true); toast(`${r.fio || person(d.u).name}: QR-билет и стол № ${r.table} отправлены`); },
+  nopay: (d) => { regOf(evt(d.e), d.u).st = 'nopay'; render(true); toast('Участнику ушло: «Мы пока не видим оплату»'); },
+  hostCancel: (d) => { const e = evt(d.e); regOf(e, d.u).st = 'cancel'; const who = freeSeat(e); render(true); toast('Участие отменено.' + (who ? ` Бот предложил место: ${who}.` : ' Листа ожидания нет.')); },
+  openTable: (d) => { S.ui.tEv = d.id; S.ui.tab = 'table'; render(); },
+  scan: (d) => doScan(d.c),
+  scanCode: () => doScan(document.getElementById('code').value.trim().toUpperCase()),
+  foodOk: (d) => { S.orders.find((o) => o.id === d.id).pay = 'paid'; render(true); toast('Оплата подтверждена, заказ на кухне'); },
+  foodNo: (d) => { S.orders.find((o) => o.id === d.id).pay = 'none'; render(true); toast('Гостю ушло: «Не видим оплату еды»'); },
+  kEv: (d) => { S.ui.kTab = d.id; render(true); },
+  advance: (d) => { const o = S.orders.find((x) => x.id === d.id); o.status = NEXT[o.status]; render(true); toast(o.status === 'done' ? 'Отдан' : 'Статус обновлён, гость видит его в боте'); },
+  stop: (d) => { if (S.stop[d.id]) delete S.stop[d.id]; else S.stop[d.id] = true; render(true); },
   addSvc: () => { document.getElementById('svc').insertAdjacentHTML('beforeend', svcRow(['', ''])); },
   addLink: () => { document.getElementById('lnk').insertAdjacentHTML('beforeend', linkRow(['instagram', ''])); },
   saveMe: () => {
@@ -571,20 +820,17 @@ const ACT = {
     if (pres && c) { c.selfpres = c.selfpres.filter((x) => x !== 'u1'); if (pres.checked) c.selfpres.push('u1'); }
     render(); toast('Сохранено');
   },
-  kEv: (d) => { S.ui.kTab = d.id; render(true); },
-  advance: (d) => { const o = S.orders.find((x) => x.id === d.id); o.status = NEXT[o.status]; render(true); toast(o.status === 'done' ? 'Отдан. Сумма добавлена в счёт гостя.' : 'Статус обновлён, гость видит его в боте'); },
-  stop: (d) => { if (S.stop[d.id]) delete S.stop[d.id]; else S.stop[d.id] = true; render(true); },
-  paid: (d) => { setBill(current().id, d.u, 'paid'); render(true); toast('Отмечено как оплачено'); },
-  remindBills: () => { const e = current(); const n = e.going.filter((u) => billOf(e.id, u) !== 'paid').length; toast(n ? `Бот напомнил ${n} гостям закрыть счёт` : 'Все счета закрыты'); },
-  roster: (d) => {
-    const e = evt(d.id);
-    openDlg(`<h3>${esc(e.title)}, ${dShort(start(e))}</h3><p class="muted">Записались ${e.going.length} из ${e.seats}. Звёздочка: хочет рассказать о себе, ведущий вызывает по этому списку.</p>
-      <div class="list">${e.going.map((u) => `<div class="item"><div style="display:flex;gap:10px;align-items:center">${ava(u)}<div><b>${e.selfpres.includes(u) ? '★ ' : ''}${esc(person(u).name)}</b><span class="muted">${esc(person(u).about || '')}</span></div></div></div>`).join('') || '<div class="item muted">Пока никого</div>'}</div>`);
-  },
   newEvent: () => eventForm(null),
   editEvent: (d) => eventForm(evt(d.id)),
 };
-function pickMode(b) { document.querySelectorAll('#mode .chip').forEach((x) => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); document.getElementById('tblWrap').hidden = b.dataset.m !== 'now'; }
+function doScan(code) {
+  const e = current(); const hit = Object.entries(regs(e)).find(([, r]) => r.code && r.code === code);
+  if (!hit) S.ui.scan = { ok: false, text: '⛔ Билет не найден для этой встречи. Проверьте, что гость показывает билет на ' + dShort(start(e)) + '.' };
+  else if (hit[1].used) S.ui.scan = { ok: false, text: `⛔ Билет уже использован в ${hm(new Date(hit[1].usedAt || Date.now()))}. Возможно, это скриншот чужого билета: не пропускать, позвать Богдана.` };
+  else if (hit[1].st !== 'paid') S.ui.scan = { ok: false, text: '⛔ Билет не оплачен.' };
+  else { Object.assign(hit[1], { st: 'came', used: true, usedAt: Date.now() }); const p = person(hit[0]); S.ui.scan = { ok: true, text: `✅ ${hit[1].fio || p.name}, стол № ${hit[1].table}. Выдайте наклейку-бейдж.` }; }
+  render(true);
+}
 function eventForm(e) {
   const last = upcoming().slice(-1)[0]; const def = e || { title: 'Форум нетворкинг пати', date: last ? addDays(start(last), 7).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10), at: '18:00', venue: 'Music Lab', ticket: 35, minOrder: 50, seats: 40, speakers: [['', '']] };
   openDlg(`<h3>${e ? 'Изменить встречу' : 'Новая встреча'}</h3>
@@ -597,12 +843,19 @@ function eventForm(e) {
     const v = (id) => document.getElementById(id).value;
     const speakers = [...document.querySelectorAll('#spk .form')].map((r) => [r.querySelector('.spN').value.trim(), r.querySelector('.spT').value.trim()]).filter((s) => s[0]);
     const data = { title: v('eT') || 'Встреча', date: v('eD'), at: v('eA') || '18:00', venue: v('eV'), ticket: +v('eP') || 0, minOrder: +v('eM') || 0, seats: +v('eS') || 20, speakers: speakers.length ? speakers : [['Спикер уточняется', '']] };
-    if (e) Object.assign(e, data); else S.events.push(Object.assign({ id: nid('e'), address: 'Батуми', going: [], selfpres: [] }, data));
+    if (e) Object.assign(e, data); else S.events.push(Object.assign({ id: nid('e'), address: 'Батуми', selfpres: [] }, data));
     closeDlg(); render(); toast(e ? 'Сохранено. Записавшимся уйдёт обновление.' : 'Встреча создана, анонс ушёл в чат клуба');
   };
 }
 document.addEventListener('input', (e) => { if (e.target.id === 'q') { S.ui.q = e.target.value; const pos = e.target.selectionStart; render(true); const q = document.getElementById('q'); q.focus(); q.setSelectionRange(pos, pos); } });
-
+// set carousels: the dots follow the photo in view
+document.addEventListener('scroll', (e) => {
+  const t = e.target; if (!t.dataset || !('car' in t.dataset)) return;
+  const i = Math.round(t.scrollLeft / t.clientWidth); t.parentNode.querySelectorAll('.dots i').forEach((x, k) => x.classList.toggle('on', k === i));
+}, true);
+document.addEventListener('change', (e) => { if (e.target.id === 'tEv') { S.ui.tEv = e.target.value; render(); } });
+// a demo whose saved state was made by an older version starts fresh
+if (!S.regs) { S = seed(); }
 render();
 </script>
 </body>
