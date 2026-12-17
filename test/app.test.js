@@ -4383,6 +4383,10 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   const ticket = sinceMark(n, 'sendPhoto').find((c) => c.params.multipart);
   assert.ok(ticket, 'the guest gets a QR picture');
   assert.equal(String(ticket.params.chat_id), String(GUEST.id));
+  // right after the ticket the bot offers the menu: «Твоё блюдо уже ждёт»
+  const offer = sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(GUEST.id) && /блюдо уже ждёт/.test(c.params.text));
+  assert.ok(offer, 'the menu is offered after the ticket');
+  assert.match(JSON.stringify(offer.params.reply_markup), /\/meet\/menu/);
   // the stand-in keeps only the caption's first line: the code is read from the list instead
   await update(msg(OWNER, { text: '/meet_list' }));
   assert.match(lastSay().params.text, /оплатили 1\/2[\s\S]*Беридзе Гия @gia_guest \+995555123456 · стол 1/);
@@ -4413,6 +4417,47 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   assert.equal((await call('POST', '/meet/api/food', { json: { initData: initData(OWNER), fields: { card: 'TBC 1111, Music Lab', confirm: 'musiclab_cash', setsOk: 'changed', sets: { geo: '65' }, share: '10%' } } })).json.ok, true);
   assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(OWNER.id)).params.text, /TBC 1111[\s\S]*@musiclab_cash[\s\S]*Грузинский: 65 ₾[\s\S]*Сытный: 70 ₾[\s\S]*10%/);
   assert.equal((await call('POST', '/meet/api/food', { json: { initData: initData(OWNER) } })).json.food.sets.geo, 65);
+  // the menu: anyone looks, a guest with a ticket orders, pays the restaurant, the restaurant confirms, the kitchen hears
+  assert.equal((await call('GET', '/meet/menu')).status, 200);
+  let mn = (await call('POST', '/meet/api/menu', { json: {} })).json;
+  assert.equal(mn.ticket, false); assert.equal(mn.open, true); assert.equal(mn.card, '', 'no card for strangers');
+  assert.equal(mn.menu.sets.find((x) => x.id === 'set:geo').price, 65);
+  assert.ok(mn.menu.sets.find((x) => x.id === 'set:geo').parts[0].img.startsWith('https://app.mindu.agency/'));
+  assert.ok(mn.menu.cats.length > 5);
+  assert.equal((await call('POST', '/meet/api/menu', { json: { initData: initData(EVE), items: { '7455ff': 1 } } })).status, 400, 'no ticket, no order');
+  mn = (await call('POST', '/meet/api/menu', { json: { initData: initData(GUEST) } })).json;
+  assert.equal(mn.ticket, true); assert.equal(mn.table, '1'); assert.equal(mn.card, 'TBC 1111, Music Lab');
+  n = tgCalls.length;
+  mn = (await call('POST', '/meet/api/menu', { json: { initData: initData(GUEST), items: { 'set:geo': 1, '7455ff': 2, nope: 3 } } })).json;
+  assert.equal(mn.order.total, 65 + 2 * 35); assert.equal(mn.order.items.length, 2);
+  assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(GUEST.id)).params.text, /столу № 1[\s\S]*Итого: 135 ₾[\s\S]*<code>TBC 1111, Music Lab<\/code>/);
+  const RESTO = { id: 4242, first_name: 'Касса', username: 'musiclab_cash' };
+  // the kitchen's group: only an admin binds it, messages go there in English and Georgian
+  const KITCHEN = { id: -100777, type: 'supergroup', title: 'Kitchen' };
+  await update(msg(EVE, { chat: KITCHEN, text: '/meet_kitchen' }));
+  assert.equal(await require('../src/db').kvGet('meet:kitchen'), null, 'a stranger cannot bind the kitchen');
+  await update(msg(OWNER, { chat: KITCHEN, text: '/meet_kitchen@prooloog_bot' }));
+  assert.match(lastSay().params.text, /ეს ჯგუფი[\s\S]*This group/);
+  assert.equal(String(lastSay().params.chat_id), String(KITCHEN.id));
+  await update(msg(RESTO, { text: '/start meet' }));
+  n = tgCalls.length;
+  await update(msg(GUEST, { photo: [{ file_id: 'FOOD1' }] }));
+  assert.match(lastSay().params.text, /отправлен ресторану/);
+  const toResto = sinceMark(n, 'sendPhoto').find((c) => String(c.params.chat_id) === String(RESTO.id));
+  assert.ok(toResto, 'the restaurant gets the screenshot'); assert.match(toResto.params.caption, /стол № 1[\s\S]*Итого: 135 ₾/);
+  await update(tap(EVE, 'm:fok:' + GUEST.id));
+  assert.equal((await require('../src/db').getDoc('meetregs', reg.id)).data.food.st, 'review', 'a stranger cannot confirm');
+  n = tgCalls.length;
+  await update(tap(RESTO, 'm:fok:' + GUEST.id));
+  assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(GUEST.id)).params.text, /блюдо уже ждёт[\s\S]*стол № 1/);
+  assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(OWNER.id)).params.text, /Передано в группу кухни[\s\S]*На кухню · стол № 1[\s\S]*Сет «Грузинский» × 1/);
+  const toKitchen = sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(KITCHEN.id));
+  assert.match(toKitchen.params.text, /New order[\s\S]*Table № 1[\s\S]*Set «Georgian» \/ სეტი «ქართული» × 1[\s\S]*Kharcho|Set «Georgian»/);
+  assert.match(toKitchen.params.text, /Fried chicken \/ შემწვარი წიწილა × 2/);
+  assert.doesNotMatch(toKitchen.params.text, /Жареный/, 'no Russian for the kitchen');
+  assert.equal((await call('POST', '/meet/api/menu', { json: { initData: initData(GUEST), items: { '7455ff': 1 } } })).status, 400, 'a paid order stays');
+  await update(msg(OWNER, { text: '/meet_food' }));
+  assert.match(lastSay().params.text, /Оплачено: 1, на 135 ₾[\s\S]*Жареный цыплёнок × 2[\s\S]*Стол 1 · Беридзе Гия/);
   await update(msg(OWNER, { text: '/meet_reset да' }));
   assert.match(lastSay().params.text, /Удалено регистраций: 1/);
   // an ordinary message from someone outside a meeting's dialog still goes to the Prooloog bot
