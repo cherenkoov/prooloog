@@ -4382,8 +4382,9 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
 
   // only an admin can confirm
   await update(tap(EVE, 'm:ok:' + GUEST.id));
+  n = tgCalls.length;
   await update(tap(OWNER, 'm:ok:' + GUEST.id));
-  assert.match(lastSay().params.text, /Вы зарегистрированы[\s\S]*Условия участия/);
+  assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(GUEST.id)).params.text, /Вы зарегистрированы[\s\S]*Условия участия/);
   n = tgCalls.length;
   await update(tap(GUEST, 'm:agree'));
   const ticket = sinceMark(n, 'sendPhoto').find((c) => c.params.multipart);
@@ -4482,8 +4483,32 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   assert.equal((await call('POST', '/meet/api/people', { json: { initData: initData(OWNER) } })).json.people.length, 0, 'a hidden profile is not shown');
   await update(msg(OWNER, { text: '/meet_food' }));
   assert.match(lastSay().params.text, /Оплачено: 1, на 135 ₾[\s\S]*Жареный цыплёнок × 2[\s\S]*Стол 1 · Беридзе Гия/);
+  // the admin's page in the app: everything about the meeting, the same decisions as the bot's buttons
+  assert.equal((await call('GET', '/meet/admin')).status, 200);
+  assert.equal((await call('POST', '/meet/api/admin', { json: { initData: initData(GUEST) } })).status, 403, 'a guest is not an admin');
+  assert.equal((await call('POST', '/meet/api/admin/act', { json: { initData: initData(GUEST), act: 'send', text: 'x' } })).status, 403);
+  assert.equal((await call('POST', '/meet/api/whoami', { json: { initData: initData(OWNER) } })).json.admin, true);
+  assert.equal((await call('POST', '/meet/api/whoami', { json: { initData: initData(GUEST) } })).json.admin, false);
+  assert.equal((await call('POST', '/meet/api/me', { json: { initData: initData(OWNER) } })).json.admin, true, 'the app opens the admin page for an admin');
+  const G2 = { id: 777302, first_name: 'Нино', username: 'nino_g' };
+  await update(msg(G2, { text: '/start meet' })); await update(tap(G2, 'm:reg'));
+  await update(msg(G2, { photo: [{ file_id: 'SHOT2' }] })); await update(msg(G2, { text: 'Капанадзе Нино' })); await update(msg(G2, { text: '+995 555 000 111' }));
+  let adm = (await call('POST', '/meet/api/admin', { json: { initData: initData(OWNER) } })).json;
+  assert.equal(adm.stats.came, 1); assert.equal(adm.stats.review, 1); assert.equal(adm.stats.foodPaid, 1); assert.equal(adm.stats.foodSum, 135); assert.equal(adm.stats.profiles, 1);
+  assert.deepEqual(adm.dishes.find((d) => d[0] === 'Жареный цыплёнок'), ['Жареный цыплёнок', 2]);
+  const g2 = adm.guests.find((g) => g.tg === String(G2.id)); assert.equal(g2.st, 'review'); assert.equal(g2.phone, '+995 555 000 111'); assert.equal(g2.shot, true);
+  assert.match(adm.links.door, /\/meet\/door\//); assert.equal(adm.restaurant.kitchen, 'Kitchen');
+  n = tgCalls.length;
+  assert.equal((await call('POST', '/meet/api/admin/act', { json: { initData: initData(OWNER), act: 'ticket', tg: G2.id, ok: true } })).json.done, true);
+  assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(G2.id)).params.text, /Вы зарегистрированы/);
+  assert.equal((await call('POST', '/meet/api/admin/act', { json: { initData: initData(OWNER), act: 'ticket', tg: G2.id, ok: true } })).json.done, false, 'decided once');
+  assert.equal((await call('POST', '/meet/api/admin/act', { json: { initData: initData(OWNER), act: 'in', tg: G2.id } })).json.done, true, 'the admin lets in by hand');
+  n = tgCalls.length;
+  assert.match((await call('POST', '/meet/api/admin/act', { json: { initData: initData(OWNER), act: 'send', text: 'Начинаем!' } })).json.text, /Отправлено 2 из 2/);
+  await update(msg(OWNER, { text: '/meet_app' }));
+  assert.match(JSON.stringify(lastSay().params.reply_markup), /\/meet\/admin/);
   await update(msg(OWNER, { text: '/meet_reset да' }));
-  assert.match(lastSay().params.text, /Удалено регистраций: 1/);
+  assert.match(lastSay().params.text, /Удалено регистраций: 2/);
   // an ordinary message from someone outside a meeting's dialog still goes to the Prooloog bot
   await update(msg(GUEST, { text: 'привет' }));
   assert.doesNotMatch(lastSay().params.text, /Форум нетворкинг/);

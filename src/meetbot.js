@@ -216,6 +216,7 @@ async function adminCommand(m, ev) {
     return;
   }
   if (cmd === '/food') return foodSummary(chat, ev);
+  if (cmd === '/app') return say(chat, /^https:\/\//.test(cfg.baseUrl) ? 'Приложение встречи с вкладкой «Админ»: гости, оплаты со скриншотами, еда, вход, рассылка.' : 'Приложение открывается только на сайте с https.', /^https:\/\//.test(cfg.baseUrl) ? { inline_keyboard: [[{ text: '🛠 Админка встречи', web_app: { url: cfg.baseUrl + '/meet/admin' } }]] } : undefined);
   if (cmd === '/door') return say(chat, `Откройте эту ссылку на телефоне, которым будете проверять вход (один раз):\n${cfg.baseUrl}/meet/door/${doorKey()}\n\nДальше сканируйте QR гостя обычной камерой: откроется страница с именем и столом, второй скан того же билета не пройдёт. Без камеры: /meet_in КОД`);
   if (cmd === '/in') { const res = await checkIn(text.split(/\s+/)[1] || ''); return say(chat, res.text); }
   if (cmd === '/send') {
@@ -231,7 +232,7 @@ async function adminCommand(m, ev) {
     const list = await regsOf(ev); for (const r of list) await db.deleteDoc('meetregs', regId(ev, r.tg));
     return say(chat, `Удалено регистраций: ${list.length}.`);
   }
-  return say(chat, `Команды встреч:\n/meet_setup настроить встречу\n/meet_list гости и статусы\n/meet_door включить вход на телефоне\n/meet_in КОД отметить вход вручную\n/meet_send текст всем оплатившим\n/meet_food предзаказы еды для кухни\n/meet_kitchen отправить в группе кухни, чтобы заказы шли туда\n/meet_seats N сколько мест\n/meet_admin @ник добавить администратора (владелец)\n/meet_reset да удалить регистрации после теста\n\nИнструкция: https://t.me/${botName()}?start=kit_meet-admin`);
+  return say(chat, `Команды встреч:\n/meet_setup настроить встречу\n/meet_list гости и статусы\n/meet_door включить вход на телефоне\n/meet_in КОД отметить вход вручную\n/meet_send текст всем оплатившим\n/meet_app админка встречи в приложении\n/meet_food предзаказы еды для кухни\n/meet_kitchen отправить в группе кухни, чтобы заказы шли туда\n/meet_seats N сколько мест\n/meet_admin @ник добавить администратора (владелец)\n/meet_reset да удалить регистрации после теста\n\nИнструкция: https://t.me/${botName()}?start=kit_meet-admin`);
 }
 
 /* ---------- the door ---------- */
@@ -405,21 +406,26 @@ async function foodShot(m, ev, st) {
   await toFood((chat) => (photo ? tg('sendPhoto', { chat_id: chat, photo, caption, reply_markup: markup }) : tg('sendDocument', { chat_id: chat, document: doc, caption, reply_markup: markup })));
 }
 async function foodTap(q, ev, chat, data) {
-  const [act, id] = data.split(':'); const r = await getReg(ev, id); const by = '@' + (q.from.username || q.from.id);
+  const [act, id] = data.split(':'); const by = '@' + (q.from.username || q.from.id);
   const mark = (t) => tg('editMessageCaption', { chat_id: chat, message_id: q.message.message_id, caption: (q.message.caption || '') + '\n\n' + t }).catch(() => {});
-  if (!r || !r.food || r.food.st !== 'review') return mark('Уже обработано' + (r && r.food && r.food.by ? ' (' + r.food.by + ')' : ''));
-  if (act === 'fok') {
+  return mark((await decideFood(ev, id, act === 'fok', by, chat)).text);
+}
+// the restaurant's answer on a food payment, from the bot's buttons or the admin's app
+async function decideFood(ev, id, ok, by, from) {
+  const r = await getReg(ev, id);
+  if (!r || !r.food || r.food.st !== 'review') return { done: false, text: 'Уже обработано' + (r && r.food && r.food.by ? ' (' + r.food.by + ')' : '') };
+  if (ok) {
     await putReg(ev, id, (x) => Object.assign(x, { food: Object.assign(x.food, { st: 'paid', by, paidAt: Date.now() }) }));
-    await mark('✅ Оплата есть · ' + by);
     const sent = await toKitchen(`🍽 ახალი შეკვეთა / New order\nმაგიდა / Table № ${r.table} · ${kitchenDate(ev)}\n\n${kitchenLines(r.food.items)}\n\n✅ გადახდილია / Paid`);
-    await toFood((c) => (String(c) === String(chat) ? Promise.resolve() : say(c, (sent ? '✅ Передано в группу кухни. ' : '⚠️ Группа кухни не подключена (/meet_kitchen в группе). ') + `👨‍🍳 На кухню · стол № ${r.table} · ${r.fio}\nК ${hm(ev.at)}, ${fmt(ev.at, { day: 'numeric', month: 'long' })}\n\n${orderText(r.food)}\n\nПодтвердил оплату ${by}`)));
-    await say(id, `✅ Оплата получена! Твоё блюдо уже ждёт: заказ передан на кухню, его подадут на твой стол № ${r.table}.\n\n${orderText(r.food)}`);
-    return offerProfile(id);
+    await toFood((c) => (String(c) === String(from) ? Promise.resolve() : say(c, (sent ? '✅ Передано в группу кухни. ' : '⚠️ Группа кухни не подключена (/meet_kitchen в группе). ') + `👨‍🍳 На кухню · стол № ${r.table} · ${r.fio}\nК ${hm(ev.at)}, ${fmt(ev.at, { day: 'numeric', month: 'long' })}\n\n${orderText(r.food)}\n\nПодтвердил оплату ${by}`)));
+    await say(id, `✅ Оплата получена! Твоё блюдо уже ждёт: заказ передан на кухню, его подадут на твой стол № ${r.table}.\n\n${orderText(r.food)}`).catch(() => {});
+    await offerProfile(id);
+    return { done: true, text: '✅ Оплата есть · ' + by };
   }
   await putReg(ev, id, (x) => Object.assign(x, { food: Object.assign(x.food, { st: 'pay', by }) }));
   await setSt(id, { step: 'foodshot' });
-  await mark('❌ Не видим оплату · ' + by);
-  return sayH(id, `Ресторан пока не видит оплату заказа на ${r.food.total} ₾. Проверьте перевод и пришлите скриншот ещё раз.\n\n${foodPayHtml((await db.kvGet('meet:food')) || {})}`);
+  await sayH(id, `Ресторан пока не видит оплату заказа на ${r.food.total} ₾. Проверьте перевод и пришлите скриншот ещё раз.\n\n${foodPayHtml((await db.kvGet('meet:food')) || {})}`).catch(() => {});
+  return { done: true, text: '❌ Не видим оплату · ' + by };
 }
 // for the kitchen: the staff is Georgian, so every dish goes in English and Georgian
 const SET_KA = { light: ['Light', 'მსუბუქი'], veg: ['Vegetarian', 'ვეგეტარიანული'], geo: ['Georgian', 'ქართული'], big: ['Hearty', 'მაძღარი'], table4: ['For a table of 4', '4 კაციან მაგიდაზე'] };
@@ -453,6 +459,57 @@ function routes(app, limiter) {
   // The meeting's app with real data: one bottom menu over the pages (public/meet-nav.js). /meet/app is where the
   // bot's menu button leads: a guest with a ticket lands in the cabinet, anyone else on the meeting's page.
   app.get('/meet/nav.js', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, '..', 'public', 'meet-nav.js')); });
+  // the admin's side of the app: everything about the meeting on one page, the same decisions as the bot's buttons
+  app.get('/meet/admin', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(__dirname, '..', 'public', 'meet-admin.html')); });
+  const adminOf = async (req) => { const body = req.body && typeof req.body === 'object' ? req.body : {}; const u = auth.checkInitData(String(body.initData || '')); return u && await isAdmin(u) ? u : null; };
+  app.post('/meet/api/whoami', limiter(60, 60000), express.json({ limit: '8kb' }), async (req, res, next) => { try { res.json({ admin: !!(await adminOf(req)) }); } catch (e) { next(e); } });
+  app.post('/meet/api/admin', limiter(60, 60000), express.json({ limit: '8kb' }), async (req, res, next) => {
+    try {
+      const u = await adminOf(req); if (!u) return res.status(403).json({ error: 'forbidden' });
+      const ev = await meeting(); if (!ev || !ev.id) return res.json({ event: null, setup: cfg.baseUrl + '/meet/setup' });
+      const list = (await regsOf(ev)).sort((a, b) => (a.at || 0) - (b.at || 0));
+      const profs = new Set((await db.listDocs('meetprofiles')).map((d) => d.id));
+      const by = (sts) => list.filter((r) => sts.includes(r.st));
+      const food = list.filter((r) => r.food); const fpaid = food.filter((r) => r.food.st === 'paid');
+      const dishes = {}; fpaid.forEach((r) => r.food.items.forEach(([, n, q]) => { dishes[n] = (dishes[n] || 0) + q; }));
+      const fd = (await db.kvGet('meet:food')) || {}; const kitchen = await db.kvGet('meet:kitchen');
+      res.json({
+        event: { title: ev.title, when: fmt(ev.at), seats: ev.seats, price: ev.price, perTable: ev.perTable, open: ready(ev), foodOpen: foodOpen(ev) },
+        stats: { inBot: list.length, paid: by(['paid', 'came']).length, came: by(['came']).length, review: by(['review']).length, wait: by(['wait', 'offer']).length, sum: by(['paid', 'came']).length * ev.price,
+          foodPaid: fpaid.length, foodSum: fpaid.reduce((a, r) => a + r.food.total, 0), foodReview: food.filter((r) => r.food.st === 'review').length, profiles: list.filter((r) => profs.has(r.tg)).length },
+        guests: list.map((r) => ({ tg: r.tg, fio: r.fio || '', phone: r.phone || '', nick: r.nick || '', st: r.st, stText: ST[r.st] || r.st, table: r.table || '', code: r.code || '', at: r.at || 0, by: r.by || '', shot: !!(r.shot && r.shot.photo),
+          food: r.food ? { st: r.food.st, total: r.food.total, items: r.food.items.map(([, n, q]) => [n, q]), shot: !!(r.food.shot && r.food.shot.photo), by: r.food.by || '' } : null, profile: profs.has(r.tg) })),
+        dishes: Object.entries(dishes).sort((a, b) => b[1] - a[1]),
+        restaurant: { card: fd.card || '', confirm: fd.confirm || '', kitchen: kitchen ? kitchen.title || 'подключена' : '' },
+        links: { setup: cfg.baseUrl + '/meet/setup', kit: `https://t.me/${botName()}?start=kit_meet-admin`, door: cfg.baseUrl + '/meet/door/' + doorKey(), invite: `https://t.me/${botName()}?start=meet` },
+      });
+    } catch (e) { next(e); }
+  });
+  app.post('/meet/api/admin/act', limiter(60, 60000), express.json({ limit: '16kb' }), async (req, res, next) => {
+    try {
+      const u = await adminOf(req); if (!u) return res.status(403).json({ error: 'forbidden' });
+      const body = req.body; const ev = await meeting(); if (!ready(ev)) return res.status(400).json({ error: 'Встреча не настроена' });
+      const by = u.username ? '@' + u.username : String(u.id); const id = String(body.tg || '').replace(/\D/g, '');
+      if (body.act === 'ticket') return res.json(await decideTicket(ev, id, !!body.ok, by));
+      if (body.act === 'food') return res.json(await decideFood(ev, id, !!body.ok, by, u.id));
+      if (body.act === 'in') { const r = await getReg(ev, id); if (!r || !r.code) return res.status(400).json({ error: 'Нет билета' }); const out = await checkIn(r.code); return res.json({ done: out.ok, text: out.text }); }
+      if (body.act === 'send') {
+        const text = String(body.text || '').trim().slice(0, 3500); if (!text) return res.status(400).json({ error: 'Пустой текст' });
+        const list = (await regsOf(ev)).filter((r) => ['paid', 'came'].includes(r.st)); let n = 0;
+        for (const r of list) { try { await say(r.tg, text); n++; } catch (e) { /* the guest blocked the bot */ } }
+        return res.json({ done: true, text: `Отправлено ${n} из ${list.length}` });
+      }
+      if (body.act === 'shot') {
+        const r = await getReg(ev, id); const sh = body.food ? r && r.food && r.food.shot : r && r.shot;
+        if (!sh || !sh.photo) return res.status(404).json({ error: 'Скриншот не картинкой: смотрите в боте' });
+        const f = await tg('getFile', { file_id: sh.photo });
+        const img = await fetch(`${cfg.tgApiRoot}/file/bot${cfg.botToken}/${f.file_path}`, { signal: AbortSignal.timeout(20000) });
+        const buf = Buffer.from(await img.arrayBuffer());
+        return res.json({ data: 'data:image/jpeg;base64,' + buf.toString('base64') });
+      }
+      res.status(400).json({ error: 'unknown' });
+    } catch (e) { next(e); }
+  });
   app.get('/meet/app', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(__dirname, '..', 'public', 'meet-app.html')); });
   for (const [route, file] of [['/meet/me', 'meet-me.html'], ['/meet/people', 'meet-people.html']]) app.get(route, (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(__dirname, '..', 'public', file)); });
   // the cabinet: the ticket with its QR, the food order and the guest's profile (meetprofiles/<tg>), saved here too
@@ -475,7 +532,7 @@ function routes(app, limiter) {
         qr: ticket && r.st === 'paid' ? await QR.toDataURL(ticketUrl(r.code), { width: 480, margin: 1 }) : '',
         order: r && r.food ? { st: r.food.st, items: r.food.items, total: r.food.total } : null, foodOpen: foodOpen(ev),
         profile: prof || { name: (r && r.fio) || [u.first_name, u.last_name].filter(Boolean).join(' '), show: true, fresh: true },
-        bot: botName(),
+        bot: botName(), admin: await isAdmin(u),
       });
     } catch (e) { next(e); }
   });
@@ -620,7 +677,7 @@ async function handleMessage(m) {
   if (admin) {
     const known = (await db.kvGet('meet:admins')) || {};
     if (known[String(m.from.id)] !== m.chat.id) { known[String(m.from.id)] = m.chat.id; await db.kvSet('meet:admins', known); }
-    if (/^\/meet_(setup|list|door|in|send|seats|reset|admin|help|food)\b/i.test(text)) return adminCommand(m, ev);
+    if (/^\/meet_(setup|list|door|in|send|seats|reset|admin|help|food|app)\b/i.test(text)) return adminCommand(m, ev);
   }
   if (/^\/meet_cancel\b/i.test(text)) return cancel(m.from, ev);
   if (/^\/(start\s+meet|meet)\b/i.test(text)) { await setSt(m.chat.id, {}); await meetMenuButton(m.chat.id, m.from); if (admin) await say(m.chat.id, 'Вы администратор встреч: оплаты будут приходить сюда. Команды: /meet_help'); return welcome(m.chat.id, ev); }
@@ -698,20 +755,24 @@ async function onTap(q) {
   if (data === 'repay') { const r = (await getReg(ev, from.id)) || {}; await askPay(chat, ev); return setSt(from.id, { step: 'shot', again: true, fio: r.fio, phone: r.phone }); }
   if (/^(fok|fno):\d+$/.test(data) && await foodConfirmer(from)) return foodTap(q, ev, chat, data);
   if (/^(ok|no):\d+$/.test(data) && await isAdmin(from)) {
-    const [act, id] = data.split(':'); const list = await regsOf(ev); const cur = list.find((r) => r.tg === id);
-    const by = '@' + from.username;
+    const [act, id] = data.split(':');
     const mark = (t) => (q.message.caption !== undefined ? tg('editMessageCaption', { chat_id: chat, message_id: q.message.message_id, caption: q.message.caption + '\n\n' + t }) : tg('editMessageText', { chat_id: chat, message_id: q.message.message_id, text: (q.message.text || '') + '\n\n' + t })).catch(() => {});
-    if (!cur || cur.st !== 'review') return mark(cur ? `Уже обработано: ${ST[cur.st]}${cur.by ? ' (' + cur.by + ')' : ''}` : 'Регистрация не найдена');
-    if (act === 'ok') {
-      const table = nextTable(ev, list); const code = newCode();
-      await putReg(ev, id, (r) => Object.assign(r, { st: 'paid', table, code, by, paidAt: Date.now() }));
-      await mark(`✅ Подтвердил ${by} · стол ${table}`);
-      return say(id, `✅ Вы зарегистрированы на ${ev.title}, ${fmt(ev.at)}, ${ev.venue || ''}${ev.address ? ', ' + ev.address : ''}.\n\nУсловия участия:\n• ${ev.rules.split('\n').join('\n• ')}`, kb([[['Ознакомлен(а), прислать билет', 'm:agree']]]));
-    }
-    await putReg(ev, id, (r) => Object.assign(r, { st: 'nopay', by }));
-    await mark(`❌ Не видим оплату · ${by}`);
-    return say(id, 'Мы пока не видим оплату. Проверьте, пожалуйста, перевод и пришлите скриншот ещё раз или задайте вопрос менеджеру.', kb([[['📎 Прислать скриншот ещё раз', 'm:repay']], [['💬 Вопрос менеджеру', 'm:q:ask']]]));
+    return mark((await decideTicket(ev, id, act === 'ok', '@' + from.username)).text);
   }
+}
+// an admin's answer on a ticket payment, from the bot's buttons or the admin's app
+async function decideTicket(ev, id, ok, by) {
+  const list = await regsOf(ev); const cur = list.find((r) => r.tg === String(id));
+  if (!cur || cur.st !== 'review') return { done: false, text: cur ? `Уже обработано: ${ST[cur.st]}${cur.by ? ' (' + cur.by + ')' : ''}` : 'Регистрация не найдена' };
+  if (ok) {
+    const table = nextTable(ev, list); const code = newCode();
+    await putReg(ev, id, (r) => Object.assign(r, { st: 'paid', table, code, by, paidAt: Date.now() }));
+    await say(id, `✅ Вы зарегистрированы на ${ev.title}, ${fmt(ev.at)}, ${ev.venue || ''}${ev.address ? ', ' + ev.address : ''}.\n\nУсловия участия:\n• ${ev.rules.split('\n').join('\n• ')}`, kb([[['Ознакомлен(а), прислать билет', 'm:agree']]])).catch(() => {});
+    return { done: true, text: `✅ Подтвердил ${by} · стол ${table}` };
+  }
+  await putReg(ev, id, (r) => Object.assign(r, { st: 'nopay', by }));
+  await say(id, 'Мы пока не видим оплату. Проверьте, пожалуйста, перевод и пришлите скриншот ещё раз или задайте вопрос менеджеру.', kb([[['📎 Прислать скриншот ещё раз', 'm:repay']], [['💬 Вопрос менеджеру', 'm:q:ask']]])).catch(() => {});
+  return { done: true, text: `❌ Не видим оплату · ${by}` };
 }
 
 /* ---------- reminders: a day and two hours before ---------- */
