@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Business Club · Batumi</title>
-<!-- The screen of the club meeting for the venue's TVs (src/meetbot.js, /meet/tv): the club's emblem over the whole screen.
+<!-- The screen of the club meeting for the venue's TVs (src/meetbot.js, /meet/tv): the club's emblem over the whole screen, as a looping video.
      The golden lines at the edges sway like waves (a WebGL shader bends only the edges; the emblem and the name stay still).
      Without WebGL the picture just stands. Open the link in the TV's browser; a tap or a key press turns on full screen. -->
 <style>
 html,body{margin:0;height:100%;background:#0b111c;overflow:hidden;cursor:none}
 /* the stage keeps the picture's proportions on any TV */
 .stage{position:fixed;left:50%;top:50%;width:min(100vw,177.7vh);aspect-ratio:1672/941;transform:translate(-50%,-50%)}
-.stage img,.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage img,.stage canvas,.stage video{position:absolute;inset:0;width:100%;height:100%;display:block}
 .stage canvas{opacity:0;transition:opacity 1.2s}
 .stage canvas.on{opacity:1}
 .hint{position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);color:#c9a35a;font:500 2vh Georgia,serif;letter-spacing:.2em;opacity:.7;transition:opacity 1s}
@@ -20,7 +20,7 @@ html,body{margin:0;height:100%;background:#0b111c;overflow:hidden;cursor:none}
 </style>
 </head>
 <body>
-<div class="stage"><img id="pic" src="/meet/tv/logo.jpg" alt="Business Club · Batumi"><canvas id="wave"></canvas></div>
+<div class="stage"><img id="pic" src="/meet/tv/logo.jpg" alt="Business Club · Batumi"><video id="vid" src="/meet/tv/loop.mp4" poster="/meet/tv/logo.jpg" autoplay muted loop playsinline preload="auto"></video><canvas id="wave"></canvas></div>
 <div class="hint" id="hint">НАЖМИТЕ ДЛЯ ПОЛНОГО ЭКРАНА</div>
 <script>
 (function () {
@@ -34,8 +34,17 @@ html,body{margin:0;height:100%;background:#0b111c;overflow:hidden;cursor:none}
   // the motion repeats exactly every 20 seconds (every speed is a whole number of turns), so a recording loops without a seam
   // the waves: each point of the picture is read from a slightly shifted place; the shift grows from zero
   // around the emblem and the name to its full size at the edges, so only the silk lines move
-  // for now the TVs show the still picture; the animation turns on with ?anim (and ?frames for recording)
-  if (!/[?&](anim|frames)\b/.test(location.search)) return;
+  // the TVs play the recorded 20-second loop (public/meet/tv/loop.mp4, made from the animation below with ?frames);
+  // ?anim draws the animation live instead, ?photo shows only the still picture
+  var vid = document.getElementById('vid');
+  if (!/[?&](anim|frames)\b/.test(location.search)) {
+    if (/[?&]photo\b/.test(location.search)) { vid.remove(); return; }
+    var play = function () { var p = vid.play(); if (p && p.catch) p.catch(function () {}); };
+    play(); document.addEventListener('click', play);
+    vid.addEventListener('error', function () { vid.remove(); });
+    return;
+  }
+  vid.remove();
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   var pic = document.getElementById('pic'), cv = document.getElementById('wave');
   var gl = cv.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: /[?&]frames\b/.test(location.search) }) || cv.getContext('experimental-webgl');
@@ -49,7 +58,7 @@ html,body{margin:0;height:100%;background:#0b111c;overflow:hidden;cursor:none}
     ' vec2 d=vec2(sin(uv.y*7.+t*w*2.)+.6*sin(uv.y*13.-t*w+uv.x*3.),' +
     '             sin(uv.x*6.-t*w*2.)+.6*sin(uv.x*11.+t*w+uv.y*4.));' +
     ' vec2 e=vec2(smoothstep(0.,.08,uv.x)*smoothstep(0.,.08,1.-uv.x),smoothstep(0.,.12,uv.y)*smoothstep(0.,.12,1.-uv.y));' + // the lines stay pinned where they leave the picture
-    ' vec2 q=clamp(uv+d*m*e*vec2(.0045,.009),0.,1.);' +
+    ' vec2 q=clamp(uv+d*m*e*vec2(.0081,.0162),0.,1.);' +
     ' vec3 col=texture2D(img,q).rgb;' +
     // the two glints painted on the frame are covered with the same frame turned by 60 degrees (a hexagon is the same
     // every 60 degrees, and there the lines are clean)...
@@ -68,7 +77,7 @@ html,body{margin:0;height:100%;background:#0b111c;overflow:hidden;cursor:none}
     '  vec2 p=mix(v0,v1,s),tg=normalize(v1-v0),r=px-p;' +
     '  float al=dot(r,tg),ac=dot(r,vec2(-tg.y,tg.x));' +
     '  float core=exp(-dot(r,r)/(2.*7.*7.)),halo=exp(-dot(r,r)/(2.*38.*38.)),streak=exp(-al*al/(2.*28.*28.)-ac*ac/(2.*2.2*2.2));' +
-    '  col+=vec3(1.,.83,.52)*(core*.85+halo*.2+streak*.55);' +
+    '  col+=vec3(1.,.83,.52)*(core*.85+halo*.2+streak*.55)*.25;' +
     ' }' +
     ' gl_FragColor=vec4(col,1.);' +
     '}';
