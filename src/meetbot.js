@@ -703,6 +703,9 @@ function routes(app, limiter) {
   });
   // the page of the meeting for guests: programme, speakers and the requisites to copy
   app.use('/meet/speakers', express.static(path.join(__dirname, '..', 'public', 'meet', 'speakers'), { maxAge: '7d', index: false }));
+  // the venue's TVs: the club's emblem over the whole screen
+  app.get('/meet/tv', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(__dirname, '..', 'public', 'meet-tv.html')); });
+  app.use('/meet/tv', express.static(path.join(__dirname, '..', 'public', 'meet', 'tv'), { maxAge: '1h', index: false }));
   app.get('/meet/event', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(__dirname, '..', 'public', 'meet-event.html')); });
   app.get('/meet/api/event', limiter(120, 60000), async (req, res, next) => {
     try {

@@ -4433,6 +4433,9 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   assert.equal((await call('POST', '/meet/api/food', { json: { initData: initData(OWNER) } })).json.food.sets.geo, 65);
   // the menu: anyone looks, a guest with a ticket orders, pays the restaurant, the restaurant confirms, the kitchen hears
   assert.equal((await call('GET', '/meet/menu')).status, 200);
+  // the venue's TVs: the club's emblem, animated
+  assert.match((await call('GET', '/meet/tv')).text, /\/meet\/tv\/logo\.jpg/);
+  assert.equal((await fetch(BASE + '/meet/tv/logo.jpg')).headers.get('content-type'), 'image/jpeg');
   let mn = (await call('POST', '/meet/api/menu', { json: {} })).json;
   assert.equal(mn.ticket, false); assert.equal(mn.open, true); assert.equal(mn.card, '', 'no card for strangers');
   assert.equal(mn.menu.sets.find((x) => x.id === 'set:geo').price, 65);

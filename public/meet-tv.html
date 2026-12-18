@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Business Club · Batumi</title>
+<!-- The screen of the club meeting for the venue's TVs (src/meetbot.js, /meet/tv): the club's emblem over the whole screen.
+     The golden lines at the edges sway like waves (a WebGL shader bends only the edges; the emblem and the name stay still).
+     Without WebGL the picture just stands. Open the link in the TV's browser; a tap or a key press turns on full screen. -->
+<style>
+html,body{margin:0;height:100%;background:#0b111c;overflow:hidden;cursor:none}
+/* the stage keeps the picture's proportions on any TV */
+.stage{position:fixed;left:50%;top:50%;width:min(100vw,177.7vh);aspect-ratio:1672/941;transform:translate(-50%,-50%)}
+.stage img,.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage canvas{opacity:0;transition:opacity 1.2s}
+.stage canvas.on{opacity:1}
+.hint{position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);color:#c9a35a;font:500 2vh Georgia,serif;letter-spacing:.2em;opacity:.7;transition:opacity 1s}
+.hint.off{opacity:0}
+</style>
+</head>
+<body>
+<div class="stage"><img id="pic" src="/meet/tv/logo.jpg" alt="Business Club · Batumi"><canvas id="wave"></canvas></div>
+<div class="hint" id="hint">НАЖМИТЕ ДЛЯ ПОЛНОГО ЭКРАНА</div>
+<script>
+(function () {
+  var hint = document.getElementById('hint');
+  function full() { var d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen || d.msRequestFullscreen; if (f) try { var p = f.call(d); if (p && p.catch) p.catch(function () {}); } catch (e) {} hint.classList.add('off'); }
+  document.addEventListener('click', full); document.addEventListener('keydown', full);
+  setTimeout(function () { hint.classList.add('off'); }, 8000);
+  if (navigator.wakeLock) { var lock = function () { navigator.wakeLock.request('screen').catch(function () {}); }; lock(); document.addEventListener('visibilitychange', function () { if (!document.hidden) lock(); }); }
+  setInterval(function () { location.reload(); }, 30 * 60e3);
+
+  // the motion repeats exactly every 20 seconds (every speed is a whole number of turns), so a recording loops without a seam
+  // the waves: each point of the picture is read from a slightly shifted place; the shift grows from zero
+  // around the emblem and the name to its full size at the edges, so only the silk lines move
+  // for now the TVs show the still picture; the animation turns on with ?anim (and ?frames for recording)
+  if (!/[?&](anim|frames)\b/.test(location.search)) return;
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var pic = document.getElementById('pic'), cv = document.getElementById('wave');
+  var gl = cv.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: /[?&]frames\b/.test(location.search) }) || cv.getContext('experimental-webgl');
+  if (!gl) return;
+  var VS = 'attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
+  var FS = 'precision mediump float;varying vec2 uv;uniform sampler2D img;uniform float t;' +
+    'void main(){' +
+    ' vec2 c=(uv-vec2(.5,.47))/vec2(.30,.42);' +
+    ' float m=smoothstep(.95,1.55,length(c));' +
+    ' float w=6.2831853/20.;' +
+    ' vec2 d=vec2(sin(uv.y*7.+t*w*2.)+.6*sin(uv.y*13.-t*w+uv.x*3.),' +
+    '             sin(uv.x*6.-t*w*2.)+.6*sin(uv.x*11.+t*w+uv.y*4.));' +
+    ' vec2 e=vec2(smoothstep(0.,.08,uv.x)*smoothstep(0.,.08,1.-uv.x),smoothstep(0.,.12,uv.y)*smoothstep(0.,.12,1.-uv.y));' + // the lines stay pinned where they leave the picture
+    ' vec2 q=clamp(uv+d*m*e*vec2(.0045,.009),0.,1.);' +
+    ' vec3 col=texture2D(img,q).rgb;' +
+    // the two glints painted on the frame are covered with the same frame turned by 60 degrees (a hexagon is the same
+    // every 60 degrees, and there the lines are clean)...
+    ' vec2 px=uv*vec2(1672.,941.),C=vec2(834.,365.);' +
+    ' float cg=max(1.-smoothstep(50.,95.,length(px-vec2(743.,232.))),1.-smoothstep(45.,90.,length(px-vec2(938.,513.))));' +
+    ' vec2 o=px-C;vec2 ro=C+vec2(o.x*.5-o.y*.8660254,o.x*.8660254+o.y*.5);' +
+    ' float hd=max(abs(o.x),max(abs(o.x*.5+o.y*.8660254),abs(o.x*.5-o.y*.8660254)));cg*=smoothstep(157.,165.,hd);' + // only the frame, never the letter
+
+    ' col=mix(col,texture2D(img,ro/vec2(1672.,941.)).rgb,cg);' +
+    // ...and two new ones run round the hexagon, opposite each other, one lap a cycle
+    ' float R=209.;' +
+    ' for(int i=0;i<2;i++){' +
+    '  float f=fract(t/20.+float(i)*.5+.83)*6.;float k=floor(f),s=f-k;' +
+    '  float a0=k*1.0471976,a1=a0+1.0471976;' +
+    '  vec2 v0=C+R*vec2(sin(a0),-cos(a0)),v1=C+R*vec2(sin(a1),-cos(a1));' +
+    '  vec2 p=mix(v0,v1,s),tg=normalize(v1-v0),r=px-p;' +
+    '  float al=dot(r,tg),ac=dot(r,vec2(-tg.y,tg.x));' +
+    '  float core=exp(-dot(r,r)/(2.*7.*7.)),halo=exp(-dot(r,r)/(2.*38.*38.)),streak=exp(-al*al/(2.*28.*28.)-ac*ac/(2.*2.2*2.2));' +
+    '  col+=vec3(1.,.83,.52)*(core*.85+halo*.2+streak*.55);' +
+    ' }' +
+    ' gl_FragColor=vec4(col,1.);' +
+    '}';
+  function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; }
+  var vs = sh(gl.VERTEX_SHADER, VS), fs = sh(gl.FRAGMENT_SHADER, FS); if (!vs || !fs) return;
+  var pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return;
+  gl.useProgram(pr);
+  var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  var loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  var uT = gl.getUniformLocation(pr, 't');
+  function start() {
+    var tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, pic); } catch (e) { return; }
+    function size() { var r = cv.getBoundingClientRect(), k = Math.min(window.devicePixelRatio || 1, 2); cv.width = Math.round(r.width * k); cv.height = Math.round(r.height * k); gl.viewport(0, 0, cv.width, cv.height); }
+    size(); window.addEventListener('resize', size);
+    var t0 = performance.now(), draw = function (sec) { gl.uniform1f(uT, sec % 20); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
+    // ?frames: no clock, a recorder draws each moment itself with tvFrame(seconds)
+    if (/[?&]frames\b/.test(location.search)) { window.tvFrame = draw; draw(0); }
+    else (function frame(now) { draw((now - t0) / 1000); requestAnimationFrame(frame); })(t0);
+    cv.classList.add('on');
+  }
+  if (pic.complete && pic.naturalWidth) start(); else pic.addEventListener('load', start);
+})();
+</script>
+</body>
+</html>
