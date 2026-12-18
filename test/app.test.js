@@ -4436,6 +4436,7 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   // the venue's TVs: the club's emblem, animated
   assert.match((await call('GET', '/meet/tv')).text, /\/meet\/tv\/logo\.jpg/);
   assert.equal((await fetch(BASE + '/meet/tv/logo.jpg')).headers.get('content-type'), 'image/jpeg');
+  assert.equal((await fetch(BASE + '/meet/tv/loop.mp4')).headers.get('content-type'), 'video/mp4');
   let mn = (await call('POST', '/meet/api/menu', { json: {} })).json;
   assert.equal(mn.ticket, false); assert.equal(mn.open, true); assert.equal(mn.card, '', 'no card for strangers');
   assert.equal(mn.menu.sets.find((x) => x.id === 'set:geo').price, 65);
