@@ -4516,6 +4516,16 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   assert.equal((await call('POST', '/meet/api/admin/act', { json: { initData: initData(OWNER), act: 'ticket', tg: G2.id, ok: true } })).json.done, false, 'decided once');
   n = tgCalls.length;
   assert.match((await call('POST', '/meet/api/admin/act', { json: { initData: initData(OWNER), act: 'send', text: 'Начинаем!' } })).json.text, /Отправлено 2 из 2/);
+  // a confirmer of the food payments without a username binds themselves with the bot link
+  await update(msg(OWNER, { text: '/meet_cashier' }));
+  const cashLink = /start=(meetcash_[a-f0-9]+)/.exec(lastSay().params.text)[1];
+  const CASH = { id: 4343, first_name: 'Нана' };
+  await update(msg(CASH, { text: '/start meetcash_000000000000' }));
+  assert.match(lastSay().params.text, /устарела/);
+  await update(msg(CASH, { text: '/start ' + cashLink }));
+  assert.match(lastSay().params.text, /скриншоты оплаты предзаказов/);
+  assert.equal((await require('../src/db').kvGet('meet:cashier')).id, String(CASH.id));
+  assert.match((await call('POST', '/meet/api/admin', { json: { initData: initData(OWNER) } })).json.restaurant.confirm, /Нана/);
   await update(msg(OWNER, { text: '/meet_app' }));
   assert.match(JSON.stringify(lastSay().params.reply_markup), /\/meet\/admin/);
   await update(msg(OWNER, { text: '/meet_reset да' }));

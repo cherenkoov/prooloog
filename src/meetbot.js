@@ -20,6 +20,10 @@ const auth = require('./auth');
 
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 const doorKey = () => sha('door:meet:' + cfg.webhookSecret).slice(0, 24);
+// The restaurant's person who confirms the food payments may have no username: they open this bot link once instead.
+const cashKey = () => sha('cash:meet:' + cfg.webhookSecret).slice(0, 12);
+const cashLink = () => `https://t.me/${botName()}?start=meetcash_${cashKey()}`;
+const cashShare = () => 'https://t.me/share/url?url=' + encodeURIComponent(cashLink()) + '&text=' + encodeURIComponent('Откройте ссылку и нажмите Start: бот будет присылать вам скриншоты оплаты предзаказов еды.');
 const envAdmins = () => String(process.env.MEET_ADMINS || '').split(/[\s,]+/).map((x) => x.replace(/^@/, '').toLowerCase()).filter(Boolean);
 async function isAdmin(from) {
   if (!from) return false;
@@ -222,6 +226,7 @@ async function adminCommand(m, ev) {
   }
   if (cmd === '/food') return foodSummary(chat, ev);
   if (cmd === '/app') return say(chat, /^https:\/\//.test(cfg.baseUrl) ? 'Приложение встречи с вкладкой «Админ»: гости, оплаты со скриншотами, еда, вход, рассылка.' : 'Приложение открывается только на сайте с https.', /^https:\/\//.test(cfg.baseUrl) ? { inline_keyboard: [[{ text: '🛠 Админка встречи', web_app: { url: cfg.baseUrl + '/meet/admin' } }]] } : undefined);
+  if (cmd === '/cashier') return say(chat, `Проверяющий оплату еды без username: перешлите ему эту ссылку. Он откроет её и нажмёт Start, и скриншоты оплаты еды начнут приходить ему с кнопками.\n\n${cashLink()}`);
   if (cmd === '/door') return say(chat, `Откройте эту ссылку на телефоне, которым будете проверять вход (один раз):\n${cfg.baseUrl}/meet/door/${doorKey()}\n\nДальше сканируйте QR гостя обычной камерой: откроется страница с именем и столом, второй скан того же билета не пройдёт. Без камеры: /meet_in КОД`);
   if (cmd === '/in') { const res = await checkIn(text.split(/\s+/)[1] || ''); return say(chat, res.text); }
   if (cmd === '/send') {
@@ -237,7 +242,7 @@ async function adminCommand(m, ev) {
     const list = await regsOf(ev); for (const r of list) await db.deleteDoc('meetregs', regId(ev, r.tg));
     return say(chat, `Удалено регистраций: ${list.length}.`);
   }
-  return say(chat, `Команды встреч:\n/meet_setup настроить встречу\n/meet_list гости и статусы\n/meet_door включить вход на телефоне\n/meet_in КОД отметить вход вручную\n/meet_send текст всем оплатившим\n/meet_app админка встречи в приложении\n/meet_food предзаказы еды для кухни\n/meet_kitchen отправить в группе кухни, чтобы заказы шли туда\n/meet_seats N сколько мест\n/meet_admin @ник добавить администратора (владелец)\n/meet_reset да удалить регистрации после теста\n\nИнструкция: https://t.me/${botName()}?start=kit_meet-admin`);
+  return say(chat, `Команды встреч:\n/meet_setup настроить встречу\n/meet_list гости и статусы\n/meet_door включить вход на телефоне\n/meet_in КОД отметить вход вручную\n/meet_send текст всем оплатившим\n/meet_app админка встречи в приложении\n/meet_food предзаказы еды для кухни\n/meet_kitchen отправить в группе кухни, чтобы заказы шли туда\n/meet_cashier ссылка для проверяющего оплату еды без username\n/meet_seats N сколько мест\n/meet_admin @ник добавить администратора (владелец)\n/meet_reset да удалить регистрации после теста\n\nИнструкция: https://t.me/${botName()}?start=kit_meet-admin`);
 }
 
 /* ---------- the door ---------- */
@@ -421,10 +426,11 @@ async function offerFood(chat, ev, r) {
   await say(chat, `🍽 Твоё блюдо уже ждёт!\n\nЗакажи ужин заранее, до 17:00 ${fmt(ev.at, { day: 'numeric', month: 'long' })}: кухня приготовит его к началу, и он будет на твоём столе № ${r.table}, когда ты придёшь. Без очереди и ожидания.\n\nЕда оплачивается отдельно, ресторану.`, { inline_keyboard: [row, [{ text: '👤 Без еды, создать профиль', web_app: { url: cfg.baseUrl + '/meet/me#profile' } }]] });
 }
 // who confirms the payments for food: the admins and the restaurant's person from kv meet:food
-async function foodConfirmer(from) { if (await isAdmin(from)) return true; const f = (await db.kvGet('meet:food')) || {}; return !!(f.confirm && from && from.username && f.confirm.toLowerCase() === '@' + from.username.toLowerCase()); }
+async function foodConfirmer(from) { if (await isAdmin(from)) return true; const cs = await db.kvGet('meet:cashier'); if (cs && from && String(cs.id) === String(from.id)) return true; const f = (await db.kvGet('meet:food')) || {}; return !!(f.confirm && from && from.username && f.confirm.toLowerCase() === '@' + from.username.toLowerCase()); }
 async function toFood(fn) {
   const chats = new Set((await adminChats()).map(String)); const f = (await db.kvGet('meet:food')) || {};
   const c = f.confirm && ((await db.kvGet('meet:nicks')) || {})[f.confirm.slice(1).toLowerCase()]; if (c) chats.add(String(c));
+  const cs = await db.kvGet('meet:cashier'); if (cs && cs.chat) chats.add(String(cs.chat));
   for (const chat of chats) await fn(chat).catch((e) => console.warn('[meetbot] food not told:', e.message));
 }
 async function foodShot(m, ev, st) {
@@ -514,8 +520,8 @@ function routes(app, limiter) {
         guests: list.map((r) => ({ tg: r.tg, fio: r.fio || '', phone: r.phone || '', nick: r.nick || '', st: r.st, stText: ST[r.st] || r.st, table: r.table || '', code: r.code || '', at: r.at || 0, by: r.by || '', check: !!r.check, free: !!r.free, unpaid: !!r.unpaid, shot: !!(r.shot && r.shot.photo),
           food: r.food ? { st: r.food.st, total: r.food.total, items: r.food.items.map(([, n, q]) => [n, q]), shot: !!(r.food.shot && r.food.shot.photo), by: r.food.by || '' } : null, profile: profs.has(r.tg) })),
         dishes: Object.entries(dishes).sort((a, b) => b[1] - a[1]),
-        restaurant: { card: fd.card || '', confirm: fd.confirm || '', kitchen: kitchen ? kitchen.title || 'подключена' : '' },
-        links: { setup: cfg.baseUrl + '/meet/setup', kit: `https://t.me/${botName()}?start=kit_meet-admin`, door: cfg.baseUrl + '/meet/door/' + doorKey(), invite: `https://t.me/${botName()}?start=meet` },
+        restaurant: { card: fd.card || '', confirm: [fd.confirm, ((await db.kvGet('meet:cashier')) || {}).name].filter(Boolean).join(', '), cashShare: cashShare(), kitchen: kitchen ? kitchen.title || 'подключена' : '' },
+        links: { setup: cfg.baseUrl + '/meet/setup', kit: cfg.baseUrl + '/kit/meet-admin?from=admin', kitBot: `https://t.me/${botName()}?start=kit_meet-admin`, door: cfg.baseUrl + '/meet/door/' + doorKey(), invite: `https://t.me/${botName()}?start=meet` },
       });
     } catch (e) { next(e); }
   });
@@ -688,7 +694,7 @@ function routes(app, limiter) {
 }
 
 /* ---------- updates: the Prooloog bot passes on what belongs to meetings ---------- */
-const MEET_CMD = /^\/(meet(_[a-z]+)?|start\s+meet)\b/i;
+const MEET_CMD = /^\/(meet(_[a-z]+)?|start\s+meet|start\s+meetcash_[a-f0-9]+)\b/i;
 const KITCHEN_CMD = /^\/meet_kitchen(@\w+)?(\s|$)/i;
 // Does this private message belong to a meeting's dialog? A meeting command, or the guest is in the middle of one.
 async function claims(m) {
@@ -712,7 +718,15 @@ async function handleMessage(m) {
   if (admin) {
     const known = (await db.kvGet('meet:admins')) || {};
     if (known[String(m.from.id)] !== m.chat.id) { known[String(m.from.id)] = m.chat.id; await db.kvSet('meet:admins', known); }
-    if (/^\/meet_(setup|list|door|in|send|seats|reset|admin|help|food|app)\b/i.test(text)) return adminCommand(m, ev);
+    if (/^\/meet_(setup|list|door|in|send|seats|reset|admin|help|food|app|cashier)\b/i.test(text)) return adminCommand(m, ev);
+  }
+  const cash = /^\/start\s+meetcash_([a-f0-9]+)$/i.exec(text);
+  if (cash) {
+    if (cash[1].toLowerCase() !== cashKey()) return say(m.chat.id, 'Ссылка устарела. Попросите администратора встреч прислать новую (/meet_cashier).');
+    const name = [m.from.first_name, m.from.last_name].filter(Boolean).join(' ') + (m.from.username ? ' @' + m.from.username : '');
+    await db.kvSet('meet:cashier', { id: String(m.from.id), chat: m.chat.id, name, at: Date.now() });
+    await toAdmins((c) => say(c, `🍽 ${name} теперь подтверждает оплату еды: скриншоты предзаказов будут приходить ему.`)).catch(() => {});
+    return say(m.chat.id, '✅ Готово! Сюда будут приходить скриншоты оплаты предзаказов еды. Проверьте перевод и нажмите «Оплата есть»: заказ уйдёт на кухню.\n\nWhen a guest pays for food, the screenshot comes here. Check the transfer and tap «Оплата есть»: the order goes to the kitchen.');
   }
   if (/^\/meet_cancel\b/i.test(text)) return cancel(m.from, ev);
   if (/^\/(start\s+meet|meet)\b/i.test(text)) { await setSt(m.chat.id, {}); await meetMenuButton(m.chat.id, m.from); if (admin) await say(m.chat.id, 'Вы администратор встреч: оплаты будут приходить сюда. Команды: /meet_help'); return welcome(m.chat.id, ev); }
