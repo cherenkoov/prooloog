@@ -4547,6 +4547,12 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   await update(msg(G2, { photo: [{ file_id: 'LIVESHOT' }] }));
   assert.ok(sinceMark(n, 'sendPhoto').some((c) => c.params.photo === 'LIVESHOT' && /к столу/.test(c.params.caption)));
   require('../src/meetbot').use({ clock: () => Date.now() });
+  // an admin seats a guest at another table
+  n = tgCalls.length;
+  assert.equal((await call('POST', '/meet/api/admin/act', { json: { initData: initData(OWNER), act: 'table', tg: G2.id, table: 0 } })).status, 400);
+  assert.equal((await call('POST', '/meet/api/admin/act', { json: { initData: initData(OWNER), act: 'table', tg: G2.id, table: 5 } })).json.done, true);
+  assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(G2.id)).params.text, /стол теперь № 5/);
+  assert.ok(sinceMark(n, 'sendMessage').some((c) => String(c.params.chat_id) === String(KITCHEN.id) && /Table changed[\s\S]*№ 5/.test(c.params.text)));
   // a confirmer of the food payments without a username binds themselves with the bot link
   await update(msg(OWNER, { text: '/meet_cashier' }));
   const cashLink = /start=(meetcash_[a-f0-9]+)/.exec(lastSay().params.text)[1];

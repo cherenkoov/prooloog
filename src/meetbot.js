@@ -554,6 +554,16 @@ function routes(app, limiter) {
         await setSt(id, {}).catch(() => {});
         return res.json({ done: true, text: 'Заказ удалён' });
       }
+      // an admin seats a guest at another table: the guest hears of it, and the kitchen if a paid order waits
+      if (body.act === 'table') {
+        const t = Math.round(+body.table); if (!(t >= 1 && t <= 99)) return res.status(400).json({ error: 'Номер стола от 1 до 99' });
+        const r = await getReg(ev, id); if (!r || !r.table) return res.status(400).json({ error: 'У гостя нет стола' });
+        if (String(t) === String(r.table)) return res.json({ done: false, text: 'Уже за этим столом' });
+        await putReg(ev, id, (x) => Object.assign(x, { table: String(t) }));
+        await say(id, `🪑 Ваш стол теперь № ${t}. QR-билет тот же.`).catch(() => {});
+        if ((r.food && r.food.st === 'paid') || (r.extra && r.extra.length)) await toKitchen(`🪑 მაგიდა შეიცვალა / Table changed: № ${r.table} → № ${t}`).catch(() => {});
+        return res.json({ done: true, text: `Стол ${r.table} → ${t}` });
+      }
       if (body.act === 'in') { const r = await getReg(ev, id); if (!r || !r.code) return res.status(400).json({ error: 'Нет билета' }); const out = await checkIn(r.code); return res.json({ done: out.ok, text: out.text }); }
       if (body.act === 'send') {
         const text = String(body.text || '').trim().slice(0, 3500); if (!text) return res.status(400).json({ error: 'Пустой текст' });

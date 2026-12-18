@@ -41,6 +41,7 @@ h2{font-size:21px;font-weight:800}
 .chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;border:1.5px solid var(--ink);border-radius:99px;background:#fff;padding:6px 12px;font-weight:700;font-size:14px;cursor:pointer}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.acts.tbl{display:flex;gap:8px;align-items:center}.acts.tbl .search{width:84px;flex:none;text-align:center}
 .fl{display:flex;flex-direction:column;gap:4px;margin:8px 0}
 .search{width:100%;font:16px Onest,system-ui,sans-serif;border:1.5px solid var(--ink);border-radius:99px;padding:10px 16px;background:#fff;outline:none}
 .guests{display:flex;flex-direction:column;gap:8px}
@@ -120,6 +121,13 @@ textarea{width:100%;min-height:90px;font:16px/1.4 Onest,system-ui,sans-serif;bor
     if (g.profile) m.appendChild(el('span', '', '👤 профиль'));
     c.appendChild(m);
     if (fa) c.appendChild(fa);
+    // seat the guest at another table
+    if (g.table && (g.st === 'paid' || g.st === 'came')) {
+      var ta = el('div', 'acts tbl'), ti = el('input', 'search'); ti.type = 'number'; ti.min = '1'; ti.max = '99'; ti.inputMode = 'numeric'; ti.value = g.table; ti.setAttribute('aria-label', 'Стол');
+      var tb = el('button', 'btn w', '🪑 Сменить стол'); tb.type = 'button';
+      tb.onclick = function () { var v = ti.value.trim(); if (!v || v === String(g.table)) return; ask('Пересадить ' + (g.fio || 'гостя') + ' за стол № ' + v + '? Гость получит сообщение.', function () { act({ act: 'table', tg: g.tg, table: v }, tb); }); };
+      ta.appendChild(ti); ta.appendChild(tb); c.appendChild(ta);
+    }
     if (g.st === 'paid') { var a = el('div', 'acts'), b = el('button', 'btn w', '🚪 Отметить вход'); b.type = 'button'; b.onclick = function () { ask('Отметить, что ' + (g.fio || 'гость') + ' пришёл?', function () { act({ act: 'in', tg: g.tg }, b); }); }; a.appendChild(b); c.appendChild(a); }
     return c;
   }
