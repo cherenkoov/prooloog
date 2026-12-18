@@ -49,7 +49,7 @@ html,body{margin:0;height:100%;background:#0b111c;overflow:hidden;cursor:none}
     ' vec2 d=vec2(sin(uv.y*7.+t*w*2.)+.6*sin(uv.y*13.-t*w+uv.x*3.),' +
     '             sin(uv.x*6.-t*w*2.)+.6*sin(uv.x*11.+t*w+uv.y*4.));' +
     ' vec2 e=vec2(smoothstep(0.,.08,uv.x)*smoothstep(0.,.08,1.-uv.x),smoothstep(0.,.12,uv.y)*smoothstep(0.,.12,1.-uv.y));' + // the lines stay pinned where they leave the picture
-    ' vec2 q=clamp(uv+d*m*e*vec2(.0045,.009),0.,1.);' +
+    ' vec2 q=clamp(uv+d*m*e*vec2(.0081,.0162),0.,1.);' +
     ' vec3 col=texture2D(img,q).rgb;' +
     // the two glints painted on the frame are covered with the same frame turned by 60 degrees (a hexagon is the same
     // every 60 degrees, and there the lines are clean)...
@@ -68,7 +68,7 @@ html,body{margin:0;height:100%;background:#0b111c;overflow:hidden;cursor:none}
     '  vec2 p=mix(v0,v1,s),tg=normalize(v1-v0),r=px-p;' +
     '  float al=dot(r,tg),ac=dot(r,vec2(-tg.y,tg.x));' +
     '  float core=exp(-dot(r,r)/(2.*7.*7.)),halo=exp(-dot(r,r)/(2.*38.*38.)),streak=exp(-al*al/(2.*28.*28.)-ac*ac/(2.*2.2*2.2));' +
-    '  col+=vec3(1.,.83,.52)*(core*.85+halo*.2+streak*.55);' +
+    '  col+=vec3(1.,.83,.52)*(core*.85+halo*.2+streak*.55)*.25;' +
     ' }' +
     ' gl_FragColor=vec4(col,1.);' +
     '}';
