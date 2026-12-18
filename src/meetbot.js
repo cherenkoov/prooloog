@@ -67,7 +67,7 @@ const kb = (rows) => ({ inline_keyboard: rows.map((r) => r.map(([text, data]) =>
 
 /* ---------- the meeting ---------- */
 const KEYS = { 'название': 'title', 'дата': 'when', 'место': 'venue', 'адрес': 'address', 'карта': 'map', 'мест': 'seats', 'цена': 'price', 'реквизиты': 'card', 'спикеры': 'speakers', 'программа': 'plan', 'условия': 'rules', 'за столом': 'perTable' };
-const DEFAULT_RULES = 'приходите за 15–20 минут, на входе покажите QR-билет;\nбилет личный и одноразовый, по скриншоту чужого билета не войти;\nотмена до 17:00 дня встречи: деньги вернём или перенесём на следующую встречу;\nеда оплачивается отдельно, ресторану.';
+const DEFAULT_RULES = 'приходите за 15–20 минут, на входе покажите QR-билет;\nбилет личный и одноразовый, по скриншоту чужого билета не войти;\nотмена до 17:00 дня встречи: деньги вернём или перенесём на следующую встречу;\nзаказ еды от 50 ₾ обязателен для каждого гостя: заранее в приложении до 17:00 или на месте у официанта;\nеда оплачивается отдельно, ресторану, плюс 10% за обслуживание.';
 async function meeting() { return (await db.kvGet('meet:event')) || null; }
 // "18.12.2026 18:00" in Georgian time -> ms
 function parseWhen(s) {
@@ -129,7 +129,7 @@ function faq(ev, k) {
     when: `📍 ${ev.venue || ''}${ev.address ? ', ' + ev.address : ''}${ev.map ? '\n' + ev.map : ''}\n🗓 ${fmt(ev.at)}. Приходите за 15–20 минут.`,
     who: Array.isArray(ev.people) && ev.people.length ? ev.people.map((x) => '🎤 ' + x.name + (x.topic ? ' — ' + x.topic : '')).join('\n') : ev.speakers ? '🎤 ' + ev.speakers.split('\n').join('\n🎤 ') : 'Спикеров объявим чуть позже.',
     plan: Array.isArray(ev.agenda) && ev.agenda.length ? ev.agenda.map((x) => [x.time, x.text].filter(Boolean).join(' — ')).join('\n') : ev.plan || `${hm(ev.at)} знакомство и самопрезентации\n+30 минут спикеры\nпотом ужин, нетворкинг, розыгрыши от партнёров`,
-    price: `Участие ${ev.price} ₾, оплата переводом на карту клуба. Еда оплачивается отдельно, ресторану.`,
+    price: `Участие ${ev.price} ₾, оплата переводом на карту клуба. Заказ еды от 50 ₾ обязателен, он оплачивается отдельно, ресторану.`,
   }[k];
 }
 async function welcome(chat, ev) {
@@ -365,7 +365,7 @@ function cleanProfile(f, cur, u) {
 // what a guest's page shows: no admin's data
 function publicOf(ev, left) {
   return { title: ev.title, when: fmt(ev.at), date: fmt(ev.at, { day: 'numeric', month: 'long' }), time: hm(ev.at), venue: ev.venue || '', address: ev.address || '', map: /^https:\/\//.test(ev.map || '') ? ev.map : '',
-    price: ev.price, left, people: Array.isArray(ev.people) ? ev.people : ev.id === '2026-12-18' ? DEFAULT_PEOPLE : [], plan: agendaOf(ev), bank: ev.bank || '', account: ev.account || '', recipient: ev.recipient || '', card: ev.account ? '' : ev.card || '', rules: String(ev.rules || '').split('\n').filter(Boolean), bot: botName() };
+    price: ev.price, left, people: Array.isArray(ev.people) ? ev.people : ev.id === '2026-12-18' ? DEFAULT_PEOPLE : [], plan: agendaOf(ev), bank: ev.bank || '', account: ev.account || '', recipient: ev.recipient || '', card: ev.account ? '' : ev.card || '', foodMin: FOOD_MIN, rules: String(ev.rules || '').split('\n').filter(Boolean), bot: botName() };
 }
 
 // What the restaurant answered, for the food of the meetings: gathered by an admin on the last screen of the instruction.
@@ -423,7 +423,8 @@ async function offerProfile(chat) {
 async function offerFood(chat, ev, r) {
   if (!foodOpen(ev) || (r.food && ['review', 'paid'].includes(r.food.st))) return offerProfile(chat);
   const row = menuRow('🍽 Выбрать блюдо'); if (!row) return;
-  await say(chat, `🍽 Твоё блюдо уже ждёт!\n\nЗакажи ужин заранее, до 17:00 ${fmt(ev.at, { day: 'numeric', month: 'long' })}: кухня приготовит его к началу, и он будет на твоём столе № ${r.table}, когда ты придёшь. Без очереди и ожидания.\n\nПредзаказ от ${FOOD_MIN} ₾ за блюда, плюс 10% за обслуживание. Еда оплачивается отдельно, ресторану.`, { inline_keyboard: [row, [{ text: (await db.getDoc('meetprofiles', String(chat))) ? '👤 Мой профиль' : '👤 Без еды, создать профиль', web_app: { url: cfg.baseUrl + '/meet/me#profile' } }]] });
+  // the food is a must for every guest (from 50 ₾ of dishes): ahead in the app, or with the waiter on the spot
+  await say(chat, `🍽 Твоё блюдо уже ждёт!\n\nЗаказ еды от ${FOOD_MIN} ₾ обязателен для каждого гостя. Закажи ужин заранее, до 17:00 ${fmt(ev.at, { day: 'numeric', month: 'long' })}: кухня приготовит его к началу, и он будет на твоём столе № ${r.table}, когда ты придёшь. Без очереди и ожидания. Не успеешь до 17:00, закажи на месте у официанта.\n\nСчёт: блюда плюс 10% за обслуживание, оплачивается отдельно, ресторану.`, { inline_keyboard: [row] });
 }
 // who confirms the payments for food: the admins and the restaurant's person from kv meet:food
 // The restaurant's requisites came or changed: the guests whose order waits for the payment get them in the bot.

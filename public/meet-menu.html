@@ -140,7 +140,7 @@ h2{font-size:22px;font-weight:800;margin-bottom:12px;scroll-margin-top:64px}
     var ch = el('div', 'chips');
     if (D.ticket && D.table) ch.appendChild(el('span', 'chip y', 'Стол № ' + D.table));
     if (D.until) ch.appendChild(el('span', 'chip', D.open ? 'Предзаказ до ' + D.until : 'Предзаказ закрыт'));
-    if (D.open && D.min) ch.appendChild(el('span', 'chip', 'От ' + D.min + ' ₾ за блюда · +' + (D.service || 10) + '% обслуживание'));
+    if (D.open && D.min) ch.appendChild(el('span', 'chip', 'Обязательно · от ' + D.min + ' ₾ за блюда · +' + (D.service || 10) + '% обслуживание'));
     if (ch.children.length) h.appendChild(ch);
     if (!D.ticket && D.open) h.appendChild(el('p', 'note', 'Заказать можно после покупки билета: откройте меню из бота по кнопке под QR-билетом.'));
     else if (!D.open) h.appendChild(el('p', 'note', 'Предзаказ закрыт в 17:00. На месте заказывайте у официанта.'));
