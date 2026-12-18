@@ -154,6 +154,8 @@ textarea{width:100%;min-height:90px;font:16px/1.4 Onest,system-ui,sans-serif;bor
     D.dishes.forEach(function (d) { var r = el('div', 'dish'); r.appendChild(el('span', '', d[0])); r.appendChild(el('b', '', '× ' + d[1])); fc.appendChild(r); });
     var R = D.restaurant;
     fc.appendChild(el('p', 'muted', 'Карта ресторана: ' + (R.card || 'не указана') + ' · подтверждает: ' + (R.confirm || 'админы') + ' · группа кухни: ' + (R.kitchen || 'не подключена (/meet_kitchen в группе)')));
+    // a confirmer without a username gets a bot link: they open it once and the food screenshots go to them
+    if (R.cashShare) { var cs = el('a', 'btn w', '👤 Отправить ссылку проверяющему оплату еды'); cs.href = R.cashShare; cs.onclick = function (e) { e.preventDefault(); openLink(R.cashShare); }; fc.appendChild(cs); }
     app.appendChild(fc);
     // mailing
     var mc = el('section', 'card'); mc.appendChild(el('h2', '', 'Сообщение всем, кто оплатил'));
