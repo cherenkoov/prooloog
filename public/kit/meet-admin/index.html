@@ -143,7 +143,10 @@ body.paged .wrap>.on{display:block}
   <h2><i>7</i>Данные ресторана</h2>
   <p>Еда оплачивается ресторану отдельно от билета. Чтобы бот принимал предзаказ до 17:00, узнайте у Music Lab и заполните здесь. Ответы сразу придут Николаю, можно заполнить не всё и дополнить позже.</p>
   <form id="food" class="ff">
-    <label>Реквизиты карты ресторана<em>Банк, номер карты, получатель</em><textarea name="card" maxlength="300"></textarea></label>
+    <label>Банк ресторана<input name="bank" maxlength="100" placeholder="TBC Bank"></label>
+    <label>Номер счёта ресторана<em>IBAN, гость скопирует его одним нажатием</em><input name="account" maxlength="80" placeholder="GE00TB0000000000000000" autocapitalize="characters"></label>
+    <label>Получатель<em>Как в банке: имя или название компании</em><input name="recipient" maxlength="100" placeholder="Music Lab LLC"></label>
+    <input type="hidden" name="card">
     <label>Кто подтверждает оплату еды<em>Ник в Telegram</em><input name="confirm" maxlength="60" placeholder="@nick"></label>
     <label>Куда отправлять заказы<em>Чат кухни или ник повара</em><input name="kitchen" maxlength="200" placeholder="чат «Кухня Music Lab» или @nick"></label>
     <fieldset><legend>Согласны на сеты и цены?</legend>
@@ -210,13 +213,14 @@ body.paged .wrap>.on{display:block}
   }
   if (initData) post({}).then(function (j) {
     var d = j.food; if (!d) return;
-    ['card', 'confirm', 'kitchen', 'share', 'note'].forEach(function (k) { if (d[k]) ff.elements[k].value = d[k]; });
+    ['bank', 'account', 'recipient', 'card', 'confirm', 'kitchen', 'share', 'note'].forEach(function (k) { if (d[k]) ff.elements[k].value = d[k]; });
+    if (d.card && !d.account) ff.elements.account.value = d.card;
     if (d.setsOk) { var r = ff.querySelector('input[name=setsOk][value=' + d.setsOk + ']'); if (r) r.checked = true; }
     KEYS.forEach(function (k) { if (d.sets && d.sets[k]) ff.elements['set_' + k].value = d.sets[k]; });
   }).catch(function () {});
   fbtn.onclick = function () {
     if (!initData) return say('Откройте инструкцию из бота, тогда ответы сохранятся.', true);
-    var f = { card: ff.elements.card.value, confirm: ff.elements.confirm.value, kitchen: ff.elements.kitchen.value, share: ff.elements.share.value, note: ff.elements.note.value, sets: {} };
+    var f = { bank: ff.elements.bank.value, account: ff.elements.account.value, recipient: ff.elements.recipient.value, confirm: ff.elements.confirm.value, kitchen: ff.elements.kitchen.value, share: ff.elements.share.value, note: ff.elements.note.value, sets: {} };
     var r = ff.querySelector('input[name=setsOk]:checked'); f.setsOk = r ? r.value : '';
     KEYS.forEach(function (k) { f.sets[k] = ff.elements['set_' + k].value; });
     fbtn.disabled = true; fbtn.textContent = 'Отправляю…';

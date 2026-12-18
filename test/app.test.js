@@ -4428,8 +4428,8 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   // the restaurant's answers from the instruction: only an admin saves them, the owner hears of them
   assert.equal((await call('POST', '/meet/api/food', { json: { initData: initData(EVE), fields: { card: 'x' } } })).status, 403);
   n = tgCalls.length;
-  assert.equal((await call('POST', '/meet/api/food', { json: { initData: initData(OWNER), fields: { card: 'TBC 1111, Music Lab', confirm: 'musiclab_cash', setsOk: 'changed', sets: { geo: '65' }, share: '10%' } } })).json.ok, true);
-  assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(OWNER.id)).params.text, /TBC 1111[\s\S]*@musiclab_cash[\s\S]*Грузинский: 65 ₾[\s\S]*Сытный: 70 ₾[\s\S]*10%/);
+  assert.equal((await call('POST', '/meet/api/food', { json: { initData: initData(OWNER), fields: { bank: 'TBC', account: 'GE11TB1111', recipient: 'Music Lab', confirm: 'musiclab_cash', setsOk: 'changed', sets: { geo: '65' }, share: '10%' } } })).json.ok, true);
+  assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(OWNER.id)).params.text, /TBC, GE11TB1111, Music Lab[\s\S]*@musiclab_cash[\s\S]*Грузинский: 65 ₾[\s\S]*Сытный: 70 ₾[\s\S]*10%/);
   assert.equal((await call('POST', '/meet/api/food', { json: { initData: initData(OWNER) } })).json.food.sets.geo, 65);
   // the menu: anyone looks, a guest with a ticket orders, pays the restaurant, the restaurant confirms, the kitchen hears
   assert.equal((await call('GET', '/meet/menu')).status, 200);
@@ -4440,11 +4440,12 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   assert.ok(mn.menu.cats.length > 5);
   assert.equal((await call('POST', '/meet/api/menu', { json: { initData: initData(EVE), items: { '7455ff': 1 } } })).status, 400, 'no ticket, no order');
   mn = (await call('POST', '/meet/api/menu', { json: { initData: initData(GUEST) } })).json;
-  assert.equal(mn.ticket, true); assert.equal(mn.table, '1'); assert.equal(mn.card, 'TBC 1111, Music Lab');
+  assert.equal(mn.ticket, true); assert.equal(mn.table, '1'); assert.equal(mn.card, 'TBC, GE11TB1111, Music Lab'); assert.equal(mn.pay.account, 'GE11TB1111'); assert.equal(mn.min, 50);
+  assert.equal((await call('POST', '/meet/api/menu', { json: { initData: initData(GUEST), items: { '7455ff': 1 } } })).status, 400, 'a pre-order starts from 50 ₾ with the service');
   n = tgCalls.length;
   mn = (await call('POST', '/meet/api/menu', { json: { initData: initData(GUEST), items: { 'set:geo': 1, '7455ff': 2, nope: 3 } } })).json;
-  assert.equal(mn.order.total, 65 + 2 * 35); assert.equal(mn.order.items.length, 2);
-  assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(GUEST.id)).params.text, /столу № 1[\s\S]*Итого: 135 ₾[\s\S]*<code>TBC 1111, Music Lab<\/code>/);
+  assert.deepEqual([mn.order.sub, mn.order.service, mn.order.total], [135, 13.5, 148.5]); assert.equal(mn.order.items.length, 2);
+  assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(GUEST.id)).params.text, /столу № 1[\s\S]*Обслуживание 10% — 13.5 ₾[\s\S]*Итого: 148.5 ₾[\s\S]*Банк: TBC[\s\S]*<code>GE11TB1111<\/code> 👈 <b>нажми<\/b>[\s\S]*<code>Music Lab<\/code>/);
   const RESTO = { id: 4242, first_name: 'Касса', username: 'musiclab_cash' };
   // the kitchen's group: only an admin binds it, messages go there in English and Georgian
   const KITCHEN = { id: -100777, type: 'supergroup', title: 'Kitchen' };
@@ -4458,7 +4459,7 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   await update(msg(GUEST, { photo: [{ file_id: 'FOOD1' }] }));
   assert.match(lastSay().params.text, /отправлен ресторану/);
   const toResto = sinceMark(n, 'sendPhoto').find((c) => String(c.params.chat_id) === String(RESTO.id));
-  assert.ok(toResto, 'the restaurant gets the screenshot'); assert.match(toResto.params.caption, /стол № 1[\s\S]*Итого: 135 ₾/);
+  assert.ok(toResto, 'the restaurant gets the screenshot'); assert.match(toResto.params.caption, /стол № 1[\s\S]*Итого: 148.5 ₾/);
   await update(tap(EVE, 'm:fok:' + GUEST.id));
   assert.equal((await require('../src/db').getDoc('meetregs', reg.id)).data.food.st, 'review', 'a stranger cannot confirm');
   n = tgCalls.length;
@@ -4492,7 +4493,7 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   await call('POST', '/meet/api/me', { json: { initData: initData(GUEST), profile: Object.assign({}, me.profile, { show: false }) } });
   assert.equal((await call('POST', '/meet/api/people', { json: { initData: initData(OWNER) } })).json.people.length, 0, 'a hidden profile is not shown');
   await update(msg(OWNER, { text: '/meet_food' }));
-  assert.match(lastSay().params.text, /Оплачено: 1, на 135 ₾[\s\S]*Жареный цыплёнок × 2[\s\S]*Стол 1 · Беридзе Гия/);
+  assert.match(lastSay().params.text, /Оплачено: 1, на 148.5 ₾[\s\S]*Жареный цыплёнок × 2[\s\S]*Стол 1 · Беридзе Гия/);
   // the admin's page in the app: everything about the meeting, the same decisions as the bot's buttons
   assert.equal((await call('GET', '/meet/admin')).status, 200);
   assert.equal((await call('POST', '/meet/api/admin', { json: { initData: initData(GUEST) } })).status, 403, 'a guest is not an admin');
@@ -4504,7 +4505,7 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   await update(msg(G2, { text: '/start meet' })); await update(tap(G2, 'm:reg'));
   await update(msg(G2, { photo: [{ file_id: 'SHOT2' }] })); await update(msg(G2, { text: 'Капанадзе Нино' })); await update(msg(G2, { text: '+995 555 000 111' }));
   let adm = (await call('POST', '/meet/api/admin', { json: { initData: initData(OWNER) } })).json;
-  assert.equal(adm.stats.came, 1); assert.equal(adm.stats.review, 1); assert.equal(adm.stats.foodPaid, 1); assert.equal(adm.stats.foodSum, 135); assert.equal(adm.stats.profiles, 1);
+  assert.equal(adm.stats.came, 1); assert.equal(adm.stats.review, 1); assert.equal(adm.stats.foodPaid, 1); assert.equal(adm.stats.foodSum, 148.5); assert.equal(adm.stats.profiles, 1);
   assert.deepEqual(adm.dishes.find((d) => d[0] === 'Жареный цыплёнок'), ['Жареный цыплёнок', 2]);
   const g2 = adm.guests.find((g) => g.tg === String(G2.id)); assert.deepEqual([g2.st, g2.check], ['paid', true]); assert.equal(g2.phone, '+995 555 000 111'); assert.equal(g2.shot, true);
   assert.match(adm.links.door, /\/meet\/door\//); assert.equal(adm.restaurant.kitchen, 'Kitchen');

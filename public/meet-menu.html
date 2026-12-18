@@ -123,8 +123,10 @@ h2{font-size:22px;font-weight:800;margin-bottom:12px;scroll-margin-top:64px}
   function drawBar() {
     if (view === 'order') { bar.hidden = false; go.disabled = false; go.textContent = '↩ Вернуться в бот'; go.onclick = function () { if (tg && tg.close) tg.close(); else if (D.bot) location.href = 'https://t.me/' + D.bot + '?start=meet'; }; return; }
     if (!canOrder()) { bar.hidden = !(D.order); go.textContent = 'Мой заказ'; go.onclick = function () { view = 'order'; draw(); }; return; }
-    var t = sum(); bar.hidden = !t.n; go.disabled = false;
-    go.textContent = 'Заказать · ' + t.n + ' шт. · ' + t.s + ' ₾';
+    // the bill counts 10% for the service; the pre-order starts from 50 ₾ with it
+    var t = sum(), min = D.min || 0, rate = (D.service || 10) / 100, tot = Math.round(t.s * (1 + rate) * 100) / 100;
+    bar.hidden = !t.n; go.disabled = tot < min;
+    go.textContent = tot < min ? 'Предзаказ от ' + min + ' ₾ · ещё ' + Math.round((min - tot) * 100) / 100 + ' ₾' : 'Заказать · ' + t.n + ' шт. · ' + tot + ' ₾ с обслуж.';
     go.onclick = function () {
       go.disabled = true; go.textContent = 'Отправляю…';
       api({ items: cart }).then(function (j) { D = j; cart = {}; view = 'order'; draw(); window.scrollTo(0, 0); })
@@ -196,11 +198,14 @@ h2{font-size:22px;font-weight:800;margin-bottom:12px;scroll-margin-top:64px}
     app.appendChild(h);
     var c = el('section', 'card'); c.appendChild(el('h2', '', 'Заказ'));
     var ul = el('ul', 'lines'); o.items.forEach(function (x) { var li = el('li'); li.appendChild(el('span', '', x[1] + (x[2] > 1 ? ' × ' + x[2] : ''))); li.appendChild(el('span', '', x[2] * x[3] + ' ₾')); ul.appendChild(li); });
+    if (o.service) { var sv = el('li'); sv.appendChild(el('span', '', 'Обслуживание ' + (D.service || 10) + '%')); sv.appendChild(el('span', '', o.service + ' ₾')); ul.appendChild(sv); }
     c.appendChild(ul); c.appendChild(el('div', 'total', 'Итого ' + o.total + ' ₾')); app.appendChild(c);
     if (o.st === 'pay') {
       var p = el('section', 'card bl'); p.appendChild(el('h2', '', 'Оплата ресторану'));
-      if (D.card) p.appendChild(copyRow('Карта ресторана', D.card)); else p.appendChild(el('p', '', 'Реквизиты ресторана пришлёт менеджер в боте.'));
-      var st = el('ol', 'steps'); ['Переведи ' + o.total + ' ₾ на карту ресторана', 'Вернись в бот и пришли скриншот перевода', 'После подтверждения заказ уйдёт на кухню'].forEach(function (t) { st.appendChild(el('li', '', t)); });
+      var P = D.pay || {};
+      if (P.account) { if (P.bank) p.appendChild(el('p', '', 'Банк: ' + P.bank)); p.appendChild(copyRow('Номер счёта', P.account)); if (P.recipient) p.appendChild(copyRow('Получатель', P.recipient)); }
+      else if (D.card) p.appendChild(copyRow('Карта ресторана', D.card)); else p.appendChild(el('p', '', 'Реквизиты ресторана пришлёт менеджер в боте.'));
+      var st = el('ol', 'steps'); ['Переведи ' + o.total + ' ₾ ресторану, с обслуживанием', 'Вернись в бот и пришли скриншот перевода', 'После подтверждения заказ уйдёт на кухню'].forEach(function (t) { st.appendChild(el('li', '', t)); });
       p.appendChild(st); p.appendChild(el('p', '', 'Это оплата ресторану, отдельно от билета клуба.'));
       app.appendChild(p);
     }
