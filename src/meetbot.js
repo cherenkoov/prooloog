@@ -368,7 +368,9 @@ const SETS = [['light', 'Лёгкий', 45], ['veg', 'Вегетариански
 function foodOf(f, by) {
   const one = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n || 200);
   const sets = {}; for (const [k] of SETS) { const v = +((f.sets || {})[k]); if (v > 0 && v < 10000) sets[k] = Math.round(v); }
-  return { card: one(f.card, 300), confirm: one(f.confirm, 60).replace(/^@?/, f.confirm ? '@' : ''), kitchen: one(f.kitchen, 200), setsOk: ['yes', 'no', 'changed'].includes(f.setsOk) ? f.setsOk : '', sets, share: one(f.share, 40), note: one(f.note, 600), by, at: Date.now() };
+  // the restaurant's requisites in their own fields, like the club's; card keeps them in one line for the summaries
+  const bank = one(f.bank, 100), account = one(f.account, 80), recipient = one(f.recipient, 100);
+  return { bank, account, recipient, card: [bank, account, recipient].filter(Boolean).join(', ') || one(f.card, 300), confirm: one(f.confirm, 60).replace(/^@?/, f.confirm ? '@' : ''), kitchen: one(f.kitchen, 200), setsOk: ['yes', 'no', 'changed'].includes(f.setsOk) ? f.setsOk : '', sets, share: one(f.share, 40), note: one(f.note, 600), by, at: Date.now() };
 }
 function foodText(d) {
   const ok = { yes: 'согласны', no: 'не согласны', changed: 'согласны с изменениями' }[d.setsOk] || '—';
@@ -395,8 +397,16 @@ function menuOf(food) {
 }
 function priced(id, food) { if (DISHES[id]) return { name: DISHES[id].name, price: DISHES[id].price }; const m = /^set:(\w+)$/.exec(id); const s = m && SETS.find(([k]) => k === m[1]); return s ? { name: 'Сет «' + s[1] + '»', price: (food && food.sets && food.sets[s[0]]) || s[2] } : null; }
 const foodOpen = (ev) => ready(ev) && Date.now() < cutoff(ev);
-const orderText = (o) => o.items.map(([, n, q, p]) => `• ${n} × ${q} — ${q * p} ₾`).join('\n') + `\nИтого: ${o.total} ₾`;
-function foodPayHtml(food) { return food && food.card ? 'Карта ресторана: <code>' + escT(food.card) + '</code> 👈 <b>нажми</b>\n<i>Нажмите, чтобы скопировать.</i>' : 'Реквизиты ресторана пришлёт менеджер.'; }
+// The restaurant's bill: the dishes, 10% for the service on top; a pre-order from 50 ₾, the service counted in.
+const SERVICE = 0.1; const FOOD_MIN = 50;
+const r2 = (x) => Math.round(x * 100) / 100;
+function billOf(items) { const sub = items.reduce((a, [, , n, p]) => a + n * p, 0); const service = r2(sub * SERVICE); return { sub, service, total: r2(sub + service) }; }
+const orderText = (o) => o.items.map(([, n, q, p]) => `• ${n} × ${q} — ${q * p} ₾`).join('\n') + (o.service ? `\nОбслуживание 10% — ${o.service} ₾` : '') + `\nИтого: ${o.total} ₾`;
+const orderOut = (f) => (f ? { st: f.st, items: f.items, sub: f.sub || f.total, service: f.service || 0, total: f.total } : null);
+function foodPayHtml(food) {
+  if (food && food.account) return (food.bank ? 'Банк: ' + escT(food.bank) + '\n' : '') + 'Счёт: <code>' + escT(food.account) + '</code> 👈 <b>нажми</b>' + (food.recipient ? '\nПолучатель: <code>' + escT(food.recipient) + '</code> 👈 <b>нажми</b>' : '') + '\n<i>Нажмите на номер или имя, чтобы скопировать.</i>';
+  return food && food.card ? 'Карта ресторана: <code>' + escT(food.card) + '</code> 👈 <b>нажми</b>\n<i>Нажмите, чтобы скопировать.</i>' : 'Реквизиты ресторана пришлёт менеджер.';
+}
 const menuRow = (text) => (/^https:\/\//.test(cfg.baseUrl) ? [{ text, web_app: { url: cfg.baseUrl + '/meet/menu' } }] : null);
 // the offer right after the ticket
 // the club's app: after the ticket and the food the guest makes a profile, which the other guests see
@@ -554,7 +564,7 @@ function routes(app, limiter) {
         event: ready(ev) ? { title: ev.title, when: fmt(ev.at), venue: [ev.venue, ev.address].filter(Boolean).join(', ') } : null,
         reg: r ? { st: r.st, stText: ST[r.st] || r.st, fio: r.fio || '', table: ticket ? r.table : '', code: ticket ? r.code : '' } : null,
         qr: ticket && r.st === 'paid' ? await QR.toDataURL(ticketUrl(r.code), { width: 480, margin: 1 }) : '',
-        order: r && r.food ? { st: r.food.st, items: r.food.items, total: r.food.total } : null, foodOpen: foodOpen(ev),
+        order: r ? orderOut(r.food) : null, foodOpen: foodOpen(ev),
         profile: prof || { name: (r && r.fio) || [u.first_name, u.last_name].filter(Boolean).join(' '), photo: ticket ? await tgAvatar(u.id) : '', show: true, fresh: true },
         bot: botName(), admin: await isAdmin(u),
       });
@@ -584,7 +594,7 @@ function routes(app, limiter) {
       const ev = await meeting(); const food = (await db.kvGet('meet:food')) || {};
       const r = u && ready(ev) ? await getReg(ev, u.id) : null;
       const ticket = !!(r && ['paid', 'came'].includes(r.st));
-      const out = { menu: menuOf(food), open: foodOpen(ev), until: ready(ev) ? '17:00, ' + fmt(ev.at, { day: 'numeric', month: 'long' }) : '', ticket, table: ticket ? r.table : '', order: r && r.food ? { st: r.food.st, items: r.food.items, total: r.food.total } : null, card: ticket ? food.card || '' : '', bot: botName() };
+      const out = { menu: menuOf(food), open: foodOpen(ev), until: ready(ev) ? '17:00, ' + fmt(ev.at, { day: 'numeric', month: 'long' }) : '', ticket, table: ticket ? r.table : '', order: r ? orderOut(r.food) : null, min: FOOD_MIN, service: SERVICE * 100, card: ticket ? food.card || '' : '', pay: ticket ? { bank: food.bank || '', account: food.account || '', recipient: food.recipient || '' } : null, bot: botName() };
       if (!body.items) return res.json(out);
       if (!u) return res.status(403).json({ error: 'forbidden' });
       if (!ticket) return res.status(400).json({ error: 'Заказ доступен гостям с билетом.' });
@@ -592,11 +602,12 @@ function routes(app, limiter) {
       if (r.food && ['review', 'paid'].includes(r.food.st)) return res.status(400).json({ error: 'Заказ уже оплачен. Добавить блюда можно у официанта.' });
       const items = []; for (const [id, qt] of Object.entries(body.items || {}).slice(0, 40)) { const d = priced(id, food); const n = Math.round(+qt); if (d && n > 0 && n < 21) items.push([id, d.name, n, d.price]); }
       if (!items.length) return res.status(400).json({ error: 'Выберите хотя бы одно блюдо.' });
-      const order = { st: 'pay', items, total: items.reduce((a, [, , n, p]) => a + n * p, 0), at: Date.now() };
+      const order = Object.assign({ st: 'pay', items }, billOf(items), { at: Date.now() });
+      if (order.total < FOOD_MIN) return res.status(400).json({ error: `Предзаказ от ${FOOD_MIN} ₾ с обслуживанием. Добавьте блюд ещё на ${r2(FOOD_MIN - order.total)} ₾.` });
       await putReg(ev, u.id, (x) => Object.assign(x, { food: order }));
       await setSt(u.id, { step: 'foodshot' });
       await sayH(u.id, `🍽 Ваш предзаказ к столу № ${r.table}:\n\n${escT(orderText(order))}\n\nОплатите ресторану <b>${order.total} ₾</b> до 17:00:\n${foodPayHtml(food)}\n\nПосле перевода пришлите сюда скриншот.`).catch((e) => console.warn('[meetbot] order not told:', e.message));
-      res.json(Object.assign(out, { order: { st: 'pay', items, total: order.total } }));
+      res.json(Object.assign(out, { order: orderOut(order) }));
     } catch (e) { next(e); }
   });
   app.post('/meet/api/food', limiter(30, 60000), express.json({ limit: '32kb' }), async (req, res, next) => {

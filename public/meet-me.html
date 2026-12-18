@@ -88,6 +88,7 @@ textarea{min-height:84px;resize:vertical}
     }
     c.appendChild(el('p', 'ok', { pay: 'Ждём оплату ресторану', review: 'Оплата на проверке у ресторана', paid: '✓ Оплачено, заказ на кухне' }[o.st] || o.st));
     var ul = el('ul', 'lines'); o.items.forEach(function (x) { var li = el('li'); li.appendChild(el('span', '', x[1] + (x[2] > 1 ? ' × ' + x[2] : ''))); li.appendChild(el('span', '', x[2] * x[3] + ' ₾')); ul.appendChild(li); });
+    if (o.service) { var sv = el('li'); sv.appendChild(el('span', '', 'Обслуживание 10%')); sv.appendChild(el('span', '', o.service + ' ₾')); ul.appendChild(sv); }
     c.appendChild(ul); c.appendChild(el('p', 'ok', 'Итого ' + o.total + ' ₾'));
     var m = el('a', 'btn wide', o.st === 'pay' ? 'Оплатить или изменить' : 'Открыть меню'); m.href = '/meet/menu#order'; c.appendChild(m);
     return c;
