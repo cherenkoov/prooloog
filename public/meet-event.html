@@ -178,7 +178,7 @@ h2{font-size:21px;font-weight:800;margin-bottom:14px}
     if (where) { var pl = el('span', '', '📍 ' + where); f.appendChild(pl); }
     if (e.map && !q) { var a = el('a', '', 'Открыть на карте →'); a.href = e.map; a.target = '_blank'; a.rel = 'noopener'; a.onclick = function (ev) { if (tg && tg.openLink) { ev.preventDefault(); tg.openLink(e.map); } }; f.appendChild(a); }
     h.appendChild(f);
-    var ch = el('div', 'chips'); ch.appendChild(el('span', 'chip y', 'Участие ' + e.price + ' ₾')); ch.appendChild(el('span', 'chip', e.left > 0 ? 'Осталось мест: ' + e.left : 'Мест нет, есть лист ожидания')); h.appendChild(ch);
+    var ch = el('div', 'chips'); ch.appendChild(el('span', 'chip y', 'Участие ' + e.price + ' ₾')); if (e.foodMin) ch.appendChild(el('span', 'chip', 'Еда от ' + e.foodMin + ' ₾ обязательно')); ch.appendChild(el('span', 'chip', e.left > 0 ? 'Осталось мест: ' + e.left : 'Мест нет, есть лист ожидания')); h.appendChild(ch);
     app.appendChild(h);
     // programme
     if (e.plan.length) {
@@ -214,7 +214,7 @@ h2{font-size:21px;font-weight:800;margin-bottom:14px}
     if (e.recipient) pw.appendChild(copyRow('Получатель', e.recipient));
     if (e.card) pw.appendChild(copyRow('Реквизиты', e.card));
     var st = el('ol', 'steps'); ['Переведите сумму на счёт клуба', 'Вернитесь в бот и пришлите скриншот перевода', 'Сразу придёт QR-билет'].forEach(function (t) { st.appendChild(el('li', '', t)); });
-    pw.appendChild(st); pw.appendChild(el('p', '', 'Еда оплачивается отдельно, ресторану.'));
+    pw.appendChild(st); pw.appendChild(el('p', '', e.foodMin ? 'Заказ еды от ' + e.foodMin + ' ₾ обязателен для каждого гостя: заранее в приложении до 17:00 или на месте. Еда оплачивается отдельно, ресторану, плюс 10% за обслуживание.' : 'Еда оплачивается отдельно, ресторану.'));
     pay.appendChild(pw); app.appendChild(pay);
     if (e.rules.length) { var r = el('section', 'card mi'); r.appendChild(el('h2', '', 'Условия участия')); var ol = el('ul', 'rules'); e.rules.forEach(function (t) { ol.appendChild(el('li', '', t)); }); r.appendChild(ol); app.appendChild(r); }
     // back to the bot

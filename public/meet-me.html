@@ -82,7 +82,7 @@ textarea{min-height:84px;resize:vertical}
     if (!D.reg || !D.reg.code) return null;
     var c = el('section', 'card'), o = D.order; c.appendChild(el('h2', '', 'Ужин'));
     if (!o) {
-      c.appendChild(el('p', 'muted', D.foodOpen ? 'Закажите заранее, до 17:00, и блюдо будет ждать на вашем столе.' : 'Предзаказ закрыт. На месте заказывайте у официанта.'));
+      c.appendChild(el('p', 'muted', D.foodOpen ? 'Заказ еды от 50 ₾ обязателен. Закажите заранее, до 17:00, и блюдо будет ждать на вашем столе.' : 'Заказ еды от 50 ₾ обязателен: предзаказ закрыт, закажите на месте у официанта.'));
       if (D.foodOpen) { var a = el('a', 'btn wide', '🍽 Выбрать блюдо'); a.href = '/meet/menu'; c.appendChild(a); }
       return c;
     }
