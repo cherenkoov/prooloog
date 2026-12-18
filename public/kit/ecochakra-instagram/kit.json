@@ -1,5 +1,6 @@
 {
  "title": "EcoChakra: запуск Instagram",
+ "title_en": "EcoChakra: Instagram launch (English)",
  "tasks": [
   {
    "id": "account",
@@ -139,6 +140,166 @@
    "date": "2026-12-14",
    "kind": "prep",
    "title": "Итоги второй недели и план на следующую",
+   "ref": ""
+  },
+  {
+   "id": "en-account",
+   "lang": "en",
+   "date": "2026-12-07",
+   "kind": "prep",
+   "title": "Log in to the English EcoChakra account and enter its name on the page",
+   "ref": "s-account"
+  },
+  {
+   "id": "en-link",
+   "lang": "en",
+   "date": "2026-12-07",
+   "kind": "prep",
+   "title": "Decide the bio link: member form or Telegram channel",
+   "ref": "s-profile"
+  },
+  {
+   "id": "en-profile",
+   "lang": "en",
+   "date": "2026-12-07",
+   "kind": "prep",
+   "title": "Fill in name, bio, link and category",
+   "ref": "s-profile"
+  },
+  {
+   "id": "en-avatar",
+   "lang": "en",
+   "date": "2026-12-07",
+   "kind": "prep",
+   "title": "Set the new profile picture",
+   "ref": "s-avatar"
+  },
+  {
+   "id": "en-post-1",
+   "lang": "en",
+   "date": "2026-12-07",
+   "kind": "post",
+   "title": "Post 1: cover",
+   "ref": "p-1"
+  },
+  {
+   "id": "en-post-2",
+   "lang": "en",
+   "date": "2026-12-07",
+   "kind": "post",
+   "title": "Post 2: carousel “What we do”",
+   "ref": "p-2"
+  },
+  {
+   "id": "en-post-3",
+   "lang": "en",
+   "date": "2026-12-07",
+   "kind": "reels",
+   "title": "Post 3: Reels “How EcoChakra works”",
+   "ref": "p-3"
+  },
+  {
+   "id": "en-story-1",
+   "lang": "en",
+   "date": "2026-12-08",
+   "kind": "story",
+   "title": "Story: Reels with the poll “Who will you be in the network?”",
+   "ref": "s-stories"
+  },
+  {
+   "id": "en-story-2",
+   "lang": "en",
+   "date": "2026-12-09",
+   "kind": "story",
+   "title": "Story: carousel slide by slide, save to the “About” highlight",
+   "ref": "s-stories"
+  },
+  {
+   "id": "en-post-4",
+   "lang": "en",
+   "date": "2026-12-09",
+   "kind": "post",
+   "title": "Post 4: for practitioners",
+   "ref": "p-4"
+  },
+  {
+   "id": "en-story-3",
+   "lang": "en",
+   "date": "2026-12-10",
+   "kind": "story",
+   "title": "Story: question “What’s missing in your practice chats?”",
+   "ref": "s-stories"
+  },
+  {
+   "id": "en-post-5",
+   "lang": "en",
+   "date": "2026-12-11",
+   "kind": "post",
+   "title": "Post 5: for hubs",
+   "ref": "p-5"
+  },
+  {
+   "id": "en-story-4",
+   "lang": "en",
+   "date": "2026-12-12",
+   "kind": "story",
+   "title": "Story: link to the form, save to the “Join” highlight",
+   "ref": "s-stories"
+  },
+  {
+   "id": "en-covers",
+   "lang": "en",
+   "date": "2026-12-12",
+   "kind": "prep",
+   "title": "Set the highlight covers",
+   "ref": "s-highlights"
+  },
+  {
+   "id": "en-week-1",
+   "lang": "en",
+   "date": "2026-12-13",
+   "kind": "prep",
+   "title": "Week one wrap-up: followers, reach, story replies — to the team chat",
+   "ref": ""
+  },
+  {
+   "id": "en-post-6",
+   "lang": "en",
+   "date": "2026-12-14",
+   "kind": "post",
+   "title": "Post 6: referrals",
+   "ref": "p-6"
+  },
+  {
+   "id": "en-coins-ok",
+   "lang": "en",
+   "date": "2026-12-15",
+   "kind": "prep",
+   "title": "Agree the Eco-Coins and Cryo-Pass rules with the team",
+   "ref": "p-8"
+  },
+  {
+   "id": "en-post-7",
+   "lang": "en",
+   "date": "2026-12-16",
+   "kind": "post",
+   "title": "Post 7: where we are",
+   "ref": "p-7"
+  },
+  {
+   "id": "en-post-8",
+   "lang": "en",
+   "date": "2026-12-18",
+   "kind": "post",
+   "title": "Post 8: Eco-Coins and Cryo-Pass (once agreed)",
+   "ref": "p-8"
+  },
+  {
+   "id": "en-week-2",
+   "lang": "en",
+   "date": "2026-12-20",
+   "kind": "prep",
+   "title": "Week two wrap-up and the plan for the next one",
    "ref": ""
   }
  ]
