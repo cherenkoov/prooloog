@@ -401,7 +401,10 @@ function menuOf(food) {
   return { sets, cats: MENU.cats.map((c) => ({ id: c.id, title: c.title, items: c.items.filter((d) => d.price > 0).map((d) => ({ id: d.id, name: d.name, price: d.price, img: imgOf(d) })) })) };
 }
 function priced(id, food) { if (DISHES[id]) return { name: DISHES[id].name, price: DISHES[id].price }; const m = /^set:(\w+)$/.exec(id); const s = m && SETS.find(([k]) => k === m[1]); return s ? { name: 'Сет «' + s[1] + '»', price: (food && food.sets && food.sets[s[0]]) || s[2] } : null; }
-const foodOpen = (ev) => ready(ev) && Date.now() < cutoff(ev);
+let clock = () => Date.now(); // the tests move it past 17:00
+const foodOpen = (ev) => ready(ev) && clock() < cutoff(ev);
+// After 17:00 and through the evening a guest orders to the table: straight to the kitchen, paid to the waiter.
+const liveOpen = (ev) => ready(ev) && clock() >= cutoff(ev) && clock() < ev.at + 6 * 3600e3;
 // The restaurant's bill: the dishes, 10% for the service on top; a pre-order from 50 ₾ of dishes, the service not counted.
 const SERVICE = 0.1; const FOOD_MIN = 50;
 const r2 = (x) => Math.round(x * 100) / 100;
@@ -421,6 +424,7 @@ async function offerProfile(chat) {
   await say(chat, '👤 Создайте профиль в приложении клуба: расскажите о себе, своих услугах и каналах, добавьте предложение для участников клуба.\n\nПрофиль увидят другие гости встречи, и вы заранее поймёте, с кем знакомиться. Там же ваш билет и заказ.', { inline_keyboard: [[{ text: '👤 Создать профиль', web_app: { url: cfg.baseUrl + '/meet/me#profile' } }]] }).catch((e) => console.warn('[meetbot] profile not offered:', e.message));
 }
 async function offerFood(chat, ev, r) {
+  if (liveOpen(ev)) { const row = menuRow('🍽 Заказать к столу'); if (row) await say(chat, `🍽 Заказ еды от ${FOOD_MIN} ₾ обязателен. Закажи в приложении: заказ сразу уйдёт на кухню, его принесут к столу № ${r.table}, оплата официанту.`, { inline_keyboard: [row] }).catch(() => {}); return offerProfile(chat); }
   if (!foodOpen(ev) || (r.food && ['review', 'paid'].includes(r.food.st))) return offerProfile(chat);
   const row = menuRow('🍽 Выбрать блюдо'); if (!row) return;
   // the food is a must for every guest (from 50 ₾ of dishes): ahead in the app, or with the waiter on the spot
@@ -527,7 +531,7 @@ function routes(app, limiter) {
         event: { title: ev.title, when: fmt(ev.at), seats: ev.seats, price: ev.price, perTable: ev.perTable, open: ready(ev), foodOpen: foodOpen(ev) },
         stats: { inBot: list.length, paid: by(['paid', 'came']).length, came: by(['came']).length, review: list.filter((r) => r.st === 'review' || (r.check && ['paid', 'came'].includes(r.st))).length, wait: by(['wait', 'offer']).length, sum: by(['paid', 'came']).filter((r) => !r.free).length * ev.price, free: list.filter((r) => r.free && ['paid', 'came'].includes(r.st)).length,
           foodPaid: fpaid.length, foodSum: fpaid.reduce((a, r) => a + r.food.total, 0), foodReview: food.filter((r) => r.food.st === 'review').length, profiles: list.filter((r) => profs.has(r.tg)).length },
-        guests: list.map((r) => ({ tg: r.tg, fio: r.fio || '', phone: r.phone || '', nick: r.nick || '', st: r.st, stText: ST[r.st] || r.st, table: r.table || '', code: r.code || '', at: r.at || 0, by: r.by || '', check: !!r.check, free: !!r.free, unpaid: !!r.unpaid, shot: !!(r.shot && r.shot.photo),
+        guests: list.map((r) => ({ tg: r.tg, fio: r.fio || '', phone: r.phone || '', nick: r.nick || '', st: r.st, stText: ST[r.st] || r.st, table: r.table || '', code: r.code || '', at: r.at || 0, by: r.by || '', check: !!r.check, free: !!r.free, extra: (r.extra || []).reduce((a, o) => r2(a + o.total), 0), unpaid: !!r.unpaid, shot: !!(r.shot && r.shot.photo),
           food: r.food ? { st: r.food.st, total: r.food.total, items: r.food.items.map(([, n, q]) => [n, q]), shot: !!(r.food.shot && r.food.shot.photo), by: r.food.by || '' } : null, profile: profs.has(r.tg) })),
         dishes: Object.entries(dishes).sort((a, b) => b[1] - a[1]),
         restaurant: { card: fd.card || '', bank: fd.bank || '', account: fd.account || '', recipient: fd.recipient || '', nick: fd.confirm || '', confirm: [fd.confirm, ((await db.kvGet('meet:cashier')) || {}).name].filter(Boolean).join(', '), cashShare: cashShare(), kitchen: kitchen ? kitchen.title || 'подключена' : '' },
@@ -618,10 +622,25 @@ function routes(app, limiter) {
       const ev = await meeting(); const food = (await db.kvGet('meet:food')) || {};
       const r = u && ready(ev) ? await getReg(ev, u.id) : null;
       const ticket = !!(r && ['paid', 'came'].includes(r.st));
-      const out = { menu: menuOf(food), open: foodOpen(ev), until: ready(ev) ? '17:00, ' + fmt(ev.at, { day: 'numeric', month: 'long' }) : '', ticket, table: ticket ? r.table : '', order: r ? orderOut(r.food) : null, min: FOOD_MIN, service: SERVICE * 100, card: ticket ? food.card || '' : '', pay: ticket ? { bank: food.bank || '', account: food.account || '', recipient: food.recipient || '' } : null, bot: botName() };
+      const out = { menu: menuOf(food), open: foodOpen(ev), until: ready(ev) ? '17:00, ' + fmt(ev.at, { day: 'numeric', month: 'long' }) : '', ticket, table: ticket ? r.table : '', order: r ? orderOut(r.food) : null, live: liveOpen(ev), extra: (r && r.extra) || [], min: FOOD_MIN, service: SERVICE * 100, card: ticket ? food.card || '' : '', pay: ticket ? { bank: food.bank || '', account: food.account || '', recipient: food.recipient || '' } : null, bot: botName() };
       if (!body.items) return res.json(out);
       if (!u) return res.status(403).json({ error: 'forbidden' });
       if (!ticket) return res.status(400).json({ error: 'Заказ доступен гостям с билетом.' });
+      if (!out.open && out.live) {
+        // an order to the table during the evening: the kitchen gets it at once, the guest pays the waiter
+        const its = []; for (const [id, qt] of Object.entries(body.items || {}).slice(0, 40)) { const d = priced(id, food); const n = Math.round(+qt); if (d && n > 0 && n < 21) its.push([id, d.name, n, d.price]); }
+        if (!its.length) return res.status(400).json({ error: 'Выберите хотя бы одно блюдо.' });
+        const o = Object.assign({ items: its }, billOf(its), { pay: body.pay === 'transfer' ? 'transfer' : 'waiter', at: Date.now() });
+        const byCard = o.pay === 'transfer' && !!(food.account || food.card);
+        const first = !(r.food && r.food.st === 'paid') && !(r.extra && r.extra.length);
+        if (first && o.sub < FOOD_MIN) return res.status(400).json({ error: `Заказ еды от ${FOOD_MIN} ₾ за блюда. Добавьте блюд ещё на ${r2(FOOD_MIN - o.sub)} ₾.` });
+        const saved = await putReg(ev, u.id, (x) => Object.assign(x, { extra: (x.extra || []).concat([o]) }));
+        const sent = await toKitchen(`🔔 შეკვეთა მაგიდასთან / Order to the table\nმაგიდა / Table № ${r.table}\n\n${kitchenLines(its)}\n\n${byCard ? '💳 გადარიცხვით / Paid by transfer' : '💵 გადახდა ადგილზე / Pay at the table'}: ${o.total} ₾`);
+        await toAdmins((c) => say(c, `🔔 Заказ к столу № ${r.table} · ${r.fio || ''}\n${orderText(o)}\n${byCard ? 'Оплата переводом: скриншот придёт сюда.' : 'Оплата официанту.'}${sent ? '' : '\n⚠️ Группа кухни не подключена: передайте заказ на кухню.'}`)).catch(() => {});
+        if (byCard) { await setSt(u.id, { step: 'liveshot', total: o.total }); await sayH(u.id, `✅ Заказ передан на кухню, его принесут к столу № ${r.table}.\n\n${escT(orderText(o))}\n\nПереведите ресторану <b>${o.total} ₾</b>:\n${foodPayHtml(food)}\n\nПосле перевода пришлите сюда скриншот.`).catch(() => {}); }
+        else await say(u.id, `✅ Заказ передан на кухню, его принесут к столу № ${r.table}.\n\n${orderText(o)}\n\nОплата официанту на месте.`).catch(() => {});
+        return res.json(Object.assign(out, { extra: saved.data.extra, sent: true }));
+      }
       if (!out.open) return res.status(400).json({ error: 'Предзаказ закрыт в 17:00. Закажите у официанта на месте.' });
       if (r.food && ['review', 'paid'].includes(r.food.st)) return res.status(400).json({ error: 'Заказ уже оплачен. Добавить блюда можно у официанта.' });
       const items = []; for (const [id, qt] of Object.entries(body.items || {}).slice(0, 40)) { const d = priced(id, food); const n = Math.round(+qt); if (d && n > 0 && n < 21) items.push([id, d.name, n, d.price]); }
@@ -760,6 +779,16 @@ async function handleMessage(m) {
   }
   if (!ready(ev)) { await setSt(m.from.id, {}); return welcome(m.chat.id, ev); }
   if (st.step === 'foodshot') return foodShot(m, ev, st);
+  if (st.step === 'liveshot') {
+    // the screenshot of an order to the table paid by transfer: the restaurant's confirmer and the admins see it
+    const photo = m.photo && m.photo.length ? m.photo[m.photo.length - 1].file_id : '';
+    const doc = m.document && /^image\/|pdf/.test(m.document.mime_type || '') ? m.document.file_id : '';
+    if (!photo && !doc) return say(m.chat.id, 'Пришлите, пожалуйста, скриншот перевода картинкой. Или оплатите официанту.');
+    await setSt(m.from.id, {}); const r = ready(ev) ? await getReg(ev, m.from.id) : null;
+    const caption = `💳 Оплата заказа к столу № ${(r && r.table) || '?'} · ${(r && r.fio) || ''}\nСумма: ${st.total} ₾. Проверьте перевод; заказ уже на кухне.`;
+    await toFood((c) => (photo ? tg('sendPhoto', { chat_id: c, photo, caption }) : tg('sendDocument', { chat_id: c, document: doc, caption })));
+    return say(m.chat.id, 'Спасибо! Скриншот передан ресторану.');
+  }
   if (st.step === 'shot') {
     const photo = m.photo && m.photo.length ? m.photo[m.photo.length - 1].file_id : '';
     const doc = m.document && /^image\/|pdf/.test(m.document.mime_type || '') ? m.document.file_id : '';
@@ -876,7 +905,7 @@ async function tick() {
   }
 }
 
-function use(o) { if (o && o.bot) botName = o.bot; if (o && o.geocode) geocode = o.geocode; }
+function use(o) { if (o && o.bot) botName = o.bot; if (o && o.geocode) geocode = o.geocode; if (o && o.clock) clock = o.clock; }
 function start() { if (cfg.botToken && !timer) { timer = setInterval(() => tick().catch((e) => console.error('[meetbot] reminders:', e.message)), 60000); timer.unref(); } }
 function stop() { if (timer) { clearInterval(timer); timer = null; } }
 

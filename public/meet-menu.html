@@ -107,7 +107,9 @@ h2{font-size:22px;font-weight:800;margin-bottom:12px;scroll-margin-top:64px}
     };
     r.appendChild(b); return r;
   }
-  var canOrder = function () { return D.ticket && D.open && !(D.order && (D.order.st === 'review' || D.order.st === 'paid')); };
+  // before 17:00 a pre-order paid ahead; in the evening an order to the table, paid to the waiter
+  var canOrder = function () { return D.ticket && (D.live || (D.open && !(D.order && (D.order.st === 'review' || D.order.st === 'paid')))); };
+  var minNow = function () { return D.live ? ((D.order && D.order.st === 'paid') || (D.extra && D.extra.length) ? 0 : D.min || 0) : D.min || 0; };
   function sum() { var s = 0, n = 0; Object.keys(cart).forEach(function (k) { s += cart[k] * price[k]; n += cart[k]; }); return { s: s, n: n }; }
   function buyBox(id, small) {
     var box = el('div', 'buy-ctl'), draw = function () {
@@ -124,12 +126,19 @@ h2{font-size:22px;font-weight:800;margin-bottom:12px;scroll-margin-top:64px}
     if (view === 'order') { bar.hidden = false; go.disabled = false; go.textContent = '↩ Вернуться в бот'; go.onclick = function () { if (tg && tg.close) tg.close(); else if (D.bot) location.href = 'https://t.me/' + D.bot + '?start=meet'; }; return; }
     if (!canOrder()) { bar.hidden = !(D.order); go.textContent = 'Мой заказ'; go.onclick = function () { view = 'order'; draw(); }; return; }
     // the bill adds 10% for the service; the pre-order starts from 50 ₾ of dishes
-    var t = sum(), min = D.min || 0, rate = (D.service || 10) / 100, tot = Math.round(t.s * (1 + rate) * 100) / 100;
+    var t = sum(), min = minNow(), rate = (D.service || 10) / 100, tot = Math.round(t.s * (1 + rate) * 100) / 100;
     bar.hidden = !t.n; go.disabled = t.s < min;
-    go.textContent = t.s < min ? 'Предзаказ от ' + min + ' ₾ · ещё ' + (min - t.s) + ' ₾' : 'Заказать · ' + t.n + ' шт. · ' + tot + ' ₾ с обслуж.';
+    go.textContent = t.s < min ? (D.live ? 'Заказ' : 'Предзаказ') + ' от ' + min + ' ₾ · ещё ' + (min - t.s) + ' ₾' : (D.live ? 'К столу · ' : 'Заказать · ') + t.n + ' шт. · ' + tot + ' ₾ с обслуж.';
     go.onclick = function () {
+      // in the evening the guest picks how to pay: the waiter, or a transfer with a screenshot in the bot
+      if (D.live && !go.pay) {
+        var pick = function (p) { if (!p) return; go.pay = p; go.onclick(); };
+        if (tg && tg.showPopup) try { return tg.showPopup({ title: 'Как оплатить?', message: 'Заказ сразу уйдёт на кухню. Итого ' + tot + ' ₾ с обслуживанием.', buttons: [{ id: 'waiter', type: 'default', text: 'Официанту' }, { id: 'transfer', type: 'default', text: 'Переводом' }, { type: 'cancel' }] }, pick); } catch (e) {}
+        return pick(window.confirm('Оплатить переводом? «Отмена»: оплата официанту.') ? 'transfer' : 'waiter');
+      }
+      var pay = go.pay; go.pay = null;
       go.disabled = true; go.textContent = 'Отправляю…';
-      api({ items: cart }).then(function (j) { D = j; cart = {}; view = 'order'; draw(); window.scrollTo(0, 0); })
+      api({ items: cart, pay: pay }).then(function (j) { D = j; cart = {}; if (j.sent) { view = 'menu'; draw(); window.scrollTo(0, 0); alertMsg(pay === 'transfer' ? 'Заказ передан на кухню. Реквизиты для перевода в боте: пришлите туда скриншот.' : 'Заказ передан на кухню, его принесут к столу. Оплата официанту.'); return; } view = 'order'; draw(); window.scrollTo(0, 0); })
         .catch(function (e) { go.disabled = false; drawBar(); alertMsg(e.message); });
     };
   }
@@ -140,9 +149,14 @@ h2{font-size:22px;font-weight:800;margin-bottom:12px;scroll-margin-top:64px}
     var ch = el('div', 'chips');
     if (D.ticket && D.table) ch.appendChild(el('span', 'chip y', 'Стол № ' + D.table));
     if (D.until) ch.appendChild(el('span', 'chip', D.open ? 'Предзаказ до ' + D.until : 'Предзаказ закрыт'));
+    if (D.live && D.ticket) ch.appendChild(el('span', 'chip', 'Заказ к столу · оплата официанту'));
     if (D.open && D.min) ch.appendChild(el('span', 'chip', 'Обязательно · от ' + D.min + ' ₾ за блюда · +' + (D.service || 10) + '% обслуживание'));
     if (ch.children.length) h.appendChild(ch);
     if (!D.ticket && D.open) h.appendChild(el('p', 'note', 'Заказать можно после покупки билета: откройте меню из бота по кнопке под QR-билетом.'));
+    else if (D.live && D.ticket) {
+      h.appendChild(el('p', 'note', 'Встреча идёт: выберите блюда, и заказ сразу уйдёт на кухню. Принесут к столу, оплата официанту, плюс 10% за обслуживание.'));
+      (D.extra || []).forEach(function (o) { h.appendChild(el('p', 'note', '✓ К столу: ' + o.items.map(function (x) { return x[1] + (x[2] > 1 ? ' × ' + x[2] : ''); }).join(', ') + ' · ' + o.total + ' ₾')); });
+    }
     else if (!D.open) h.appendChild(el('p', 'note', 'Предзаказ закрыт в 17:00. На месте заказывайте у официанта.'));
     var m = el('p', 'err'); m.id = 'msg'; h.appendChild(m);
     return h;
@@ -169,7 +183,7 @@ h2{font-size:22px;font-weight:800;margin-bottom:12px;scroll-margin-top:64px}
   }
   function drawMenu() {
     app.appendChild(hero());
-    if (D.order && !canOrder() && D.ticket) { var o = el('button', 'add', 'Мой заказ: ' + D.order.total + ' ₾ →'); o.type = 'button'; o.onclick = function () { view = 'order'; draw(); }; app.appendChild(o); }
+    if (D.order && (!canOrder() || D.live) && D.ticket) { var o = el('button', 'add', 'Мой заказ: ' + D.order.total + ' ₾ →'); o.type = 'button'; o.onclick = function () { view = 'order'; draw(); }; app.appendChild(o); }
     var cats = el('nav', 'cats'), secs = [];
     var all = [{ id: 'sets', title: 'Клубные сеты' }].concat(D.menu.cats);
     all.forEach(function (c, i) {

@@ -4529,6 +4529,24 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   assert.deepEqual([fd.account, fd.sets.geo, fd.confirm], ['GE22BG2222', 65, '@musiclab_cash']);
   assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(G2.id)).params.text, /71\.5 ₾[\s\S]*<code>GE22BG2222<\/code>/);
   assert.equal((await call('POST', '/meet/api/admin', { json: { initData: initData(OWNER) } })).json.restaurant.account, 'GE22BG2222');
+  // in the evening (after 17:00) a guest orders to the table: the kitchen gets it at once, paid to the waiter or by transfer
+  const evNow = await require('../src/db').kvGet('meet:event');
+  require('../src/meetbot').use({ clock: () => evNow.at - 30 * 60e3 });
+  mn = (await call('POST', '/meet/api/menu', { json: { initData: initData(G2) } })).json;
+  assert.deepEqual([mn.open, mn.live], [false, true]);
+  n = tgCalls.length;
+  assert.equal((await call('POST', '/meet/api/menu', { json: { initData: initData(G2), items: { '7455ff': 1 }, pay: 'waiter' } })).status, 400, 'the first order of the evening is from 50 ₾');
+  mn = (await call('POST', '/meet/api/menu', { json: { initData: initData(G2), items: { '7455ff': 2 }, pay: 'waiter' } })).json;
+  assert.equal(mn.sent, true); assert.equal(mn.extra.length, 1);
+  assert.ok(sinceMark(n, 'sendMessage').some((c) => String(c.params.chat_id) === String(KITCHEN.id) && /Order to the table[\s\S]*Pay at the table/.test(c.params.text)));
+  n = tgCalls.length;
+  mn = (await call('POST', '/meet/api/menu', { json: { initData: initData(G2), items: { '7455ff': 1 }, pay: 'transfer' } })).json;
+  assert.equal(mn.extra.length, 2);
+  assert.match(sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(G2.id)).params.text, /Переведите ресторану[\s\S]*GE22BG2222/);
+  n = tgCalls.length;
+  await update(msg(G2, { photo: [{ file_id: 'LIVESHOT' }] }));
+  assert.ok(sinceMark(n, 'sendPhoto').some((c) => c.params.photo === 'LIVESHOT' && /к столу/.test(c.params.caption)));
+  require('../src/meetbot').use({ clock: () => Date.now() });
   // a confirmer of the food payments without a username binds themselves with the bot link
   await update(msg(OWNER, { text: '/meet_cashier' }));
   const cashLink = /start=(meetcash_[a-f0-9]+)/.exec(lastSay().params.text)[1];
