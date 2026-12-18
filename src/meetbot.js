@@ -426,6 +426,15 @@ async function offerFood(chat, ev, r) {
   await say(chat, `🍽 Твоё блюдо уже ждёт!\n\nЗакажи ужин заранее, до 17:00 ${fmt(ev.at, { day: 'numeric', month: 'long' })}: кухня приготовит его к началу, и он будет на твоём столе № ${r.table}, когда ты придёшь. Без очереди и ожидания.\n\nПредзаказ от ${FOOD_MIN} ₾ за блюда, плюс 10% за обслуживание. Еда оплачивается отдельно, ресторану.`, { inline_keyboard: [row, [{ text: (await db.getDoc('meetprofiles', String(chat))) ? '👤 Мой профиль' : '👤 Без еды, создать профиль', web_app: { url: cfg.baseUrl + '/meet/me#profile' } }]] });
 }
 // who confirms the payments for food: the admins and the restaurant's person from kv meet:food
+// The restaurant's requisites came or changed: the guests whose order waits for the payment get them in the bot.
+async function toUnpaid(food) {
+  const ev = await meeting(); if (!ready(ev) || !foodOpen(ev)) return;
+  for (const r of (await regsOf(ev)).filter((x) => x.food && x.food.st === 'pay')) {
+    const o = r.food; const ok = o.service && o.sub >= FOOD_MIN; const row = menuRow('🍽 Открыть меню');
+    if (ok) { await setSt(r.tg, { step: 'foodshot' }); await sayH(r.tg, `🍽 Реквизиты ресторана для вашего предзаказа на <b>${o.total} ₾</b> (стол № ${r.table}). Оплатите до 17:00:\n${foodPayHtml(food)}\n\nПосле перевода пришлите сюда скриншот.`).catch(() => {}); }
+    else await say(r.tg, `🍽 Реквизиты ресторана готовы, можно оплатить предзаказ до 17:00. Предзаказ теперь от ${FOOD_MIN} ₾ за блюда, плюс 10% за обслуживание: откройте меню и оформите заказ заново.`, row ? { inline_keyboard: [row] } : undefined).catch(() => {});
+  }
+}
 async function foodConfirmer(from) { if (await isAdmin(from)) return true; const cs = await db.kvGet('meet:cashier'); if (cs && from && String(cs.id) === String(from.id)) return true; const f = (await db.kvGet('meet:food')) || {}; return !!(f.confirm && from && from.username && f.confirm.toLowerCase() === '@' + from.username.toLowerCase()); }
 async function toFood(fn) {
   const chats = new Set((await adminChats()).map(String)); const f = (await db.kvGet('meet:food')) || {};
@@ -520,7 +529,7 @@ function routes(app, limiter) {
         guests: list.map((r) => ({ tg: r.tg, fio: r.fio || '', phone: r.phone || '', nick: r.nick || '', st: r.st, stText: ST[r.st] || r.st, table: r.table || '', code: r.code || '', at: r.at || 0, by: r.by || '', check: !!r.check, free: !!r.free, unpaid: !!r.unpaid, shot: !!(r.shot && r.shot.photo),
           food: r.food ? { st: r.food.st, total: r.food.total, items: r.food.items.map(([, n, q]) => [n, q]), shot: !!(r.food.shot && r.food.shot.photo), by: r.food.by || '' } : null, profile: profs.has(r.tg) })),
         dishes: Object.entries(dishes).sort((a, b) => b[1] - a[1]),
-        restaurant: { card: fd.card || '', confirm: [fd.confirm, ((await db.kvGet('meet:cashier')) || {}).name].filter(Boolean).join(', '), cashShare: cashShare(), kitchen: kitchen ? kitchen.title || 'подключена' : '' },
+        restaurant: { card: fd.card || '', bank: fd.bank || '', account: fd.account || '', recipient: fd.recipient || '', nick: fd.confirm || '', confirm: [fd.confirm, ((await db.kvGet('meet:cashier')) || {}).name].filter(Boolean).join(', '), cashShare: cashShare(), kitchen: kitchen ? kitchen.title || 'подключена' : '' },
         links: { setup: cfg.baseUrl + '/meet/setup', kit: cfg.baseUrl + '/kit/meet-admin?from=admin', kitBot: `https://t.me/${botName()}?start=kit_meet-admin`, door: cfg.baseUrl + '/meet/door/' + doorKey(), invite: `https://t.me/${botName()}?start=meet` },
       });
     } catch (e) { next(e); }
@@ -630,8 +639,11 @@ function routes(app, limiter) {
       const u = auth.checkInitData(String(body.initData || ''));
       if (!u || !(await isAdmin(u))) return res.status(403).json({ error: 'forbidden' });
       if (!body.fields || typeof body.fields !== 'object') return res.json({ food: (await db.kvGet('meet:food')) || null, sets: SETS });
-      const d = foodOf(body.fields, u.username ? '@' + u.username : [u.first_name, u.last_name].filter(Boolean).join(' '));
+      const old = (await db.kvGet('meet:food')) || {};
+      // the admin page sends only the requisites and the confirmer: the rest of the restaurant's answers stay
+      const d = foodOf(body.merge ? Object.assign({}, old, body.fields) : body.fields, u.username ? '@' + u.username : [u.first_name, u.last_name].filter(Boolean).join(' '));
       await db.kvSet('meet:food', d);
+      if (d.card && d.card !== old.card) await toUnpaid(d).catch((e) => console.warn('[meetbot] unpaid orders not told:', e.message));
       // the owner and the other admins hear of it, the one who filled it in sees it too
       const chats = new Set((await adminChats()).map(String)); chats.add(String(u.id));
       const owner = await auth.ownerId(); if (owner) chats.add(String(owner));

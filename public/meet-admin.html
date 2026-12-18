@@ -41,6 +41,7 @@ h2{font-size:21px;font-weight:800}
 .chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;border:1.5px solid var(--ink);border-radius:99px;background:#fff;padding:6px 12px;font-weight:700;font-size:14px;cursor:pointer}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.fl{display:flex;flex-direction:column;gap:4px;margin:8px 0}
 .search{width:100%;font:16px Onest,system-ui,sans-serif;border:1.5px solid var(--ink);border-radius:99px;padding:10px 16px;background:#fff;outline:none}
 .guests{display:flex;flex-direction:column;gap:8px}
 .g{background:#fff;border:1.5px solid var(--ink);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
@@ -158,6 +159,19 @@ textarea{width:100%;min-height:90px;font:16px/1.4 Onest,system-ui,sans-serif;bor
     fc.appendChild(el('p', 'muted', 'Карта ресторана: ' + (R.card || 'не указана') + ' · подтверждает: ' + (R.confirm || 'админы') + ' · группа кухни: ' + (R.kitchen || 'не подключена (/meet_kitchen в группе)')));
     // a confirmer without a username gets a bot link: they open it once and the food screenshots go to them
     if (R.cashShare) { var cs = el('a', 'btn w', '👤 Отправить ссылку проверяющему оплату еды'); cs.href = R.cashShare; cs.onclick = function (e) { e.preventDefault(); openLink(R.cashShare); }; fc.appendChild(cs); }
+    // the restaurant's requisites, right here: saving them sends them to the guests whose order waits for the payment
+    fc.appendChild(el('h3', '', 'Реквизиты ресторана'));
+    var RF = {}; [['bank', 'Банк', 'TBC Bank'], ['account', 'Номер счёта (IBAN)', 'GE00TB0000000000000000'], ['recipient', 'Получатель', 'Music Lab LLC'], ['nick', 'Ник проверяющего оплату (если есть)', '@nick']].forEach(function (x) {
+      var lb = el('label', 'fl'); lb.appendChild(el('small', 'muted', x[1])); var i = el('input', 'search'); i.placeholder = x[2]; i.value = R[x[0]] || ''; RF[x[0]] = i; lb.appendChild(i); fc.appendChild(lb);
+    });
+    var rs = el('button', 'btn', '💾 Сохранить реквизиты'); rs.type = 'button';
+    rs.onclick = function () {
+      if (!RF.account.value.trim()) { if (tg && tg.showAlert) tg.showAlert('Укажите номер счёта'); return; }
+      rs.disabled = true; rs.textContent = 'Сохраняю…';
+      post('/meet/api/food', { merge: true, fields: { bank: RF.bank.value, account: RF.account.value, recipient: RF.recipient.value, confirm: RF.nick.value } }).then(function () { rs.textContent = '✓ Сохранено'; return load(); })
+        .catch(function (e) { rs.disabled = false; rs.textContent = '💾 Сохранить реквизиты'; if (tg && tg.showAlert) tg.showAlert(e.message); });
+    };
+    fc.appendChild(rs);
     app.appendChild(fc);
     // mailing
     var mc = el('section', 'card'); mc.appendChild(el('h2', '', 'Сообщение всем, кто оплатил'));
