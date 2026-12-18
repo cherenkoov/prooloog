@@ -423,7 +423,7 @@ async function offerProfile(chat) {
 async function offerFood(chat, ev, r) {
   if (!foodOpen(ev) || (r.food && ['review', 'paid'].includes(r.food.st))) return offerProfile(chat);
   const row = menuRow('🍽 Выбрать блюдо'); if (!row) return;
-  await say(chat, `🍽 Твоё блюдо уже ждёт!\n\nЗакажи ужин заранее, до 17:00 ${fmt(ev.at, { day: 'numeric', month: 'long' })}: кухня приготовит его к началу, и он будет на твоём столе № ${r.table}, когда ты придёшь. Без очереди и ожидания.\n\nЕда оплачивается отдельно, ресторану.`, { inline_keyboard: [row, [{ text: '👤 Без еды, создать профиль', web_app: { url: cfg.baseUrl + '/meet/me#profile' } }]] });
+  await say(chat, `🍽 Твоё блюдо уже ждёт!\n\nЗакажи ужин заранее, до 17:00 ${fmt(ev.at, { day: 'numeric', month: 'long' })}: кухня приготовит его к началу, и он будет на твоём столе № ${r.table}, когда ты придёшь. Без очереди и ожидания.\n\nПредзаказ от ${FOOD_MIN} ₾, в счёт входит 10% за обслуживание. Еда оплачивается отдельно, ресторану.`, { inline_keyboard: [row, [{ text: '👤 Без еды, создать профиль', web_app: { url: cfg.baseUrl + '/meet/me#profile' } }]] });
 }
 // who confirms the payments for food: the admins and the restaurant's person from kv meet:food
 async function foodConfirmer(from) { if (await isAdmin(from)) return true; const cs = await db.kvGet('meet:cashier'); if (cs && from && String(cs.id) === String(from.id)) return true; const f = (await db.kvGet('meet:food')) || {}; return !!(f.confirm && from && from.username && f.confirm.toLowerCase() === '@' + from.username.toLowerCase()); }
