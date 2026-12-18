@@ -123,10 +123,10 @@ h2{font-size:22px;font-weight:800;margin-bottom:12px;scroll-margin-top:64px}
   function drawBar() {
     if (view === 'order') { bar.hidden = false; go.disabled = false; go.textContent = '↩ Вернуться в бот'; go.onclick = function () { if (tg && tg.close) tg.close(); else if (D.bot) location.href = 'https://t.me/' + D.bot + '?start=meet'; }; return; }
     if (!canOrder()) { bar.hidden = !(D.order); go.textContent = 'Мой заказ'; go.onclick = function () { view = 'order'; draw(); }; return; }
-    // the bill counts 10% for the service; the pre-order starts from 50 ₾ with it
+    // the bill adds 10% for the service; the pre-order starts from 50 ₾ of dishes
     var t = sum(), min = D.min || 0, rate = (D.service || 10) / 100, tot = Math.round(t.s * (1 + rate) * 100) / 100;
-    bar.hidden = !t.n; go.disabled = tot < min;
-    go.textContent = tot < min ? 'Предзаказ от ' + min + ' ₾ · ещё ' + Math.round((min - tot) * 100) / 100 + ' ₾' : 'Заказать · ' + t.n + ' шт. · ' + tot + ' ₾ с обслуж.';
+    bar.hidden = !t.n; go.disabled = t.s < min;
+    go.textContent = t.s < min ? 'Предзаказ от ' + min + ' ₾ · ещё ' + (min - t.s) + ' ₾' : 'Заказать · ' + t.n + ' шт. · ' + tot + ' ₾ с обслуж.';
     go.onclick = function () {
       go.disabled = true; go.textContent = 'Отправляю…';
       api({ items: cart }).then(function (j) { D = j; cart = {}; view = 'order'; draw(); window.scrollTo(0, 0); })
@@ -140,7 +140,7 @@ h2{font-size:22px;font-weight:800;margin-bottom:12px;scroll-margin-top:64px}
     var ch = el('div', 'chips');
     if (D.ticket && D.table) ch.appendChild(el('span', 'chip y', 'Стол № ' + D.table));
     if (D.until) ch.appendChild(el('span', 'chip', D.open ? 'Предзаказ до ' + D.until : 'Предзаказ закрыт'));
-    if (D.open && D.min) ch.appendChild(el('span', 'chip', 'От ' + D.min + ' ₾ · +' + (D.service || 10) + '% обслуживание'));
+    if (D.open && D.min) ch.appendChild(el('span', 'chip', 'От ' + D.min + ' ₾ за блюда · +' + (D.service || 10) + '% обслуживание'));
     if (ch.children.length) h.appendChild(ch);
     if (!D.ticket && D.open) h.appendChild(el('p', 'note', 'Заказать можно после покупки билета: откройте меню из бота по кнопке под QR-билетом.'));
     else if (!D.open) h.appendChild(el('p', 'note', 'Предзаказ закрыт в 17:00. На месте заказывайте у официанта.'));

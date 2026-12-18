@@ -4516,6 +4516,11 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   assert.equal((await call('POST', '/meet/api/admin/act', { json: { initData: initData(OWNER), act: 'ticket', tg: G2.id, ok: true } })).json.done, false, 'decided once');
   n = tgCalls.length;
   assert.match((await call('POST', '/meet/api/admin/act', { json: { initData: initData(OWNER), act: 'send', text: 'Начинаем!' } })).json.text, /Отправлено 2 из 2/);
+  // an admin deletes a (test) food order; a paid one is cancelled in the kitchen
+  n = tgCalls.length;
+  assert.equal((await call('POST', '/meet/api/admin/act', { json: { initData: initData(OWNER), act: 'foodDel', tg: GUEST.id } })).json.done, true);
+  assert.ok(sinceMark(n, 'sendMessage').some((c) => String(c.params.chat_id) === String(KITCHEN.id) && /Order cancelled/.test(c.params.text)));
+  assert.equal((await call('POST', '/meet/api/admin', { json: { initData: initData(OWNER) } })).json.guests.find((g) => g.tg === String(GUEST.id)).food, null);
   // a confirmer of the food payments without a username binds themselves with the bot link
   await update(msg(OWNER, { text: '/meet_cashier' }));
   const cashLink = /start=(meetcash_[a-f0-9]+)/.exec(lastSay().params.text)[1];
