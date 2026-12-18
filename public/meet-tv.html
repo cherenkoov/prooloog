@@ -34,6 +34,8 @@ html,body{margin:0;height:100%;background:#0b111c;overflow:hidden;cursor:none}
   // the motion repeats exactly every 20 seconds (every speed is a whole number of turns), so a recording loops without a seam
   // the waves: each point of the picture is read from a slightly shifted place; the shift grows from zero
   // around the emblem and the name to its full size at the edges, so only the silk lines move
+  // for now the TVs show the still picture; the animation turns on with ?anim (and ?frames for recording)
+  if (!/[?&](anim|frames)\b/.test(location.search)) return;
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   var pic = document.getElementById('pic'), cv = document.getElementById('wave');
   var gl = cv.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: /[?&]frames\b/.test(location.search) }) || cv.getContext('experimental-webgl');
