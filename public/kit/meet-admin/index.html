@@ -60,6 +60,7 @@ body.paged .wrap>.on{display:block}
 .dots i.on{width:22px;background:var(--ink)}
 .nav{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 35%);display:flex;flex-direction:column;gap:10px}
 .nav div{display:flex;gap:10px;max-width:688px;margin:0 auto;width:100%}
+.toadmin{align-self:flex-start;display:inline-block;margin:0 0 10px;font:700 15px Onest,sans-serif;color:var(--ink);text-decoration:none;border:1.5px solid var(--ink);border-radius:99px;padding:6px 14px;background:var(--card)}
 .nav button{flex:1;border:1.5px solid var(--ink);border-radius:99px;font:700 16px Onest,sans-serif;padding:14px;cursor:pointer;background:var(--card);color:var(--ink)}
 .nav button.fw{background:var(--ink);color:var(--bg)}
 .nav button[hidden]{display:none}
@@ -71,7 +72,7 @@ body.paged .wrap>.on{display:block}
 <header class="hero">
   <small>Business Club · Батуми</small>
   <h1>Бот встреч: инструкция администратора</h1>
-  <p>Гости регистрируются через бота и платят за билет переводом на карту клуба. Администратор подтверждает оплаты и проверяет билеты на входе. Всё делается командами боту, отдельное приложение не нужно.</p>
+  <p>Гости регистрируются через бота и платят за билет переводом на карту клуба. Администратор подтверждает оплаты и проверяет билеты на входе. Всё делается командами боту или в админке приложения (команда /meet_app).</p>
 </header>
 
 <section class="card">
@@ -196,10 +197,14 @@ body.paged .wrap>.on{display:block}
     [].forEach.call(dots.children, function (d, i) { d.classList.toggle('on', i === at); });
     bk.hidden = at === 0; fw.hidden = at === pages.length - 1;
     window.scrollTo(0, 0);
-    if (tg && tg.BackButton) { try { at ? tg.BackButton.show() : tg.BackButton.hide(); } catch (e) {} }
+    if (tg && tg.BackButton) { try { at || fromAdmin ? tg.BackButton.show() : tg.BackButton.hide(); } catch (e) {} }
   }
   bk.onclick = function () { go(at - 1); }; fw.onclick = function () { go(at + 1); };
-  if (tg && tg.BackButton) { try { tg.BackButton.onClick(function () { go(at - 1); }); } catch (e) {} }
+  // opened from the admin page (/meet/admin): back from the first screen returns there
+  var fromAdmin = /[?&]from=admin\b/.test(location.search);
+  function toAdmin() { if (document.referrer && document.referrer.indexOf(location.origin + '/meet/admin') === 0) history.back(); else location.href = '/meet/admin'; }
+  if (fromAdmin) { var ba = document.createElement('a'); ba.href = '/meet/admin'; ba.textContent = '← Админка'; ba.className = 'toadmin'; ba.onclick = function (e) { e.preventDefault(); toAdmin(); }; wrap.insertBefore(ba, wrap.firstChild); }
+  if (tg && tg.BackButton) { try { tg.BackButton.onClick(function () { if (at === 0 && fromAdmin) toAdmin(); else go(at - 1); }); } catch (e) {} }
   go(0);
 
   // the restaurant's answers: loaded and saved for an admin of meetings, inside Telegram

@@ -515,7 +515,7 @@ function routes(app, limiter) {
           food: r.food ? { st: r.food.st, total: r.food.total, items: r.food.items.map(([, n, q]) => [n, q]), shot: !!(r.food.shot && r.food.shot.photo), by: r.food.by || '' } : null, profile: profs.has(r.tg) })),
         dishes: Object.entries(dishes).sort((a, b) => b[1] - a[1]),
         restaurant: { card: fd.card || '', confirm: fd.confirm || '', kitchen: kitchen ? kitchen.title || 'подключена' : '' },
-        links: { setup: cfg.baseUrl + '/meet/setup', kit: `https://t.me/${botName()}?start=kit_meet-admin`, door: cfg.baseUrl + '/meet/door/' + doorKey(), invite: `https://t.me/${botName()}?start=meet` },
+        links: { setup: cfg.baseUrl + '/meet/setup', kit: cfg.baseUrl + '/kit/meet-admin?from=admin', kitBot: `https://t.me/${botName()}?start=kit_meet-admin`, door: cfg.baseUrl + '/meet/door/' + doorKey(), invite: `https://t.me/${botName()}?start=meet` },
       });
     } catch (e) { next(e); }
   });

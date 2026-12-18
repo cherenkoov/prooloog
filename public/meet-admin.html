@@ -128,7 +128,8 @@ textarea{width:100%;min-height:90px;font:16px/1.4 Onest,system-ui,sans-serif;bor
     var y = window.scrollY; app.innerHTML = '';
     var h = el('header', 'hero'); h.appendChild(el('small', '', 'Business Club · админка'));
     if (!D.event) { h.appendChild(el('h1', '', 'Встреча не настроена')); var s0 = el('a', 'btn', '📝 Анкета встречи'); s0.href = D.setup; h.appendChild(s0); app.appendChild(h); return; }
-    h.appendChild(el('h1', '', D.event.title)); h.appendChild(el('p', 'muted', D.event.when)); app.appendChild(h);
+    h.appendChild(el('h1', '', D.event.title)); h.appendChild(el('p', 'muted', D.event.when));
+    var ki = el('a', 'btn w', '📘 Инструкция'); ki.href = D.links.kit; h.appendChild(ki); app.appendChild(h);
     var S = D.stats, t = el('div', 'tiles');
     t.appendChild(tile(S.paid + '/' + D.event.seats, 'оплатили билет', 'y')); t.appendChild(tile(S.sum + ' ₾', 'за билеты'));
     t.appendChild(tile(S.came, 'пришли')); t.appendChild(tile(S.review + S.foodReview, 'ждут проверки', S.review + S.foodReview ? 'bl' : ''));
@@ -161,7 +162,7 @@ textarea{width:100%;min-height:90px;font:16px/1.4 Onest,system-ui,sans-serif;bor
     mc.appendChild(ta); mc.appendChild(sb); app.appendChild(mc);
     // links
     var lc = el('section', 'card'); lc.appendChild(el('h2', '', 'Настройки и ссылки')); var ll = el('div', 'links');
-    [['📝 Анкета встречи', D.links.setup, true], ['🚪 Вход: открыть на телефоне у двери', D.links.door], ['📘 Инструкция администратора', D.links.kit], ['🔗 Ссылка для анонса: ' + D.links.invite.replace('https://', ''), D.links.invite]].forEach(function (x) {
+    [['📝 Анкета встречи', D.links.setup, true], ['🚪 Вход: открыть на телефоне у двери', D.links.door], ['📘 Инструкция администратора', D.links.kit, true], ['🔗 Ссылка для анонса: ' + D.links.invite.replace('https://', ''), D.links.invite]].forEach(function (x) {
       var a = el('a', 'btn w', x[0]); a.href = x[1]; if (!x[2]) a.onclick = function (e) { e.preventDefault(); openLink(x[1]); }; ll.appendChild(a);
     });
     lc.appendChild(ll); app.appendChild(lc);
