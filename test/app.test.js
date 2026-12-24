@@ -198,6 +198,9 @@ test('page, health and the webhook lock', async () => {
   const meetup = await call('GET', '/demo/meetup');
   assert.equal(meetup.status, 200);
   assert.match(meetup.text, /Business Club: прототип встреч и заказа еды/);
+  const musiclab = await call('GET', '/demo/musiclab');
+  assert.equal(musiclab.status, 200);
+  assert.match(musiclab.text, /Онлайн-заказ для Music Lab/);
   assert.equal((await call('GET', '/demo/nothing-here')).status, 404);
   assert.equal((await call('GET', '/demo/..%2Fserver')).status, 404);
   const p = await call('GET', '/');
