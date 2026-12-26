@@ -118,6 +118,8 @@ function build() {
     res.setHeader('Cache-Control', 'no-cache');
     res.sendFile(path.join(PUBLIC, 'demo', name + '.html'), (e) => { if (e) next(); });
   });
+  // the photos of the demo pages
+  app.use('/demo/img', express.static(path.join(PUBLIC, 'demo', 'img'), { maxAge: '7d', index: false }));
   // A kit a team publishes from: a page with texts to copy, files to download and a plan the team marks (src/kit.js).
   kit.routes(app, limiter);
   // the club meetup: the QR ticket a guest shows and the door that checks it in (src/meetbot.js)

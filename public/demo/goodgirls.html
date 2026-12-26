@@ -23,7 +23,7 @@ html,body{margin:0}
 body{background:var(--blush);color:var(--wine);font:400 16px/1.5 var(--body)}
 h1,h2,h3,p{margin:0}
 h1,h2,h3{font-family:var(--display);line-height:1.1;text-wrap:balance}
-button,input,select{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--wine);outline-offset:2px}
 [hidden]{display:none!important}
@@ -44,29 +44,50 @@ button{cursor:pointer}
 .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:500;white-space:nowrap;background:var(--petal)}
 .pill.ok{background:var(--ok-bg);color:var(--ok)}.pill.warn{background:var(--warn-bg);color:var(--warn)}.pill.bad{background:var(--bad-bg);color:var(--bad)}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500;min-width:0}
-input,select{border:1.5px solid var(--candy);border-radius:10px;background:#fff;padding:9px 11px;font-size:16px;width:100%;min-height:42px}
+input,select,textarea{border:1.5px solid var(--candy);border-radius:10px;background:#fff;padding:9px 11px;font-size:16px;width:100%;min-height:42px}
+/* our own arrow: it stands as far from the right edge as the text from the left one */
+select{--p:15px;-webkit-appearance:none;appearance:none;padding-left:var(--p);padding-right:calc(var(--p) + 20px);text-overflow:ellipsis;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235c1030' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right var(--p) center/12px 8px no-repeat}
+textarea{line-height:1.45;resize:vertical}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
 dialog{border:0;border-radius:22px;padding:0;color:var(--wine);background:var(--cream);width:min(640px,calc(100vw - 20px));max-height:calc(100dvh - 32px)}
 dialog::backdrop{background:rgba(92,16,48,.5)}
 .dlg{padding:22px;display:flex;flex-direction:column;gap:14px}
 .dlg h2{font-size:26px;padding-right:44px}
 .x{position:absolute;right:14px;top:14px;border:0;background:var(--petal);border-radius:50%;width:40px;height:40px;font-size:17px}
-#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--wine);color:#fff;border-radius:14px;padding:12px 18px;max-width:min(420px,calc(100vw - 32px));z-index:50;font-size:15px}
+#toast{position:fixed;width:max-content;left:50%;bottom:calc(116px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--wine);color:#fff;border-radius:14px;padding:12px 18px;max-width:min(420px,calc(100vw - 32px));z-index:50;font-size:15px}
 
 /* ---- the app ---- */
-.app{max-width:560px;margin:0 auto;padding:18px 16px calc(100px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:20px}
+.app{max-width:560px;margin:0 auto;padding:18px 16px calc(124px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:20px}
 .demo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:14px}
 .demo a{color:var(--rasp);font-weight:600}
 .app h1{font-size:34px;font-weight:700;color:var(--rasp)}
 .script{font:400 25px/1.15 var(--script);color:var(--rasp)}
-.hero{position:relative;background:var(--candy);border-radius:26px;padding:24px 22px 26px;overflow:hidden;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.hero{position:relative;background:var(--candy);border-radius:26px 26px 0 0;padding:24px 22px 26px;overflow:hidden;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
 .hero:after{content:"";position:absolute;right:-60px;top:-34px;width:150px;height:92px;transform:rotate(24deg);background:repeating-linear-gradient(90deg,#fff 0 11px,var(--petal) 11px 22px);border-radius:8px}
 .hero>*{position:relative;z-index:1}
 .hero h1{color:var(--wine);font-size:36px}
-.torn{background:var(--cream);color:var(--wine);padding:9px 16px;transform:rotate(-2deg);font:600 18px/1.25 var(--display);clip-path:polygon(0 8%,6% 0,17% 7%,31% 1%,46% 8%,61% 0,77% 6%,90% 1%,100% 9%,98% 48%,100% 92%,88% 100%,72% 94%,57% 100%,41% 93%,26% 100%,11% 94%,1% 100%,2% 52%)}
-.dirs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.dir{border:0;text-align:left;background:var(--white);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.hero .girls{align-self:center;width:min(100%,430px);height:290px;object-fit:cover;object-position:50% 0;margin:0 0 -26px}
+.hero .rp{z-index:2;position:absolute;height:30px;--a:var(--cream);--b:var(--cream)}
+.torn{background:var(--cream);color:var(--wine);padding:9px 16px;transform:rotate(-2deg);font:600 18px/1.25 var(--display)}
+/* torn paper: the edges (--up, --up2, --down, --right) are drawn by tear() below, a new one for every card */
+:root{--shc:rgba(176,38,94,.34);--sh:4px 4px 0 var(--shc)}
+.rp{position:absolute;inset:auto 0 -1px;height:24px;z-index:2;pointer-events:none}
+.rp:before,.rp:after{inset:6px 0 0;background:var(--b,var(--white));-webkit-mask-image:var(--up2),linear-gradient(#000 0 0);mask-image:var(--up2),linear-gradient(#000 0 0)}
+.rp:after{inset:6px 0 0;background:var(--b,var(--white));-webkit-mask-position:-170px 0,0 17px;mask-position:-170px 0,0 17px}
+.rip,.hero{padding-bottom:32px;border-radius:22px 22px 0 0;-webkit-mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 17px) no-repeat,var(--down) 0 100%/640px 18px repeat-x;mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 17px) no-repeat,var(--down) 0 100%/640px 18px repeat-x}
+/* hard cartoon shadows; a torn shape gets its shadow from a filter, which has to sit outside the mask */
+.app .box:not(.rip),.dir,.tr,.ic>div,.tk>div,.ab{box-shadow:var(--sh)}
+.sd,.price{filter:drop-shadow(4px 4px 0 var(--shc))}
+button.dir,button.tr{transition:transform .12s,box-shadow .12s}
+button.dir:hover,button.tr:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--shc)}
+button.dir:active,button.tr:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--shc)}
+.dirs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.dir{border:0;text-align:left;background:var(--white);border-radius:18px;padding:0 0 14px;overflow:hidden;display:flex;flex-direction:column;gap:4px;min-width:0}
 .dir:hover{background:var(--cream)}
+.dir .ph{position:relative;display:block;margin-bottom:4px}
+.dir img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--petal)}
+.dir:hover .rp{--b:var(--cream)}
+.dir b,.dir span{padding:0 14px}
 .dir b{font:700 19px/1.1 var(--display);color:var(--rasp);overflow-wrap:anywhere}
 .days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
 .days button{border:0;border-radius:14px;background:var(--white);padding:8px 0;display:flex;flex-direction:column;align-items:center;font-size:13px;min-width:0}
@@ -88,13 +109,72 @@ dialog::backdrop{background:rgba(92,16,48,.5)}
 .dots{display:flex;flex-wrap:wrap;gap:6px}
 .dots i{width:24px;height:22px;background:var(--petal);clip-path:path("M12 21C5 15 1 11 1 6.500 1 3 3.500 1 6.500 1 9 1 11 2.500 12 4.500 13 2.500 15 1 17.500 1 20.500 1 23 3 23 6.500 23 11 19 15 12 21Z")}
 .dots i.on{background:var(--rasp)}
-.tabs{position:fixed;inset:auto 0 0 0;background:var(--cream);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:10}
-.tabs div{max-width:560px;margin:0 auto;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
-.tabs button{border:0;background:none;border-radius:14px;padding:10px 2px;font:600 14.5px/1.2 var(--display);min-height:46px}
-.tabs button[aria-current=page]{background:var(--petal);color:var(--rasp)}
-.tabs em{font-style:normal;background:var(--rasp);color:#fff;border-radius:9px;padding:0 6px;font-size:12px;margin-left:3px}
+.tabs{position:fixed;inset:auto 0 0 0;padding:26px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:10}
+.tabs:before{content:"";position:absolute;inset:0;background:var(--candy);-webkit-mask:var(--up) 0 0/640px 18px repeat-x,linear-gradient(#000 0 0) 0 17px/100% 100% no-repeat;mask:var(--up) 0 0/640px 18px repeat-x,linear-gradient(#000 0 0) 0 17px/100% 100% no-repeat}
+.tabs div{position:relative;max-width:560px;margin:0 auto;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+.tabs button{border:0;background:none;padding:0 0 4px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;font:600 clamp(11px,3.2vw,14px)/1.2 var(--display);min-width:0;white-space:nowrap}
+.tabs i{position:relative;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--cream);box-shadow:3px 3px 0 rgba(92,16,48,.35);transform:rotate(-7deg);transition:transform .12s}
+.tabs button:nth-child(even) i{transform:rotate(6deg)}
+.tabs button:active i{transform:translate(2px,2px)}
+.tabs button[aria-current=page] i{background:var(--rasp);color:#fff;width:58px;height:58px;margin-top:-24px;border:4px solid var(--cream)}
+.tabs svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs em{position:absolute;right:-5px;top:-5px;min-width:20px;font-style:normal;text-align:center;background:var(--wine);color:#fff;border-radius:10px;padding:0 5px;font-size:12px;line-height:20px}
 .msg{background:var(--white);border-radius:16px 16px 16px 4px;padding:11px 14px;font-size:15px;max-width:92%}
 .msg time{display:block;font-size:12.5px;color:var(--mute);margin-top:3px}
+.x{z-index:2}
+.dp{position:relative;margin:-22px -22px -8px;height:clamp(260px,52vw,340px);overflow:hidden;background:#3d0a24;isolation:isolate}
+/* the photo in layers: sharp, its blurred copy under the text only, pink duotone, shade, film grain, sparks, a torn paper edge */
+.dp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 12%;filter:grayscale(1) brightness(var(--br)) contrast(1.12);animation:zoom 16s ease-in-out infinite alternate}
+.dp img+img{filter:grayscale(1) brightness(var(--br)) contrast(1.12) blur(5px);-webkit-mask-image:linear-gradient(transparent 38%,#000 72%);mask-image:linear-gradient(transparent 38%,#000 72%)}
+.dp>i{position:absolute;inset:0;pointer-events:none}
+.dp .d1{background:#ffa1c6;mix-blend-mode:multiply}
+.dp .d2{background:#470a28;mix-blend-mode:lighten}
+.dp .sh{background:linear-gradient(transparent 35%,rgba(70,8,36,.82) 88%)}
+.dp .gr{opacity:.38;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+.dp .st{inset:auto;width:var(--w);height:var(--w);left:var(--x);top:var(--y);background:#fff;clip-path:polygon(50% 0,57% 43%,100% 50%,57% 57%,50% 100%,43% 57%,0 50%,43% 43%);animation:spark 3.4s ease-in-out var(--t) infinite}
+.dp .rp{inset:auto 0 -1px;height:28px;--b:var(--cream)}
+.dp div{position:absolute;z-index:1;left:22px;right:22px;bottom:42px;color:#fff}
+.dp h2{font-size:clamp(42px,9vw,58px);line-height:1;padding:0;margin-bottom:8px;overflow-wrap:anywhere}
+.dp p{font-size:clamp(18px,3.4vw,22px);line-height:1.3;text-wrap:balance}
+.dp small{display:block;margin-top:6px;font-size:13px;opacity:.85}
+@keyframes zoom{from{transform:scale(1.03)}to{transform:scale(1.17)}}
+@keyframes spark{0%,100%{transform:scale(.35) rotate(0);opacity:.15}50%{transform:scale(1) rotate(20deg);opacity:1}}
+@media(prefers-reduced-motion:reduce){.dp img,.dp .st{animation:none}}
+.ic{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:15px}
+.ic>div{background:var(--white);border-radius:16px;padding:13px 15px}
+.ic h3{font-size:16px;font-weight:600;color:var(--rasp);margin-bottom:6px}
+.ppl{display:flex;flex-wrap:wrap;gap:6px 14px}
+.ppl span{display:flex;align-items:center;gap:7px}
+.ppl i{width:30px;height:30px;border-radius:50%;background:var(--petal);color:var(--rasp);display:grid;place-items:center;font:700 15px/1 var(--display)}
+.trs{display:grid;gap:17px}
+.tr{border:0;width:100%;text-align:left;background:var(--white);border-radius:22px;padding:0;overflow:hidden;display:grid;grid-template-columns:124px 1fr;gap:14px;min-height:136px}
+.tr:hover{background:var(--cream)}
+.tr>i{position:relative;overflow:hidden}
+.tr>i:before,.tr img{-webkit-mask:linear-gradient(#000 0 0) 0 0/calc(100% - 17px) 100% no-repeat,var(--right) 100% 0/18px 300px repeat-y;mask:linear-gradient(#000 0 0) 0 0/calc(100% - 17px) 100% no-repeat,var(--right) 100% 0/18px 300px repeat-y}
+.tr>i:before{content:"";position:absolute;inset:0;background:var(--candy)}
+.tr img{--right:var(--right2);position:absolute;inset:0 auto 0 0;width:calc(100% - 7px);height:100%;object-fit:cover}
+.tr b{font:700 23px/1.1 var(--display);color:var(--rasp)}
+.tr div{padding:16px 14px 16px 0;justify-content:center;display:flex;flex-direction:column;gap:5px;min-width:0}
+.dlg .days button,.dlg .slot{background:var(--white)}
+.dlg .days button[aria-pressed=true],.dlg .slot[aria-pressed=true]{background:var(--rasp);color:#fff}
+.dlg .days button[disabled]{background:transparent;color:var(--mute);cursor:default}
+.slot{border:0;border-radius:14px;padding:11px 0;min-height:46px;font:700 18px/1.2 var(--display)}
+.sl{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:0;border-radius:999px;background:var(--white);padding:9px 15px;min-height:42px;font:600 15px/1.2 var(--display)}
+.chips button[aria-pressed=true]{background:var(--rasp);color:#fff}
+.ppl button{border:0;background:none;padding:4px 0;display:flex;align-items:center;gap:7px;text-decoration:underline;text-decoration-color:var(--candy);text-underline-offset:3px}
+.ab{background:var(--white);border-radius:18px;padding:16px}
+.ab h3{color:var(--rasp);margin-bottom:6px}
+.ab p{font-size:17px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
+.wrk{display:grid;grid-template-columns:28px 1fr 1fr;gap:8px;align-items:center}
+.wrk select{--p:10px;padding-right:26px}
+.tk{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:14px}
+@media(min-width:620px){.tk{grid-template-columns:repeat(3,1fr)}}
+.tk>div{background:var(--white);border-radius:16px;padding:13px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.tk time{font:700 26px/1 var(--display);color:var(--rasp)}
+.tk .btn,.tk .pill{margin-top:auto;align-self:stretch;text-align:center}
+.tk .muted{margin-bottom:8px}
 .slots{display:flex;flex-wrap:wrap;gap:8px}
 
 /* ---- the admin ---- */
@@ -115,6 +195,7 @@ dialog::backdrop{background:rgba(92,16,48,.5)}
 .main .btn{border-radius:10px;padding:8px 14px;min-height:38px;font-size:15px}
 .main .btn.s,.adm-d .btn.s{padding:4px 11px;min-height:32px;font-size:14px}
 .main input,.main select{font-size:14.5px;min-height:38px;padding:6px 10px;border-width:1px;border-color:var(--line)}
+.main select{--p:10px;padding-right:30px}
 .main .seg{border:1px solid var(--line);border-radius:11px}.main .seg button{border-radius:8px;padding:5px 12px;min-height:30px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));background:#fff;border:1px solid var(--line);border-radius:14px}
 .kpi{padding:14px 18px;border-right:1px solid var(--line)}.kpi:last-child{border:0}
@@ -208,6 +289,11 @@ const DIRS = {
   'Pilates': ['Осанка, глубокие мышцы и здоровая спина', 'Носочки и бутылка воды'],
   'Акробатика': ['Мостики, стойки и перевороты с нуля', 'Удобная одежда без молний'],
 };
+// Photos come from the studio's Instagram; there is none of acrobatics, so a stretching class stands in for it.
+const PIC = { 'Pole sport': 'pole', 'Exotic pole': 'exotic', 'High heels': 'heels', 'Strip': 'strip', 'Jazz-funk': 'jazz', 'Hip-hop': 'hiphop', 'Latina solo': 'latina', 'Twerk': 'twerk', 'Vogue': 'vogue', 'Waacking': 'waacking', 'Contemporary': 'contemporary', 'Stretching': 'stretching', 'Pilates': 'pilates', 'Акробатика': 'acro' };
+// how much lighter each photo gets before the duotone: they were shot in very different light
+const LIGHT = { pole: 1.34, exotic: 2.6, heels: 1.01, strip: 1.49, jazz: 1.0, hiphop: 1.73, latina: 1.24, twerk: 1.19, vogue: 1.5, waacking: 1.87, contemporary: 2.22, stretching: 1.0, pilates: 1.0, acro: 1.0 };
+const pic = (d) => '/demo/img/goodgirls/' + PIC[d] + '.jpg';
 const HALL = { 1: ['Зал 1', 'танцевальный'], 2: ['Зал 2', 'с пилонами'] };
 const ITEMS = {
   p4: { t: '4 занятия', price: 130, n: 4, days: 28, g: 'pass' }, p8: { t: '8 занятий', price: 210, n: 8, days: 28, g: 'pass' },
@@ -232,6 +318,26 @@ const PLAN = `1 1 12 Jazz-funk|нач|so;1 1 16 High heels|нач|vi;1 1 17 Jazz
 2 6 11 Pole sport||ev;2 6 12 Stretching||ev;2 6 13 Exotic pole|base|ri`;
 const LEVEL = { 'нач': 'для начинающих', 'нуля': 'с нуля', base: 'base', '': 'все уровни' };
 const TEAM = { vi: 'Вика', le: 'Лера', so: 'Соня', ri: 'Рита', yu: 'Юна', ir: 'Ира', ol: 'Оля', zo: 'Зоя', ma: 'Майя', ka: 'Камила', po: 'Полина', ev: 'Ева', mi: 'Мила', ne: 'Нелли', di: 'Диана', ya: 'Яна', ta: 'Тая' };
+// invented, like the teachers themselves
+const ABOUT = {
+  vi: 'Танцую с шести лет, на каблуках уже восемь. Люблю, когда на первом занятии говорят «я так не смогу», а через месяц снимают видео в зеркале. Объясняю медленно, повторяем столько, сколько нужно.',
+  le: 'Пришла в джаз-фанк из гимнастики, поэтому много внимания уделяю растяжке и линиям. На персональном разберём связку по счёту или спокойно поработаем над шпагатом.',
+  so: 'Моё направление там, где громкий бас. Ставлю базу хип-хопа: кач, ритм, свободные плечи. Если стесняешься танцевать в группе, начни со мной один на один.',
+  ri: 'Учу двигаться плавно и не торопиться. На занятиях мягкий свет, спокойная музыка и никаких оценок. Помогу собрать свой номер для сцены или для себя.',
+  yu: 'Vogue и waacking для меня про характер. Работаем над руками, позами и музыкальностью. Могу подготовить к баттлу или к первому выходу на вечеринку.',
+  ir: 'Веду пилатес для тех, кто много сидит, и для тех, кто много танцует. Сначала смотрю, как ты двигаешься, потом подбираю упражнения. Если есть травма, напиши о ней заранее.',
+  ol: 'Каблуки начала носить ради танцев, а не наоборот. Поставлю походку, баланс и уверенные повороты. Для первого занятия хватит устойчивой пары и наколенников.',
+  zo: 'Twerk люблю за честность: либо работаешь, либо нет. Разбираю технику по мышцам, чтобы поясница не болела. Смеёмся много, устаём ещё больше.',
+  ma: 'Contemporary учит слышать своё тело. Много импровизации, работы с полом и дыханием. Подойдёт, даже если ты никогда не танцевала.',
+  ka: 'Латина соло, партнёр не нужен. Поставим шаг, бёдра и руки, а потом добавим скорость. Ко мне часто приходят перед свадьбой или отпуском.',
+  po: 'Днём пилон, вечером каблуки. Помогу выучить первый подъём и перестать бояться высоты. Страхую на каждом новом трюке.',
+  ev: 'На пилоне десять лет. Собираю программу под твою цель: первый трюк, силу или гибкость. Растяжку включаю в каждое занятие.',
+  mi: 'Начинала с акробатики, теперь соединяю её с танцем. Научу стойкам и переворотам с нуля, на матах и со страховкой.',
+  ne: 'Exotic веду с нуля. Начинаем с пола и скольжений, к трюкам переходим, когда тело готово. Каблуки на первое занятие не обязательны.',
+  di: 'Люблю медленную музыку и длинные линии. На персональном ставлю пластику и помогаю собрать связку под твой трек.',
+  ya: 'Pole sport для меня про силу и точность. Веду дневник прогресса каждой ученицы, чтобы было видно, как далеко ты ушла за месяц.',
+  ta: 'Сама пришла на пилон в тридцать и помню, как страшно в первый раз. Поэтому начинаем с простого и радуемся каждому сантиметру от пола.',
+};
 const EXP = ['Аренда помещения', 'Коммунальные', 'Администраторы', 'Реклама', 'Расходники и кофе', 'Сервисы и связь', 'Ремонт и оборудование', 'Прочее'];
 const ACC = { cash: 'Касса', bank: 'Банк' };
 const SRC = ['Instagram', 'Подруга', 'Telegram', 'Google Maps', 'Реклама'];
@@ -244,7 +350,9 @@ function seed() {
   const groups = PLAN.split(/[;\n]/).map((l, i) => { const m = /^(\d) (\d) (\d+) (.+?)\|(.*?)\|(\w+)$/.exec(l); return { id: 'g' + (i + 1), hall: +m[1], dow: +m[2], h: +m[3], dir: m[4], lvl: m[5], t: m[6], cap: +m[1] === 2 && m[4] !== 'Stretching' ? 8 : 14 }; });
   const st = { now, groups, teachers: {}, students: [], passes: [], bk: [], inv: [], tx: [], leads: [], extra: [], off: {}, sub: {}, msgs: {}, payroll: {}, items: {}, open: { cash: 2400, bank: 9800 }, seq: 1000, invNo: 0 };
   for (const k in ITEMS) st.items[k] = { ...ITEMS[k] };
-  for (const k in TEAM) st.teachers[k] = { id: k, name: TEAM[k], pct: 40, ind: 50, tg: '@' + k + '_demo', on: true };
+  for (const k in TEAM) st.teachers[k] = { id: k, name: TEAM[k], pct: 40, ind: 50, tg: '@' + k + '_demo', on: true, about: ABOUT[k] };
+  // the hours a teacher gives to private lessons: around their own classes, plus some daytime
+  for (const k in TEAM) { const w = st.teachers[k].work = {}; for (const g of groups) if (g.t === k) { const x = w[g.dow] = w[g.dow] || [22, 9]; x[0] = Math.max(9, Math.min(x[0], g.h - 3)); x[1] = Math.min(22, Math.max(x[1], g.h + 2)); } for (let i = 2; Object.keys(w).length < 3; i++) if (!w[i]) w[i] = [12, 17]; }
   const F = ['Анна', 'Мария', 'Нино', 'Дарья', 'Елена', 'Тамара', 'Софья', 'Ксения', 'Мариам', 'Ольга', 'Юлия', 'Алиса', 'Вера', 'Лика', 'Полина', 'Кети', 'Яна', 'Ника', 'Инна', 'Саломе', 'Ева', 'Рената', 'Милана', 'Тая'];
   const L = 'АБВГДЕЖЗИКЛМНОПРСТУФХЧШ';
   const nm = () => pick(F) + ' ' + pick(L) + '.';
@@ -307,7 +415,7 @@ function seed() {
 }
 
 // ---------- state ----------
-const KEY = 'goodgirls-demo-v1';
+const KEY = 'goodgirls-demo-v3';
 let S, IX;
 function load() { try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; } if (!S || S.now !== today()) { S = seed(); save(); } index(); }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* the demo then lives until the page closes */ } }
@@ -317,11 +425,12 @@ function index() {
   for (const p of S.passes) (IX.pass[p.s] = IX.pass[p.s] || []).push(p);
   for (const b of S.bk) { (IX.bk[b.sid] = IX.bk[b.sid] || []).push(b); if (b.p && b.st !== 'off' && b.st !== 'wait') IX.use[b.p] = (IX.use[b.p] || 0) + 1; }
 }
-const U = { role: 's1', tab: 'home', day: 0, dir: '', hall: 0, ind: { t: 'le', d: 1 }, adm: 'today', who: 'owner', week: 0, wh: 1, q: '', f: {}, month: ym(today()) };
+const U = { role: 's1', tab: 'home', day: 0, dir: '', hall: 0, tr: {}, adm: 'today', who: 'owner', week: 0, wh: 1, q: '', f: {}, month: ym(today()) };
 const nid = (p) => p + (++S.seq);
 function commit(msg) { index(); save(); render(); if (msg) toast(msg); }
-let tt; function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => { e.hidden = true; }, 3600); }
-function open_(html, wide) { $('#dlgIn').innerHTML = html; const d = $('#dlg'); d.style.width = wide ? 'min(820px,calc(100vw - 20px))' : ''; d.className = isAdm() ? 'adm-d' : ''; if (!d.open) d.showModal(); d.scrollTop = 0; }
+let tt; function toast(t) { const e = $('#toast'), d = $('#dlg'); (d.open ? d : document.body).append(e); // an open dialog covers everything outside it
+  e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => { e.hidden = true; }, 3600); }
+function open_(html, wide) { U.dlgDir = ''; $('#dlgIn').innerHTML = html; const d = $('#dlg'); d.style.width = wide ? 'min(820px,calc(100vw - 20px))' : ''; d.className = isAdm() ? 'adm-d' : ''; if (!d.open) d.showModal(); d.scrollTop = 0; }
 const shut = () => $('#dlg').close();
 const isAdm = () => location.hash === '#admin';
 const tell = (s, t) => { (S.msgs[s] = S.msgs[s] || []).push({ at: today(), t, n: 1 }); };
@@ -374,6 +483,15 @@ function report(m) {
 const bal = (acc) => S.open[acc] + S.tx.filter((t) => t.acc === acc).reduce((a, t) => a + t.io * t.sum, 0);
 const INV = { open: ['Ждёт оплаты', 'warn'], check: ['Проверить перевод', 'warn'], paid: ['Оплачен', 'ok'], void: ['Отменён', ''] };
 const invPill = (v) => { const late = v.st === 'open' && v.due < today(); return `<span class="pill ${late ? 'bad' : INV[v.st][1]}">${late ? 'Просрочен' : INV[v.st][0]}</span>`; };
+// a private lesson needs the teacher in their hours and a hall: the one with poles for pole styles, any other hall otherwise
+// no portraits yet: a teacher shows the studio's photo of one of their styles, and the window says so
+const FACE = { vi: 'Jazz-funk', le: 'Stretching', so: 'Hip-hop', ri: 'Strip', yu: 'Waacking', mi: 'Акробатика', ev: 'Exotic pole', po: 'High heels' };
+const SIDE = { stretching: 100, pole: 100, pilates: 8, acro: 35, exotic: 35, strip: 65 }; // where the dancer stands in the photo, for the narrow crop
+const face = (t) => { const d = dirsOf(t); return d.includes(FACE[t]) ? FACE[t] : d[0]; };
+const dirsOf = (t) => [...new Set(S.groups.filter((g) => g.t === t).map((g) => g.dir))];
+const busyT = (t, d, h) => sesOn(d).some((x) => !x.off && x.h === h && x.t === t) || S.extra.some((e) => e.t === t && e.d === d && e.h === h && e.st !== 'off');
+const freeHall = (dir, d, h) => (/pole/i.test(dir) ? [2] : [1, 2]).find((n) => !busyAt(n, d, h));
+function slots(t, dir, d) { const w = (S.teachers[t].work || {})[dow(d)], o = []; if (w) for (let h = w[0]; h < w[1]; h++) if (+day(d) + h * 36e5 > Date.now() && !busyT(t, d, h) && freeHall(dir, d, h)) o.push(h); return o; }
 const pill = ([t, c]) => `<span class="pill ${c}">${t}</span>`;
 const opt = (o, v) => o.map(([k, t]) => `<option value="${esc(k)}" ${String(k) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('');
 const seg = (act, o, v, l) => `<div class="seg" role="group" aria-label="${l}">${o.map(([k, t]) => `<button type="button" data-act="${act}" data-v="${k}" aria-pressed="${String(k) === String(v)}">${t}</button>`).join('')}</div>`;
@@ -381,26 +499,29 @@ const seg = (act, o, v, l) => `<div class="seg" role="group" aria-label="${l}">$
 // ---------- the app ----------
 const isT = () => U.role === 'le';
 function app() {
-  const tabs = isT() ? [['home', 'Мои классы'], ['pay', 'Начисления']] : [['home', 'Классы'], ['plan', 'Расписание'], ['price', 'Прайс'], ['me', 'Я']];
+  const tabs = isT() ? [['home', 'Мои классы'], ['pay', 'Начисления']] : [['home', 'Классы'], ['plan', 'Расписание'], ['team', 'Тренеры'], ['price', 'Прайс'], ['me', 'Я']];
   if (!tabs.some(([k]) => k === U.tab)) U.tab = 'home';
   const unread = (S.msgs[U.role] || []).filter((m) => m.n).length;
-  const view = isT() ? (U.tab === 'pay' ? tPay() : tHome()) : { home: vHome, plan: vPlan, price: vPrice, me: vMe }[U.tab]();
+  const view = isT() ? (U.tab === 'pay' ? tPay() : tHome()) : { home: vHome, plan: vPlan, team: vTeam, price: vPrice, me: vMe }[U.tab]();
   return `<div class="app"><div class="demo">${seg('role', [['s1', 'Ученица'], ['n1', 'Новенькая'], ['le', 'Тренер']], U.role, 'Чьими глазами смотреть')}<a href="#admin">Открыть админку</a></div>
     <header class="row" style="flex-wrap:nowrap"><div class="logo">Good<br>Girls</div><p class="muted" style="max-width:210px;text-align:right;font-size:13px">Прототип. Направления, часы и цены из Instagram студии, люди и суммы вымышлены.</p></header>${view}</div>
-    <nav class="tabs" aria-label="Разделы"><div>${tabs.map(([k, t]) => `<button type="button" data-act="tab" data-v="${k}" ${k === U.tab ? 'aria-current="page"' : ''}>${t}${k === 'me' && unread && U.tab !== 'me' ? `<em>${unread}</em>` : ''}</button>`).join('')}</div></nav>`;
+    <nav class="tabs" aria-label="Разделы"><div>${tabs.map(([k, t]) => `<button type="button" data-act="tab" data-v="${k}" ${k === U.tab ? 'aria-current="page"' : ''}><i><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${k === 'me' && unread && U.tab !== 'me' ? `<em>${unread}</em>` : ''}</i>${t}</button>`).join('')}</div></nav>`;
 }
+const GIRLS = '<img class="girls" src="/demo/img/goodgirls/hero.webp" alt="Четыре танцовщицы студии в красных брюках" width="505" height="582">';
 function vHome() {
   const next = S.bk.filter((b) => b.s === U.role && b.st === 'book').map((b) => ses(b.sid)).filter((x) => !x.past && !x.off).sort((a, b) => (a.d + p2(a.h)).localeCompare(b.d + p2(b.h)))[0];
-  const hero = U.role === 'n1' ? `<div class="hero"><h1>Первое занятие за&nbsp;15&nbsp;₾</h1><span class="torn">Приходи одна или с подружкой</span><button class="btn" data-act="tab" data-v="plan">Выбрать время</button></div>`
-    : next ? `<div class="hero"><p class="script" style="color:var(--wine)">скоро танцуем</p><h1>${next.g.dir}</h1><span class="torn">${WD[dow(next.d)]}, ${dm(next.d)} в ${next.h}:00, ${HALL[next.g.hall][0].toLowerCase()}</span><p>Взять с собой: ${DIRS[next.g.dir][1].toLowerCase()}</p></div>`
-      : `<div class="hero"><h1>Пора танцевать</h1><button class="btn" data-act="tab" data-v="plan">Записаться на занятие</button></div>`;
-  return `${hero}<h1>Направления</h1><div class="dirs">${Object.entries(DIRS).map(([k, v]) => `<button type="button" class="dir" data-act="dir" data-v="${k}"><b>${k}</b><span class="muted">${v[0]}</span></button>`).join('')}</div>
-    <div class="box"><h2>Индивидуальное занятие</h2><p>Один на один с тренером или вдвоём с подругой. Время выбираешь сама.</p><button class="btn g" data-act="ind">Подобрать время</button></div>`;
+  const hero = U.role === 'n1' ? `<div class="sd"><div class="hero"><h1>Первое занятие за&nbsp;15&nbsp;₾</h1><span class="torn">Приходи одна или с подружкой</span><button class="btn" data-act="tab" data-v="plan">Выбрать время</button>${GIRLS}<i class="rp"></i></div></div>`
+    : next ? `<div class="sd"><div class="hero"><p class="script" style="color:var(--wine)">скоро танцуем</p><h1>${next.g.dir}</h1><span class="torn">${WD[dow(next.d)]}, ${dm(next.d)} в ${next.h}:00, ${HALL[next.g.hall][0].toLowerCase()}</span><p>Взять с собой: ${DIRS[next.g.dir][1].toLowerCase()}</p>${GIRLS}<i class="rp"></i></div></div>`
+      : `<div class="sd"><div class="hero"><h1>Пора танцевать</h1><button class="btn" data-act="tab" data-v="plan">Записаться на занятие</button>${GIRLS}<i class="rp"></i></div></div>`;
+  return `${hero}<h1>Направления</h1><div class="dirs">${Object.entries(DIRS).map(([k, v]) => `<button type="button" class="dir" data-act="dir" data-v="${k}"><i class="ph"><img src="${pic(k)}" alt="" loading="lazy" width="456" height="342"><i class="rp"></i></i><b>${k}</b><span class="muted">${v[0]}</span></button>`).join('')}</div>
+    <div class="sd"><div class="box rip"><h2>Индивидуальное занятие</h2><p>Один на один с тренером или вдвоём с подругой. Время выбираешь сама.</p><button class="btn g" data-act="tab" data-v="team">Выбрать тренера</button></div></div>`;
+}
+function lesBtn(x) {
+  const mine = x.on.find((b) => b.s === U.role), w = x.wait.find((b) => b.s === U.role), lead = S.leads.find((q) => q.s === U.role && q.sid === x.sid && q.st === 'new');
+  return x.off ? '<span class="pill">Отменено</span>' : x.past ? '<span class="muted">Прошло</span>' : mine ? `<button class="btn g s" data-act="unbook" data-id="${mine.id}">Отменить</button>` : w ? '<span class="pill warn">В ожидании</span>' : lead ? '<span class="pill warn">Заявка</span>' : `<button class="btn s ${x.left ? '' : 'g'}" data-act="book" data-id="${x.sid}">${x.left ? 'Записаться' : 'В очередь'}</button>`;
 }
 function lesson(x, full) {
-  const mine = x.on.find((b) => b.s === U.role), w = x.wait.find((b) => b.s === U.role), lead = S.leads.find((q) => q.s === U.role && q.sid === x.sid && q.st === 'new');
-  const b = x.off ? '<span class="pill">Отменено</span>' : x.past ? '<span class="muted">Прошло</span>' : mine ? `<button class="btn g s" data-act="unbook" data-id="${mine.id}">Отменить</button>` : w ? '<span class="pill warn">В ожидании</span>' : lead ? '<span class="pill warn">Заявка</span>' : `<button class="btn s ${x.left ? '' : 'g'}" data-act="book" data-id="${x.sid}">${x.left ? 'Записаться' : 'В очередь'}</button>`;
-  return `<div class="les"><time>${x.h}:00</time><div><b>${x.g.dir}</b><span class="muted">${full ? WD[dow(x.d)] + ' ' + dm(x.d) + ', ' : ''}${lvl(x.g)}, ${S.teachers[x.t].name}<br>${HALL[x.g.hall][0]}${x.off || x.past ? '' : ', ' + (x.left ? plural(x.left, 'место', 'места', 'мест') : 'мест нет')}</span></div>${b}</div>`;
+  return `<div class="les"><time>${x.h}:00</time><div><b>${x.g.dir}</b><span class="muted">${full ? WD[dow(x.d)] + ' ' + dm(x.d) + ', ' : ''}${lvl(x.g)}, ${S.teachers[x.t].name}<br>${HALL[x.g.hall][0]}${x.off || x.past ? '' : ', ' + (x.left ? plural(x.left, 'место', 'места', 'мест') : 'мест нет')}</span></div>${lesBtn(x)}</div>`;
 }
 function vPlan() {
   const t = today(), d = add(t, U.day), list = sesOn(d, U.hall).filter((x) => !U.dir || x.g.dir === U.dir);
@@ -411,24 +532,36 @@ function vPlan() {
 function vPrice() {
   const g = (k, t, note) => `<section class="price"><h2>${t}</h2>${Object.entries(S.items).filter(([, i]) => i.g === k).map(([id, i]) => `<div class="pr"><span>${i.t.replace(/^(Индивидуальн\S+|Вдвоём с подругой), /, '')}</span><b class="num">${i.price}</b>${id === 'trial' ? '<span class="muted">в студии</span>' : `<button class="btn s" data-act="buy" data-id="${id}">Купить</button>`}</div>`).join('')}<p class="muted" style="text-align:center">${note}</p></section>`;
   return `<h1>Прайс</h1><p class="script">один абонемент на все направления</p>${U.role === 'n1' ? g('new', 'Для новеньких', 'Все классы, гостевой визит для подружки и кофе в день тренировки') : ''}${g('pass', 'Абонементы', 'Действуют 4 недели. Цены в лари')}${g('one', 'Одно занятие', 'Без абонемента')}${g('ind', 'Индивидуальные', 'Пакеты действуют 5 недель')}${g('split', 'Вдвоём с подругой', 'Цена за двоих, пакеты действуют 5 недель')}
-    <div class="box"><h2>Подарочный сертификат</h2><p>На любую сумму от 50 ₾. Придёт в Telegram, можно переслать.</p><button class="btn g" data-act="gift">Подарить танцы</button></div>`;
+    <div class="sd"><div class="box rip"><h2>Подарочный сертификат</h2><p>На любую сумму от 50 ₾. Придёт в Telegram, можно переслать.</p><button class="btn g" data-act="gift">Подарить танцы</button></div></div>`;
 }
-function passCard(p) { const l = left(p); return `<div class="box"><div class="row"><h2>${p.t}</h2><span class="muted">до ${dm(p.until)}</span></div>${p.n ? `<div class="dots" role="img" aria-label="Осталось ${l} из ${p.n}">${Array.from({ length: p.n }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div><p>${l > 0 ? `Осталось ${plural(l, 'занятие', 'занятия', 'занятий')}. Будущие записи уже учтены.` : 'Все занятия расписаны.'}</p>` : '<p>Ходи сколько хочешь на все направления.</p>'}<button class="btn g" data-act="tab" data-v="price">Продлить</button></div>`; }
+function passCard(p) { const l = left(p); return `<div class="sd"><div class="box rip"><div class="row"><h2>${p.t}</h2><span class="muted">до ${dm(p.until)}</span></div>${p.n ? `<div class="dots" role="img" aria-label="Осталось ${l} из ${p.n}">${Array.from({ length: p.n }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div><p>${l > 0 ? `Осталось ${plural(l, 'занятие', 'занятия', 'занятий')}. Будущие записи уже учтены.` : 'Все занятия расписаны.'}</p>` : '<p>Ходи сколько хочешь на все направления.</p>'}<button class="btn g" data-act="tab" data-v="price">Продлить</button></div></div>`; }
+function nextSlot(t, dir) { for (const x of dir ? [dir] : dirsOf(t)) for (let i = 0; i < 7; i++) { const d = add(today(), i), h = slots(t, x, d)[0]; if (h) return [d, h]; } return null; }
+const when = (d) => d === today() ? 'сегодня' : d === add(today(), 1) ? 'завтра' : WD[dow(d)].toLowerCase() + ', ' + dm(d);
+function vTeam() {
+  const l = Object.values(S.teachers).map((t) => [t, dirsOf(t.id)]).filter(([, d]) => d.length && (!U.dir || d.includes(U.dir))).map(([t, d]) => [t, d, nextSlot(t.id, U.dir)]).sort((a, b) => (a[2] ? a[2][0] + p2(a[2][1]) : 'z').localeCompare(b[2] ? b[2][0] + p2(b[2][1]) : 'z'));
+  return `<div><h1>Тренеры</h1><p>Выбери тренера и свободное время. Одна ${gel(S.items.i1.price)}, вдвоём с подругой ${gel(S.items.s1.price)}.</p></div><label class="f">Направление<select data-ch="dir">${opt([['', 'Все'], ...Object.keys(DIRS).map((k) => [k, k])], U.dir)}</select></label>
+    <div class="trs">${l.map(([t, d, n]) => `<button type="button" class="tr" data-act="teach" data-id="${t.id}"><i><img src="${pic(face(t.id))}" alt="" loading="lazy" style="object-position:${SIDE[PIC[face(t.id)]] ?? 50}% 50%"></i><div><b>${esc(t.name)}</b><span>${d.join(', ')}</span><span>${n ? `<span class="pill ok">Свободна ${when(n[0])} в ${n[1]}:00</span>` : '<span class="pill">На неделе всё занято</span>'}</span></div></button>`).join('') || '<p>По этому направлению тренеров пока нет.</p>'}</div>`;
+}
+const myInd = (f) => S.extra.filter((e) => e.k === 'ind' && e.st === 'book' && !over(e.d, e.h) && f(e)).sort((a, b) => (a.d + p2(a.h)).localeCompare(b.d + p2(b.h)));
+const indRow = (e, who, btn) => `<div class="les"><time>${e.h}:00</time><div><b>${esc(e.title)}</b><span class="muted">${WD[dow(e.d)]} ${dm(e.d)}, ${esc(who)}<br>${HALL[e.hall][0]}</span></div>${btn}</div>`;
 function vMe() {
   const s = IX.s[U.role], p = passOf(s.id, today()) || (lastPass(s.id) && lastPass(s.id).until > today() ? lastPass(s.id) : null), up = S.bk.filter((b) => b.s === s.id && (b.st === 'book' || b.st === 'wait')).map((b) => ses(b.sid)).filter((x) => !x.past).sort((a, b) => (a.d + p2(a.h)).localeCompare(b.d + p2(b.h)));
   const iv = S.inv.filter((v) => v.s === s.id).slice(-5).reverse(), ms = (S.msgs[s.id] || []).slice(-6).reverse();
   if (ms.some((m) => m.n)) setTimeout(() => { for (const m of S.msgs[s.id]) delete m.n; save(); }, 0);
+  const inds = myInd((e) => e.s === s.id);
   const was = S.bk.filter((b) => b.s === s.id && b.st === 'came').length;
   return `<div><h1>${esc(s.name)}</h1><p class="muted">Вход через Telegram, ${esc(s.tg)}${was ? '. Занятий в студии: ' + was : ''}</p></div>
     ${p ? passCard(p) : `<div class="box"><h2>Абонемента пока нет</h2><button class="btn" data-act="tab" data-v="price">Посмотреть прайс</button></div>`}
+    ${inds.length ? `<h2>Персональные занятия</h2><div class="box list">${inds.map((e) => indRow(e, S.teachers[e.t].name, `<button class="btn g s" data-act="indoff" data-id="${e.id}">Отменить</button>`)).join('')}</div>` : ''}
     ${up.length ? `<h2>Мои записи</h2><div class="box list">${up.map((x) => lesson(x, 1)).join('')}</div>` : ''}
     ${iv.length ? `<h2>Мои счета</h2><div class="box list">${iv.map((v) => `<div class="row" style="padding:12px 0;border-bottom:1px solid var(--line)"><div><b>${esc(v.t)}</b><div class="muted">${gel(v.sum)}, ${dm(v.d)}</div></div>${v.st === 'open' ? `<button class="btn s" data-act="payme" data-id="${v.id}">Оплатить</button>` : v.st === 'check' ? '<span class="pill warn">Проверяем перевод</span>' : invPill(v)}</div>`).join('')}</div>` : ''}
     <h2>Сообщения бота</h2>${ms.map((m) => `<div class="msg">${esc(m.t)}<time>${dm(m.at)}</time></div>`).join('') || '<p class="muted">Здесь появятся подтверждения и напоминания.</p>'}
-    <div class="box"><h2>Приведи подружку</h2><p>Если она ещё не была в студии, вы обе получите скидку 5% на абонемент.</p><button class="btn g" data-act="friend">Скопировать приглашение</button></div>`;
+    <div class="sd"><div class="box rip"><h2>Приведи подружку</h2><p>Если она ещё не была в студии, вы обе получите скидку 5% на абонемент.</p><button class="btn g" data-act="friend">Скопировать приглашение</button></div></div>`;
 }
 function tHome() {
   const t = today(), rows = []; for (let i = -1; i < 7; i++) for (const x of sesOn(add(t, i))) if (x.t === U.role) rows.push(x);
-  return `<h1>Привет, ${S.teachers[U.role].name}</h1><p>Открой класс, чтобы увидеть список и отметить, кто пришёл.</p><div class="box list">${rows.map((x) => `<div class="les"><time>${x.h}:00</time><div><b>${x.g.dir}</b><span class="muted">${x.d === t ? 'Сегодня' : WD[dow(x.d)] + ' ' + dm(x.d)}, ${HALL[x.g.hall][0]}<br>${x.off ? 'Отменено' : `${x.on.length} из ${x.g.cap}`}</span></div><button class="btn s g" data-act="ses" data-id="${x.sid}">Список</button></div>`).join('')}</div>`;
+  const inds = myInd((e) => e.t === U.role);
+  return `<h1>Привет, ${S.teachers[U.role].name}</h1><p>Открой класс, чтобы увидеть список и отметить, кто пришёл.</p><div class="row l"><button class="btn g" data-act="work" data-id="${U.role}">Мои часы для персональных</button><button class="btn g" data-act="about" data-id="${U.role}">Обо мне</button></div>${inds.length ? `<h2>Персональные</h2><div class="box list">${inds.map((e) => indRow(e, e.s ? IX.s[e.s].name : 'запись администратора', '')).join('')}</div>` : ''}<h2>Группы</h2><div class="box list">${rows.map((x) => `<div class="les"><time>${x.h}:00</time><div><b>${x.g.dir}</b><span class="muted">${x.d === t ? 'Сегодня' : WD[dow(x.d)] + ' ' + dm(x.d)}, ${HALL[x.g.hall][0]}<br>${x.off ? 'Отменено' : `${x.on.length} из ${x.g.cap}`}</span></div><button class="btn s g" data-act="ses" data-id="${x.sid}">Список</button></div>`).join('')}</div>`;
 }
 function tPay() { const m = ym(today()), a = salary(U.role, m), b = salary(U.role, ymAdd(m, -1)), T = S.teachers[U.role]; return `<h1>Начисления</h1>${[[m, a], [ymAdd(m, -1), b]].map(([k, x]) => `<div class="box"><div class="row"><h2>${mName(k)}</h2>${x.paid != null ? '<span class="pill ok">Выплачено</span>' : '<span class="pill warn">Копится</span>'}</div><p style="font:700 34px/1 var(--display);color:var(--rasp)">${gel(x.paid ?? x.sum)}</p><p class="muted">Классов ${x.cls}, посещений ${x.n}. ${T.pct}% от стоимости посещений и ${T.ind}% от индивидуальных.</p></div>`).join('')}`; }
 
@@ -474,7 +607,7 @@ function aPasses() { const by = {}; for (const p of S.passes) if (p.until > toda
 function fills() { const o = {}; for (let i = 1; i <= 28; i++) for (const x of sesOn(add(today(), -i))) if (!x.off) { const k = o[x.g.id] = o[x.g.id] || { n: 0, c: 0, came: 0 }; k.n += x.on.length; k.c++; k.came += x.on.filter((b) => b.st === 'came').length; } return o; }
 function tGroups() { const f = fills(), l = S.groups.filter((g) => hit(g.dir, S.teachers[g.t].name, lvl(g), WD[g.dow])).map((g) => ({ g, f: f[g.id] || { n: 0, c: 1, came: 0 } })).sort((a, b) => a.f.n / a.f.c / a.g.cap - b.f.n / b.f.c / b.g.cap); return table(['Группа', 'Когда', 'Зал', 'Тренер', '>Мест', '>В среднем', 'Заполнено', '>Доходят', ''], l.map(({ g, f }) => { const a = f.n / f.c, p = Math.round(a / g.cap * 100); return `<tr><td><b>${g.dir}</b> <span class="muted">${lvl(g)}</span></td><td class="num">${WD[g.dow]} ${g.h}:00</td><td>${g.hall}</td><td>${S.teachers[g.t].name}</td><td class="r">${g.cap}</td><td class="r">${a.toFixed(1).replace('.', ',')}</td><td><div class="row l" style="flex-wrap:nowrap"><div class="bar" style="width:110px"><i style="width:${p}%"></i></div><span class="num">${p}%</span></div></td><td class="r">${f.n ? Math.round(f.came / f.n * 100) + '%' : ''}</td><td><button class="lnk" data-act="grp" data-id="${g.id}">Изменить</button></td></tr>`; })); }
 function aGroups() { return `<div class="tools"><h1>Группы</h1><div class="sp"><button class="btn" data-act="grp" data-id="">Добавить группу</button></div></div><p>За последние 4 недели. Сверху группы, где больше всего свободных мест.</p><div class="tools">${search('Направление, тренер, день')}</div><div id="tbl">${tGroups()}</div>`; }
-function aTeam() { const m = ym(today()), own = U.who === 'owner'; return `<div class="tools"><h1>Тренеры</h1><div class="sp"><button class="btn" data-act="newt">Добавить тренера</button></div></div>${table(['Имя', 'Telegram', 'Направления', '>Групп в неделю', '>Классов в этом месяце', '>Посещений', ...(own ? ['>Группы, %', '>Индивы, %', ''] : [])], Object.values(S.teachers).map((t) => { const g = S.groups.filter((x) => x.t === t.id), a = salary(t.id, m); return `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.tg)}</td><td>${[...new Set(g.map((x) => x.dir))].join(', ')}</td><td class="r">${g.length}</td><td class="r">${a.cls}</td><td class="r">${a.n}</td>${own ? `<td class="r">${t.pct}</td><td class="r">${t.ind}</td><td><button class="lnk" data-act="rate" data-id="${t.id}">Ставка</button></td>` : ''}</tr>`; }))}`; }
+function aTeam() { const m = ym(today()), own = U.who === 'owner'; return `<div class="tools"><h1>Тренеры</h1><div class="sp"><button class="btn" data-act="newt">Добавить тренера</button></div></div>${table(['Имя', 'Telegram', 'Направления', '>Групп в неделю', '>Классов в этом месяце', '>Посещений', 'Персональные', 'Обо мне', ...(own ? ['>Группы, %', '>Индивы, %', ''] : [])], Object.values(S.teachers).map((t) => { const g = S.groups.filter((x) => x.t === t.id), a = salary(t.id, m); return `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.tg)}</td><td>${[...new Set(g.map((x) => x.dir))].join(', ')}</td><td class="r">${g.length}</td><td class="r">${a.cls}</td><td class="r">${a.n}</td><td><button class="lnk" data-act="work" data-id="${t.id}">Часы</button></td><td><button class="lnk" data-act="about" data-id="${t.id}">${t.about ? 'Изменить' : 'Добавить'}</button></td>${own ? `<td class="r">${t.pct}</td><td class="r">${t.ind}</td><td><button class="lnk" data-act="rate" data-id="${t.id}">Ставка</button></td>` : ''}</tr>`; }))}`; }
 function invList() { const f = U.f.inv ?? 'due', t = today(); return S.inv.filter((v) => (f === 'due' ? v.st === 'open' || v.st === 'check' : f === 'late' ? v.st === 'open' && v.due < t : f ? v.st === f : true) && hit((IX.s[v.s] || {}).name || v.who || '', v.t, 'GG-' + v.no)).sort((a, b) => b.d.localeCompare(a.d) || b.no - a.no); }
 const no = (v) => 'GG-' + String(v.no).padStart(4, '0');
 function tInv() { const l = invList(); return `<p class="muted">Найдено: ${l.length} на ${gel(l.reduce((a, v) => a + v.sum, 0))}${l.length > 150 ? ', показаны 150' : ''}</p>` + table(['Номер', 'Кому', 'За что', 'Выставлен', 'Оплатить до', '>Сумма', 'Статус', ''], l.slice(0, 150).map((v) => `<tr><td><button class="lnk num" data-act="invv" data-id="${v.id}">${no(v)}</button></td><td>${v.s ? stu(v.s) : esc(v.who)}</td><td>${esc(v.t)}</td><td class="num">${dm(v.d)}</td><td class="num">${dm(v.due)}</td><td class="r">${gel(v.sum)}</td><td>${invPill(v)}</td><td>${v.st === 'open' || v.st === 'check' ? `<button class="btn s" data-act="take" data-id="${v.id}">Принять оплату</button>` : v.st === 'paid' ? `<span class="muted">${ACC[v.acc]}, ${dm(v.paid)}</span>` : ''}</td></tr>`)); }
@@ -517,26 +650,112 @@ function dStu(id) {
 function dInv(id) { const v = IX.inv[id], open = v.st === 'open' || v.st === 'check'; open_(`<div class="logo">Good<br>Girls</div><h2 id="dlgT">Счёт ${no(v)} от ${dm(v.d)}</h2><p>91 Zurab Gorgiladze St, Batumi</p><div class="scr"><table><thead><tr><th>Кому</th><th>За что</th><th class="r">Сумма</th></tr></thead><tbody><tr><td>${esc(v.s ? IX.s[v.s].name : v.who)}</td><td>${esc(v.t)}</td><td class="r"><b>${gel(v.sum)}</b></td></tr></tbody></table></div><p>${v.st === 'paid' ? `Оплачен ${dm(v.paid)}, ${ACC[v.acc].toLowerCase()}.` : v.st === 'void' ? 'Отменён.' : `Оплатить до ${dm(v.due)}.`}</p><p class="muted">Прототип, не платёжный документ.</p><div class="row l">${open ? `<button class="btn" data-act="take" data-id="${id}">Принять оплату</button><button class="btn g" data-act="void" data-id="${id}">Отменить счёт</button>` : ''}<button class="btn g" data-act="print">Распечатать</button></div>`); }
 function dTake(id) { const v = IX.inv[id]; open_(`<h2 id="dlgT">Принять ${gel(v.sum)}</h2><p>${esc(v.s ? IX.s[v.s].name : v.who)}, ${esc(v.t)}. ${S.items[v.item] && S.items[v.item].days && !S.passes.some((p) => p.inv === v.id) ? 'Абонемент включится сразу после оплаты.' : ''}</p><div class="row l"><button class="btn" data-act="paid" data-id="${id}" data-v="cash">Наличные, в кассу</button><button class="btn" data-act="paid" data-id="${id}" data-v="bank">Перевод, на счёт</button></div>`); }
 function dNewInv(sid) { const s = IX.s[sid]; open_(`<h2 id="dlgT">Новый счёт</h2><form id="finv" class="form"><label class="f">Ученица<input name="s" list="sl2" required autocomplete="off" value="${s ? esc(s.name + ' ' + s.tg) : ''}"></label><datalist id="sl2">${S.students.filter((x) => !x.hide).map((x) => `<option value="${esc(x.name)} ${esc(x.tg)}">`).join('')}</datalist><label class="f">За что<select name="item">${opt(Object.entries(S.items).map(([k, i]) => [k, `${i.t}, ${i.price} ₾`]), s && s.lead ? 'week' : 'p8')}</select></label><label class="f">Скидка, %<input name="disc" type="number" min="0" max="100" value="0"></label><label class="f">Оплатить до<input name="due" type="date" required value="${add(today(), 3)}"></label><button class="btn" style="grid-column:1/-1">Выставить и отправить в Telegram</button></form>`); }
-function dInd() {
-  const T = ['le', 'vi', 'ri', 'ev', 'di', 'ka'], d = add(today(), U.ind.d), busy = (h) => S.groups.some((g) => g.dow === dow(d) && g.h === h && (g.hall === 2 || g.t === U.ind.t)) || S.extra.some((e) => e.d === d && e.h === h && e.st !== 'off' && (e.hall === 2 || e.t === U.ind.t));
-  open_(`<h2 id="dlgT">Индивидуальное занятие</h2><div class="form"><label class="f">Тренер<select data-ch="it">${opt(T.map((t) => [t, S.teachers[t].name]), U.ind.t)}</select></label><label class="f">День<select data-ch="id">${opt([1, 2, 3, 4, 5, 6, 7].map((i) => [i, WD[dow(add(today(), i))] + ', ' + dm(add(today(), i))]), U.ind.d)}</select></label></div><p>Свободное время. Одна: ${gel(S.items.i1.price)}, вдвоём с подругой: ${gel(S.items.s1.price)}.</p><div class="slots">${[9, 10, 12, 13, 14, 15, 16, 17].filter((h) => !busy(h)).map((h) => `<button class="btn g s" data-act="indgo" data-v="${h}">${h}:00</button>`).join('') || '<p>На этот день окон нет, выбери другой.</p>'}</div>`);
+const TOP = { exotic: 80, acro: 50, stretching: 60 }; // the dancer is low in these photos, a wide window would cut them off
+// the big photo on top of a window, with all its effects
+function cover(key, dir, title, sub, note) {
+  if (U.dpKey !== key) { U.dpKey = key; U.dpAt = Date.now(); } // a window is drawn anew after each tap: the motion goes on from the same moment
+  const ran = (Date.now() - U.dpAt) / 1000, img = `<img src="${pic(dir)}" alt="" decoding="sync" style="--br:${LIGHT[PIC[dir]]};object-position:50% ${TOP[PIC[dir]] ?? 12}%;animation-delay:-${ran}s">`;
+  return `<div class="dp">${img}${img}<i class="d1"></i><i class="d2"></i><i class="sh"></i><i class="gr"></i>${[[8, 13, 30, 0], [19, 29, 14, 1.1], [70, 9, 16, 2], [90, 44, 24, .6], [79, 61, 12, 1.6]].map(([x, y, w, t]) => `<i class="st" style="--x:${x}%;--y:${y}%;--w:${w}px;--t:${t - 3.4 - ran}s"></i>`).join('')}<i class="rp"></i><div><h2 id="dlgT">${esc(title)}</h2><p>${esc(sub)}</p>${note ? `<small>${esc(note)}</small>` : ''}</div></div>`;
 }
+function dDir(v) {
+  const g = S.groups.filter((x) => x.dir === v), t = today(), next = []; for (let i = 0; i < 8; i++) for (const x of sesOn(add(t, i))) if (x.g.dir === v && !x.past && !x.off) next.push(x);
+  const day_ = (d) => d === t ? 'Сегодня' : d === add(t, 1) ? 'Завтра' : WD[dow(d)] + ', ' + dm(d);
+  open_(`${cover(v, v, v, DIRS[v][0])}
+    <div class="ic"><div><h3>Взять с собой</h3><p>${DIRS[v][1]}</p></div><div><h3>Тренеры</h3><div class="ppl">${[...new Set(g.map((x) => x.t))].map((k) => `<button type="button" data-act="teach" data-id="${k}"><i aria-hidden="true">${esc(S.teachers[k].name[0])}</i>${esc(S.teachers[k].name)}</button>`).join('')}</div></div></div>
+    <h3 style="font-size:20px">Ближайшие занятия</h3><div class="tk">${next.slice(0, 6).map((x) => `<div><b>${day_(x.d)}</b><time>${x.h}:00</time><span>${S.teachers[x.t].name}, ${HALL[x.g.hall][0].toLowerCase()}</span><span class="muted">${lvl(x.g)}, ${x.left ? plural(x.left, 'место', 'места', 'мест') : 'мест нет'}</span>${lesBtn(x)}</div>`).join('') || '<p>На этой неделе занятий нет.</p>'}</div>
+    <button class="btn g" data-act="dirgo" data-v="${v}">Все занятия в расписании</button>`);
+  U.dlgDir = v;
+}
+function again() { const d = $('#dlg'); if (d.open && U.dlgDir) { const y = d.scrollTop; dDir(U.dlgDir); d.scrollTop = y; } }
+function dTeach(id) {
+  const T = S.teachers[id], ds = dirsOf(id); let c = U.tr;
+  if (c.t !== id) { const dir = ds.includes(U.dir) ? U.dir : ds[0], n = nextSlot(id, dir); c = U.tr = { t: id, dir, d: n ? n[0] : today(), h: 0, item: 'i1' }; }
+  const free = slots(id, c.dir, c.d); if (!free.includes(c.h)) c.h = 0;
+  const ph = face(id);
+  open_(`${cover('t' + id, ph, T.name, ds.join(', '), 'На фото: занятие ' + ph)}
+    ${T.about ? `<div class="ab"><h3>Обо мне</h3><p>${esc(T.about)}</p></div>` : ''}
+    <h3 style="font-size:20px">Персональное занятие, 1&nbsp;час</h3><h3>Чем займёмся</h3><div class="chips">${ds.map((x) => `<button type="button" data-act="tset" data-k="dir" data-v="${x}" aria-pressed="${x === c.dir}">${x}</button>`).join('')}</div>
+    <h3>День</h3><div class="days">${[0, 1, 2, 3, 4, 5, 6].map((i) => { const d = add(today(), i), n = slots(id, c.dir, d).length; return `<button type="button" data-act="tset" data-k="d" data-v="${d}" aria-pressed="${d === c.d}" ${n ? '' : 'disabled'}>${WD[dow(d)]}<b>${day(d).getDate()}</b></button>`; }).join('')}</div>
+    <h3>Свободное время, ${when(c.d)}</h3><div class="sl">${free.map((h) => `<button type="button" class="slot" data-act="tset" data-k="h" data-v="${h}" aria-pressed="${h === c.h}">${h}:00</button>`).join('') || '<p style="grid-column:1/-1">В этот день свободных часов нет.</p>'}</div>
+    <h3>С кем</h3><div class="chips">${[['i1', 'Одна'], ['s1', 'С подругой']].map(([k, t]) => `<button type="button" data-act="tset" data-k="item" data-v="${k}" aria-pressed="${k === c.item}">${t}, ${gel(S.items[k].price)}</button>`).join('')}</div>
+    <button class="btn" data-act="indok" ${c.h ? '' : 'disabled'}>${c.h ? `Записаться на ${when(c.d)}, ${c.h}:00` : 'Выбери время'}</button>`);
+}
+function dWork(id) {
+  const T = S.teachers[id], w = T.work || {}, o = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => [a + i, a + i + ':00']);
+  open_(`<h2 id="dlgT">Часы для персональных: ${esc(T.name)}</h2><p>В эти часы ученицы видят свободное время. Группы, другие записи и занятые залы вычитаются сами.</p><form id="fwork" data-id="${id}" style="display:grid;gap:16px"><div class="wrk">${[1, 2, 3, 4, 5, 6, 7].map((i) => `<b>${WD[i]}</b><select name="a${i}" aria-label="${WD[i]}, с">${opt([['', 'Выходной'], ...o(9, 21).map(([k, t]) => [k, 'с ' + t])], w[i] ? w[i][0] : '')}</select><select name="b${i}" aria-label="${WD[i]}, до">${opt(o(10, 22).map(([k, t]) => [k, 'до ' + t]), w[i] ? w[i][1] : 18)}</select>`).join('')}</div><button class="btn">Сохранить часы</button></form>`);
+}
+function dAbout(id) {
+  const T = S.teachers[id];
+  open_(`<h2 id="dlgT">Обо мне: ${esc(T.name)}</h2><p>Текст видят ученицы, когда выбирают тренера.</p><form id="fabout" data-id="${id}" style="display:grid;gap:16px"><label class="f">Опыт, стиль, с чем помогаешь<textarea name="about" rows="7" maxlength="500">${esc(T.about || '')}</textarea></label><button class="btn">Сохранить</button></form>`);
+}
+
+const ICON = {
+  home: '<path d="M4 4c1 4 4 6 7 8.500 2 1.800 4.500 2.500 7 3 2 .4 3 1.500 3 3.500h-7c-3.500 0-5-4.500-9-6.500V20M4 4c-1.200 2.500-1 5.500 1 8.500"/>',
+  plan: '<rect x="3" y="5" width="18" height="16" rx="3.500"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2.500 2.500L16 13"/>',
+  team: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.5-4 3-6 6.500-6s6 2 6.500 6M16 4.700a3.500 3.500 0 0 1 0 6.600M18.300 14.700c1.900.8 3 2.600 3.200 5.300"/>',
+  price: '<path d="M4 6h16a1 1 0 0 1 1 1v3a2 2 0 0 0 0 4v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a2 2 0 0 0 0-4V7a1 1 0 0 1 1-1zM14.500 6v2M14.500 11v2M14.500 16v2"/>',
+  me: '<path d="M12 20.500C5.500 16 3 12.300 3 8.900 3 6 5 4 7.500 4c1.900 0 3.500 1 4.500 2.800C13 5 14.600 4 16.500 4 19 4 21 6 21 8.900c0 3.400-2.500 7.100-9 11.600z"/>',
+  pay: '<path d="M5 7h13a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6.500A2.500 2.500 0 0 1 5.500 4H17v3M16.500 13.500h.01"/>',
+};
+
+// ---------- torn paper ----------
+// Every card gets an edge of its own as soon as it appears on the page, a card added in the admin too.
+// The edge grows from the card's id or title, so it stays the same when the screen is drawn again.
+const edges = new Map();
+function rng(k) { // the same key gives the same row of random numbers
+  let r = 2166136261; for (const c of k) r = Math.imul(r ^ c.charCodeAt(0), 16777619) >>> 0;
+  return () => { r = (r + 0x6D2B79F5) >>> 0; let t = Math.imul(r ^ r >>> 15, 1 | r); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function edge(key, side) {
+  const k = side + key; if (edges.has(k)) return edges.get(k);
+  const rnd = rng(k);
+  const len = side === 'right' ? 300 : 640, step = 7 + rnd() * 9, deep = 9 + rnd() * 7, p = [[0, 9]]; // big or small teeth, deep or shallow
+  for (let x = step; x < len - 5; x += step * (.5 + rnd())) p.push([Math.round(x), Math.round(9 + (rnd() - .5) * deep)]);
+  p.push([len, 9]);
+  const v = side === 'right', d = p.map(([x, y]) => v ? y + ' ' + x : x + ' ' + y).join('L');
+  const path = v ? `M0 0L${d}L0 ${len}z` : side === 'down' ? `M0 0L${d}L${len} 0z` : `M0 18L${d}L${len} 18z`;
+  const u = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='${v ? 18 : len}' height='${v ? len : 18}'%3E%3Cpath d='${path}'/%3E%3C/svg%3E")`;
+  edges.set(k, u); return u;
+}
+function strip(key) { // a label torn on all four sides
+  const rnd = rng(key), p = [];
+  for (let x = 0; x < 97; x += 5 + rnd() * 9) p.push(`${x}% ${rnd() * 10}%`);
+  p.push(`100% ${rnd() * 10}%`, '98.5% 50%');
+  for (let x = 100; x > 3; x -= 5 + rnd() * 9) p.push(`${x}% ${100 - rnd() * 10}%`);
+  p.push(`0 ${100 - rnd() * 10}%`, '1.5% 50%');
+  return `polygon(${p.join(',')})`;
+}
+function tear() {
+  for (const e of document.querySelectorAll('.rp,.rip,.hero,.tabs,.tr>i,.torn')) {
+    if (e.dataset.torn) continue; e.dataset.torn = 1;
+    const c = e.closest('.dir,.tr,.dp,.hero,.rip,.tabs') || e, t = c.querySelector('h1,h2'), key = c.dataset.id || c.dataset.v || (t ? t.textContent : c.className);
+    if (e.matches('.torn')) { e.style.clipPath = strip(e.textContent); continue; }
+    for (const [n, s, x] of e.matches('.tr>i') ? [['--right', 'right', ''], ['--right2', 'right', 'b']] : e.matches('.rip,.hero') ? [['--down', 'down', '']] : [['--up', 'up', ''], ['--up2', 'up', 'b']]) e.style.setProperty(n, edge(key + x, s));
+  }
+}
+new MutationObserver(tear).observe(document.body, { childList: true, subtree: true });
 
 // ---------- actions ----------
 const byName = (v) => S.students.find((s) => (s.name + ' ' + s.tg) === v.trim());
 function csv(name, rows) { const cell = (x) => { let s = String(x ?? ''); if (/^[=+\-@\t]/.test(s) && isNaN(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }; const a = document.createElement('a'), u = URL.createObjectURL(new Blob(['\ufeff' + rows.map((r) => r.map(cell).join(';')).join('\r\n')], { type: 'text/csv' })); a.href = u; a.download = name + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); }
 const ACT = {
   close: shut, role: (v) => { U.role = v; U.tab = 'home'; render(1); }, tab: (v) => { U.tab = v; render(1); }, day: (v) => { U.day = +v; render(); },
-  dir: (v) => { const g = S.groups.filter((x) => x.dir === v); open_(`<h2 id="dlgT">${v}</h2><p>${DIRS[v][0]}.</p><p><b>Взять с собой:</b> ${DIRS[v][1].toLowerCase()}.</p><p><b>Тренеры:</b> ${[...new Set(g.map((x) => S.teachers[x.t].name))].join(', ')}.</p><p><b>Когда:</b> ${g.map((x) => WD[x.dow] + ' ' + x.h + ':00').join(', ')}.</p><button class="btn" data-act="dirgo" data-v="${v}">Выбрать занятие</button>`); },
+  dir: dDir,
   dirgo: (v) => { shut(); U.dir = v; U.tab = 'plan'; for (let i = 0; i < 7; i++) if (sesOn(add(today(), i)).some((x) => x.g.dir === v && !x.past && !x.off)) { U.day = i; break; } render(1); },
-  book: (v, id) => commit(book(U.role, id)), unbook: (v, id) => { unbook(id); commit('Запись отменена, занятие вернулось на абонемент'); },
+  book: (v, id) => { commit(book(U.role, id)); again(); }, unbook: (v, id) => { const b = S.bk.find((x) => x.id === id); unbook(id); commit(b && b.k === 'pass' ? 'Запись отменена, занятие вернулось на абонемент' : 'Запись отменена'); again(); },
   buy: (v, id) => { if (IX.s[U.role].lead) IX.s[U.role].hide = false; const i = S.items[id], n = invoice(U.role, id, i.t, i.price); commit(); ACT.payme('', n.id); },
   payme: (v, id) => { const x = IX.inv[id]; open_(`<h2 id="dlgT">${gel(x.sum)}</h2><p>${esc(x.t)}. Счёт ${no(x)}.</p><p>Переведи на счёт студии или заплати наличными администратору. Реквизиты в рабочей версии укажет студия.</p><div class="row l"><button class="btn" data-act="sent" data-id="${id}">Я перевела</button><button class="btn g" data-act="close">Заплачу в студии</button></div>`); },
   sent: (v, id) => { IX.inv[id].st = 'check'; shut(); U.tab = 'me'; commit('Спасибо! Администратор проверит перевод'); },
   gift: () => open_(`<h2 id="dlgT">Подарочный сертификат</h2><form id="fgift" class="form"><label class="f">Для кого<input name="who" required maxlength="40"></label><label class="f">Сумма, ₾<input name="sum" type="number" min="50" max="2000" value="210" required></label><button class="btn" style="grid-column:1/-1">Оформить</button></form>`),
   friend: () => { const t = 'Пойдём танцевать в Good Girls? Нам обеим дадут скидку 5% на абонемент.'; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Приглашение скопировано'), () => open_(`<h2 id="dlgT">Приглашение</h2><p>${t}</p>`)); },
-  ind: dInd, indgo: (h) => { const t = U.ind.t, d = add(today(), U.ind.d); open_(`<h2 id="dlgT">${S.teachers[t].name}, ${dm(d)}, ${h}:00</h2><p>Как будешь заниматься?</p><div class="row l"><button class="btn" data-act="indok" data-v="${h}" data-id="i1">Одна, ${gel(S.items.i1.price)}</button><button class="btn g" data-act="indok" data-v="${h}" data-id="s1">С подругой, ${gel(S.items.s1.price)}</button></div>`); },
-  indok: (h, id) => { const i = S.items[id], v = invoice(U.role, id, i.t, i.price); IX.s[U.role].hide = false; S.extra.push({ id: nid('e'), k: 'ind', hall: 2, d: add(today(), U.ind.d), h: +h, t: U.ind.t, s: U.role, title: id === 's1' ? 'Индив вдвоём' : 'Индив', price: i.price, st: 'book', inv: v.id }); tell(U.role, `Индивидуальное с тренером ${S.teachers[U.ind.t].name}: ${dm(add(today(), U.ind.d))} в ${h}:00.`); shut(); U.tab = 'me'; commit('Время забронировано, счёт в профиле'); },
+  teach: (v, id) => { U.tr = {}; dTeach(id); }, tset: (v, id, el) => { const k = el.dataset.k, d = $('#dlg'), y = d.scrollTop; U.tr[k] = k === 'h' ? +v : v; if (k === 'dir' && !slots(U.tr.t, v, U.tr.d).length) { const n = nextSlot(U.tr.t, v); if (n) U.tr.d = n[0]; } dTeach(U.tr.t); d.scrollTop = y; const f = d.querySelector(`[data-k="${k}"][data-v="${v}"]`); if (f) f.focus({ preventScroll: true }); },
+  indok: () => {
+    const c = U.tr, i = S.items[c.item], T = S.teachers[c.t]; if (!slots(c.t, c.dir, c.d).includes(c.h)) { toast('Это время только что заняли. Выбери другое'); return dTeach(c.t); }
+    const v = invoice(U.role, c.item, `${i.t.split(',')[0]}: ${c.dir}, ${T.name}`, i.price), hall = freeHall(c.dir, c.d, c.h); IX.s[U.role].hide = false;
+    S.extra.push({ id: nid('e'), k: 'ind', hall, d: c.d, h: c.h, t: c.t, s: U.role, title: 'Индив: ' + c.dir + (c.item === 's1' ? ', вдвоём' : ''), price: i.price, st: 'book', inv: v.id });
+    tell(U.role, `Персональное с тренером ${T.name}: ${c.dir}, ${dm(c.d)} в ${c.h}:00, ${HALL[hall][0].toLowerCase()}. Возьми: ${DIRS[c.dir][1].toLowerCase()}.`); U.tr = {}; shut(); U.tab = 'me'; commit('Записали. Счёт в профиле'); scrollTo(0, 0);
+  },
+  indoff: (v, id) => { const e = S.extra.find((x) => x.id === id), i = IX.inv[e.inv]; e.st = 'off'; const paid = i && (i.st === 'paid' || i.st === 'check'); if (i && !paid) i.st = 'void'; commit(paid ? 'Запись отменена. Об оплате напишет администратор' : 'Запись отменена, счёт тоже'); }, work: (v, id) => dWork(id), about: (v, id) => dAbout(id),
   adm: (v) => { U.adm = v; U.q = ''; render(1); }, go: (v, id, el) => { U.adm = v; U.q = ''; if (el.dataset.f) U.f[v] = el.dataset.f; render(1); }, wh: (v) => { U.wh = +v; render(); }, week: (v) => { U.week = +v ? Math.max(-7, Math.min(4, U.week + +v)) : 0; render(); },
   reset: () => { S = seed(); index(); save(); U.adm = 'today'; render(1); toast('Демо начато заново'); },
   ses: (v, id) => dSes(id), stu: (v, id) => dStu(id), invv: (v, id) => dInv(id), take: (v, id) => dTake(id), newinv: (v, id) => dNewInv(id), print: () => window.print(),
@@ -568,11 +787,13 @@ const FORM = {
   fadd: (f, el) => { const s = byName(f.s); if (!s) return toast('Выберите ученицу из списка'); const m = book(s.id, el.dataset.id); commit(m); dSes(el.dataset.id); },
   finv: (f) => { const s = byName(f.s); if (!s) return toast('Выберите ученицу из списка'); const i = S.items[f.item], k = Math.min(100, Math.max(0, +f.disc || 0)), v = invoice(s.id, f.item, i.t + (k ? `, скидка ${k}%` : ''), Math.round(i.price * (100 - k) / 100), { due: f.due }); tell(s.id, `Счёт на ${gel(v.sum)}: ${v.t}. Оплатить можно в профиле.`); shut(); U.adm = 'inv'; U.f.inv = 'due'; U.q = ''; commit(`Счёт ${no(v)} отправлен`); },
   fgift: (f) => { const v = invoice(U.role, 'gift', 'Сертификат для: ' + f.who, +f.sum); IX.s[U.role].hide = false; commit(); ACT.payme('', v.id); },
-  fhold: (f) => { if (busyAt(+f.hall, f.d, +f.h)) return toast('Это время в зале уже занято'); const v = invoice(null, f.k === 'ind' ? 'i1' : 'rent', f.k === 'ind' ? 'Индивидуальное занятие' : 'Аренда зала', +f.sum, { who: f.who }); S.extra.push({ id: nid('e'), k: f.k, hall: +f.hall, d: f.d, h: +f.h, t: f.k === 'ind' ? f.t : undefined, title: (f.k === 'ind' ? 'Индив: ' : 'Аренда: ') + f.who, price: +f.sum, st: 'book', inv: v.id }); U.wh = +f.hall; U.week = Math.round((day(mon(f.d)) - day(mon(today()))) / 6048e5); shut(); commit('Зал занят, счёт выставлен'); },
+  fhold: (f) => { if (busyAt(+f.hall, f.d, +f.h)) return toast('Это время в зале уже занято'); if (f.k === 'ind' && busyT(f.t, f.d, +f.h)) return toast('У тренера в это время другое занятие'); const v = invoice(null, f.k === 'ind' ? 'i1' : 'rent', f.k === 'ind' ? 'Индивидуальное занятие' : 'Аренда зала', +f.sum, { who: f.who }); S.extra.push({ id: nid('e'), k: f.k, hall: +f.hall, d: f.d, h: +f.h, t: f.k === 'ind' ? f.t : undefined, title: (f.k === 'ind' ? 'Индив: ' : 'Аренда: ') + f.who, price: +f.sum, st: 'book', inv: v.id }); U.wh = +f.hall; U.week = Math.round((day(mon(f.d)) - day(mon(today()))) / 6048e5); shut(); commit('Зал занят, счёт выставлен'); },
   flead: (f) => { const s = { id: nid('s'), name: f.name.trim(), tg: clean(f.tg), src: f.src, since: today(), lead: true }; S.students.push(s); S.leads.unshift({ id: nid('q'), s: s.id, sid: f.sid, st: 'new', at: today() }); shut(); commit('Заявка добавлена'); },
   fstu: (f) => { S.students.push({ id: nid('s'), name: f.name.trim(), tg: clean(f.tg), src: f.src, since: today() }); shut(); commit('Ученица добавлена'); },
-  fteach: (f) => { const id = nid('x'); S.teachers[id] = { id, name: f.name.trim(), tg: clean(f.tg), pct: 40, ind: 50, on: true }; shut(); commit('Тренер добавлен'); },
+  fteach: (f) => { const id = nid('x'); S.teachers[id] = { id, name: f.name.trim(), tg: clean(f.tg), pct: 40, ind: 50, on: true, work: {} }; shut(); commit('Тренер добавлен'); },
   fgrp: (f, el) => { const id = el.dataset.id; if (id) Object.assign(IX.g[id], { dir: f.dir, lvl: f.lvl, t: f.t, cap: +f.cap }); else { if (S.groups.some((g) => g.hall === +f.hall && g.dow === +f.dow && g.h === +f.h)) return toast('В этом зале в это время уже есть группа'); S.groups.push({ id: nid('g'), hall: +f.hall, dow: +f.dow, h: +f.h, dir: f.dir, lvl: f.lvl, t: f.t, cap: +f.cap }); } shut(); commit('Группа сохранена, расписание обновлено'); },
+  fabout: (f, el) => { S.teachers[el.dataset.id].about = f.about.trim(); shut(); commit('Текст «Обо мне» сохранён'); },
+  fwork: (f, el) => { const w = {}; for (let i = 1; i < 8; i++) if (f['a' + i]) { if (+f['b' + i] <= +f['a' + i]) return toast(`${WD[i]}: конец должен быть позже начала`); w[i] = [+f['a' + i], +f['b' + i]]; } S.teachers[el.dataset.id].work = w; shut(); commit('Часы сохранены, свободное время обновлено'); },
   frate: (f, el) => { Object.assign(S.teachers[el.dataset.id], { pct: +f.pct, ind: +f.ind }); shut(); commit('Ставка сохранена'); },
   ftx: (f) => { S.tx.push({ id: nid('t'), d: f.d, io: +f.io, cat: f.cat, sum: +f.sum, acc: f.acc, note: f.note }); U.month = ym(f.d); shut(); commit('Операция записана'); },
   fset: (f) => { for (const k in f) if (S.items[k] && +f[k] > 0) S.items[k].price = +f[k]; commit('Цены сохранены'); },
@@ -580,7 +801,7 @@ const FORM = {
 const CH = { dir: (v) => { U.dir = v; }, hall: (v) => { U.hall = +v; }, who: (v) => { U.who = v; }, month: (v) => { U.month = v; }, f: (v, el) => { U.f[el.dataset.k] = v; } };
 document.addEventListener('click', (e) => { const el = e.target.closest('[data-act]'); if (!el) return; if (el.tagName === 'A') e.preventDefault(); ACT[el.dataset.act](el.dataset.v, el.dataset.id, el); });
 document.addEventListener('submit', (e) => { const f = FORM[e.target.id]; if (!f) return; e.preventDefault(); f(Object.fromEntries(new FormData(e.target)), e.target); });
-document.addEventListener('change', (e) => { const k = e.target.dataset.ch, v = e.target.value; if (!k) return; if (k === 'it') { U.ind.t = v; return dInd(); } if (k === 'id') { U.ind.d = +v; return dInd(); } if (k === 'sub') { S.sub[e.target.dataset.id] = v; commit('Замена сохранена'); return dSes(e.target.dataset.id); } CH[k](v, e.target); render(); });
+document.addEventListener('change', (e) => { const k = e.target.dataset.ch, v = e.target.value; if (!k) return; if (k === 'sub') { S.sub[e.target.dataset.id] = v; commit('Замена сохранена'); return dSes(e.target.dataset.id); } CH[k](v, e.target); render(); });
 document.addEventListener('input', (e) => { if (!('q' in e.target.dataset)) return; U.q = e.target.value; $('#tbl').innerHTML = { students: tStudents, passes: tPasses, groups: tGroups, inv: tInv, cash: tCash }[U.adm](); });
 for (const ev of ['pointerover', 'focusin']) document.addEventListener(ev, (e) => { const g = e.target.closest && e.target.closest('g.m'), t = $('.tip'); if (!t) return; t.hidden = !g; if (g) { t.textContent = g.dataset.tip; t.style.left = Math.min(74, Math.max(26, +g.dataset.x)) + '%'; } });
 $('#dlg').addEventListener('click', (e) => { if (e.target === $('#dlg')) shut(); });
