@@ -34,7 +34,8 @@ function planOf(name) {
   return plan;
 }
 
-const view = (d) => ({ tasks: isObj(d.tasks) ? d.tasks : {}, team: Array.isArray(d.team) ? d.team : [], account: typeof d.account === 'string' ? d.account : '', log: Array.isArray(d.log) ? d.log.slice(-20) : [], at: d.at || '' });
+// account: the Instagram account of the kit; accountEn: the second one, when the page also guides an English account
+const view = (d) => ({ tasks: isObj(d.tasks) ? d.tasks : {}, team: Array.isArray(d.team) ? d.team : [], account: typeof d.account === 'string' ? d.account : '', accountEn: typeof d.accountEn === 'string' ? d.accountEn : '', log: Array.isArray(d.log) ? d.log.slice(-20) : [], at: d.at || '' });
 async function stateOf(name) { const doc = await db.getDoc('kits', name); return view(doc ? doc.data : {}); }
 
 // Who is marking: their Telegram name when the page runs inside Telegram, otherwise the name they gave.
@@ -44,8 +45,25 @@ function who(body) {
   return { name: one(body && body.by, 40) || 'Без имени', tg: false };
 }
 
+// The page can be read in English ({ lang: 'en' }): its errors then come in English too.
+const EN = {
+  'Такой задачи нет в плане': 'This task is not in the plan',
+  'Сначала добавьте этого человека в команду': 'Add this person to the team first',
+  'Такое имя уже есть': 'This name is already on the team',
+  ['В команде уже ' + MAX_TEAM + ' человек']: 'The team already has ' + MAX_TEAM + ' people',
+  'Такого имени нет': 'There is no such name',
+  'Нужно имя': 'A name is needed',
+  'Имя аккаунта: латинские буквы, цифры, точка и подчёркивание, до 30 знаков': 'Account name: Latin letters, digits, dot and underscore, up to 30 characters',
+  'Непонятное действие': 'Unknown action',
+};
+
 // One change from the page. Returns the new state, or { error } in the words the page shows.
 async function change(name, plan, body, by) {
+  const r = await change1(name, plan, body, by);
+  if (r.error && body && body.lang === 'en') r.error = EN[r.error] || r.error;
+  return r;
+}
+async function change1(name, plan, body, by) {
   const at = new Date().toISOString();
   let err = null;
   const next = await db.mutateDoc('kits', name, (d) => {
@@ -81,7 +99,8 @@ async function change(name, plan, body, by) {
       // the account the team already has: its @name, written once so that everybody sees which one it is
       const u = String(body.username == null ? '' : body.username).trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/\/.*$/, '');
       if (u && !/^[A-Za-z0-9._]{1,30}$/.test(u)) { err = 'Имя аккаунта: латинские буквы, цифры, точка и подчёркивание, до 30 знаков'; return d; }
-      if (u !== s.account) { s.account = u; note(u ? 'Аккаунт: @' + u : 'Имя аккаунта убрано'); }
+      const key = body.lang === 'en' ? 'accountEn' : 'account', what = body.lang === 'en' ? 'Аккаунт на английском' : 'Аккаунт';
+      if (u !== s[key]) { s[key] = u; note(u ? what + ': @' + u : what + ': имя убрано'); }
     } else { err = 'Непонятное действие'; return d; }
     s.at = at;
     return s;
