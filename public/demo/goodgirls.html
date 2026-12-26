@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Good Girls Dance: прототип</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chango&family=Golos+Text:wght@400;500;600&family=Jost:wght@500;600;700&family=Marck+Script&display=swap" rel="stylesheet">
+<style>
+/* The studio's own look: pale pink paper, raspberry lettering, gift-box stripes, price cards with cut corners.
+   The app wears it in full; the admin keeps the colours and drops the ornament, so tables stay easy to read. */
+:root{
+  --blush:#fde8f0; --petal:#fbd0de; --candy:#f27aa8; --rasp:#d81e5b; --wine:#5c1030; --cream:#fff8f2; --white:#fff;
+  --mute:#85495f; --line:#f3bfd1; --ok:#1d6b45; --ok-bg:#d9f2e3; --warn:#7a4a00; --warn-bg:#ffe9bf; --bad:#a3123a; --bad-bg:#ffd9e2; --cost:#3f78cf;
+  --display:"Jost","Century Gothic",Futura,sans-serif; --body:"Golos Text",system-ui,"Segoe UI",Roboto,sans-serif;
+  --logo:"Chango","Cooper Black",serif; --script:"Marck Script",cursive;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--blush);color:var(--wine);font:400 16px/1.5 var(--body)}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:var(--display);line-height:1.1;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--wine);outline-offset:2px}
+[hidden]{display:none!important}
+.logo{font:400 34px/.82 var(--logo);color:var(--rasp);text-transform:uppercase;letter-spacing:-.5px}
+.muted{color:var(--mute);font-size:14px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.row.l{justify-content:flex-start}
+.btn{border:0;border-radius:999px;background:var(--rasp);color:#fff;font:600 16px/1.2 var(--display);padding:12px 20px;min-height:44px}
+.btn:hover{background:#bd154c}
+.btn.g{background:transparent;color:var(--rasp);box-shadow:inset 0 0 0 2px var(--rasp)}
+.btn.g:hover{background:#fff}
+.btn.s{padding:7px 14px;min-height:36px;font-size:14.5px}
+.btn[disabled]{background:#ecd3dc;color:#7d5c69;box-shadow:none;cursor:default}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;background:var(--white);border-radius:999px;padding:4px}
+.seg button{border:0;background:none;border-radius:999px;padding:7px 14px;font:600 14.5px/1.2 var(--display);min-height:36px}
+.seg button[aria-pressed=true]{background:var(--rasp);color:#fff}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:500;white-space:nowrap;background:var(--petal)}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}.pill.warn{background:var(--warn-bg);color:var(--warn)}.pill.bad{background:var(--bad-bg);color:var(--bad)}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500;min-width:0}
+input,select{border:1.5px solid var(--candy);border-radius:10px;background:#fff;padding:9px 11px;font-size:16px;width:100%;min-height:42px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+dialog{border:0;border-radius:22px;padding:0;color:var(--wine);background:var(--cream);width:min(640px,calc(100vw - 20px));max-height:calc(100dvh - 32px)}
+dialog::backdrop{background:rgba(92,16,48,.5)}
+.dlg{padding:22px;display:flex;flex-direction:column;gap:14px}
+.dlg h2{font-size:26px;padding-right:44px}
+.x{position:absolute;right:14px;top:14px;border:0;background:var(--petal);border-radius:50%;width:40px;height:40px;font-size:17px}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--wine);color:#fff;border-radius:14px;padding:12px 18px;max-width:min(420px,calc(100vw - 32px));z-index:50;font-size:15px}
+
+/* ---- the app ---- */
+.app{max-width:560px;margin:0 auto;padding:18px 16px calc(100px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:20px}
+.demo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:14px}
+.demo a{color:var(--rasp);font-weight:600}
+.app h1{font-size:34px;font-weight:700;color:var(--rasp)}
+.script{font:400 25px/1.15 var(--script);color:var(--rasp)}
+.hero{position:relative;background:var(--candy);border-radius:26px;padding:24px 22px 26px;overflow:hidden;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.hero:after{content:"";position:absolute;right:-60px;top:-34px;width:150px;height:92px;transform:rotate(24deg);background:repeating-linear-gradient(90deg,#fff 0 11px,var(--petal) 11px 22px);border-radius:8px}
+.hero>*{position:relative;z-index:1}
+.hero h1{color:var(--wine);font-size:36px}
+.torn{background:var(--cream);color:var(--wine);padding:9px 16px;transform:rotate(-2deg);font:600 18px/1.25 var(--display);clip-path:polygon(0 8%,6% 0,17% 7%,31% 1%,46% 8%,61% 0,77% 6%,90% 1%,100% 9%,98% 48%,100% 92%,88% 100%,72% 94%,57% 100%,41% 93%,26% 100%,11% 94%,1% 100%,2% 52%)}
+.dirs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dir{border:0;text-align:left;background:var(--white);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.dir:hover{background:var(--cream)}
+.dir b{font:700 19px/1.1 var(--display);color:var(--rasp);overflow-wrap:anywhere}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.days button{border:0;border-radius:14px;background:var(--white);padding:8px 0;display:flex;flex-direction:column;align-items:center;font-size:13px;min-width:0}
+.days b{font:700 20px/1.1 var(--display)}
+.days button[aria-pressed=true]{background:var(--rasp);color:#fff}
+.les{display:grid;grid-template-columns:54px 1fr auto;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
+.les:last-child{border:0}
+.les time{font:700 20px/1 var(--display);color:var(--rasp)}
+.les b{display:block;font:600 17.5px/1.2 var(--display)}
+.les>*{min-width:0}
+.box{background:var(--white);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.box.list{padding-block:4px;gap:0}
+.box h2{font-size:22px}
+.price{--c:18px;background:radial-gradient(circle at 0 0,transparent var(--c),var(--white) calc(var(--c) + .5px)) 0 0/51% 51% no-repeat,radial-gradient(circle at 100% 0,transparent var(--c),var(--white) calc(var(--c) + .5px)) 100% 0/51% 51% no-repeat,radial-gradient(circle at 0 100%,transparent var(--c),var(--white) calc(var(--c) + .5px)) 0 100%/51% 51% no-repeat,radial-gradient(circle at 100% 100%,transparent var(--c),var(--white) calc(var(--c) + .5px)) 100% 100%/51% 51% no-repeat;padding:24px 22px;display:flex;flex-direction:column;gap:4px}
+.price h2{font-size:24px;color:var(--rasp);text-align:center}
+.pr{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:9px 0;border-bottom:1px dotted var(--candy)}
+.pr:last-of-type{border:0}
+.pr b{font:700 21px/1 var(--display)}
+.dots{display:flex;flex-wrap:wrap;gap:6px}
+.dots i{width:24px;height:22px;background:var(--petal);clip-path:path("M12 21C5 15 1 11 1 6.500 1 3 3.500 1 6.500 1 9 1 11 2.500 12 4.500 13 2.500 15 1 17.500 1 20.500 1 23 3 23 6.500 23 11 19 15 12 21Z")}
+.dots i.on{background:var(--rasp)}
+.tabs{position:fixed;inset:auto 0 0 0;background:var(--cream);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:10}
+.tabs div{max-width:560px;margin:0 auto;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+.tabs button{border:0;background:none;border-radius:14px;padding:10px 2px;font:600 14.5px/1.2 var(--display);min-height:46px}
+.tabs button[aria-current=page]{background:var(--petal);color:var(--rasp)}
+.tabs em{font-style:normal;background:var(--rasp);color:#fff;border-radius:9px;padding:0 6px;font-size:12px;margin-left:3px}
+.msg{background:var(--white);border-radius:16px 16px 16px 4px;padding:11px 14px;font-size:15px;max-width:92%}
+.msg time{display:block;font-size:12.5px;color:var(--mute);margin-top:3px}
+.slots{display:flex;flex-wrap:wrap;gap:8px}
+
+/* ---- the admin ---- */
+.adm{display:grid;grid-template-columns:212px minmax(0,1fr);min-height:100vh;font-size:14.5px;line-height:1.45}
+.side{background:var(--petal);padding:20px 12px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh;overflow:auto}
+.side .logo{font-size:27px;padding:0 10px}
+.side nav{display:flex;flex-direction:column;gap:2px}
+.side nav button{border:0;background:none;text-align:left;border-radius:10px;padding:8px 10px;font:600 15.5px/1.25 var(--display);display:flex;justify-content:space-between;align-items:center}
+.side nav button:hover{background:var(--blush)}
+.side nav button[aria-current=page]{background:var(--rasp);color:#fff}
+.side nav em{font-style:normal;font-size:12.5px;background:#fff;color:var(--rasp);border-radius:9px;padding:0 7px}
+.side a{color:var(--wine);font-size:14px;padding:0 10px}
+.side .foot{margin-top:auto;display:flex;flex-direction:column;gap:10px}
+.side label{padding:0 10px;font-size:13px}
+.main{padding:24px 28px 60px;display:flex;flex-direction:column;gap:18px;min-width:0;background:#fff7fa}
+.main h1{font-size:29px;font-weight:700}
+.main h2{font-size:19px;font-weight:600}
+.main .btn{border-radius:10px;padding:8px 14px;min-height:38px;font-size:15px}
+.main .btn.s,.adm-d .btn.s{padding:4px 11px;min-height:32px;font-size:14px}
+.main input,.main select{font-size:14.5px;min-height:38px;padding:6px 10px;border-width:1px;border-color:var(--line)}
+.main .seg{border:1px solid var(--line);border-radius:11px}.main .seg button{border-radius:8px;padding:5px 12px;min-height:30px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));background:#fff;border:1px solid var(--line);border-radius:14px}
+.kpi{padding:14px 18px;border-right:1px solid var(--line)}.kpi:last-child{border:0}
+.kpi b{display:block;font:700 27px/1.15 var(--display)}
+.pan{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
+.scr{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:14px}
+.pan .scr{border:0;border-radius:0}
+table{border-collapse:collapse;width:100%}
+th{font-weight:500;color:var(--mute);text-align:left;font-size:13px;white-space:nowrap;background:#fff}
+th,td{padding:8px 12px;border-bottom:1px solid #f9dde6;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.click{cursor:pointer}tr.click:hover td{background:#fff3f7}
+td .lnk,.lnk{border:0;background:none;padding:0;color:var(--rasp);font-weight:600;text-align:left}
+tr.sum td{font-weight:600;border-top:2px solid var(--candy)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tools input[type=search]{width:250px}.tools select{width:auto}.tools .sp{margin-left:auto;display:flex;gap:8px}
+.kan{display:grid;grid-template-columns:repeat(5,minmax(178px,1fr));gap:12px;overflow:auto;align-items:start}
+.kol{background:var(--blush);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.kol h2{font-size:16px;display:flex;justify-content:space-between;padding:2px 4px}
+.led{background:#fff;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.wk{table-layout:fixed;min-width:900px}
+.wk th,.wk td{padding:3px;border:1px solid #f9dde6;vertical-align:top}
+.wk th{padding:8px;text-align:center}.wk th:first-child,.wk td:first-child{width:54px;text-align:center;vertical-align:middle;color:var(--mute)}
+.wk th.now{color:var(--rasp);font-weight:600}
+.ses{border:0;width:100%;border-radius:8px;padding:6px 7px;text-align:left;font-size:12.5px;line-height:1.25;background:var(--blush);display:block;margin-bottom:2px}
+.ses b{display:block;font:600 14px/1.15 var(--display);overflow-wrap:anywhere}
+.ses.mid{background:#fbc3d5}.ses.full{background:var(--rasp);color:#fff}
+.ses.x{all:unset;cursor:pointer;display:block;box-sizing:border-box;width:100%;padding:6px 7px;font-size:12.5px;line-height:1.25;border:1px dashed var(--candy);border-radius:8px;color:var(--mute)}
+.ses.ext{background:#e4e9f5;color:#22314f}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute)}.key i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px}
+.bar{height:8px;border-radius:4px;background:var(--blush);min-width:80px;overflow:hidden}.bar i{display:block;height:100%;background:var(--rasp);border-radius:0 4px 4px 0}
+.mk{display:inline-flex;gap:4px}.mk button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px;font-size:13px;min-height:32px}
+.mk button[aria-pressed=true]{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}.mk button.n[aria-pressed=true]{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.chart{position:relative}.chart svg{display:block;width:100%;height:auto}
+.chart text{font:400 12px var(--body);fill:var(--mute)}
+.chart g.m:hover rect.hit,.chart g.m:focus rect.hit{fill:var(--blush)}
+.tip{position:absolute;pointer-events:none;background:var(--wine);color:#fff;border-radius:9px;padding:8px 11px;font-size:13px;transform:translate(-50%,0);top:0;white-space:nowrap}
+@media(max-width:1000px){
+  .adm{display:block}.side{position:static;height:auto;gap:10px;padding:14px}.side nav{flex-direction:row;overflow:auto}.side nav button{white-space:nowrap;gap:6px}
+  .side .foot{margin:0;flex-direction:row;align-items:center;flex-wrap:wrap}.main{padding:18px 14px 50px}.two{grid-template-columns:minmax(0,1fr)}
+  .kpi{border-right:0}
+}
+@media print{body>*:not(dialog){display:none!important}dialog{position:static;max-height:none;width:100%}dialog .x,dialog .btn,dialog .noprint{display:none!important}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<dialog id="dlg" aria-labelledby="dlgT"><button type="button" class="x" data-act="close" aria-label="Закрыть">✕</button><div class="dlg" id="dlgIn"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+'use strict';
+// Styles, prices, halls and class times are the studio's own, from its public page (December 2026).
+// Teachers, students, bookings and every sum of money are invented by seed().
+// ---------- dates and small helpers ----------
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const p2 = (n) => String(n).padStart(2, '0');
+const ymd = (d) => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+const day = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const add = (s, n) => { const d = day(s); d.setDate(d.getDate() + n); return ymd(d); };
+const dow = (s) => day(s).getDay() || 7;
+const mon = (s) => add(s, 1 - dow(s));
+const today = () => ymd(new Date());
+const ym = (s) => s.slice(0, 7);
+const ymAdd = (m, n) => { const [y, k] = m.split('-').map(Number); return ymd(new Date(y, k - 1 + n, 1)).slice(0, 7); };
+const MON = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+const MONF = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+const WD = ['', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+const dm = (s) => { const d = day(s); return d.getDate() + ' ' + MON[d.getMonth()]; };
+const mName = (m) => MONF[+m.slice(5) - 1];
+const gel = (n) => Math.round(n).toLocaleString('ru-RU') + ' ₾';
+const over = (date, h) => new Date() > new Date(+day(date) + (h + 1) * 36e5);
+const plural = (n, a, b, c) => { const t = n % 100, o = n % 10; return n + ' ' + (t > 10 && t < 20 ? c : o === 1 ? a : o > 1 && o < 5 ? b : c); };
+
+// ---------- the studio ----------
+const DIRS = {
+  'Pole sport': ['Сила, трюки и чистые линии на пилоне', 'Короткие шорты и топ, без крема на коже'],
+  'Exotic pole': ['Танец у пилона на каблуках: плавно и дерзко', 'Стрипы или носочки, наколенники'],
+  'High heels': ['Походка, пластика и уверенность на каблуках', 'Каблуки с фиксацией, наколенники'],
+  'Strip': ['Женственная пластика и работа в партере', 'Можно в носочках, наколенники'],
+  'Jazz-funk': ['Энергичная хореография под поп и r’n’b', 'Кроссовки и свободная одежда'],
+  'Hip-hop': ['Грув, база и связки', 'Кроссовки и свободная одежда'],
+  'Latina solo': ['Латина без партнёра: бёдра, ритм, настроение', 'Удобная обувь на низком каблуке'],
+  'Twerk': ['Изоляция, выносливость и свобода', 'Шорты и наколенники'],
+  'Vogue': ['Руки, позы и подиум', 'Удобная одежда, можно каблуки'],
+  'Waacking': ['Музыкальность и быстрые руки под диско', 'Кроссовки и удобная одежда'],
+  'Contemporary': ['Современный танец, дыхание и импровизация', 'Носочки и мягкая одежда'],
+  'Stretching': ['Растяжка на шпагаты и мягкую спину', 'Носочки и тёплый верх'],
+  'Pilates': ['Осанка, глубокие мышцы и здоровая спина', 'Носочки и бутылка воды'],
+  'Акробатика': ['Мостики, стойки и перевороты с нуля', 'Удобная одежда без молний'],
+};
+const HALL = { 1: ['Зал 1', 'танцевальный'], 2: ['Зал 2', 'с пилонами'] };
+const ITEMS = {
+  p4: { t: '4 занятия', price: 130, n: 4, days: 28, g: 'pass' }, p8: { t: '8 занятий', price: 210, n: 8, days: 28, g: 'pass' },
+  p12: { t: '12 занятий', price: 270, n: 12, days: 28, g: 'pass' }, unl: { t: 'Безлимит', price: 450, n: 0, days: 28, g: 'pass' },
+  week: { t: 'Безлимит на 7 дней', price: 150, n: 0, days: 7, g: 'new' }, trial: { t: 'Пробное занятие', price: 15, g: 'one' }, single: { t: 'Разовое занятие', price: 40, g: 'one' },
+  i1: { t: 'Индивидуальное, 1 занятие', price: 100, k: 1, g: 'ind' }, i4: { t: 'Индивидуальные, 4 занятия', price: 380, k: 4, g: 'ind' }, i8: { t: 'Индивидуальные, 8 занятий', price: 720, k: 8, g: 'ind' },
+  s1: { t: 'Вдвоём с подругой, 1 занятие', price: 150, k: 1, g: 'split' }, s4: { t: 'Вдвоём с подругой, 4 занятия', price: 580, k: 4, g: 'split' }, s8: { t: 'Вдвоём с подругой, 8 занятий', price: 1120, k: 8, g: 'split' },
+};
+// hall, weekday, hour, style, level, teacher
+const PLAN = `1 1 12 Jazz-funk|нач|so;1 1 16 High heels|нач|vi;1 1 17 Jazz-funk|нач|le;1 1 18 Hip-hop|нач|so;1 1 19 Latina solo|нуля|ka;1 1 20 Strip||ri;1 1 21 Vogue|нуля|yu
+1 2 11 Pilates||ir;1 2 12 High heels||ol;1 2 16 Twerk||zo;1 2 17 Contemporary||ma;1 2 18 Jazz-funk||le;1 2 19 Latina solo||ka;1 2 20 High heels|нач|po;1 2 21 Strip||di
+1 3 10 Stretching||le;1 3 17 Jazz-funk|нач|vi;1 3 18 Hip-hop||vi;1 3 19 High heels||vi;1 3 20 Strip||mi;1 3 21 High heels||mi
+1 4 11 Pilates||ir;1 4 12 High heels||ol;1 4 13 Jazz-funk|нач|so;1 4 16 High heels|нач|vi;1 4 17 Hip-hop|нач|so;1 4 18 Jazz-funk||le;1 4 19 Latina solo||ka;1 4 20 Strip||ri
+1 5 10 Stretching||le;1 5 17 Waacking||yu;1 5 18 Hip-hop||vi;1 5 19 High heels||vi;1 5 20 Vogue|нуля|yu;1 5 21 Strip||di
+1 6 13 Latina solo|base|ka;1 6 14 Twerk||zo;1 6 16 High heels|нач|po;1 6 17 Jazz-funk||le;1 6 18 Stretching||le
+1 7 16 High heels|нач|po;1 7 17 Акробатика|нуля|mi;1 7 18 Strip||mi;1 7 19 High heels||mi
+2 1 11 Pole sport|нач|ev;2 1 12 Stretching||ev;2 1 18 Pole sport|нач|ta;2 1 19 Exotic pole|base|ri;2 1 20 Pole sport||po
+2 2 10 Stretching||mi;2 2 11 Pole sport|нач|ya;2 2 18 Pole sport|нач|ev;2 2 19 Exotic pole|нуля|ev;2 2 20 Exotic pole||di
+2 3 11 Pole sport||ev;2 3 18 Pole sport|нач|ta;2 3 19 Exotic pole|base|ne;2 3 20 Pole sport||po
+2 4 10 Stretching||mi;2 4 11 Pole sport|нач|ya;2 4 18 Pole sport|нач|ev;2 4 19 Exotic pole|нуля|ev;2 4 20 Exotic pole||di;2 4 21 Exotic pole|нуля|di
+2 5 11 Pole sport|нач|ev;2 5 19 Exotic pole|base|ne;2 5 20 Pole sport||po
+2 6 11 Pole sport||ev;2 6 12 Stretching||ev;2 6 13 Exotic pole|base|ri`;
+const LEVEL = { 'нач': 'для начинающих', 'нуля': 'с нуля', base: 'base', '': 'все уровни' };
+const TEAM = { vi: 'Вика', le: 'Лера', so: 'Соня', ri: 'Рита', yu: 'Юна', ir: 'Ира', ol: 'Оля', zo: 'Зоя', ma: 'Майя', ka: 'Камила', po: 'Полина', ev: 'Ева', mi: 'Мила', ne: 'Нелли', di: 'Диана', ya: 'Яна', ta: 'Тая' };
+const EXP = ['Аренда помещения', 'Коммунальные', 'Администраторы', 'Реклама', 'Расходники и кофе', 'Сервисы и связь', 'Ремонт и оборудование', 'Прочее'];
+const ACC = { cash: 'Касса', bank: 'Банк' };
+const SRC = ['Instagram', 'Подруга', 'Telegram', 'Google Maps', 'Реклама'];
+
+// ---------- demo data ----------
+function seed() {
+  let r = 20261226; const rnd = () => { r = (r * 1664525 + 1013904223) >>> 0; return r / 4294967296; };
+  const pick = (a) => a[Math.floor(rnd() * a.length)];
+  const now = today(), m0 = ym(now), m1 = ymAdd(m0, -1), from = m1 + '-01';
+  const groups = PLAN.split(/[;\n]/).map((l, i) => { const m = /^(\d) (\d) (\d+) (.+?)\|(.*?)\|(\w+)$/.exec(l); return { id: 'g' + (i + 1), hall: +m[1], dow: +m[2], h: +m[3], dir: m[4], lvl: m[5], t: m[6], cap: +m[1] === 2 && m[4] !== 'Stretching' ? 8 : 14 }; });
+  const st = { now, groups, teachers: {}, students: [], passes: [], bk: [], inv: [], tx: [], leads: [], extra: [], off: {}, sub: {}, msgs: {}, payroll: {}, items: {}, open: { cash: 2400, bank: 9800 }, seq: 1000, invNo: 0 };
+  for (const k in ITEMS) st.items[k] = { ...ITEMS[k] };
+  for (const k in TEAM) st.teachers[k] = { id: k, name: TEAM[k], pct: 40, ind: 50, tg: '@' + k + '_demo', on: true };
+  const F = ['Анна', 'Мария', 'Нино', 'Дарья', 'Елена', 'Тамара', 'Софья', 'Ксения', 'Мариам', 'Ольга', 'Юлия', 'Алиса', 'Вера', 'Лика', 'Полина', 'Кети', 'Яна', 'Ника', 'Инна', 'Саломе', 'Ева', 'Рената', 'Милана', 'Тая'];
+  const L = 'АБВГДЕЖЗИКЛМНОПРСТУФХЧШ';
+  const nm = () => pick(F) + ' ' + pick(L) + '.';
+  const cnt = {}, sidOf = (g, d) => g.id + '@' + d;
+  const weight = groups.flatMap((g) => Array(g.h >= 18 ? 4 : g.h >= 16 ? 3 : 1).fill(g));
+  const inv = (o) => { const v = { id: 'i' + (++st.invNo), no: st.invNo, st: 'paid', ...o }; st.inv.push(v); return v; };
+  const income = (v, cat) => { if (v.paid >= from) st.tx.push({ id: 't' + (++st.seq), d: v.paid, io: 1, cat, sum: v.sum, acc: v.acc, inv: v.id }); };
+  const buy = (sid, item, d, open) => {
+    const it = ITEMS[item], acc = rnd() < .12 ? 'cash' : 'bank';
+    const v = inv({ s: sid, item, t: it.t, sum: it.price, d, due: add(d, 3), ...(open ? { st: 'open' } : { paid: d, acc }) });
+    if (!open) income(v, it.g === 'ind' || it.g === 'split' ? 'Индивидуальные' : it.g === 'one' ? 'Разовые и пробные' : 'Абонементы');
+    return v;
+  };
+  const span = Math.round((day(now) - day(from)) / 864e5) + 28;
+  for (let i = 0; i < 290; i++) {
+    const me = i === 0, s = { id: 's' + (i + 1), name: me ? 'Лиза Орлова' : nm(), tg: '@girl_' + p2(i + 1), src: pick(SRC), bd: p2(1 + Math.floor(rnd() * 28)) + '.' + p2(1 + Math.floor(rnd() * 12)) };
+    let d = me ? add(now, -40) : add(from, -28 + Math.floor(rnd() < .62 ? rnd() * 28 : rnd() * span)); s.since = d;
+    st.students.push(s);
+    const x = rnd(), item = me ? 'p8' : x < .24 ? 'p4' : x < .72 ? 'p8' : x < .93 ? 'p12' : 'unl', n = { p4: 1, p8: 2, p12: 3, unl: 4 }[item];
+    const fav = me ? [groups.find((g) => g.dir === 'High heels' && g.dow === 1), groups.find((g) => g.dir === 'High heels' && g.dow === 3)] : []; while (fav.length < n) { const g = pick(weight); if (!fav.includes(g)) fav.push(g); }
+    if (d >= from && !me) { income(inv({ s: s.id, item: 'trial', t: ITEMS.trial.t, sum: 15, d, due: d, paid: d, acc: 'cash' }), 'Разовые и пробные'); }
+    for (;;) {
+      const last = add(d, 28) > now, v = buy(s.id, item, d, last && !me && rnd() < .07), p = { id: 'p' + (++st.seq), s: s.id, item, t: ITEMS[item].t, n: ITEMS[item].n, price: ITEMS[item].price, d, until: add(d, 28), inv: v.id };
+      st.passes.push(p); let used = 0;
+      for (let k = 0; k < 28; k++) { const dd = add(d, k); if (dd > add(now, 7)) break; for (const g of fav) if (g.dow === dow(dd) && (!p.n || used < p.n)) { const id = sidOf(g, dd); if ((cnt[id] || 0) >= g.cap) continue; if (!me && rnd() < .08) continue; cnt[id] = (cnt[id] || 0) + 1; used++; st.bk.push({ id: 'b' + (++st.seq), sid: id, s: s.id, k: 'pass', p: p.id, v: Math.round(p.price / (p.n || 14)), st: over(dd, g.h) ? (rnd() < .89 ? 'came' : 'miss') : 'book' }); } }
+      d = add(d, 28); if (d > now || (!me && rnd() < .17)) break;
+    }
+  }
+  // private lessons and rentals of the last weeks and the next days
+  const tks = ['ri', 'le', 'vi', 'ev', 'di', 'ka'];
+  for (let k = -Math.min(55, span - 29); k < 8; k += 2) {
+    const d = add(now, k), t = pick(tks), s = pick(st.students), h = 14 + Math.floor(rnd() * 2), split = rnd() < .25, item = split ? 's1' : 'i1';
+    const e = { id: 'e' + (++st.seq), k: 'ind', hall: 2, d, h, t, s: s.id, title: split ? 'Индив вдвоём' : 'Индив', price: ITEMS[item].price, st: over(d, h) ? 'came' : 'book' };
+    e.inv = buy(s.id, item, k > 0 ? now : d, k > 3).id; st.extra.push(e);
+  }
+  for (const k of [-5, 2]) st.extra.push({ id: 'e' + (++st.seq), k: 'rent', hall: 1, d: add(now, k), h: 14, title: 'Аренда: съёмка', price: 60, st: 'book' });
+  // expenses: the same bills every month, on their own days
+  const bills = [[1, 0, 7500], [5, 5, 160], [7, 1, 520], [10, 3, 2200], [15, 4, 340], [20, 6, 260], [25, 2, 4200]];
+  for (const m of [m1, m0]) for (const [dd, c, sum] of bills) { const d = m + '-' + p2(dd); if (d <= now) st.tx.push({ id: 't' + (++st.seq), d, io: -1, cat: EXP[c], sum: Math.round(sum * (.94 + rnd() * .12) / 10) * 10, acc: c === 4 ? 'cash' : 'bank' }); }
+  // requests from new girls
+  const LS = [['new', 0], ['new', 0], ['new', -1], ['trial', -1], ['trial', -2], ['came', -2], ['came', -3], ['paid', -6], ['paid', -9], ['lost', -8]];
+  LS.forEach(([q, k], i) => {
+    const s = { id: 'l' + i, name: nm(), tg: '@new_' + p2(i + 1), src: pick(SRC), since: add(now, k), lead: q !== 'paid' }; st.students.push(s);
+    const g = pick(groups.filter((x) => x.h >= 16)); let d = add(now, q === 'new' ? 1 : q === 'trial' ? 1 : k); while (dow(d) !== g.dow) d = add(d, q === 'new' || q === 'trial' ? 1 : -1);
+    st.leads.push({ id: 'q' + i, s: s.id, sid: sidOf(g, d), st: q, at: add(now, k) });
+    if (q === 'trial' || q === 'came' || q === 'paid') st.bk.push({ id: 'b' + (++st.seq), sid: sidOf(g, d), s: s.id, k: 'trial', v: 15, st: q === 'trial' ? 'book' : 'came' });
+    if (q === 'paid') { const v = buy(s.id, 'week', add(now, k)); st.passes.push({ id: 'p' + (++st.seq), s: s.id, item: 'week', t: ITEMS.week.t, n: 0, price: 150, d: v.d, until: add(v.d, 7), inv: v.id }); }
+  });
+  st.students.push({ id: 'n1', name: 'Новая ученица', tg: '@new_girl', src: 'Instagram', since: now, lead: true, hide: true });
+  st.msgs.s1 = [{ at: add(now, -1), t: 'Напоминаем о занятии. Возьми каблуки с фиксацией и наколенники.' }];
+  st.msgs.n1 = [{ at: now, t: 'Привет! Выбери первое занятие в расписании. Пробное стоит 15 ₾, оплата в студии.' }];
+  // last month's salaries were paid on the 5th
+  const pay = {}; for (const b of st.bk) if (b.st === 'came' && ym(b.sid.split('@')[1]) === m1) { const g = groups.find((x) => x.id === b.sid.split('@')[0]); pay[g.t] = (pay[g.t] || 0) + b.v * .4; }
+  for (const e of st.extra) if (e.k === 'ind' && e.st === 'came' && ym(e.d) === m1) pay[e.t] = (pay[e.t] || 0) + e.price * .5;
+  if (m0 + '-05' <= now) for (const t in pay) { const sum = Math.round(pay[t]); st.payroll[t + '|' + m1] = sum; st.tx.push({ id: 't' + (++st.seq), d: m0 + '-05', io: -1, cat: 'Зарплата тренеров', sum, acc: 'bank', note: TEAM[t] }); }
+  // four earlier months exist only as totals
+  const inc = st.tx.filter((t) => t.io > 0 && ym(t.d) === m1).reduce((a, t) => a + t.sum, 0), out = st.tx.filter((t) => t.io < 0 && ym(t.d) === m1).reduce((a, t) => a + t.sum, 0) + Object.values(pay).reduce((a, b) => a + b, 0);
+  st.hist = [[-5, .74, .86], [-4, .81, .9], [-3, .9, .94], [-2, .95, .97]].map(([k, a, b]) => ({ m: ymAdd(m0, k), inc: Math.round(inc * a), out: Math.round(out * b) }));
+  return st;
+}
+
+// ---------- state ----------
+const KEY = 'goodgirls-demo-v1';
+let S, IX;
+function load() { try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; } if (!S || S.now !== today()) { S = seed(); save(); } index(); }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* the demo then lives until the page closes */ } }
+function index() {
+  IX = { s: {}, g: {}, bk: {}, use: {}, pass: {}, inv: {} };
+  for (const s of S.students) IX.s[s.id] = s; for (const g of S.groups) IX.g[g.id] = g; for (const v of S.inv) IX.inv[v.id] = v;
+  for (const p of S.passes) (IX.pass[p.s] = IX.pass[p.s] || []).push(p);
+  for (const b of S.bk) { (IX.bk[b.sid] = IX.bk[b.sid] || []).push(b); if (b.p && b.st !== 'off' && b.st !== 'wait') IX.use[b.p] = (IX.use[b.p] || 0) + 1; }
+}
+const U = { role: 's1', tab: 'home', day: 0, dir: '', hall: 0, ind: { t: 'le', d: 1 }, adm: 'today', who: 'owner', week: 0, wh: 1, q: '', f: {}, month: ym(today()) };
+const nid = (p) => p + (++S.seq);
+function commit(msg) { index(); save(); render(); if (msg) toast(msg); }
+let tt; function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => { e.hidden = true; }, 3600); }
+function open_(html, wide) { $('#dlgIn').innerHTML = html; const d = $('#dlg'); d.style.width = wide ? 'min(820px,calc(100vw - 20px))' : ''; d.className = isAdm() ? 'adm-d' : ''; if (!d.open) d.showModal(); d.scrollTop = 0; }
+const shut = () => $('#dlg').close();
+const isAdm = () => location.hash === '#admin';
+const tell = (s, t) => { (S.msgs[s] = S.msgs[s] || []).push({ at: today(), t, n: 1 }); };
+
+// ---------- rules ----------
+const lvl = (g) => LEVEL[g.lvl] || g.lvl;
+function ses(sid) { const [gid, d] = sid.split('@'), g = IX.g[gid], all = IX.bk[sid] || []; const on = all.filter((b) => b.st !== 'off' && b.st !== 'wait'); return { sid, g, d, h: g.h, t: S.sub[sid] || g.t, on, wait: all.filter((b) => b.st === 'wait'), left: Math.max(0, g.cap - on.length), off: !!S.off[sid], past: over(d, g.h) }; }
+const sesOn = (d, hall) => S.groups.filter((g) => g.dow === dow(d) && (!hall || g.hall === hall)).map((g) => ses(g.id + '@' + d)).sort((a, b) => a.h - b.h || a.g.hall - b.g.hall);
+const left = (p) => p.n ? p.n - (IX.use[p.id] || 0) : Infinity;
+const passOf = (s, d) => (IX.pass[s] || []).find((p) => p.d <= d && p.until > d && left(p) > 0);
+const lastPass = (s) => (IX.pass[s] || []).reduce((a, p) => !a || p.until > a.until ? p : a, null);
+function status(s) { const p = lastPass(s.id), t = today(); if (s.lead) return ['Новая', '']; if (!p) return ['Без абонемента', 'warn']; if (p.until <= t) return p.until > add(t, -30) ? ['Закончился', 'warn'] : ['Не ходит', 'bad']; if (left(p) <= 0) return ['Занятия кончились', 'warn']; return p.until <= add(t, 5) ? ['Скоро закончится', 'warn'] : ['Активна', 'ok']; }
+function invoice(s, item, t, sum, x) { S.invNo++; const v = { id: 'i' + S.invNo, no: S.invNo, s, item, t, sum, d: today(), due: add(today(), 3), st: 'open', ...x }; S.inv.push(v); IX.inv[v.id] = v; return v; }
+function catOf(v) { const g = (S.items[v.item] || {}).g; return g === 'ind' || g === 'split' ? 'Индивидуальные' : g === 'one' ? 'Разовые и пробные' : v.item === 'rent' ? 'Аренда зала' : v.item === 'gift' ? 'Сертификаты' : 'Абонементы'; }
+function pay(id, acc) {
+  const v = IX.inv[id]; if (!v || v.st === 'paid' || v.st === 'void') return; v.st = 'paid'; v.paid = today(); v.acc = acc;
+  S.tx.push({ id: nid('t'), d: today(), io: 1, cat: catOf(v), sum: v.sum, acc, inv: v.id });
+  const it = S.items[v.item];
+  if (it && it.days && !S.passes.some((p) => p.inv === v.id)) {
+    const p = lastPass(v.s), d = p && p.until > today() && left(p) > 0 ? p.until : today();
+    S.passes.push({ id: nid('p'), s: v.s, item: v.item, t: it.t, n: it.n, price: v.sum, d, until: add(d, it.days), inv: v.id });
+    const l = S.leads.find((q) => q.s === v.s && q.st !== 'paid'); if (l) l.st = 'paid'; const s = IX.s[v.s]; if (s) s.lead = false;
+  }
+  if (v.s) tell(v.s, `Оплата ${gel(v.sum)} получена: ${v.t}. Спасибо!`);
+}
+function book(s, sid) {
+  const x = ses(sid), me = IX.s[s]; if (x.off || x.past || x.on.some((b) => b.s === s) || x.wait.some((b) => b.s === s)) return 'Запись уже есть или занятие недоступно';
+  if (me.lead) { if (S.leads.some((q) => q.s === s && (q.st === 'new' || q.st === 'trial'))) return 'Заявка на пробное уже отправлена'; me.hide = false; S.leads.unshift({ id: nid('q'), s, sid, st: 'new', at: today() }); return 'Заявка отправлена. Администратор подтвердит запись'; }
+  const p = passOf(s, x.d), b = { id: nid('b'), sid, s, k: p ? 'pass' : 'single', p: p && p.id, v: p ? Math.round(p.price / (p.n || 14)) : S.items.single.price, st: x.left ? 'book' : 'wait' };
+  S.bk.push(b); if (b.st === 'wait') return 'Мест нет. Ты в листе ожидания, напишем, если место появится';
+  if (!p) { b.inv = invoice(s, 'single', S.items.single.t, S.items.single.price).id; return 'Записали. Счёт за разовое занятие в профиле'; }
+  return p.n ? `Записали. На абонементе останется ${p.n - (IX.use[p.id] || 0) - 1}` : 'Записали. Ждём тебя';
+}
+function unbook(id) {
+  const b = S.bk.find((x) => x.id === id); if (!b) return; const had = b.st === 'book'; b.st = 'off'; if (b.inv && IX.inv[b.inv].st !== 'paid') IX.inv[b.inv].st = 'void'; index();
+  const x = ses(b.sid); if (had && x.wait.length && x.left) { const w = x.wait[0], p = passOf(w.s, x.d); w.st = 'book'; if (p) { w.k = 'pass'; w.p = p.id; } else { w.k = 'single'; delete w.p; w.inv = invoice(w.s, 'single', S.items.single.t, S.items.single.price).id; } tell(w.s, `Место появилось: ${x.g.dir}, ${dm(x.d)} в ${x.h}:00. Ты записана.`); }
+}
+function salary(t, m) {
+  let n = 0, v = 0, ind = 0; const T = S.teachers[t], seen = new Set();
+  for (const b of S.bk) if (b.st === 'came') { const d = b.sid.slice(b.sid.indexOf('@') + 1); if (ym(d) !== m) continue; const g = IX.g[b.sid.split('@')[0]]; if ((S.sub[b.sid] || g.t) !== t) continue; n++; v += b.v; seen.add(b.sid); }
+  for (const e of S.extra) if (e.k === 'ind' && e.t === t && e.st === 'came' && ym(e.d) === m) ind += e.price;
+  return { cls: seen.size, n, v, ind, sum: Math.round(v * T.pct / 100 + ind * T.ind / 100), paid: S.payroll[t + '|' + m] };
+}
+function report(m) {
+  const h = S.hist.find((x) => x.m === m); if (h) return { m, inc: h.inc, out: h.out };
+  const r = { m, inc: 0, out: 0, I: {}, O: {} };
+  for (const t of S.tx) if (ym(t.d) === m && t.cat !== 'Зарплата тренеров') { const k = t.io > 0 ? 'I' : 'O'; r[k][t.cat] = (r[k][t.cat] || 0) + t.sum; r[t.io > 0 ? 'inc' : 'out'] += t.sum; }
+  const pr = Object.keys(S.teachers).reduce((a, t) => a + (salary(t, m).paid ?? salary(t, m).sum), 0); r.O['Зарплата тренеров'] = pr; r.out += pr; return r;
+}
+const bal = (acc) => S.open[acc] + S.tx.filter((t) => t.acc === acc).reduce((a, t) => a + t.io * t.sum, 0);
+const INV = { open: ['Ждёт оплаты', 'warn'], check: ['Проверить перевод', 'warn'], paid: ['Оплачен', 'ok'], void: ['Отменён', ''] };
+const invPill = (v) => { const late = v.st === 'open' && v.due < today(); return `<span class="pill ${late ? 'bad' : INV[v.st][1]}">${late ? 'Просрочен' : INV[v.st][0]}</span>`; };
+const pill = ([t, c]) => `<span class="pill ${c}">${t}</span>`;
+const opt = (o, v) => o.map(([k, t]) => `<option value="${esc(k)}" ${String(k) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('');
+const seg = (act, o, v, l) => `<div class="seg" role="group" aria-label="${l}">${o.map(([k, t]) => `<button type="button" data-act="${act}" data-v="${k}" aria-pressed="${String(k) === String(v)}">${t}</button>`).join('')}</div>`;
+
+// ---------- the app ----------
+const isT = () => U.role === 'le';
+function app() {
+  const tabs = isT() ? [['home', 'Мои классы'], ['pay', 'Начисления']] : [['home', 'Классы'], ['plan', 'Расписание'], ['price', 'Прайс'], ['me', 'Я']];
+  if (!tabs.some(([k]) => k === U.tab)) U.tab = 'home';
+  const unread = (S.msgs[U.role] || []).filter((m) => m.n).length;
+  const view = isT() ? (U.tab === 'pay' ? tPay() : tHome()) : { home: vHome, plan: vPlan, price: vPrice, me: vMe }[U.tab]();
+  return `<div class="app"><div class="demo">${seg('role', [['s1', 'Ученица'], ['n1', 'Новенькая'], ['le', 'Тренер']], U.role, 'Чьими глазами смотреть')}<a href="#admin">Открыть админку</a></div>
+    <header class="row" style="flex-wrap:nowrap"><div class="logo">Good<br>Girls</div><p class="muted" style="max-width:210px;text-align:right;font-size:13px">Прототип. Направления, часы и цены из Instagram студии, люди и суммы вымышлены.</p></header>${view}</div>
+    <nav class="tabs" aria-label="Разделы"><div>${tabs.map(([k, t]) => `<button type="button" data-act="tab" data-v="${k}" ${k === U.tab ? 'aria-current="page"' : ''}>${t}${k === 'me' && unread && U.tab !== 'me' ? `<em>${unread}</em>` : ''}</button>`).join('')}</div></nav>`;
+}
+function vHome() {
+  const next = S.bk.filter((b) => b.s === U.role && b.st === 'book').map((b) => ses(b.sid)).filter((x) => !x.past && !x.off).sort((a, b) => (a.d + p2(a.h)).localeCompare(b.d + p2(b.h)))[0];
+  const hero = U.role === 'n1' ? `<div class="hero"><h1>Первое занятие за&nbsp;15&nbsp;₾</h1><span class="torn">Приходи одна или с подружкой</span><button class="btn" data-act="tab" data-v="plan">Выбрать время</button></div>`
+    : next ? `<div class="hero"><p class="script" style="color:var(--wine)">скоро танцуем</p><h1>${next.g.dir}</h1><span class="torn">${WD[dow(next.d)]}, ${dm(next.d)} в ${next.h}:00, ${HALL[next.g.hall][0].toLowerCase()}</span><p>Взять с собой: ${DIRS[next.g.dir][1].toLowerCase()}</p></div>`
+      : `<div class="hero"><h1>Пора танцевать</h1><button class="btn" data-act="tab" data-v="plan">Записаться на занятие</button></div>`;
+  return `${hero}<h1>Направления</h1><div class="dirs">${Object.entries(DIRS).map(([k, v]) => `<button type="button" class="dir" data-act="dir" data-v="${k}"><b>${k}</b><span class="muted">${v[0]}</span></button>`).join('')}</div>
+    <div class="box"><h2>Индивидуальное занятие</h2><p>Один на один с тренером или вдвоём с подругой. Время выбираешь сама.</p><button class="btn g" data-act="ind">Подобрать время</button></div>`;
+}
+function lesson(x, full) {
+  const mine = x.on.find((b) => b.s === U.role), w = x.wait.find((b) => b.s === U.role), lead = S.leads.find((q) => q.s === U.role && q.sid === x.sid && q.st === 'new');
+  const b = x.off ? '<span class="pill">Отменено</span>' : x.past ? '<span class="muted">Прошло</span>' : mine ? `<button class="btn g s" data-act="unbook" data-id="${mine.id}">Отменить</button>` : w ? '<span class="pill warn">В ожидании</span>' : lead ? '<span class="pill warn">Заявка</span>' : `<button class="btn s ${x.left ? '' : 'g'}" data-act="book" data-id="${x.sid}">${x.left ? 'Записаться' : 'В очередь'}</button>`;
+  return `<div class="les"><time>${x.h}:00</time><div><b>${x.g.dir}</b><span class="muted">${full ? WD[dow(x.d)] + ' ' + dm(x.d) + ', ' : ''}${lvl(x.g)}, ${S.teachers[x.t].name}<br>${HALL[x.g.hall][0]}${x.off || x.past ? '' : ', ' + (x.left ? plural(x.left, 'место', 'места', 'мест') : 'мест нет')}</span></div>${b}</div>`;
+}
+function vPlan() {
+  const t = today(), d = add(t, U.day), list = sesOn(d, U.hall).filter((x) => !U.dir || x.g.dir === U.dir);
+  return `<h1>Расписание</h1><div class="days">${[0, 1, 2, 3, 4, 5, 6].map((i) => { const x = add(t, i); return `<button type="button" data-act="day" data-v="${i}" aria-pressed="${i === U.day}">${WD[dow(x)]}<b>${day(x).getDate()}</b></button>`; }).join('')}</div>
+    <div class="form"><label class="f">Направление<select data-ch="dir">${opt([['', 'Все'], ...Object.keys(DIRS).map((k) => [k, k])], U.dir)}</select></label><label class="f">Зал<select data-ch="hall">${opt([[0, 'Оба зала'], [1, 'Зал 1, танцевальный'], [2, 'Зал 2, с пилонами']], U.hall)}</select></label></div>
+    <div class="box list">${list.map((x) => lesson(x)).join('') || '<p style="padding:14px 0">В этот день таких занятий нет. Выбери другой день или направление.</p>'}</div>`;
+}
+function vPrice() {
+  const g = (k, t, note) => `<section class="price"><h2>${t}</h2>${Object.entries(S.items).filter(([, i]) => i.g === k).map(([id, i]) => `<div class="pr"><span>${i.t.replace(/^(Индивидуальн\S+|Вдвоём с подругой), /, '')}</span><b class="num">${i.price}</b>${id === 'trial' ? '<span class="muted">в студии</span>' : `<button class="btn s" data-act="buy" data-id="${id}">Купить</button>`}</div>`).join('')}<p class="muted" style="text-align:center">${note}</p></section>`;
+  return `<h1>Прайс</h1><p class="script">один абонемент на все направления</p>${U.role === 'n1' ? g('new', 'Для новеньких', 'Все классы, гостевой визит для подружки и кофе в день тренировки') : ''}${g('pass', 'Абонементы', 'Действуют 4 недели. Цены в лари')}${g('one', 'Одно занятие', 'Без абонемента')}${g('ind', 'Индивидуальные', 'Пакеты действуют 5 недель')}${g('split', 'Вдвоём с подругой', 'Цена за двоих, пакеты действуют 5 недель')}
+    <div class="box"><h2>Подарочный сертификат</h2><p>На любую сумму от 50 ₾. Придёт в Telegram, можно переслать.</p><button class="btn g" data-act="gift">Подарить танцы</button></div>`;
+}
+function passCard(p) { const l = left(p); return `<div class="box"><div class="row"><h2>${p.t}</h2><span class="muted">до ${dm(p.until)}</span></div>${p.n ? `<div class="dots" role="img" aria-label="Осталось ${l} из ${p.n}">${Array.from({ length: p.n }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div><p>${l > 0 ? `Осталось ${plural(l, 'занятие', 'занятия', 'занятий')}. Будущие записи уже учтены.` : 'Все занятия расписаны.'}</p>` : '<p>Ходи сколько хочешь на все направления.</p>'}<button class="btn g" data-act="tab" data-v="price">Продлить</button></div>`; }
+function vMe() {
+  const s = IX.s[U.role], p = passOf(s.id, today()) || (lastPass(s.id) && lastPass(s.id).until > today() ? lastPass(s.id) : null), up = S.bk.filter((b) => b.s === s.id && (b.st === 'book' || b.st === 'wait')).map((b) => ses(b.sid)).filter((x) => !x.past).sort((a, b) => (a.d + p2(a.h)).localeCompare(b.d + p2(b.h)));
+  const iv = S.inv.filter((v) => v.s === s.id).slice(-5).reverse(), ms = (S.msgs[s.id] || []).slice(-6).reverse();
+  if (ms.some((m) => m.n)) setTimeout(() => { for (const m of S.msgs[s.id]) delete m.n; save(); }, 0);
+  const was = S.bk.filter((b) => b.s === s.id && b.st === 'came').length;
+  return `<div><h1>${esc(s.name)}</h1><p class="muted">Вход через Telegram, ${esc(s.tg)}${was ? '. Занятий в студии: ' + was : ''}</p></div>
+    ${p ? passCard(p) : `<div class="box"><h2>Абонемента пока нет</h2><button class="btn" data-act="tab" data-v="price">Посмотреть прайс</button></div>`}
+    ${up.length ? `<h2>Мои записи</h2><div class="box list">${up.map((x) => lesson(x, 1)).join('')}</div>` : ''}
+    ${iv.length ? `<h2>Мои счета</h2><div class="box list">${iv.map((v) => `<div class="row" style="padding:12px 0;border-bottom:1px solid var(--line)"><div><b>${esc(v.t)}</b><div class="muted">${gel(v.sum)}, ${dm(v.d)}</div></div>${v.st === 'open' ? `<button class="btn s" data-act="payme" data-id="${v.id}">Оплатить</button>` : v.st === 'check' ? '<span class="pill warn">Проверяем перевод</span>' : invPill(v)}</div>`).join('')}</div>` : ''}
+    <h2>Сообщения бота</h2>${ms.map((m) => `<div class="msg">${esc(m.t)}<time>${dm(m.at)}</time></div>`).join('') || '<p class="muted">Здесь появятся подтверждения и напоминания.</p>'}
+    <div class="box"><h2>Приведи подружку</h2><p>Если она ещё не была в студии, вы обе получите скидку 5% на абонемент.</p><button class="btn g" data-act="friend">Скопировать приглашение</button></div>`;
+}
+function tHome() {
+  const t = today(), rows = []; for (let i = -1; i < 7; i++) for (const x of sesOn(add(t, i))) if (x.t === U.role) rows.push(x);
+  return `<h1>Привет, ${S.teachers[U.role].name}</h1><p>Открой класс, чтобы увидеть список и отметить, кто пришёл.</p><div class="box list">${rows.map((x) => `<div class="les"><time>${x.h}:00</time><div><b>${x.g.dir}</b><span class="muted">${x.d === t ? 'Сегодня' : WD[dow(x.d)] + ' ' + dm(x.d)}, ${HALL[x.g.hall][0]}<br>${x.off ? 'Отменено' : `${x.on.length} из ${x.g.cap}`}</span></div><button class="btn s g" data-act="ses" data-id="${x.sid}">Список</button></div>`).join('')}</div>`;
+}
+function tPay() { const m = ym(today()), a = salary(U.role, m), b = salary(U.role, ymAdd(m, -1)), T = S.teachers[U.role]; return `<h1>Начисления</h1>${[[m, a], [ymAdd(m, -1), b]].map(([k, x]) => `<div class="box"><div class="row"><h2>${mName(k)}</h2>${x.paid != null ? '<span class="pill ok">Выплачено</span>' : '<span class="pill warn">Копится</span>'}</div><p style="font:700 34px/1 var(--display);color:var(--rasp)">${gel(x.paid ?? x.sum)}</p><p class="muted">Классов ${x.cls}, посещений ${x.n}. ${T.pct}% от стоимости посещений и ${T.ind}% от индивидуальных.</p></div>`).join('')}`; }
+
+// ---------- the admin ----------
+const NAV = [['today', 'Сегодня'], ['leads', 'Заявки'], ['plan', 'Расписание'], ['students', 'Ученицы'], ['passes', 'Абонементы'], ['groups', 'Группы'], ['team', 'Тренеры'], ['inv', 'Счета'], ['cash', 'Касса и банк'], ['salary', 'Зарплаты', 1], ['report', 'Прибыль', 1], ['set', 'Прайс', 1]];
+function admin() {
+  const own = U.who === 'owner', nav = NAV.filter((n) => own || !n[2]); if (!nav.some((n) => n[0] === U.adm)) U.adm = 'today';
+  const c = { leads: S.leads.filter((q) => q.st === 'new').length, inv: S.inv.filter((v) => v.st === 'check').length };
+  return `<div class="adm"><aside class="side"><div class="logo">Good<br>Girls</div><nav aria-label="Разделы админки">${nav.map(([k, t]) => `<button type="button" data-act="adm" data-v="${k}" ${k === U.adm ? 'aria-current="page"' : ''}>${t}${c[k] ? `<em>${c[k]}</em>` : ''}</button>`).join('')}</nav>
+    <div class="foot"><label class="f">Кто работает<select data-ch="who">${opt([['owner', 'Владелица'], ['admin', 'Администратор']], U.who)}</select></label><a href="#">Приложение ученицы</a><a href="#admin" data-act="reset">Сбросить демо</a></div></aside>
+    <main class="main">${{ today: aToday, leads: aLeads, plan: aPlan, students: aStudents, passes: aPasses, groups: aGroups, team: aTeam, inv: aInv, cash: aCash, salary: aSalary, report: aReport, set: aSet }[U.adm]()}<p class="muted">Прототип: ученицы, тренеры, записи и все суммы вымышлены.</p></main></div>`;
+}
+const table = (h, rows, empty) => `<div class="scr"><table><thead><tr>${h.map((x) => x[0] === '>' ? `<th class="r">${x.slice(1)}</th>` : `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.join('') || `<tr><td colspan="${h.length}">${empty || 'Ничего не нашлось. Измените поиск или фильтр.'}</td></tr>`}</tbody></table></div>`;
+const stu = (id) => IX.s[id] ? `<button class="lnk" data-act="stu" data-id="${id}">${esc(IX.s[id].name)}</button>` : 'Гостья';
+const search = (ph) => `<input type="search" data-q placeholder="${ph}" aria-label="${ph}" value="${esc(U.q)}">`;
+const hit = (...a) => { const q = U.q.trim().toLowerCase(); return !q || a.join(' ').toLowerCase().includes(q); };
+function aToday() {
+  const t = today(), l = sesOn(t), live = l.filter((x) => !x.off), n = live.reduce((a, x) => a + x.on.length, 0), cap = live.reduce((a, x) => a + x.g.cap, 0), money = S.tx.filter((x) => x.d === t && x.io > 0).reduce((a, x) => a + x.sum, 0);
+  const debt = S.inv.filter((v) => v.st === 'open' && v.due < t), chk = S.inv.filter((v) => v.st === 'check'), nw = S.leads.filter((q) => q.st === 'new'), end = S.students.filter((s) => !s.lead && status(s)[0] === 'Скоро закончится'), low = []; for (let i = 0; i < 3; i++) for (const x of sesOn(add(t, i))) if (!x.past && !x.off && x.on.length < 3) low.push(x);
+  const todo = [[nw.length, plural(nw.length, 'новая заявка', 'новые заявки', 'новых заявок'), 'leads'], [chk.length, plural(chk.length, 'перевод', 'перевода', 'переводов') + ' на проверке', 'inv', 'check'], [debt.length, plural(debt.length, 'просроченный счёт', 'просроченных счёта', 'просроченных счетов') + ' на ' + gel(debt.reduce((a, v) => a + v.sum, 0)), 'inv', 'late'], [end.length, 'Абонемент закончится за 5 дней: ' + end.length, 'students', 'Скоро закончится']].filter((x) => x[0]);
+  return `<h1>Сегодня, ${dm(t)}</h1><div class="kpis"><div class="kpi">Занятий<b>${live.length}</b></div><div class="kpi">Записано<b>${n} из ${cap}</b></div><div class="kpi">Оплачено за день<b>${gel(money)}</b></div><div class="kpi">Активных учениц<b>${S.students.filter((s) => !s.lead && lastPass(s.id) && lastPass(s.id).until > t).length}</b></div></div>
+    <div class="two"><div class="pan"><h2>Занятия</h2>${table(['Время', 'Занятие', 'Зал', 'Тренер', '>Записано', ''], l.map((x) => `<tr class="click" data-act="ses" data-id="${x.sid}"><td class="num">${x.h}:00</td><td><b>${x.g.dir}</b> <span class="muted">${lvl(x.g)}</span></td><td>${x.g.hall}</td><td>${S.teachers[x.t].name}</td><td class="r">${x.on.length}/${x.g.cap}</td><td>${x.off ? '<span class="pill">Отменено</span>' : x.past && x.on.some((b) => b.st === 'book') ? '<span class="pill warn">Отметить</span>' : `<button class="lnk" data-act="ses" data-id="${x.sid}">Список</button>`}</td></tr>`))}</div>
+    <div style="display:flex;flex-direction:column;gap:18px"><div class="pan"><h2>Нужно сделать</h2>${todo.map((x) => `<div class="row"><span>${x[1]}</span><button class="btn g s" data-act="go" data-v="${x[2]}" data-f="${x[3] || ''}">Открыть</button></div>`).join('') || '<p>Всё разобрано.</p>'}</div>
+    <div class="pan"><h2>Мало записей в ближайшие 3 дня</h2>${low.slice(0, 6).map((x) => `<div class="row"><span>${WD[dow(x.d)]} ${x.h}:00, ${x.g.dir}</span><button class="lnk" data-act="ses" data-id="${x.sid}">${x.on.length} из ${x.g.cap}</button></div>`).join('') || '<p>Все занятия набираются.</p>'}</div></div></div>`;
+}
+const LST = { new: 'Новые', trial: 'Записаны на пробное', came: 'Были на пробном', paid: 'Купили', lost: 'Отказ' };
+function aLeads() {
+  const tot = S.leads.length, came = S.leads.filter((q) => q.st === 'came' || q.st === 'paid').length, ok = S.leads.filter((q) => q.st === 'paid').length;
+  return `<div class="tools"><h1>Заявки</h1><div class="sp"><button class="btn" data-act="newlead">Добавить заявку</button></div></div><p>Из ${plural(tot, 'заявки', 'заявок', 'заявок')} до пробного дошли ${came}, купили ${ok}.</p><div class="kan">${Object.entries(LST).map(([k, t]) => { const l = S.leads.filter((q) => q.st === k); return `<section class="kol"><h2>${t}<span>${l.length}</span></h2>${l.map((q) => { const x = ses(q.sid), s = IX.s[q.s]; return `<div class="led">${stu(q.s)}<span>${x.g.dir}, ${WD[dow(x.d)]} ${dm(x.d)}, ${x.h}:00</span><span class="muted">${esc(s.src)}, ${esc(s.tg)}</span>${k === 'new' ? `<div class="row l"><button class="btn s" data-act="accept" data-id="${q.id}">Записать</button><button class="btn g s" data-act="lose" data-id="${q.id}">Отказ</button></div>` : k === 'trial' ? `<button class="btn g s" data-act="lcame" data-id="${q.id}">Пришла, 15 ₾ в кассу</button>` : k === 'came' ? `<button class="btn s" data-act="newinv" data-id="${q.s}">Выставить счёт</button>` : ''}</div>`; }).join('') || '<p class="muted" style="padding:4px">Пусто</p>'}</section>`; }).join('')}</div>`;
+}
+function aPlan() {
+  const m = add(mon(today()), U.week * 7), ds = [0, 1, 2, 3, 4, 5, 6].map((i) => add(m, i)), by = {}; for (const d of ds) { for (const x of sesOn(d, +U.wh)) by[d + x.h] = x; } const ext = {}; for (const e of S.extra) if (e.hall === +U.wh && e.st !== 'off') (ext[e.d + e.h] = ext[e.d + e.h] || []).push(e);
+  let row = ''; for (let h = 9; h < 22; h++) row += `<tr><td class="num">${h}:00</td>${ds.map((d) => { const x = by[d + h], r = x ? x.on.length / x.g.cap : 0; return `<td>${x ? `<button type="button" class="ses ${x.off ? 'x' : r >= .85 ? 'full' : r >= .45 ? 'mid' : ''}" data-act="ses" data-id="${x.sid}"><b>${x.g.dir}</b>${S.teachers[x.t].name}, ${x.off ? 'отменено' : x.on.length + '/' + x.g.cap}</button>` : ''}${(ext[d + h] || []).map((e) => `<button type="button" class="ses ext" data-act="ext" data-id="${e.id}"><b>${esc(e.title)}</b>${e.t ? S.teachers[e.t].name : gel(e.price)}</button>`).join('')}</td>`; }).join('')}</tr>`;
+  return `<div class="tools"><h1>Расписание</h1>${seg('wh', [[1, 'Зал 1'], [2, 'Зал 2, пилоны']], U.wh, 'Зал')}<div class="seg"><button type="button" data-act="week" data-v="-1" aria-label="Предыдущая неделя">←</button><button type="button" data-act="week" data-v="0">${dm(ds[0])} – ${dm(ds[6])}</button><button type="button" data-act="week" data-v="1" aria-label="Следующая неделя">→</button></div><div class="sp"><button class="btn" data-act="hold">Занять зал</button></div></div>
+    <div class="scr"><table class="wk"><thead><tr><th></th>${ds.map((d) => `<th class="${d === today() ? 'now' : ''}">${WD[dow(d)]}, ${dm(d)}</th>`).join('')}</tr></thead><tbody>${row}</tbody></table></div>
+    <div class="key"><span><i style="background:var(--petal)"></i>Меньше 45% мест</span><span><i style="background:#f7a3bf"></i>45–84%</span><span><i style="background:var(--rasp)"></i>85% и больше</span><span><i style="background:#c3cde6"></i>Индивидуальные и аренда</span></div>`;
+}
+function rowsStudents() { const f = U.f.students || ''; return S.students.filter((s) => !s.hide && hit(s.name, s.tg, s.src)).map((s) => [s, status(s), lastPass(s.id)]).filter(([, x]) => !f || x[0] === f).sort((a, b) => a[0].name.localeCompare(b[0].name, 'ru')); }
+function tStudents() { const l = rowsStudents(), debt = {}; for (const v of S.inv) if (v.st === 'open') debt[v.s] = (debt[v.s] || 0) + v.sum; return `<p class="muted">Найдено: ${l.length}</p>` + table(['Имя', 'Telegram', 'Статус', 'Абонемент', '>Осталось', 'До', 'Откуда', '>Долг'], l.map(([s, x, p]) => `<tr class="click" data-act="stu" data-id="${s.id}"><td><button class="lnk" data-act="stu" data-id="${s.id}">${esc(s.name)}</button></td><td>${esc(s.tg)}</td><td>${pill(x)}</td><td>${p ? p.t : ''}</td><td class="r">${p && p.until > today() ? (p.n ? left(p) : 'без лимита') : ''}</td><td class="num">${p ? dm(p.until) : ''}</td><td>${esc(s.src)}</td><td class="r">${debt[s.id] ? gel(debt[s.id]) : ''}</td></tr>`)); }
+function aStudents() { return `<div class="tools"><h1>Ученицы</h1><div class="sp"><button class="btn g" data-act="csv" data-v="students">Скачать таблицу</button><button class="btn" data-act="newstu">Добавить ученицу</button></div></div><div class="tools">${search('Имя, Telegram, источник')}<select data-ch="f" data-k="students" aria-label="Статус">${opt([['', 'Все статусы'], ...['Активна', 'Скоро закончится', 'Занятия кончились', 'Закончился', 'Не ходит', 'Без абонемента', 'Новая'].map((x) => [x, x])], U.f.students || '')}</select></div><div id="tbl">${tStudents()}</div>`; }
+function tPasses() { const t = today(), f = U.f.passes ?? 'on', l = S.passes.filter((p) => (f === 'on' ? p.until > t : f === 'old' ? p.until <= t : true) && hit(IX.s[p.s].name, p.t)).sort((a, b) => a.until.localeCompare(b.until)); const shown = f === 'on' ? l : l.reverse(); return `<p class="muted">Найдено: ${l.length}${l.length > 150 ? ', показаны 150' : ''}</p>` + table(['Ученица', 'Абонемент', 'Начало', 'До', '>Использовано', 'Счёт', ''], shown.slice(0, 150).map((p) => `<tr><td>${stu(p.s)}</td><td>${p.t}</td><td class="num">${dm(p.d)}</td><td class="num">${dm(p.until)}</td><td class="r">${IX.use[p.id] || 0}${p.n ? ' из ' + p.n : ''}</td><td>${invPill(IX.inv[p.inv])}</td><td>${p.until > t ? (p.frz ? '<span class="muted">Продлён на неделю</span>' : `<button class="btn g s" data-act="freeze" data-id="${p.id}">Заморозить на 7 дней</button>`) : ''}</td></tr>`)); }
+function aPasses() { const by = {}; for (const p of S.passes) if (p.until > today()) by[p.t] = (by[p.t] || 0) + 1; return `<h1>Абонементы</h1><div class="kpis">${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([t, n]) => `<div class="kpi">${t}<b>${n}</b></div>`).join('')}</div><div class="tools">${search('Имя или вид абонемента')}<select data-ch="f" data-k="passes" aria-label="Срок">${opt([['on', 'Действующие'], ['old', 'Закончились'], ['', 'Все']], U.f.passes ?? 'on')}</select></div><div id="tbl">${tPasses()}</div>`; }
+function fills() { const o = {}; for (let i = 1; i <= 28; i++) for (const x of sesOn(add(today(), -i))) if (!x.off) { const k = o[x.g.id] = o[x.g.id] || { n: 0, c: 0, came: 0 }; k.n += x.on.length; k.c++; k.came += x.on.filter((b) => b.st === 'came').length; } return o; }
+function tGroups() { const f = fills(), l = S.groups.filter((g) => hit(g.dir, S.teachers[g.t].name, lvl(g), WD[g.dow])).map((g) => ({ g, f: f[g.id] || { n: 0, c: 1, came: 0 } })).sort((a, b) => a.f.n / a.f.c / a.g.cap - b.f.n / b.f.c / b.g.cap); return table(['Группа', 'Когда', 'Зал', 'Тренер', '>Мест', '>В среднем', 'Заполнено', '>Доходят', ''], l.map(({ g, f }) => { const a = f.n / f.c, p = Math.round(a / g.cap * 100); return `<tr><td><b>${g.dir}</b> <span class="muted">${lvl(g)}</span></td><td class="num">${WD[g.dow]} ${g.h}:00</td><td>${g.hall}</td><td>${S.teachers[g.t].name}</td><td class="r">${g.cap}</td><td class="r">${a.toFixed(1).replace('.', ',')}</td><td><div class="row l" style="flex-wrap:nowrap"><div class="bar" style="width:110px"><i style="width:${p}%"></i></div><span class="num">${p}%</span></div></td><td class="r">${f.n ? Math.round(f.came / f.n * 100) + '%' : ''}</td><td><button class="lnk" data-act="grp" data-id="${g.id}">Изменить</button></td></tr>`; })); }
+function aGroups() { return `<div class="tools"><h1>Группы</h1><div class="sp"><button class="btn" data-act="grp" data-id="">Добавить группу</button></div></div><p>За последние 4 недели. Сверху группы, где больше всего свободных мест.</p><div class="tools">${search('Направление, тренер, день')}</div><div id="tbl">${tGroups()}</div>`; }
+function aTeam() { const m = ym(today()), own = U.who === 'owner'; return `<div class="tools"><h1>Тренеры</h1><div class="sp"><button class="btn" data-act="newt">Добавить тренера</button></div></div>${table(['Имя', 'Telegram', 'Направления', '>Групп в неделю', '>Классов в этом месяце', '>Посещений', ...(own ? ['>Группы, %', '>Индивы, %', ''] : [])], Object.values(S.teachers).map((t) => { const g = S.groups.filter((x) => x.t === t.id), a = salary(t.id, m); return `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.tg)}</td><td>${[...new Set(g.map((x) => x.dir))].join(', ')}</td><td class="r">${g.length}</td><td class="r">${a.cls}</td><td class="r">${a.n}</td>${own ? `<td class="r">${t.pct}</td><td class="r">${t.ind}</td><td><button class="lnk" data-act="rate" data-id="${t.id}">Ставка</button></td>` : ''}</tr>`; }))}`; }
+function invList() { const f = U.f.inv ?? 'due', t = today(); return S.inv.filter((v) => (f === 'due' ? v.st === 'open' || v.st === 'check' : f === 'late' ? v.st === 'open' && v.due < t : f ? v.st === f : true) && hit((IX.s[v.s] || {}).name || v.who || '', v.t, 'GG-' + v.no)).sort((a, b) => b.d.localeCompare(a.d) || b.no - a.no); }
+const no = (v) => 'GG-' + String(v.no).padStart(4, '0');
+function tInv() { const l = invList(); return `<p class="muted">Найдено: ${l.length} на ${gel(l.reduce((a, v) => a + v.sum, 0))}${l.length > 150 ? ', показаны 150' : ''}</p>` + table(['Номер', 'Кому', 'За что', 'Выставлен', 'Оплатить до', '>Сумма', 'Статус', ''], l.slice(0, 150).map((v) => `<tr><td><button class="lnk num" data-act="invv" data-id="${v.id}">${no(v)}</button></td><td>${v.s ? stu(v.s) : esc(v.who)}</td><td>${esc(v.t)}</td><td class="num">${dm(v.d)}</td><td class="num">${dm(v.due)}</td><td class="r">${gel(v.sum)}</td><td>${invPill(v)}</td><td>${v.st === 'open' || v.st === 'check' ? `<button class="btn s" data-act="take" data-id="${v.id}">Принять оплату</button>` : v.st === 'paid' ? `<span class="muted">${ACC[v.acc]}, ${dm(v.paid)}</span>` : ''}</td></tr>`)); }
+function aInv() { return `<div class="tools"><h1>Счета</h1><div class="sp"><button class="btn g" data-act="csv" data-v="inv">Скачать таблицу</button><button class="btn" data-act="newinv" data-id="">Выставить счёт</button></div></div><div class="tools">${search('Имя, номер, услуга')}<select data-ch="f" data-k="inv" aria-label="Статус">${opt([['due', 'Ждут оплаты'], ['check', 'Проверить перевод'], ['late', 'Просроченные'], ['paid', 'Оплаченные'], ['void', 'Отменённые'], ['', 'Все']], U.f.inv ?? 'due')}</select></div><div id="tbl">${tInv()}</div>`; }
+function txList() { const f = U.f.cash || ''; return S.tx.filter((t) => ym(t.d) === U.month && (!f || t.acc === f || (f === 'in' ? t.io > 0 : f === 'out' && t.io < 0)) && hit(t.cat, t.note || '', t.inv ? (IX.s[IX.inv[t.inv].s] || {}).name || '' : '') && (U.who === 'owner' || t.cat !== 'Зарплата тренеров')).sort((a, b) => b.d.localeCompare(a.d)); }
+function tCash() { const l = txList(); return `<p class="muted">Операций: ${l.length}. Приход ${gel(l.filter((t) => t.io > 0).reduce((a, t) => a + t.sum, 0))}, расход ${gel(l.filter((t) => t.io < 0).reduce((a, t) => a + t.sum, 0))}</p>` + table(['Дата', 'Статья', 'Подробности', 'Куда', '>Сумма'], l.slice(0, 200).map((t) => { const v = t.inv && IX.inv[t.inv]; return `<tr><td class="num">${dm(t.d)}</td><td>${esc(t.cat)}</td><td>${v ? `${v.s ? stu(v.s) : esc(v.who)} <button class="lnk num" data-act="invv" data-id="${v.id}">${no(v)}</button>` : esc(t.note || '')}</td><td>${ACC[t.acc]}</td><td class="r">${t.io > 0 ? '+' : '−'}${gel(t.sum)}</td></tr>`; })); }
+const months = () => [ym(today()), ymAdd(ym(today()), -1)].map((m) => [m, mName(m)]);
+function aCash() { return `<div class="tools"><h1>Касса и банк</h1><div class="sp"><button class="btn g" data-act="csv" data-v="cash">Скачать таблицу</button><button class="btn" data-act="spend">Добавить операцию</button></div></div>${U.who === 'owner' ? `<div class="kpis"><div class="kpi">В кассе<b>${gel(bal('cash'))}</b></div><div class="kpi">На счёте в банке<b>${gel(bal('bank'))}</b></div><div class="kpi">Всего<b>${gel(bal('cash') + bal('bank'))}</b></div></div>` : `<div class="kpis"><div class="kpi">В кассе<b>${gel(bal('cash'))}</b></div></div>`}<div class="tools">${search('Статья, имя, заметка')}<select data-ch="month" aria-label="Месяц">${opt(months(), U.month)}</select><select data-ch="f" data-k="cash" aria-label="Фильтр">${opt([['', 'Все операции'], ['in', 'Приход'], ['out', 'Расход'], ['cash', 'Только касса'], ['bank', 'Только банк']], U.f.cash || '')}</select></div><div id="tbl">${tCash()}</div>`; }
+function aSalary() { const m = U.month, l = Object.values(S.teachers).map((t) => [t, salary(t.id, m)]).filter(([, a]) => a.sum || a.paid), sum = l.reduce((a, [, x]) => a + (x.paid ?? x.sum), 0); return `<div class="tools"><h1>Зарплаты тренеров</h1><select data-ch="month" aria-label="Месяц">${opt(months(), m)}</select></div><p>Каждое посещение стоит столько, сколько ученица заплатила за занятие по своему абонементу. Тренер получает процент от этой суммы.</p>${table(['Тренер', '>Классов', '>Посещений', '>Их стоимость', '>Индивидуальные', '>Начислено', ''], [...l.map(([t, a]) => `<tr><td><b>${esc(t.name)}</b> <span class="muted">${t.pct}% и ${t.ind}%</span></td><td class="r">${a.cls}</td><td class="r">${a.n}</td><td class="r">${gel(a.v)}</td><td class="r">${gel(a.ind)}</td><td class="r"><b>${gel(a.paid ?? a.sum)}</b></td><td>${a.paid != null ? '<span class="pill ok">Выплачено</span>' : m === ym(today()) ? '<span class="muted">Месяц не закончен</span>' : `<button class="btn s" data-act="paysal" data-id="${t.id}">Выплатить</button>`}</td></tr>`), `<tr class="sum"><td>Итого</td><td></td><td></td><td class="r">${gel(l.reduce((a, [, x]) => a + x.v, 0))}</td><td class="r">${gel(l.reduce((a, [, x]) => a + x.ind, 0))}</td><td class="r">${gel(sum)}</td><td></td></tr>`])}`; }
+function chart(rs) {
+  const W = 1080, H = 240, b = 26, top = 12, step = 10 ** Math.floor(Math.log10(Math.max(...rs.map((r) => Math.max(r.inc, r.out))))), max = Math.ceil(Math.max(...rs.map((r) => Math.max(r.inc, r.out))) / step) * step, y = (v) => top + (H - b - top) * (1 - v / max), L = 58, w = (W - L) / rs.length, bw = 22;
+  const bar = (x, v, c) => { const t = y(v), z = H - b; return `<path fill="${c}" d="M${x} ${z}V${t + 4}q0-4 4-4h${bw - 8}q4 0 4 4V${z}z"/>`; };
+  return `<div class="key"><span><i style="background:var(--rasp)"></i>Выручка</span><span><i style="background:var(--cost)"></i>Расходы</span></div><div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Выручка и расходы по месяцам, числа в таблице ниже">${[0, .5, 1].map((k) => `<line x1="${L}" x2="${W}" y1="${y(max * k)}" y2="${y(max * k)}" stroke="#f9dde6"/><text x="${L - 8}" y="${y(max * k) + 4}" text-anchor="end">${(max * k).toLocaleString('ru-RU')}</text>`).join('')}${rs.map((r, i) => { const c = L + w * i + w / 2; return `<g class="m" tabindex="0" data-tip="${mName(r.m)}: выручка ${gel(r.inc)}, расходы ${gel(r.out)}, прибыль ${gel(r.inc - r.out)}" data-x="${c / W * 100}"><rect class="hit" x="${L + w * i}" y="${top}" width="${w}" height="${H - b - top}" fill="transparent"/>${bar(c - bw - 1, r.inc, 'var(--rasp)')}${bar(c + 1, r.out, 'var(--cost)')}<text x="${c}" y="${H - 7}" text-anchor="middle">${mName(r.m)}</text></g>`; }).join('')}</svg><div class="tip" hidden></div></div>`;
+}
+function aReport() {
+  const m0 = ym(today()), m1 = ymAdd(m0, -1), a = report(m0), b = report(m1), rs = [...S.hist.map((h) => report(h.m)), b, a], pr = (x) => x.inc - x.out, k = (x) => x.inc ? Math.round(pr(x) / x.inc * 100) + '%' : '';
+  const line = (o, t) => [...new Set([...Object.keys(a[o]), ...Object.keys(b[o])])].map((c) => `<tr><td>${c}</td><td class="r">${gel(b[o][c] || 0)}</td><td class="r">${gel(a[o][c] || 0)}</td></tr>`).join('') + `<tr class="sum"><td>${t}</td><td class="r">${gel(o === 'I' ? b.inc : b.out)}</td><td class="r">${gel(o === 'I' ? a.inc : a.out)}</td></tr>`;
+  return `<h1>Прибыль</h1><div class="kpis"><div class="kpi">Выручка, ${mName(m0).toLowerCase()}<b>${gel(a.inc)}</b></div><div class="kpi">Расходы<b>${gel(a.out)}</b></div><div class="kpi">Прибыль<b>${gel(pr(a))}</b></div><div class="kpi">Прибыль за ${mName(m1).toLowerCase()}<b>${gel(pr(b))}</b></div></div><p class="muted">${mName(m0)} считается по сегодняшний день. Зарплата тренеров стоит в месяце, когда прошли занятия. Налоги не учтены.</p>
+    <div class="pan"><h2>Полгода</h2>${chart(rs)}${table(['', ...rs.map((r) => '>' + mName(r.m))], [['Выручка', (r) => gel(r.inc)], ['Расходы', (r) => gel(r.out)], ['Прибыль', (r) => gel(pr(r))], ['Доля прибыли', k]].map(([t, f]) => `<tr><td>${t}</td>${rs.map((r) => `<td class="r">${f(r)}</td>`).join('')}</tr>`))}</div>
+    <div class="pan"><h2>По статьям</h2><div class="scr"><table><thead><tr><th>Статья</th><th class="r">${mName(m1)}</th><th class="r">${mName(m0)}</th></tr></thead><tbody>${line('I', 'Выручка')}${line('O', 'Расходы')}<tr class="sum"><td>Прибыль</td><td class="r">${gel(pr(b))}</td><td class="r">${gel(pr(a))}</td></tr></tbody></table></div></div>`;
+}
+function aSet() { return `<h1>Прайс</h1><p>Новая цена сразу появится в приложении. Уже выставленные счета не изменятся.</p><form id="fset">${table(['Услуга', 'Занятий', 'Срок', '>Цена, ₾'], Object.entries(S.items).map(([k, i]) => `<tr><td>${i.t}</td><td>${i.n || i.k || (i.days ? 'без лимита' : '1')}</td><td>${i.days ? i.days + ' дней' : i.k > 1 ? '5 недель' : ''}</td><td class="r"><input type="number" min="1" max="9999" required name="${k}" value="${i.price}" aria-label="Цена: ${i.t}" style="width:100px;text-align:right"></td></tr>`))}<div style="margin-top:14px"><button class="btn">Сохранить цены</button></div></form>`; }
+
+// ---------- dialogs ----------
+function dSes(sid) {
+  const x = ses(sid), adm = isAdm(), can = adm && !x.off;
+  open_(`<h2 id="dlgT">${x.g.dir}, ${WD[dow(x.d)]} ${dm(x.d)}, ${x.h}:00</h2><p>${HALL[x.g.hall].join(', ')}. Тренер ${S.teachers[x.t].name}. Записано ${x.on.length} из ${x.g.cap}.${x.off ? ' Занятие отменено.' : ''}</p>
+    <div class="scr"><table><tbody>${x.on.map((b) => `<tr><td>${adm ? stu(b.s) : esc(IX.s[b.s].name)}<div class="muted">${{ pass: 'абонемент', trial: 'пробное', single: 'разовое' }[b.k]}</div></td><td class="r"><span class="mk" ${x.d > today() ? 'hidden' : ''}><button type="button" data-act="mark" data-id="${b.id}" data-v="came" aria-pressed="${b.st === 'came'}">Пришла</button><button type="button" class="n" data-act="mark" data-id="${b.id}" data-v="miss" aria-pressed="${b.st === 'miss'}">Нет</button></span></td></tr>`).join('') || '<tr><td>Пока никто не записан.</td></tr>'}${x.wait.map((b) => `<tr><td>${esc(IX.s[b.s].name)}</td><td class="r"><span class="pill warn">Лист ожидания</span></td></tr>`).join('')}</tbody></table></div>
+    ${can && !x.past ? `<form id="fadd" data-id="${sid}" class="row"><label class="f" style="flex:1">Записать ученицу<input name="s" list="sl" required autocomplete="off" placeholder="Начните вводить имя"></label><datalist id="sl">${S.students.filter((s) => !s.hide && !s.lead).map((s) => `<option value="${esc(s.name)} ${esc(s.tg)}">`).join('')}</datalist><button class="btn" style="align-self:end">Записать</button></form>
+    <div class="row"><label class="f">Замена тренера<select data-ch="sub" data-id="${sid}">${opt(Object.values(S.teachers).map((t) => [t.id, t.name]), x.t)}</select></label><button class="btn g" data-act="cancel" data-id="${sid}">Отменить занятие</button></div>` : ''}`);
+}
+function dStu(id) {
+  const s = IX.s[id], b = S.bk.filter((x) => x.s === id && x.st !== 'off').map((x) => [x, ses(x.sid)]).sort((a, c) => (c[1].d + p2(c[1].h)).localeCompare(a[1].d + p2(a[1].h))), v = S.inv.filter((x) => x.s === id).reverse(), p = lastPass(id), paid = v.filter((x) => x.st === 'paid').reduce((a, x) => a + x.sum, 0);
+  open_(`<h2 id="dlgT">${esc(s.name)}</h2><div class="row l">${pill(status(s))}<span>${esc(s.tg)}</span><span class="muted">в студии с ${dm(s.since)}, ${esc(s.src)}${s.bd ? ', день рождения ' + s.bd : ''}</span></div>
+    <div class="kpis"><div class="kpi">Абонемент<b style="font-size:20px">${p ? p.t : 'нет'}</b>${p ? 'до ' + dm(p.until) : ''}</div><div class="kpi">Осталось<b>${p && p.until > today() ? (p.n ? left(p) : '∞') : 0}</b></div><div class="kpi">Посещений<b>${b.filter(([x]) => x.st === 'came').length}</b></div><div class="kpi">Оплатила<b>${gel(paid)}</b></div></div>
+    <div class="row l"><button class="btn" data-act="newinv" data-id="${id}">Выставить счёт</button><button class="btn g" data-act="remind" data-id="${id}">Напомнить в Telegram</button></div>
+    <h3>Занятия</h3><div class="scr"><table><tbody>${b.slice(0, 10).map(([x, y]) => `<tr><td class="num">${dm(y.d)}, ${y.h}:00</td><td>${y.g.dir}</td><td>${S.teachers[y.t].name}</td><td>${pill({ came: ['Пришла', 'ok'], miss: ['Не пришла', 'bad'], book: ['Записана', ''], wait: ['Ожидание', 'warn'] }[x.st])}</td></tr>`).join('') || '<tr><td>Занятий ещё не было.</td></tr>'}</tbody></table></div>
+    <h3>Счета</h3><div class="scr"><table><tbody>${v.slice(0, 8).map((x) => `<tr><td><button class="lnk num" data-act="invv" data-id="${x.id}">${no(x)}</button></td><td>${esc(x.t)}</td><td class="r">${gel(x.sum)}</td><td>${invPill(x)}</td></tr>`).join('') || '<tr><td>Счетов нет.</td></tr>'}</tbody></table></div>`, 1);
+}
+function dInv(id) { const v = IX.inv[id], open = v.st === 'open' || v.st === 'check'; open_(`<div class="logo">Good<br>Girls</div><h2 id="dlgT">Счёт ${no(v)} от ${dm(v.d)}</h2><p>91 Zurab Gorgiladze St, Batumi</p><div class="scr"><table><thead><tr><th>Кому</th><th>За что</th><th class="r">Сумма</th></tr></thead><tbody><tr><td>${esc(v.s ? IX.s[v.s].name : v.who)}</td><td>${esc(v.t)}</td><td class="r"><b>${gel(v.sum)}</b></td></tr></tbody></table></div><p>${v.st === 'paid' ? `Оплачен ${dm(v.paid)}, ${ACC[v.acc].toLowerCase()}.` : v.st === 'void' ? 'Отменён.' : `Оплатить до ${dm(v.due)}.`}</p><p class="muted">Прототип, не платёжный документ.</p><div class="row l">${open ? `<button class="btn" data-act="take" data-id="${id}">Принять оплату</button><button class="btn g" data-act="void" data-id="${id}">Отменить счёт</button>` : ''}<button class="btn g" data-act="print">Распечатать</button></div>`); }
+function dTake(id) { const v = IX.inv[id]; open_(`<h2 id="dlgT">Принять ${gel(v.sum)}</h2><p>${esc(v.s ? IX.s[v.s].name : v.who)}, ${esc(v.t)}. ${S.items[v.item] && S.items[v.item].days && !S.passes.some((p) => p.inv === v.id) ? 'Абонемент включится сразу после оплаты.' : ''}</p><div class="row l"><button class="btn" data-act="paid" data-id="${id}" data-v="cash">Наличные, в кассу</button><button class="btn" data-act="paid" data-id="${id}" data-v="bank">Перевод, на счёт</button></div>`); }
+function dNewInv(sid) { const s = IX.s[sid]; open_(`<h2 id="dlgT">Новый счёт</h2><form id="finv" class="form"><label class="f">Ученица<input name="s" list="sl2" required autocomplete="off" value="${s ? esc(s.name + ' ' + s.tg) : ''}"></label><datalist id="sl2">${S.students.filter((x) => !x.hide).map((x) => `<option value="${esc(x.name)} ${esc(x.tg)}">`).join('')}</datalist><label class="f">За что<select name="item">${opt(Object.entries(S.items).map(([k, i]) => [k, `${i.t}, ${i.price} ₾`]), s && s.lead ? 'week' : 'p8')}</select></label><label class="f">Скидка, %<input name="disc" type="number" min="0" max="100" value="0"></label><label class="f">Оплатить до<input name="due" type="date" required value="${add(today(), 3)}"></label><button class="btn" style="grid-column:1/-1">Выставить и отправить в Telegram</button></form>`); }
+function dInd() {
+  const T = ['le', 'vi', 'ri', 'ev', 'di', 'ka'], d = add(today(), U.ind.d), busy = (h) => S.groups.some((g) => g.dow === dow(d) && g.h === h && (g.hall === 2 || g.t === U.ind.t)) || S.extra.some((e) => e.d === d && e.h === h && e.st !== 'off' && (e.hall === 2 || e.t === U.ind.t));
+  open_(`<h2 id="dlgT">Индивидуальное занятие</h2><div class="form"><label class="f">Тренер<select data-ch="it">${opt(T.map((t) => [t, S.teachers[t].name]), U.ind.t)}</select></label><label class="f">День<select data-ch="id">${opt([1, 2, 3, 4, 5, 6, 7].map((i) => [i, WD[dow(add(today(), i))] + ', ' + dm(add(today(), i))]), U.ind.d)}</select></label></div><p>Свободное время. Одна: ${gel(S.items.i1.price)}, вдвоём с подругой: ${gel(S.items.s1.price)}.</p><div class="slots">${[9, 10, 12, 13, 14, 15, 16, 17].filter((h) => !busy(h)).map((h) => `<button class="btn g s" data-act="indgo" data-v="${h}">${h}:00</button>`).join('') || '<p>На этот день окон нет, выбери другой.</p>'}</div>`);
+}
+
+// ---------- actions ----------
+const byName = (v) => S.students.find((s) => (s.name + ' ' + s.tg) === v.trim());
+function csv(name, rows) { const cell = (x) => { let s = String(x ?? ''); if (/^[=+\-@\t]/.test(s) && isNaN(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }; const a = document.createElement('a'), u = URL.createObjectURL(new Blob(['\ufeff' + rows.map((r) => r.map(cell).join(';')).join('\r\n')], { type: 'text/csv' })); a.href = u; a.download = name + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); }
+const ACT = {
+  close: shut, role: (v) => { U.role = v; U.tab = 'home'; render(1); }, tab: (v) => { U.tab = v; render(1); }, day: (v) => { U.day = +v; render(); },
+  dir: (v) => { const g = S.groups.filter((x) => x.dir === v); open_(`<h2 id="dlgT">${v}</h2><p>${DIRS[v][0]}.</p><p><b>Взять с собой:</b> ${DIRS[v][1].toLowerCase()}.</p><p><b>Тренеры:</b> ${[...new Set(g.map((x) => S.teachers[x.t].name))].join(', ')}.</p><p><b>Когда:</b> ${g.map((x) => WD[x.dow] + ' ' + x.h + ':00').join(', ')}.</p><button class="btn" data-act="dirgo" data-v="${v}">Выбрать занятие</button>`); },
+  dirgo: (v) => { shut(); U.dir = v; U.tab = 'plan'; for (let i = 0; i < 7; i++) if (sesOn(add(today(), i)).some((x) => x.g.dir === v && !x.past && !x.off)) { U.day = i; break; } render(1); },
+  book: (v, id) => commit(book(U.role, id)), unbook: (v, id) => { unbook(id); commit('Запись отменена, занятие вернулось на абонемент'); },
+  buy: (v, id) => { if (IX.s[U.role].lead) IX.s[U.role].hide = false; const i = S.items[id], n = invoice(U.role, id, i.t, i.price); commit(); ACT.payme('', n.id); },
+  payme: (v, id) => { const x = IX.inv[id]; open_(`<h2 id="dlgT">${gel(x.sum)}</h2><p>${esc(x.t)}. Счёт ${no(x)}.</p><p>Переведи на счёт студии или заплати наличными администратору. Реквизиты в рабочей версии укажет студия.</p><div class="row l"><button class="btn" data-act="sent" data-id="${id}">Я перевела</button><button class="btn g" data-act="close">Заплачу в студии</button></div>`); },
+  sent: (v, id) => { IX.inv[id].st = 'check'; shut(); U.tab = 'me'; commit('Спасибо! Администратор проверит перевод'); },
+  gift: () => open_(`<h2 id="dlgT">Подарочный сертификат</h2><form id="fgift" class="form"><label class="f">Для кого<input name="who" required maxlength="40"></label><label class="f">Сумма, ₾<input name="sum" type="number" min="50" max="2000" value="210" required></label><button class="btn" style="grid-column:1/-1">Оформить</button></form>`),
+  friend: () => { const t = 'Пойдём танцевать в Good Girls? Нам обеим дадут скидку 5% на абонемент.'; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Приглашение скопировано'), () => open_(`<h2 id="dlgT">Приглашение</h2><p>${t}</p>`)); },
+  ind: dInd, indgo: (h) => { const t = U.ind.t, d = add(today(), U.ind.d); open_(`<h2 id="dlgT">${S.teachers[t].name}, ${dm(d)}, ${h}:00</h2><p>Как будешь заниматься?</p><div class="row l"><button class="btn" data-act="indok" data-v="${h}" data-id="i1">Одна, ${gel(S.items.i1.price)}</button><button class="btn g" data-act="indok" data-v="${h}" data-id="s1">С подругой, ${gel(S.items.s1.price)}</button></div>`); },
+  indok: (h, id) => { const i = S.items[id], v = invoice(U.role, id, i.t, i.price); IX.s[U.role].hide = false; S.extra.push({ id: nid('e'), k: 'ind', hall: 2, d: add(today(), U.ind.d), h: +h, t: U.ind.t, s: U.role, title: id === 's1' ? 'Индив вдвоём' : 'Индив', price: i.price, st: 'book', inv: v.id }); tell(U.role, `Индивидуальное с тренером ${S.teachers[U.ind.t].name}: ${dm(add(today(), U.ind.d))} в ${h}:00.`); shut(); U.tab = 'me'; commit('Время забронировано, счёт в профиле'); },
+  adm: (v) => { U.adm = v; U.q = ''; render(1); }, go: (v, id, el) => { U.adm = v; U.q = ''; if (el.dataset.f) U.f[v] = el.dataset.f; render(1); }, wh: (v) => { U.wh = +v; render(); }, week: (v) => { U.week = +v ? Math.max(-7, Math.min(4, U.week + +v)) : 0; render(); },
+  reset: () => { S = seed(); index(); save(); U.adm = 'today'; render(1); toast('Демо начато заново'); },
+  ses: (v, id) => dSes(id), stu: (v, id) => dStu(id), invv: (v, id) => dInv(id), take: (v, id) => dTake(id), newinv: (v, id) => dNewInv(id), print: () => window.print(),
+  paid: (v, id) => { pay(id, v); shut(); commit('Оплата принята'); }, void: (v, id) => { IX.inv[id].st = 'void'; shut(); commit('Счёт отменён'); },
+  mark: (v, id) => { const b = S.bk.find((x) => x.id === id), was = b.st; b.st = b.st === v ? 'book' : v; if (b.k === 'trial') { const q = S.leads.find((x) => x.s === b.s && (x.st === 'trial' || x.st === 'came')); if (q) { q.st = b.st === 'came' ? 'came' : 'trial'; if (b.st === 'came' && was !== 'came') trialPaid(b); } } commit(); dSes(b.sid); },
+  accept: (v, id) => { const q = S.leads.find((x) => x.id === id), x = ses(q.sid); if (!x.left || x.off || x.past) return toast('На этом занятии мест нет. Предложите ученице другое время'); q.st = 'trial'; S.bk.push({ id: nid('b'), sid: q.sid, s: q.s, k: 'trial', v: S.items.trial.price, st: 'book' }); tell(q.s, `Ждём тебя на пробном: ${x.g.dir}, ${dm(x.d)} в ${x.h}:00, ${HALL[x.g.hall][0].toLowerCase()}. Возьми: ${DIRS[x.g.dir][1].toLowerCase()}. Стоимость ${gel(S.items.trial.price)}.`); commit('Записана на пробное, сообщение отправлено'); },
+  lose: (v, id) => { S.leads.find((x) => x.id === id).st = 'lost'; commit('Заявка закрыта'); },
+  lcame: (v, id) => { const q = S.leads.find((x) => x.id === id), b = S.bk.find((x) => x.s === q.s && x.k === 'trial' && x.st !== 'off'); q.st = 'came'; if (b) { b.st = 'came'; trialPaid(b); } commit('Отмечено, 15 ₾ в кассе'.replace('15 ₾', gel(S.items.trial.price))); },
+  freeze: (v, id) => { const p = S.passes.find((x) => x.id === id); p.until = add(p.until, 7); p.frz = 1; tell(p.s, `Абонемент продлён до ${dm(p.until)}.`); commit('Абонемент продлён на 7 дней'); },
+  cancel: (v, id) => { const x = ses(id); open_(`<h2 id="dlgT">Отменить занятие?</h2><p>${x.g.dir}, ${dm(x.d)} в ${x.h}:00. Записаны: ${x.on.length}. Занятия вернутся на абонементы, ученицы получат сообщение.</p><div class="row l"><button class="btn" data-act="cancelok" data-id="${id}">Отменить занятие</button><button class="btn g" data-act="ses" data-id="${id}">Оставить</button></div>`); },
+  cancelok: (v, id) => { const x = ses(id); S.off[id] = 1; for (const b of [...x.on, ...x.wait]) { b.st = 'off'; if (b.inv && IX.inv[b.inv].st !== 'paid') IX.inv[b.inv].st = 'void'; tell(b.s, `Занятие ${x.g.dir} ${dm(x.d)} в ${x.h}:00 отменено. Выбери другое время в расписании.`); } shut(); commit('Занятие отменено, ученицы предупреждены'); },
+  ext: (v, id) => { const e = S.extra.find((x) => x.id === id), i = e.inv && IX.inv[e.inv]; open_(`<h2 id="dlgT">${esc(e.title)}, ${dm(e.d)}, ${e.h}:00</h2><p>${HALL[e.hall][0]}. ${e.t ? 'Тренер ' + S.teachers[e.t].name + '. ' : ''}${e.s ? esc(IX.s[e.s].name) + '. ' : ''}${gel(e.price)}. ${i ? invPill(i) : ''}</p><div class="row l">${e.k === 'ind' && e.st !== 'came' ? `<button class="btn" data-act="extcame" data-id="${id}">Занятие прошло</button>` : ''}${i && i.st !== 'paid' && i.st !== 'void' ? `<button class="btn" data-act="take" data-id="${i.id}">Принять оплату</button>` : ''}${e.st === 'came' ? '' : `<button class="btn g" data-act="extoff" data-id="${id}">Освободить зал</button>`}</div>`); },
+  extcame: (v, id) => { S.extra.find((x) => x.id === id).st = 'came'; shut(); commit('Отмечено, тренеру начислена доля'); }, extoff: (v, id) => { const e = S.extra.find((x) => x.id === id); e.st = 'off'; if (e.inv && IX.inv[e.inv].st !== 'paid') IX.inv[e.inv].st = 'void'; shut(); commit('Зал свободен'); },
+  hold: () => open_(`<h2 id="dlgT">Занять зал</h2><form id="fhold" class="form"><label class="f">Что<select name="k">${opt([['ind', 'Индивидуальное'], ['rent', 'Аренда зала']])}</select></label><label class="f">Зал<select name="hall">${opt([[1, 'Зал 1'], [2, 'Зал 2, пилоны']], U.wh)}</select></label><label class="f">День<input type="date" name="d" required min="${today()}" value="${add(today(), 1)}"></label><label class="f">Время<select name="h">${opt(Array.from({ length: 13 }, (_, i) => [i + 9, i + 9 + ':00']), 14)}</select></label><label class="f">Тренер (для индива)<select name="t">${opt(Object.values(S.teachers).map((t) => [t.id, t.name]))}</select></label><label class="f">Имя<input name="who" required maxlength="60"></label><label class="f">Цена, ₾<input type="number" name="sum" min="0" max="9999" value="100" required></label><button class="btn" style="grid-column:1/-1">Занять и выставить счёт</button></form>`),
+  newlead: () => open_(`<h2 id="dlgT">Новая заявка</h2><form id="flead" class="form"><label class="f">Имя<input name="name" required maxlength="60"></label><label class="f">Telegram<input name="tg" maxlength="40" placeholder="@"></label><label class="f">Откуда<select name="src">${opt(SRC.map((x) => [x, x]))}</select></label><label class="f">Занятие<select name="sid">${opt([0, 1, 2, 3, 4, 5, 6].flatMap((i) => sesOn(add(today(), i))).filter((x) => !x.past && !x.off && x.left).map((x) => [x.sid, `${WD[dow(x.d)]} ${dm(x.d)}, ${x.h}:00, ${x.g.dir}`]))}</select></label><button class="btn" style="grid-column:1/-1">Добавить</button></form>`),
+  newstu: () => open_(`<h2 id="dlgT">Новая ученица</h2><form id="fstu" class="form"><label class="f">Имя<input name="name" required maxlength="60"></label><label class="f">Telegram<input name="tg" maxlength="40" placeholder="@"></label><label class="f">Откуда<select name="src">${opt(SRC.map((x) => [x, x]))}</select></label><button class="btn" style="grid-column:1/-1">Добавить</button></form>`),
+  grp: (v, id) => { const g = IX.g[id] || { hall: 1, dow: 1, h: 15, dir: 'High heels', lvl: '', t: 'le', cap: 14 }; open_(`<h2 id="dlgT">${id ? 'Группа' : 'Новая группа'}</h2><form id="fgrp" data-id="${id}" class="form"><label class="f">Направление<select name="dir">${opt(Object.keys(DIRS).map((k) => [k, k]), g.dir)}</select></label><label class="f">Уровень<select name="lvl">${opt(Object.entries(LEVEL), g.lvl)}</select></label><label class="f">Тренер<select name="t">${opt(Object.values(S.teachers).map((t) => [t.id, t.name]), g.t)}</select></label>${id ? '' : `<label class="f">Зал<select name="hall">${opt([[1, 'Зал 1'], [2, 'Зал 2, пилоны']], g.hall)}</select></label><label class="f">День<select name="dow">${opt([1, 2, 3, 4, 5, 6, 7].map((i) => [i, WD[i]]), g.dow)}</select></label><label class="f">Время<select name="h">${opt(Array.from({ length: 13 }, (_, i) => [i + 9, i + 9 + ':00']), g.h)}</select></label>`}<label class="f">Мест<input type="number" name="cap" min="1" max="40" value="${g.cap}" required></label><button class="btn" style="grid-column:1/-1">Сохранить</button></form>`); },
+  newt: () => open_(`<h2 id="dlgT">Новый тренер</h2><form id="fteach" class="form"><label class="f">Имя<input name="name" required maxlength="40"></label><label class="f">Telegram<input name="tg" maxlength="40" placeholder="@"></label><button class="btn" style="grid-column:1/-1">Добавить</button></form>`),
+  rate: (v, id) => { const t = S.teachers[id]; open_(`<h2 id="dlgT">Ставка: ${esc(t.name)}</h2><form id="frate" data-id="${id}" class="form"><label class="f">Процент с групп<input type="number" name="pct" min="0" max="100" value="${t.pct}" required></label><label class="f">Процент с индивидуальных<input type="number" name="ind" min="0" max="100" value="${t.ind}" required></label><button class="btn" style="grid-column:1/-1">Сохранить</button></form><p class="muted">Уже выплаченные месяцы не изменятся.</p>`); },
+  spend: () => open_(`<h2 id="dlgT">Новая операция</h2><form id="ftx" class="form"><label class="f">Тип<select name="io">${opt([[-1, 'Расход'], [1, 'Приход']])}</select></label><label class="f">Статья<select name="cat">${opt([...EXP, 'Прочий доход'].map((x) => [x, x]))}</select></label><label class="f">Сумма, ₾<input type="number" name="sum" min="1" max="99999" required></label><label class="f">Откуда или куда<select name="acc">${opt(Object.entries(ACC))}</select></label><label class="f">Дата<input type="date" name="d" required min="${ymAdd(ym(today()), -1)}-01" max="${today()}" value="${today()}"></label><label class="f">Заметка<input name="note" maxlength="80"></label><button class="btn" style="grid-column:1/-1">Записать</button></form>`),
+  paysal: (v, id) => { const a = salary(id, U.month); S.payroll[id + '|' + U.month] = a.sum; S.tx.push({ id: nid('t'), d: today(), io: -1, cat: 'Зарплата тренеров', sum: a.sum, acc: 'bank', note: S.teachers[id].name }); commit('Выплата записана'); },
+  remind: (v, id) => { tell(id, 'Скучаем! Загляни в расписание и выбери занятие на этой неделе.'); commit('Сообщение отправлено (в прототипе только внутри демо)'); },
+  csv: (v) => csv('goodgirls-' + v, v === 'students' ? [['Имя', 'Telegram', 'Статус', 'Абонемент', 'До', 'Откуда'], ...rowsStudents().map(([s, x, p]) => [s.name, s.tg, x[0], p ? p.t : '', p ? p.until : '', s.src])] : v === 'inv' ? [['Номер', 'Кому', 'За что', 'Выставлен', 'Оплатить до', 'Сумма', 'Статус'], ...invList().map((i) => [no(i), i.s ? IX.s[i.s].name : i.who, i.t, i.d, i.due, i.sum, INV[i.st][0]])] : [['Дата', 'Статья', 'Подробности', 'Счёт', 'Сумма'], ...txList().map((t) => [t.d, t.cat, t.note || (t.inv ? no(IX.inv[t.inv]) : ''), ACC[t.acc], t.io * t.sum])]),
+};
+function trialPaid(b) { if (b.inv) return; const v = invoice(b.s, 'trial', S.items.trial.t, S.items.trial.price); b.inv = v.id; pay(v.id, 'cash'); tell(b.s, `Спасибо, что пришла! Неделя безлимита для новеньких стоит ${gel(S.items.week.price)}: все классы, гостевой визит для подружки и кофе.`); }
+const clean = (t) => { const x = String(t || '').trim(); return x && x !== '@' ? (x[0] === '@' ? x : '@' + x) : 'без Telegram'; };
+const busyAt = (hall, d, h) => S.groups.some((g) => g.hall === hall && g.dow === dow(d) && g.h === h && !S.off[g.id + '@' + d]) || S.extra.some((e) => e.hall === hall && e.d === d && e.h === h && e.st !== 'off');
+const FORM = {
+  fadd: (f, el) => { const s = byName(f.s); if (!s) return toast('Выберите ученицу из списка'); const m = book(s.id, el.dataset.id); commit(m); dSes(el.dataset.id); },
+  finv: (f) => { const s = byName(f.s); if (!s) return toast('Выберите ученицу из списка'); const i = S.items[f.item], k = Math.min(100, Math.max(0, +f.disc || 0)), v = invoice(s.id, f.item, i.t + (k ? `, скидка ${k}%` : ''), Math.round(i.price * (100 - k) / 100), { due: f.due }); tell(s.id, `Счёт на ${gel(v.sum)}: ${v.t}. Оплатить можно в профиле.`); shut(); U.adm = 'inv'; U.f.inv = 'due'; U.q = ''; commit(`Счёт ${no(v)} отправлен`); },
+  fgift: (f) => { const v = invoice(U.role, 'gift', 'Сертификат для: ' + f.who, +f.sum); IX.s[U.role].hide = false; commit(); ACT.payme('', v.id); },
+  fhold: (f) => { if (busyAt(+f.hall, f.d, +f.h)) return toast('Это время в зале уже занято'); const v = invoice(null, f.k === 'ind' ? 'i1' : 'rent', f.k === 'ind' ? 'Индивидуальное занятие' : 'Аренда зала', +f.sum, { who: f.who }); S.extra.push({ id: nid('e'), k: f.k, hall: +f.hall, d: f.d, h: +f.h, t: f.k === 'ind' ? f.t : undefined, title: (f.k === 'ind' ? 'Индив: ' : 'Аренда: ') + f.who, price: +f.sum, st: 'book', inv: v.id }); U.wh = +f.hall; U.week = Math.round((day(mon(f.d)) - day(mon(today()))) / 6048e5); shut(); commit('Зал занят, счёт выставлен'); },
+  flead: (f) => { const s = { id: nid('s'), name: f.name.trim(), tg: clean(f.tg), src: f.src, since: today(), lead: true }; S.students.push(s); S.leads.unshift({ id: nid('q'), s: s.id, sid: f.sid, st: 'new', at: today() }); shut(); commit('Заявка добавлена'); },
+  fstu: (f) => { S.students.push({ id: nid('s'), name: f.name.trim(), tg: clean(f.tg), src: f.src, since: today() }); shut(); commit('Ученица добавлена'); },
+  fteach: (f) => { const id = nid('x'); S.teachers[id] = { id, name: f.name.trim(), tg: clean(f.tg), pct: 40, ind: 50, on: true }; shut(); commit('Тренер добавлен'); },
+  fgrp: (f, el) => { const id = el.dataset.id; if (id) Object.assign(IX.g[id], { dir: f.dir, lvl: f.lvl, t: f.t, cap: +f.cap }); else { if (S.groups.some((g) => g.hall === +f.hall && g.dow === +f.dow && g.h === +f.h)) return toast('В этом зале в это время уже есть группа'); S.groups.push({ id: nid('g'), hall: +f.hall, dow: +f.dow, h: +f.h, dir: f.dir, lvl: f.lvl, t: f.t, cap: +f.cap }); } shut(); commit('Группа сохранена, расписание обновлено'); },
+  frate: (f, el) => { Object.assign(S.teachers[el.dataset.id], { pct: +f.pct, ind: +f.ind }); shut(); commit('Ставка сохранена'); },
+  ftx: (f) => { S.tx.push({ id: nid('t'), d: f.d, io: +f.io, cat: f.cat, sum: +f.sum, acc: f.acc, note: f.note }); U.month = ym(f.d); shut(); commit('Операция записана'); },
+  fset: (f) => { for (const k in f) if (S.items[k] && +f[k] > 0) S.items[k].price = +f[k]; commit('Цены сохранены'); },
+};
+const CH = { dir: (v) => { U.dir = v; }, hall: (v) => { U.hall = +v; }, who: (v) => { U.who = v; }, month: (v) => { U.month = v; }, f: (v, el) => { U.f[el.dataset.k] = v; } };
+document.addEventListener('click', (e) => { const el = e.target.closest('[data-act]'); if (!el) return; if (el.tagName === 'A') e.preventDefault(); ACT[el.dataset.act](el.dataset.v, el.dataset.id, el); });
+document.addEventListener('submit', (e) => { const f = FORM[e.target.id]; if (!f) return; e.preventDefault(); f(Object.fromEntries(new FormData(e.target)), e.target); });
+document.addEventListener('change', (e) => { const k = e.target.dataset.ch, v = e.target.value; if (!k) return; if (k === 'it') { U.ind.t = v; return dInd(); } if (k === 'id') { U.ind.d = +v; return dInd(); } if (k === 'sub') { S.sub[e.target.dataset.id] = v; commit('Замена сохранена'); return dSes(e.target.dataset.id); } CH[k](v, e.target); render(); });
+document.addEventListener('input', (e) => { if (!('q' in e.target.dataset)) return; U.q = e.target.value; $('#tbl').innerHTML = { students: tStudents, passes: tPasses, groups: tGroups, inv: tInv, cash: tCash }[U.adm](); });
+for (const ev of ['pointerover', 'focusin']) document.addEventListener(ev, (e) => { const g = e.target.closest && e.target.closest('g.m'), t = $('.tip'); if (!t) return; t.hidden = !g; if (g) { t.textContent = g.dataset.tip; t.style.left = Math.min(74, Math.max(26, +g.dataset.x)) + '%'; } });
+$('#dlg').addEventListener('click', (e) => { if (e.target === $('#dlg')) shut(); });
+function render(top) { const y = scrollY; $('#root').innerHTML = isAdm() ? admin() : app(); scrollTo(0, top ? 0 : y); }
+addEventListener('hashchange', () => { if ($('#dlg').open) shut(); render(1); });
+addEventListener('storage', (e) => { if (e.key === KEY) { load(); if (!$('#dlg').open) render(); } }); // the app in one tab, the admin in another
+load(); render();
+</script>
+</body>
+</html>
