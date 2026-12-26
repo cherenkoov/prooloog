@@ -23,7 +23,7 @@ html,body{margin:0}
 body{background:var(--blush);color:var(--wine);font:400 16px/1.5 var(--body)}
 h1,h2,h3,p{margin:0}
 h1,h2,h3{font-family:var(--display);line-height:1.1;text-wrap:balance}
-button,input,select{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--wine);outline-offset:2px}
 [hidden]{display:none!important}
@@ -44,7 +44,8 @@ button{cursor:pointer}
 .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:500;white-space:nowrap;background:var(--petal)}
 .pill.ok{background:var(--ok-bg);color:var(--ok)}.pill.warn{background:var(--warn-bg);color:var(--warn)}.pill.bad{background:var(--bad-bg);color:var(--bad)}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500;min-width:0}
-input,select{border:1.5px solid var(--candy);border-radius:10px;background:#fff;padding:9px 11px;font-size:16px;width:100%;min-height:42px}
+input,select,textarea{border:1.5px solid var(--candy);border-radius:10px;background:#fff;padding:9px 11px;font-size:16px;width:100%;min-height:42px}
+textarea{line-height:1.45;resize:vertical}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
 dialog{border:0;border-radius:22px;padding:0;color:var(--wine);background:var(--cream);width:min(640px,calc(100vw - 20px));max-height:calc(100dvh - 32px)}
 dialog::backdrop{background:rgba(92,16,48,.5)}
@@ -142,6 +143,9 @@ dialog::backdrop{background:rgba(92,16,48,.5)}
 .chips button{border:0;border-radius:999px;background:var(--white);padding:9px 15px;min-height:42px;font:600 15px/1.2 var(--display)}
 .chips button[aria-pressed=true]{background:var(--rasp);color:#fff}
 .ppl button{border:0;background:none;padding:4px 0;display:flex;align-items:center;gap:7px;text-decoration:underline;text-decoration-color:var(--candy);text-underline-offset:3px}
+.ab{background:var(--white);border-radius:18px;padding:16px}
+.ab h3{color:var(--rasp);margin-bottom:6px}
+.ab p{font-size:17px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
 .wrk{display:grid;grid-template-columns:44px 1fr 1fr;gap:8px 10px;align-items:center}
 .tk{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
 @media(min-width:620px){.tk{grid-template-columns:repeat(3,1fr)}}
@@ -291,6 +295,26 @@ const PLAN = `1 1 12 Jazz-funk|нач|so;1 1 16 High heels|нач|vi;1 1 17 Jazz
 2 6 11 Pole sport||ev;2 6 12 Stretching||ev;2 6 13 Exotic pole|base|ri`;
 const LEVEL = { 'нач': 'для начинающих', 'нуля': 'с нуля', base: 'base', '': 'все уровни' };
 const TEAM = { vi: 'Вика', le: 'Лера', so: 'Соня', ri: 'Рита', yu: 'Юна', ir: 'Ира', ol: 'Оля', zo: 'Зоя', ma: 'Майя', ka: 'Камила', po: 'Полина', ev: 'Ева', mi: 'Мила', ne: 'Нелли', di: 'Диана', ya: 'Яна', ta: 'Тая' };
+// invented, like the teachers themselves
+const ABOUT = {
+  vi: 'Танцую с шести лет, на каблуках уже восемь. Люблю, когда на первом занятии говорят «я так не смогу», а через месяц снимают видео в зеркале. Объясняю медленно, повторяем столько, сколько нужно.',
+  le: 'Пришла в джаз-фанк из гимнастики, поэтому много внимания уделяю растяжке и линиям. На персональном разберём связку по счёту или спокойно поработаем над шпагатом.',
+  so: 'Моё направление там, где громкий бас. Ставлю базу хип-хопа: кач, ритм, свободные плечи. Если стесняешься танцевать в группе, начни со мной один на один.',
+  ri: 'Учу двигаться плавно и не торопиться. На занятиях мягкий свет, спокойная музыка и никаких оценок. Помогу собрать свой номер для сцены или для себя.',
+  yu: 'Vogue и waacking для меня про характер. Работаем над руками, позами и музыкальностью. Могу подготовить к баттлу или к первому выходу на вечеринку.',
+  ir: 'Веду пилатес для тех, кто много сидит, и для тех, кто много танцует. Сначала смотрю, как ты двигаешься, потом подбираю упражнения. Если есть травма, напиши о ней заранее.',
+  ol: 'Каблуки начала носить ради танцев, а не наоборот. Поставлю походку, баланс и уверенные повороты. Для первого занятия хватит устойчивой пары и наколенников.',
+  zo: 'Twerk люблю за честность: либо работаешь, либо нет. Разбираю технику по мышцам, чтобы поясница не болела. Смеёмся много, устаём ещё больше.',
+  ma: 'Contemporary учит слышать своё тело. Много импровизации, работы с полом и дыханием. Подойдёт, даже если ты никогда не танцевала.',
+  ka: 'Латина соло, партнёр не нужен. Поставим шаг, бёдра и руки, а потом добавим скорость. Ко мне часто приходят перед свадьбой или отпуском.',
+  po: 'Днём пилон, вечером каблуки. Помогу выучить первый подъём и перестать бояться высоты. Страхую на каждом новом трюке.',
+  ev: 'На пилоне десять лет. Собираю программу под твою цель: первый трюк, силу или гибкость. Растяжку включаю в каждое занятие.',
+  mi: 'Начинала с акробатики, теперь соединяю её с танцем. Научу стойкам и переворотам с нуля, на матах и со страховкой.',
+  ne: 'Exotic веду с нуля. Начинаем с пола и скольжений, к трюкам переходим, когда тело готово. Каблуки на первое занятие не обязательны.',
+  di: 'Люблю медленную музыку и длинные линии. На персональном ставлю пластику и помогаю собрать связку под твой трек.',
+  ya: 'Pole sport для меня про силу и точность. Веду дневник прогресса каждой ученицы, чтобы было видно, как далеко ты ушла за месяц.',
+  ta: 'Сама пришла на пилон в тридцать и помню, как страшно в первый раз. Поэтому начинаем с простого и радуемся каждому сантиметру от пола.',
+};
 const EXP = ['Аренда помещения', 'Коммунальные', 'Администраторы', 'Реклама', 'Расходники и кофе', 'Сервисы и связь', 'Ремонт и оборудование', 'Прочее'];
 const ACC = { cash: 'Касса', bank: 'Банк' };
 const SRC = ['Instagram', 'Подруга', 'Telegram', 'Google Maps', 'Реклама'];
@@ -303,7 +327,7 @@ function seed() {
   const groups = PLAN.split(/[;\n]/).map((l, i) => { const m = /^(\d) (\d) (\d+) (.+?)\|(.*?)\|(\w+)$/.exec(l); return { id: 'g' + (i + 1), hall: +m[1], dow: +m[2], h: +m[3], dir: m[4], lvl: m[5], t: m[6], cap: +m[1] === 2 && m[4] !== 'Stretching' ? 8 : 14 }; });
   const st = { now, groups, teachers: {}, students: [], passes: [], bk: [], inv: [], tx: [], leads: [], extra: [], off: {}, sub: {}, msgs: {}, payroll: {}, items: {}, open: { cash: 2400, bank: 9800 }, seq: 1000, invNo: 0 };
   for (const k in ITEMS) st.items[k] = { ...ITEMS[k] };
-  for (const k in TEAM) st.teachers[k] = { id: k, name: TEAM[k], pct: 40, ind: 50, tg: '@' + k + '_demo', on: true };
+  for (const k in TEAM) st.teachers[k] = { id: k, name: TEAM[k], pct: 40, ind: 50, tg: '@' + k + '_demo', on: true, about: ABOUT[k] };
   // the hours a teacher gives to private lessons: around their own classes, plus some daytime
   for (const k in TEAM) { const w = st.teachers[k].work = {}; for (const g of groups) if (g.t === k) { const x = w[g.dow] = w[g.dow] || [22, 9]; x[0] = Math.max(9, Math.min(x[0], g.h - 3)); x[1] = Math.min(22, Math.max(x[1], g.h + 2)); } for (let i = 2; Object.keys(w).length < 3; i++) if (!w[i]) w[i] = [12, 17]; }
   const F = ['Анна', 'Мария', 'Нино', 'Дарья', 'Елена', 'Тамара', 'Софья', 'Ксения', 'Мариам', 'Ольга', 'Юлия', 'Алиса', 'Вера', 'Лика', 'Полина', 'Кети', 'Яна', 'Ника', 'Инна', 'Саломе', 'Ева', 'Рената', 'Милана', 'Тая'];
@@ -368,7 +392,7 @@ function seed() {
 }
 
 // ---------- state ----------
-const KEY = 'goodgirls-demo-v2';
+const KEY = 'goodgirls-demo-v3';
 let S, IX;
 function load() { try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; } if (!S || S.now !== today()) { S = seed(); save(); } index(); }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* the demo then lives until the page closes */ } }
@@ -510,7 +534,7 @@ function vMe() {
 function tHome() {
   const t = today(), rows = []; for (let i = -1; i < 7; i++) for (const x of sesOn(add(t, i))) if (x.t === U.role) rows.push(x);
   const inds = myInd((e) => e.t === U.role);
-  return `<h1>Привет, ${S.teachers[U.role].name}</h1><p>Открой класс, чтобы увидеть список и отметить, кто пришёл.</p><button class="btn g" data-act="work" data-id="${U.role}">Мои часы для персональных</button>${inds.length ? `<h2>Персональные</h2><div class="box list">${inds.map((e) => indRow(e, e.s ? IX.s[e.s].name : 'запись администратора', '')).join('')}</div>` : ''}<h2>Группы</h2><div class="box list">${rows.map((x) => `<div class="les"><time>${x.h}:00</time><div><b>${x.g.dir}</b><span class="muted">${x.d === t ? 'Сегодня' : WD[dow(x.d)] + ' ' + dm(x.d)}, ${HALL[x.g.hall][0]}<br>${x.off ? 'Отменено' : `${x.on.length} из ${x.g.cap}`}</span></div><button class="btn s g" data-act="ses" data-id="${x.sid}">Список</button></div>`).join('')}</div>`;
+  return `<h1>Привет, ${S.teachers[U.role].name}</h1><p>Открой класс, чтобы увидеть список и отметить, кто пришёл.</p><div class="row l"><button class="btn g" data-act="work" data-id="${U.role}">Мои часы для персональных</button><button class="btn g" data-act="about" data-id="${U.role}">Обо мне</button></div>${inds.length ? `<h2>Персональные</h2><div class="box list">${inds.map((e) => indRow(e, e.s ? IX.s[e.s].name : 'запись администратора', '')).join('')}</div>` : ''}<h2>Группы</h2><div class="box list">${rows.map((x) => `<div class="les"><time>${x.h}:00</time><div><b>${x.g.dir}</b><span class="muted">${x.d === t ? 'Сегодня' : WD[dow(x.d)] + ' ' + dm(x.d)}, ${HALL[x.g.hall][0]}<br>${x.off ? 'Отменено' : `${x.on.length} из ${x.g.cap}`}</span></div><button class="btn s g" data-act="ses" data-id="${x.sid}">Список</button></div>`).join('')}</div>`;
 }
 function tPay() { const m = ym(today()), a = salary(U.role, m), b = salary(U.role, ymAdd(m, -1)), T = S.teachers[U.role]; return `<h1>Начисления</h1>${[[m, a], [ymAdd(m, -1), b]].map(([k, x]) => `<div class="box"><div class="row"><h2>${mName(k)}</h2>${x.paid != null ? '<span class="pill ok">Выплачено</span>' : '<span class="pill warn">Копится</span>'}</div><p style="font:700 34px/1 var(--display);color:var(--rasp)">${gel(x.paid ?? x.sum)}</p><p class="muted">Классов ${x.cls}, посещений ${x.n}. ${T.pct}% от стоимости посещений и ${T.ind}% от индивидуальных.</p></div>`).join('')}`; }
 
@@ -556,7 +580,7 @@ function aPasses() { const by = {}; for (const p of S.passes) if (p.until > toda
 function fills() { const o = {}; for (let i = 1; i <= 28; i++) for (const x of sesOn(add(today(), -i))) if (!x.off) { const k = o[x.g.id] = o[x.g.id] || { n: 0, c: 0, came: 0 }; k.n += x.on.length; k.c++; k.came += x.on.filter((b) => b.st === 'came').length; } return o; }
 function tGroups() { const f = fills(), l = S.groups.filter((g) => hit(g.dir, S.teachers[g.t].name, lvl(g), WD[g.dow])).map((g) => ({ g, f: f[g.id] || { n: 0, c: 1, came: 0 } })).sort((a, b) => a.f.n / a.f.c / a.g.cap - b.f.n / b.f.c / b.g.cap); return table(['Группа', 'Когда', 'Зал', 'Тренер', '>Мест', '>В среднем', 'Заполнено', '>Доходят', ''], l.map(({ g, f }) => { const a = f.n / f.c, p = Math.round(a / g.cap * 100); return `<tr><td><b>${g.dir}</b> <span class="muted">${lvl(g)}</span></td><td class="num">${WD[g.dow]} ${g.h}:00</td><td>${g.hall}</td><td>${S.teachers[g.t].name}</td><td class="r">${g.cap}</td><td class="r">${a.toFixed(1).replace('.', ',')}</td><td><div class="row l" style="flex-wrap:nowrap"><div class="bar" style="width:110px"><i style="width:${p}%"></i></div><span class="num">${p}%</span></div></td><td class="r">${f.n ? Math.round(f.came / f.n * 100) + '%' : ''}</td><td><button class="lnk" data-act="grp" data-id="${g.id}">Изменить</button></td></tr>`; })); }
 function aGroups() { return `<div class="tools"><h1>Группы</h1><div class="sp"><button class="btn" data-act="grp" data-id="">Добавить группу</button></div></div><p>За последние 4 недели. Сверху группы, где больше всего свободных мест.</p><div class="tools">${search('Направление, тренер, день')}</div><div id="tbl">${tGroups()}</div>`; }
-function aTeam() { const m = ym(today()), own = U.who === 'owner'; return `<div class="tools"><h1>Тренеры</h1><div class="sp"><button class="btn" data-act="newt">Добавить тренера</button></div></div>${table(['Имя', 'Telegram', 'Направления', '>Групп в неделю', '>Классов в этом месяце', '>Посещений', 'Персональные', ...(own ? ['>Группы, %', '>Индивы, %', ''] : [])], Object.values(S.teachers).map((t) => { const g = S.groups.filter((x) => x.t === t.id), a = salary(t.id, m); return `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.tg)}</td><td>${[...new Set(g.map((x) => x.dir))].join(', ')}</td><td class="r">${g.length}</td><td class="r">${a.cls}</td><td class="r">${a.n}</td><td><button class="lnk" data-act="work" data-id="${t.id}">Часы</button></td>${own ? `<td class="r">${t.pct}</td><td class="r">${t.ind}</td><td><button class="lnk" data-act="rate" data-id="${t.id}">Ставка</button></td>` : ''}</tr>`; }))}`; }
+function aTeam() { const m = ym(today()), own = U.who === 'owner'; return `<div class="tools"><h1>Тренеры</h1><div class="sp"><button class="btn" data-act="newt">Добавить тренера</button></div></div>${table(['Имя', 'Telegram', 'Направления', '>Групп в неделю', '>Классов в этом месяце', '>Посещений', 'Персональные', 'Обо мне', ...(own ? ['>Группы, %', '>Индивы, %', ''] : [])], Object.values(S.teachers).map((t) => { const g = S.groups.filter((x) => x.t === t.id), a = salary(t.id, m); return `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.tg)}</td><td>${[...new Set(g.map((x) => x.dir))].join(', ')}</td><td class="r">${g.length}</td><td class="r">${a.cls}</td><td class="r">${a.n}</td><td><button class="lnk" data-act="work" data-id="${t.id}">Часы</button></td><td><button class="lnk" data-act="about" data-id="${t.id}">${t.about ? 'Изменить' : 'Добавить'}</button></td>${own ? `<td class="r">${t.pct}</td><td class="r">${t.ind}</td><td><button class="lnk" data-act="rate" data-id="${t.id}">Ставка</button></td>` : ''}</tr>`; }))}`; }
 function invList() { const f = U.f.inv ?? 'due', t = today(); return S.inv.filter((v) => (f === 'due' ? v.st === 'open' || v.st === 'check' : f === 'late' ? v.st === 'open' && v.due < t : f ? v.st === f : true) && hit((IX.s[v.s] || {}).name || v.who || '', v.t, 'GG-' + v.no)).sort((a, b) => b.d.localeCompare(a.d) || b.no - a.no); }
 const no = (v) => 'GG-' + String(v.no).padStart(4, '0');
 function tInv() { const l = invList(); return `<p class="muted">Найдено: ${l.length} на ${gel(l.reduce((a, v) => a + v.sum, 0))}${l.length > 150 ? ', показаны 150' : ''}</p>` + table(['Номер', 'Кому', 'За что', 'Выставлен', 'Оплатить до', '>Сумма', 'Статус', ''], l.slice(0, 150).map((v) => `<tr><td><button class="lnk num" data-act="invv" data-id="${v.id}">${no(v)}</button></td><td>${v.s ? stu(v.s) : esc(v.who)}</td><td>${esc(v.t)}</td><td class="num">${dm(v.d)}</td><td class="num">${dm(v.due)}</td><td class="r">${gel(v.sum)}</td><td>${invPill(v)}</td><td>${v.st === 'open' || v.st === 'check' ? `<button class="btn s" data-act="take" data-id="${v.id}">Принять оплату</button>` : v.st === 'paid' ? `<span class="muted">${ACC[v.acc]}, ${dm(v.paid)}</span>` : ''}</td></tr>`)); }
@@ -616,6 +640,7 @@ function dTeach(id) {
   if (c.t !== id) { const dir = ds.includes(U.dir) ? U.dir : ds[0], n = nextSlot(id, dir); c = U.tr = { t: id, dir, d: n ? n[0] : today(), h: 0, item: 'i1' }; }
   const free = slots(id, c.dir, c.d); if (!free.includes(c.h)) c.h = 0;
   open_(`<div class="th"><i aria-hidden="true">${esc(T.name[0])}</i><div><h2 id="dlgT">${esc(T.name)}</h2><p>Персональное занятие, 1&nbsp;час</p></div></div>
+    ${T.about ? `<div class="ab"><h3>Обо мне</h3><p>${esc(T.about)}</p></div>` : ''}
     <h3>Чем займёмся</h3><div class="chips">${ds.map((x) => `<button type="button" data-act="tset" data-k="dir" data-v="${x}" aria-pressed="${x === c.dir}">${x}</button>`).join('')}</div>
     <h3>День</h3><div class="days">${[0, 1, 2, 3, 4, 5, 6].map((i) => { const d = add(today(), i), n = slots(id, c.dir, d).length; return `<button type="button" data-act="tset" data-k="d" data-v="${d}" aria-pressed="${d === c.d}" ${n ? '' : 'disabled'}>${WD[dow(d)]}<b>${day(d).getDate()}</b></button>`; }).join('')}</div>
     <h3>Свободное время, ${when(c.d)}</h3><div class="sl">${free.map((h) => `<button type="button" class="slot" data-act="tset" data-k="h" data-v="${h}" aria-pressed="${h === c.h}">${h}:00</button>`).join('') || '<p style="grid-column:1/-1">В этот день свободных часов нет.</p>'}</div>
@@ -625,6 +650,10 @@ function dTeach(id) {
 function dWork(id) {
   const T = S.teachers[id], w = T.work || {}, o = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => [a + i, a + i + ':00']);
   open_(`<h2 id="dlgT">Часы для персональных: ${esc(T.name)}</h2><p>В эти часы ученицы видят свободное время. Группы, другие записи и занятые залы вычитаются сами.</p><form id="fwork" data-id="${id}" style="display:grid;gap:16px"><div class="wrk">${[1, 2, 3, 4, 5, 6, 7].map((i) => `<b>${WD[i]}</b><select name="a${i}" aria-label="${WD[i]}, с">${opt([['', 'Выходной'], ...o(9, 21).map(([k, t]) => [k, 'с ' + t])], w[i] ? w[i][0] : '')}</select><select name="b${i}" aria-label="${WD[i]}, до">${opt(o(10, 22).map(([k, t]) => [k, 'до ' + t]), w[i] ? w[i][1] : 18)}</select>`).join('')}</div><button class="btn">Сохранить часы</button></form>`);
+}
+function dAbout(id) {
+  const T = S.teachers[id];
+  open_(`<h2 id="dlgT">Обо мне: ${esc(T.name)}</h2><p>Текст видят ученицы, когда выбирают тренера.</p><form id="fabout" data-id="${id}" style="display:grid;gap:16px"><label class="f">Опыт, стиль, с чем помогаешь<textarea name="about" rows="7" maxlength="500">${esc(T.about || '')}</textarea></label><button class="btn">Сохранить</button></form>`);
 }
 
 // ---------- actions ----------
@@ -647,7 +676,7 @@ const ACT = {
     S.extra.push({ id: nid('e'), k: 'ind', hall, d: c.d, h: c.h, t: c.t, s: U.role, title: 'Индив: ' + c.dir + (c.item === 's1' ? ', вдвоём' : ''), price: i.price, st: 'book', inv: v.id });
     tell(U.role, `Персональное с тренером ${T.name}: ${c.dir}, ${dm(c.d)} в ${c.h}:00, ${HALL[hall][0].toLowerCase()}. Возьми: ${DIRS[c.dir][1].toLowerCase()}.`); U.tr = {}; shut(); U.tab = 'me'; commit('Записали. Счёт в профиле'); scrollTo(0, 0);
   },
-  indoff: (v, id) => { const e = S.extra.find((x) => x.id === id), i = IX.inv[e.inv]; e.st = 'off'; const paid = i && (i.st === 'paid' || i.st === 'check'); if (i && !paid) i.st = 'void'; commit(paid ? 'Запись отменена. Об оплате напишет администратор' : 'Запись отменена, счёт тоже'); }, work: (v, id) => dWork(id),
+  indoff: (v, id) => { const e = S.extra.find((x) => x.id === id), i = IX.inv[e.inv]; e.st = 'off'; const paid = i && (i.st === 'paid' || i.st === 'check'); if (i && !paid) i.st = 'void'; commit(paid ? 'Запись отменена. Об оплате напишет администратор' : 'Запись отменена, счёт тоже'); }, work: (v, id) => dWork(id), about: (v, id) => dAbout(id),
   adm: (v) => { U.adm = v; U.q = ''; render(1); }, go: (v, id, el) => { U.adm = v; U.q = ''; if (el.dataset.f) U.f[v] = el.dataset.f; render(1); }, wh: (v) => { U.wh = +v; render(); }, week: (v) => { U.week = +v ? Math.max(-7, Math.min(4, U.week + +v)) : 0; render(); },
   reset: () => { S = seed(); index(); save(); U.adm = 'today'; render(1); toast('Демо начато заново'); },
   ses: (v, id) => dSes(id), stu: (v, id) => dStu(id), invv: (v, id) => dInv(id), take: (v, id) => dTake(id), newinv: (v, id) => dNewInv(id), print: () => window.print(),
@@ -684,6 +713,7 @@ const FORM = {
   fstu: (f) => { S.students.push({ id: nid('s'), name: f.name.trim(), tg: clean(f.tg), src: f.src, since: today() }); shut(); commit('Ученица добавлена'); },
   fteach: (f) => { const id = nid('x'); S.teachers[id] = { id, name: f.name.trim(), tg: clean(f.tg), pct: 40, ind: 50, on: true, work: {} }; shut(); commit('Тренер добавлен'); },
   fgrp: (f, el) => { const id = el.dataset.id; if (id) Object.assign(IX.g[id], { dir: f.dir, lvl: f.lvl, t: f.t, cap: +f.cap }); else { if (S.groups.some((g) => g.hall === +f.hall && g.dow === +f.dow && g.h === +f.h)) return toast('В этом зале в это время уже есть группа'); S.groups.push({ id: nid('g'), hall: +f.hall, dow: +f.dow, h: +f.h, dir: f.dir, lvl: f.lvl, t: f.t, cap: +f.cap }); } shut(); commit('Группа сохранена, расписание обновлено'); },
+  fabout: (f, el) => { S.teachers[el.dataset.id].about = f.about.trim(); shut(); commit('Текст «Обо мне» сохранён'); },
   fwork: (f, el) => { const w = {}; for (let i = 1; i < 8; i++) if (f['a' + i]) { if (+f['b' + i] <= +f['a' + i]) return toast(`${WD[i]}: конец должен быть позже начала`); w[i] = [+f['a' + i], +f['b' + i]]; } S.teachers[el.dataset.id].work = w; shut(); commit('Часы сохранены, свободное время обновлено'); },
   frate: (f, el) => { Object.assign(S.teachers[el.dataset.id], { pct: +f.pct, ind: +f.ind }); shut(); commit('Ставка сохранена'); },
   ftx: (f) => { S.tx.push({ id: nid('t'), d: f.d, io: +f.io, cat: f.cat, sum: +f.sum, acc: f.acc, note: f.note }); U.month = ym(f.d); shut(); commit('Операция записана'); },
