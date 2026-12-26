@@ -178,6 +178,12 @@ body.flow #app{min-height:100vh;min-height:100dvh}
 .ask input.code{width:100%;min-height:54px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);font:600 20px/1 var(--body);letter-spacing:.14em;text-transform:uppercase}
 .ask input.code:focus{outline:none;border-color:var(--accent)}
 .refbox{display:flex;flex-direction:column;gap:6px}
+.when{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.when span{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.when b{font:600 20px/1.25 var(--display);letter-spacing:-.01em}
+.when p{color:var(--mute);font-size:14px}
+.when .row{display:flex;gap:8px;flex-wrap:wrap}
+.when .row .btn{flex:1 1 auto;min-height:44px;font-size:15px}
 .gate{min-height:70vh;display:flex;flex-direction:column;justify-content:center;gap:14px}
 .gate h1{font:600 26px/1.15 var(--display);letter-spacing:-.02em}
 </style>
@@ -426,6 +432,28 @@ function shell(step,title,body,foot,of,nav){
     '<section class="scr">'+body+'</section><footer class="foot">'+foot+'</footer>';
 }
 function fbtn(a,text,pri,extra){return '<button class="btn'+(pri?' pri':' sec')+'" data-a="'+a+'"'+(extra||'')+(busy?' disabled':'')+'>'+text+'</button>'}
+/* a ticket tied to a meeting: when it is, by the clock of this phone; reminders for whoever has paid */
+var WMON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'], WDAY=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+function wpad(n){return (n<10?'0':'')+n}
+function utcLabel(d){var m=-d.getTimezoneOffset(),a=Math.abs(m);return 'UTC'+(m?(m>0?'+':'−')+Math.floor(a/60)+(a%60?':'+wpad(a%60):''):'')}
+function gcalUrl(){var e=S.event,f=function(ms){return new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g,'')};return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(S.title)+'&dates='+f(e.ms)+'/'+f(e.ms+3600000)}
+function whenCard(after){
+  var e=S.event;if(!e)return '';
+  var d=new Date(e.ms), paid=(S.mine.paid||[]).length;
+  var h='<section class="when"><span>Когда</span><b>'+d.getDate()+' '+WMON[d.getMonth()]+', '+WDAY[d.getDay()]+(e.timed?' · '+wpad(d.getHours())+':'+wpad(d.getMinutes()):'')+'</b>'+
+    '<p>'+(e.timed?'Это ваше местное время ('+utcLabel(d)+').':'Время уточнят организаторы.')+'</p>';
+  if(after&&paid){
+    h+=e.remind?'<p>Бот напомнит об эфире за день и за час до начала.</p><div class="row"><button class="btn" data-a="remind" data-on="0"'+(busy?' disabled':'')+'>Отключить напоминание</button>'
+      :'<div class="row"><button class="btn pri" data-a="remind" data-on="1"'+(busy?' disabled':'')+'>'+(busy?'Включаю…':'Напомнить об эфире')+'</button>';
+    if(e.timed)h+='<a class="btn" href="'+esc(gcalUrl())+'" data-open target="_blank" rel="noopener noreferrer">В Google Календарь</a>';
+    h+='</div>';
+  }else if(!paid)h+='<p>После оплаты здесь можно включить напоминание в боте или добавить эфир в календарь.</p>';
+  return h+'</section>';
+}
+function remind(on){
+  if(busy)return;busy=true;err='';render(true);
+  api('POST','/remind',{initData:initData,on:on}).then(function(j){busy=false;S=j;haptic('ok');render(true)},function(e){busy=false;err=e.code==='not_paid'?'Напоминание включается после оплаты.':words(e);haptic('error');render(true)});
+}
 function flowView(){
   var F=S.flow, paid=S.mine.paid||[], askText=S.mine.asks.length?'Ещё вопрос':'Есть вопрос';
   if(mode==='ref')return shell(2,'Реферальный код','<div class="ask"><label for="rc">Код друга, который посоветовал вам этот сервис</label>'+
@@ -436,7 +464,7 @@ function flowView(){
   if(scr==='done'){
     var st=paid.some(function(p){return p.stars||p.ok});
     return shell(0,st?'Оплата получена':'Оплата отмечена',paidCards()+
-      '<p class="lead">'+(st?'Что дальше, написано в чате с ботом: откройте его.':'Мы проверим поступление и напишем вам в Telegram.')+'</p>'+codeBox()+askedBox()+(err?'<p class="err">'+esc(err)+'</p>':''),
+      '<p class="lead">'+(st?'Что дальше, написано в чате с ботом: откройте его.':'Мы проверим поступление и напишем вам в Telegram.')+'</p>'+whenCard(true)+codeBox()+askedBox()+(err?'<p class="err">'+esc(err)+'</p>':''),
       fbtn('ask',askText)+fbtn('go','Открыть описание',false,' data-to="about"'));
   }
   if(scr==='pick'){
@@ -457,13 +485,13 @@ function flowView(){
     apg=Math.max(0,Math.min(apg,A.length-1));
     var p=A[apg], last=apg===A.length-1, next=fbtn('apg','Далее',true,' data-to="'+(apg+1)+'"');
     CARDS=true;tblN=0;var text=md(p.b.join('\n'));CARDS=false;
-    return shell(0,p.t,'<article class="doc">'+text+'</article>'+(last&&paid.length?paidCards():''),
+    return shell(0,p.t,(apg?'':whenCard(false))+'<article class="doc">'+text+'</article>'+(last&&paid.length?paidCards():''),
       last?(paid.length?fbtn('go','Что дальше',true,' data-to="done"'):fbtn('ask',askText)+fbtn('go','Перейти к оплате',true,' data-to="pick"'))
         :(apg?fbtn('apg','Назад',false,' data-to="'+(apg-1)+'"'):fbtn('ask',askText))+next,0,{n:apg,of:A.length,a:'apg'});
   }
   // what the invoice is for: its own first heading stands in the header
   var about=String(F.about||'').replace(/^\s*#{1,3}[ \t]+[^\n]*\n?/,'');
-  return shell(1,S.title,'<article class="doc">'+md(about)+'</article>'+(paid.length?paidCards():''),
+  return shell(1,S.title,whenCard(false)+'<article class="doc">'+md(about)+'</article>'+(paid.length?paidCards():''),
     paid.length?fbtn('go','Что дальше',true,' data-to="done"'):fbtn('ask',askText)+fbtn('go','Перейти к оплате',true,' data-to="pick"'));
 }
 /* ---------- a document to agree with, as a few short screens: the opening, then one screen per «## section»;
@@ -616,6 +644,7 @@ app.addEventListener('click',function(ev){
   var a=b.getAttribute('data-a');
   if(a==='yes')return send('yes','');
   if(a==='stars')return payStars();
+  if(a==='remind')return remind(b.getAttribute('data-on')==='1');
   if(a==='go')return go(b.getAttribute('data-to'));
   if(a==='pg')return turn(+b.getAttribute('data-to'));
   if(a==='way')return go('way',+b.getAttribute('data-k'));

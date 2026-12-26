@@ -304,19 +304,33 @@ async function fromFile(m, kind) {
   }
   return card(chat, doc);
 }
-// «/offer» without a file: the documents of my projects and how to add one
-async function list(chat) {
-  const mine = (await all()).filter((d) => B.mine(d.data.project)).sort((a, b) => String(b.data.at).localeCompare(String(a.data.at)));
+// «/offer» or «/invoice» without a file: the documents of my projects and how to add one. «/invoice» shows invoices
+// alone; a project named after the command («/invoice инвест-эфиры») narrows the list to it. The list keeps the
+// newest MAX_LIST: a document saved again under the same title in the same project shows once, the newest copy.
+const MAX_LIST = 20;
+async function list(chat, kind, query) {
+  let mine = (await all()).filter((d) => B.mine(d.data.project)).sort((a, b) => String(b.data.at).localeCompare(String(a.data.at)));
+  if (kind === 'invoice') mine = mine.filter((d) => isInv(d.data));
+  let only = null;
+  if (String(query || '').trim()) {
+    const ps = await B.projects(), mp = B.matchProject(String(query).trim(), ps, false);
+    if (!mp.best) return B.say(chat, 'Не нашёл проект «' + esc(String(query).trim().slice(0, 60)) + '». Напиши название как в дэшборде, например: /' + (kind || 'offer') + ' ' + esc(B.pname(ps[0] || { data: { name: 'проект' } })));
+    only = mp.best; mine = mine.filter((d) => d.data.project === only.id);
+  }
+  const seen = new Set(), hidden = [];
+  mine = mine.filter((d) => { const k = d.data.project + '\n' + d.data.title; if (seen.has(k)) { hidden.push(d); return false; } seen.add(k); return true; });
   const how = 'Чтобы отправить команде документ на согласование, пришли мне файл .md или .txt с подписью:\n<code>/offer название проекта</code>\nСо второй строки подписи можно написать свой текст сообщения для чата.\n\nСчёт клиенту — так же, с подписью <code>/invoice название проекта</code>.';
-  if (!mine.length) return B.say(chat, 'Документов и счетов пока нет.\n\n' + how);
-  const tz = await clock.appTz(), ps = await B.projects(), rows = mine.slice(0, 8).map((d) => [{ text: one(d.data.title, 44), callback_data: 'of:c:' + d.id }]);
-  const lines = mine.slice(0, 8).map((d) => {
+  if (!mine.length) return B.say(chat, (only ? 'В проекте «' + esc(B.pname(only)) + '» ' + (kind === 'invoice' ? 'счетов' : 'документов') + ' пока нет.' : kind === 'invoice' ? 'Счетов пока нет.' : 'Документов и счетов пока нет.') + '\n\n' + how);
+  const tz = await clock.appTz(), ps = await B.projects(), shown = mine.slice(0, MAX_LIST), rows = shown.map((d) => [{ text: one(d.data.title, 44), callback_data: 'of:c:' + d.id }]);
+  const lines = shown.map((d) => {
     const t = tally(d.data), p = ps.find((x) => x.id === d.data.project);
     return '• ' + (isInv(d.data) ? 'Счёт ' : '') + '<b>' + esc(d.data.title) + '</b>' + (p ? ', ' + esc(B.pname(p)) : '') + ': ' +
       (isInv(d.data) ? (t.paid.length ? 'оплата отмечена' : 'не оплачен') : 'согласны ' + t.yes.length) + ', вопросов ' + t.asks.length +
       (planned(d.data).length ? ', отправка в чат ' + whenLabel(Date.parse(planned(d.data)[0].at), tz) : '');
   });
-  return B.say(chat, 'Документы на согласование:\n' + lines.join('\n') + '\n\nНажми на документ, чтобы открыть его, отправить в чат или посмотреть ответы.\n\n' + how, B.kb(rows));
+  const more = (mine.length > MAX_LIST ? '\n\nПоказаны последние ' + MAX_LIST + ' из ' + mine.length + '. Остальные: /' + (kind || 'offer') + ' название проекта.' : '') +
+    (hidden.length ? '\n\nСтарые копии с тем же названием (' + hidden.length + ') скрыты: открывается последняя.' : '');
+  return B.say(chat, (kind === 'invoice' ? 'Счета' : 'Документы на согласование') + (only ? ' проекта «' + esc(B.pname(only)) + '»' : '') + ':\n' + lines.join('\n') + '\n\nНажми на ' + (kind === 'invoice' ? 'счёт' : 'документ') + ', чтобы открыть его, отправить в чат или посмотреть ответы' + (kind === 'invoice' ? '. У счёта на эфир там же кнопка «Страница ведущего»: кто оплатил и распределение бюджета' : '') + '.' + more + '\n\n' + how, B.kb(rows));
 }
 /* ---------- the bot: the message to the work chat, now or at its hour ---------- */
 const LATE = 6 * 3600000, AHEAD = 30 * 864e5, ASK_FOR = 10 * 60000, MAX_LATER = 12;
@@ -543,7 +557,45 @@ async function start(m, token) {
 
 /* ---------- the page ---------- */
 // the state of the page with the coins of this person, when the invoice takes coins
-async function stateOf(doc, user, p) { return stateFor(doc, user, p, coinsOn(doc.data) ? await coins.balance(String(user.id)).catch(() => 0) : 0); }
+async function stateOf(doc, user, p) {
+  const st = stateFor(doc, user, p, coinsOn(doc.data) ? await coins.balance(String(user.id)).catch(() => 0) : 0);
+  // an invoice tied to a meeting (a ticket): the page shows when it is and lets whoever has paid ask for reminders
+  if (isInv(doc.data) && doc.data.event) {
+    const mt = await meeting(doc.data);
+    if (mt) {
+      const sub = await db.getDoc('evsubs', subId(mt.id, user.id));
+      st.event = { ms: mt.ms, timed: mt.timed, d: mt.d, t: mt.t, label: mt.label, title: mt.title, remind: !!(sub && sub.data.buyer) };
+    }
+  }
+  return st;
+}
+// reminders of a ticket's meeting for one who paid it: a day and an hour before; the link to the call goes along
+// only once the payment is confirmed (Stars, coins or «Оплата получена»), a marked transfer gets the time alone
+const subId = (ev, tg) => (ev + '-' + tg).slice(0, 64);
+async function remindBuyer(doc, user, on) {
+  const o = doc.data, tg = String(user.id), paid = (Array.isArray(o.answers) ? o.answers : []).filter((a) => a.tg === tg && a.kind === 'paid');
+  if (!isInv(o) || !o.event) return { error: 'bad_request' };
+  if (!paid.length) return { error: 'not_paid' };
+  const ev = await db.getDoc('events', o.event);
+  if (!ev || ev.data.project !== o.project) return { error: 'bad_request' };
+  const id = subId(ev.id, tg), cur = await db.getDoc('evsubs', id);
+  if (!on) {
+    if (cur && cur.data.buyer) { await db.deleteDoc('evsubs', id); hub.publish('evsubs', id, null, 0); }
+    return { ok: true };
+  }
+  if (cur && !cur.data.buyer) return { ok: true }; // a host is reminded already, with the link
+  const d = await db.setDoc('evsubs', id, { event: ev.id, tg, name: person(user), username: String(user.username || '').slice(0, 40), rem: [1440, 60], lang: 'ru', asked: true, buyer: doc.id, nolink: !paid.some((a) => a.ok), u: new Date().toISOString() });
+  hub.publish('evsubs', d.id, d.data, d.version);
+  const mt = await meeting(o);
+  if (cfg.botToken && mt) await B.say(tg, 'Напомню об эфире «' + esc(o.title) + '» за день и за час до начала: ' + esc(whenText(mt)) + '.' + (paid.some((a) => a.ok) ? (mt.link ? ' Ссылку на созвон пришлю в напоминании.' : '') : ' Ссылку на созвон пришлю, когда организатор подтвердит оплату.') + '\nОтключить: кнопка в билете.').catch((e) => console.error('[offer] not told:', e.message));
+  return { ok: true };
+}
+// a payment confirmed after the reminder was asked for: from now on the reminder carries the link
+async function linkBuyer(o, tg) {
+  if (!o.event) return;
+  const id = subId(o.event, tg), cur = await db.getDoc('evsubs', id);
+  if (cur && cur.data.buyer && cur.data.nolink) { const d = await db.setDoc('evsubs', id, Object.assign({}, cur.data, { nolink: false, u: new Date().toISOString() })); hub.publish('evsubs', d.id, d.data, d.version); }
+}
 function stateFor(doc, user, p, bal) {
   const o = doc.data, tg = String(user.id), mine = (Array.isArray(o.answers) ? o.answers : []).filter((a) => a.tg === tg);
   const yes = mine.filter((a) => a.kind === 'yes').pop();
@@ -666,7 +718,9 @@ async function confirm(doc, tg, by) {
   });
   if (!hit) return null;
   await reward(next, hit).catch((e) => console.error('[offer] no cashback:', e.message));
-  if (cfg.botToken) await B.say(tg, 'Оплата счёта «' + esc(doc.data.title) + '» получена. Спасибо!' + (hit.code ? '\n\nВаш реферальный код: <code>' + esc(hit.code) + '</code>. Поделитесь им: скидка в счёте для всех, а за каждого нового человека вам придёт кэшбэк коинами. Баланс: /coins' : '')).catch(() => {});
+  await linkBuyer(next.data, tg).catch((e) => console.error('[offer] the reminder keeps no link:', e.message));
+  const note = after(next.data.md);
+  if (cfg.botToken) await B.say(tg, 'Оплата счёта «' + esc(doc.data.title) + '» получена. Спасибо!' + (note ? '\n\n' + esc(flat(note)) : '') + (hit.code ? '\n\nВаш реферальный код: <code>' + esc(hit.code) + '</code>. Поделитесь им: скидка в счёте для всех, а за каждого нового человека вам придёт кэшбэк коинами. Баланс: /coins' : '')).catch(() => {});
   return hit;
 }
 // the coins this person puts into the invoice, or takes back; enough coins pay it whole
@@ -906,6 +960,14 @@ function router(botName) {
     const out = await useCoins(c.doc, c.user, req.body.use !== false);
     if (out.error) return res.status(out.error === 'link_closed' ? 404 : out.error === 'already_paid' ? 409 : 400).json({ error: out.error });
     res.json(await stateOf(out.doc, c.user, c.p));
+  });
+  // «Напомнить об эфире» on a paid ticket tied to a meeting
+  r.post('/:token/remind', async (req, res) => {
+    const c = await ctx(req, res); if (!c) return;
+    const out = await remindBuyer(c.doc, c.user, !!(req.body && req.body.on));
+    if (out.error) return res.status(400).json({ error: out.error });
+    const fresh = await db.getDoc('offers', c.doc.id);
+    res.json(await stateOf(fresh || c.doc, c.user, c.p));
   });
   r.post('/:token/answer', async (req, res) => {
     const c = await ctx(req, res); if (!c) return;

@@ -70,7 +70,7 @@ async function tick(nowMs) {
     const e = row.data, link = okLink(e.link);
     const to = [], members = teamOf && e.team && e.project ? teamOf(e.project) : [], inTeam = new Set(members.map((x) => x.tg));
     if (owner) to.push({ chat: owner, rem: rules(e.rem), guest: false });
-    for (const s of subs) if (s.data.event === row.id && /^\d{1,20}$/.test(String(s.data.tg || '')) && String(s.data.tg) !== String(owner)) to.push({ chat: String(s.data.tg), rem: rules(s.data.rem), guest: true, lang: i18n.ok(s.data.lang) ? s.data.lang : 'ru', member: inTeam.has(String(s.data.tg)) });
+    for (const s of subs) if (s.data.event === row.id && /^\d{1,20}$/.test(String(s.data.tg || '')) && String(s.data.tg) !== String(owner)) to.push({ chat: String(s.data.tg), rem: rules(s.data.rem), guest: true, nolink: !!s.data.nolink, lang: i18n.ok(s.data.lang) ? s.data.lang : 'ru', member: inTeam.has(String(s.data.tg)) });
     for (const x of members) if (!to.some((r) => r.chat === x.tg)) to.push({ chat: x.tg, rem: rules(e.rem), guest: true, member: true });
     // a chat hears the reminder in the language the organizer fixed for this meeting, Russian otherwise
     const fixed = i18n.ok(e.lang) ? e.lang : '';
@@ -79,7 +79,8 @@ async function tick(nowMs) {
     for (const s of starts(e, tz, now)) {
       if (!isFinite(s.ms)) continue;
       for (const r of to) {
-        const mins = link && !r.rem.includes(LINK_MIN) ? r.rem.concat([LINK_MIN]) : r.rem;
+        // a buyer whose transfer is not confirmed yet is reminded of the time, never sent the link to the call
+        const mins = link && !r.nolink && !r.rem.includes(LINK_MIN) ? r.rem.concat([LINK_MIN]) : r.rem;
         for (const m of mins) {
           const at = s.ms - m * 60000;
           if (at > now || now - at >= GRACE || now >= s.ms + GRACE) continue;
@@ -89,7 +90,7 @@ async function tick(nowMs) {
             const own = r.group && botName() && /^[A-Za-z0-9_-]{8,60}$/.test(String(e.share || ''))
               ? { inline_keyboard: [[{ text: i18n.of(r.lang).mine, url: 'https://t.me/' + botName() + '?start=ev' + fixed + '_' + e.share }]] } : undefined;
             // a person of the team gets the way in as a button of their own instead of the bare link
-            let body = e, markup = own, lang = r.lang;
+            let body = r.nolink ? Object.assign({}, e, { link: '' }) : e, markup = own, lang = r.lang;
             if (r.member) {
               lang = lang || await attend.langOf(r.chat);
               const mine = link && attend.linkFor(row.id, r.chat), came = !!attend.entry(e, s.d, r.chat).c;
