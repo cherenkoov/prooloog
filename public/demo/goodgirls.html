@@ -45,6 +45,8 @@ button{cursor:pointer}
 .pill.ok{background:var(--ok-bg);color:var(--ok)}.pill.warn{background:var(--warn-bg);color:var(--warn)}.pill.bad{background:var(--bad-bg);color:var(--bad)}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500;min-width:0}
 input,select,textarea{border:1.5px solid var(--candy);border-radius:10px;background:#fff;padding:9px 11px;font-size:16px;width:100%;min-height:42px}
+/* our own arrow: it stands as far from the right edge as the text from the left one */
+select{--p:15px;-webkit-appearance:none;appearance:none;padding-left:var(--p);padding-right:calc(var(--p) + 20px);text-overflow:ellipsis;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235c1030' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right var(--p) center/12px 8px no-repeat}
 textarea{line-height:1.45;resize:vertical}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
 dialog{border:0;border-radius:22px;padding:0;color:var(--wine);background:var(--cream);width:min(640px,calc(100vw - 20px));max-height:calc(100dvh - 32px)}
@@ -163,7 +165,8 @@ button.dir:active,button.tr:active{transform:translate(3px,3px);box-shadow:1px 1
 .ab{background:var(--white);border-radius:18px;padding:16px}
 .ab h3{color:var(--rasp);margin-bottom:6px}
 .ab p{font-size:17px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
-.wrk{display:grid;grid-template-columns:44px 1fr 1fr;gap:8px 10px;align-items:center}
+.wrk{display:grid;grid-template-columns:28px 1fr 1fr;gap:8px;align-items:center}
+.wrk select{--p:10px;padding-right:26px}
 .tk{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:14px}
 @media(min-width:620px){.tk{grid-template-columns:repeat(3,1fr)}}
 .tk>div{background:var(--white);border-radius:16px;padding:13px;display:flex;flex-direction:column;gap:3px;min-width:0}
@@ -190,6 +193,7 @@ button.dir:active,button.tr:active{transform:translate(3px,3px);box-shadow:1px 1
 .main .btn{border-radius:10px;padding:8px 14px;min-height:38px;font-size:15px}
 .main .btn.s,.adm-d .btn.s{padding:4px 11px;min-height:32px;font-size:14px}
 .main input,.main select{font-size:14.5px;min-height:38px;padding:6px 10px;border-width:1px;border-color:var(--line)}
+.main select{--p:10px;padding-right:30px}
 .main .seg{border:1px solid var(--line);border-radius:11px}.main .seg button{border-radius:8px;padding:5px 12px;min-height:30px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));background:#fff;border:1px solid var(--line);border-radius:14px}
 .kpi{padding:14px 18px;border-right:1px solid var(--line)}.kpi:last-child{border:0}
