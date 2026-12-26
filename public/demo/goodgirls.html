@@ -143,6 +143,16 @@ button.dir:active,button.tr:active{transform:translate(3px,3px);box-shadow:1px 1
 .tabs button[aria-current=page] i{background:var(--rasp);color:#fff;width:58px;height:58px;margin-top:-24px;border:4px solid var(--cream)}
 .tabs svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tabs em{position:absolute;right:-5px;top:-5px;min-width:20px;font-style:normal;text-align:center;background:var(--wine);color:#fff;border-radius:10px;padding:0 5px;font-size:12px;line-height:20px}
+/* the teacher's profile */
+.sum{font:700 46px/1 var(--display);color:var(--rasp)}
+.box .pr,.rcp .pr{grid-template-columns:1fr auto}.box .pr b{font-size:18px}.box .pr span b,.rcp .pr span b{display:block;font:600 16.5px/1.25 var(--display)}
+.two2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two2 .btn{padding-inline:8px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tags .pill{background:#fff;font-size:14px;padding:4px 12px}
+.hrs{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.hrs span{border-radius:12px;padding:7px 0;text-align:center;font-size:13px;color:var(--mute);min-width:0}.hrs .on{background:var(--petal);color:var(--wine)}.hrs b{display:block;font:600 clamp(11px,3.1vw,14px)/1.3 var(--display);white-space:nowrap}
+.phe{display:flex;gap:14px;align-items:center}.phe img{width:96px;height:96px;border-radius:22px;object-fit:cover;object-position:50% 25%;flex:none}.phe div{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.stk{display:flex;justify-content:center;gap:12px}.stk span{width:96px;height:96px;border-radius:50%;background:var(--candy);box-shadow:var(--sh);display:grid;place-content:center;text-align:center;font-size:13px;line-height:1.2;transform:rotate(-6deg)}.stk span:nth-child(2){background:var(--rasp);color:#fff;transform:rotate(4deg)}.stk span:nth-child(3){background:var(--cream);transform:rotate(-3deg)}.stk b{font:700 30px/1 var(--display)}
+.rcp{gap:12px}
+.cmp{flex-direction:row;align-items:center;gap:16px}.cmp img{width:104px;height:104px;border-radius:50%;object-fit:cover;flex:none;border:4px solid var(--candy)}.cmp div{min-width:0}.cmp .tags{margin-top:8px}.cmp .tags .pill{background:var(--petal);font-size:13px;padding:2px 10px}
 .msg{background:var(--white);border-radius:16px 16px 16px 4px;padding:11px 14px;font-size:15px;max-width:92%}
 .msg time{display:block;font-size:12.5px;color:var(--mute);margin-top:3px}
 .x{z-index:2}
@@ -512,6 +522,7 @@ const invPill = (v) => { const late = v.st === 'open' && v.due < today(); return
 const FACE = { vi: 'Jazz-funk', le: 'Stretching', so: 'Hip-hop', ri: 'Strip', yu: 'Waacking', mi: 'Акробатика', ev: 'Exotic pole', po: 'High heels' };
 const SIDE = { stretching: 100, pole: 100, pilates: 8, acro: 35, exotic: 35, strip: 65 }; // where the dancer stands in the photo, for the narrow crop
 const face = (t) => { const d = dirsOf(t); return d.includes(FACE[t]) ? FACE[t] : d[0]; };
+const photo = (t) => S.teachers[t].photo || pic(face(t));
 const dirsOf = (t) => [...new Set(S.groups.filter((g) => g.t === t).map((g) => g.dir))];
 const busyT = (t, d, h) => sesOn(d).some((x) => !x.off && x.h === h && x.t === t) || S.extra.some((e) => e.t === t && e.d === d && e.h === h && e.st !== 'off');
 const freeHall = (dir, d, h) => (/pole/i.test(dir) ? [2] : [1, 2]).find((n) => !busyAt(n, d, h));
@@ -523,10 +534,10 @@ const seg = (act, o, v, l) => `<div class="seg" role="group" aria-label="${l}">$
 // ---------- the app ----------
 const isT = () => U.role === 'le';
 function app() {
-  const tabs = isT() ? [['home', 'Мои классы'], ['pay', 'Начисления']] : [['home', 'Классы'], ['plan', 'Расписание'], ['team', 'Тренеры'], ['price', 'Прайс'], ['me', 'Я']];
+  const tabs = isT() ? [['home', 'Мои классы'], ['me', 'Профиль']] : [['home', 'Классы'], ['plan', 'Расписание'], ['team', 'Тренеры'], ['price', 'Прайс'], ['me', 'Я']];
   if (!tabs.some(([k]) => k === U.tab)) U.tab = 'home';
   const unread = (S.msgs[U.role] || []).filter((m) => m.n).length;
-  const view = isT() ? (U.tab === 'pay' ? tPay() : tHome()) : { home: vHome, plan: vPlan, team: vTeam, price: vPrice, me: vMe }[U.tab]();
+  const view = isT() ? (U.tab === 'me' ? tMe() : tHome()) : { home: vHome, plan: vPlan, team: vTeam, price: vPrice, me: vMe }[U.tab]();
   return `<div class="app"><div class="demo">${seg('role', [['s1', 'Ученица'], ['n1', 'Новенькая'], ['le', 'Тренер']], U.role, 'Чьими глазами смотреть')}<a href="#admin">Открыть админку</a></div>
     <header class="row" style="flex-wrap:nowrap"><div class="logo">Good<br>Girls</div><p class="muted" style="max-width:210px;text-align:right;font-size:13px">Прототип. Направления, часы и цены из Instagram студии, люди и суммы вымышлены.</p></header>${view}</div>
     <nav class="tabs" aria-label="Разделы"><div>${tabs.map(([k, t]) => `<button type="button" data-act="tab" data-v="${k}" ${k === U.tab ? 'aria-current="page"' : ''}><i><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${k === 'me' && unread && U.tab !== 'me' ? `<em>${unread}</em>` : ''}</i>${t}</button>`).join('')}</div></nav>`;
@@ -564,7 +575,7 @@ const when = (d) => d === today() ? 'сегодня' : d === add(today(), 1) ? '
 function vTeam() {
   const l = Object.values(S.teachers).map((t) => [t, dirsOf(t.id)]).filter(([, d]) => d.length && (!U.dir || d.includes(U.dir))).map(([t, d]) => [t, d, nextSlot(t.id, U.dir)]).sort((a, b) => (a[2] ? a[2][0] + p2(a[2][1]) : 'z').localeCompare(b[2] ? b[2][0] + p2(b[2][1]) : 'z'));
   return `<div><h1>Тренеры</h1><p>Выбери тренера и свободное время. Одна ${gel(S.items.i1.price)}, вдвоём с подругой ${gel(S.items.s1.price)}.</p></div><label class="f">Направление<select data-ch="dir">${opt([['', 'Все'], ...Object.keys(DIRS).map((k) => [k, k])], U.dir)}</select></label>
-    <div class="trs">${l.map(([t, d, n]) => `<button type="button" class="tr" data-act="teach" data-id="${t.id}"><i><img src="${pic(face(t.id))}" alt="" loading="lazy" style="object-position:${SIDE[PIC[face(t.id)]] ?? 50}% 50%"></i><div><b>${esc(t.name)}</b><span>${d.join(', ')}</span><span>${n ? `<span class="pill ok">Свободна ${when(n[0])} в ${n[1]}:00</span>` : '<span class="pill">На неделе всё занято</span>'}</span></div></button>`).join('') || '<p>По этому направлению тренеров пока нет.</p>'}</div>`;
+    <div class="trs">${l.map(([t, d, n]) => `<button type="button" class="tr" data-act="teach" data-id="${t.id}"><i><img src="${photo(t.id)}" alt="" loading="lazy" style="object-position:${t.photo ? 50 : SIDE[PIC[face(t.id)]] ?? 50}% ${t.photo ? 25 : 50}%"></i><div><b>${esc(t.name)}</b><span>${d.join(', ')}</span><span>${n ? `<span class="pill ok">Свободна ${when(n[0])} в ${n[1]}:00</span>` : '<span class="pill">На неделе всё занято</span>'}</span></div></button>`).join('') || '<p>По этому направлению тренеров пока нет.</p>'}</div>`;
 }
 const myInd = (f) => S.extra.filter((e) => e.k === 'ind' && e.st === 'book' && !over(e.d, e.h) && f(e)).sort((a, b) => (a.d + p2(a.h)).localeCompare(b.d + p2(b.h)));
 const indRow = (e, who, btn) => `<div class="les"><time>${e.h}:00</time><div><b>${esc(e.title)}</b><span class="muted">${WD[dow(e.d)]} ${dm(e.d)}, ${esc(who)}<br>${HALL[e.hall][0]}</span></div>${btn}</div>`;
@@ -585,9 +596,28 @@ function vMe() {
 function tHome() {
   const t = today(), rows = []; for (let i = -1; i < 7; i++) for (const x of sesOn(add(t, i))) if (x.t === U.role) rows.push(x);
   const inds = myInd((e) => e.t === U.role);
-  return `<h1>Привет, ${S.teachers[U.role].name}</h1><p>Открой класс, чтобы увидеть список и отметить, кто пришёл.</p><div class="row l"><button class="btn g" data-act="work" data-id="${U.role}">Мои часы для персональных</button><button class="btn g" data-act="about" data-id="${U.role}">Обо мне</button></div>${inds.length ? `<h2>Персональные</h2><div class="box list">${inds.map((e) => indRow(e, e.s ? IX.s[e.s].name : 'запись администратора', '')).join('')}</div>` : ''}<h2>Группы</h2><div class="box list">${rows.map((x) => `<div class="les"><time>${x.h}:00</time><div><b>${x.g.dir}</b><span class="muted">${x.d === t ? 'Сегодня' : WD[dow(x.d)] + ' ' + dm(x.d)}, ${HALL[x.g.hall][0]}<br>${x.off ? 'Отменено' : `${x.on.length} из ${x.g.cap}`}</span></div><button class="btn s g" data-act="ses" data-id="${x.sid}">Список</button></div>`).join('')}</div>`;
+  return `<h1>Привет, ${S.teachers[U.role].name}</h1><p>Открой класс, чтобы увидеть список и отметить, кто пришёл.</p><div class="row l"><button class="btn g" data-act="work" data-id="${U.role}">Мои часы для персональных</button></div>${inds.length ? `<h2>Персональные</h2><div class="box list">${inds.map((e) => indRow(e, e.s ? IX.s[e.s].name : 'запись администратора', '')).join('')}</div>` : ''}<h2>Группы</h2><div class="box list">${rows.map((x) => `<div class="les"><time>${x.h}:00</time><div><b>${x.g.dir}</b><span class="muted">${x.d === t ? 'Сегодня' : WD[dow(x.d)] + ' ' + dm(x.d)}, ${HALL[x.g.hall][0]}<br>${x.off ? 'Отменено' : `${x.on.length} из ${x.g.cap}`}</span></div><button class="btn s g" data-act="ses" data-id="${x.sid}">Список</button></div>`).join('')}</div>`;
 }
-function tPay() { const m = ym(today()), a = salary(U.role, m), b = salary(U.role, ymAdd(m, -1)), T = S.teachers[U.role]; return `<h1>Начисления</h1>${[[m, a], [ymAdd(m, -1), b]].map(([k, x]) => `<div class="box"><div class="row"><h2>${mName(k)}</h2>${x.paid != null ? '<span class="pill ok">Выплачено</span>' : '<span class="pill warn">Копится</span>'}</div><p style="font:700 34px/1 var(--display);color:var(--rasp)">${gel(x.paid ?? x.sum)}</p><p class="muted">Классов ${x.cls}, посещений ${x.n}. ${T.pct}% от стоимости посещений и ${T.ind}% от индивидуальных.</p></div>`).join('')}`; }
+// what a month's sum is made of: visits by style and private lessons
+function earned(t, m) {
+  const T = S.teachers[t], d = {}, seen = new Set(); let ind = 0, k = 0;
+  for (const b of S.bk) if (b.st === 'came') { const [g, day_] = b.sid.split('@'); if (ym(day_) !== m || (S.sub[b.sid] || IX.g[g].t) !== t) continue; const x = d[IX.g[g].dir] = d[IX.g[g].dir] || { c: 0, n: 0, v: 0 }; x.n++; x.v += b.v; if (!seen.has(b.sid)) { seen.add(b.sid); x.c++; } }
+  for (const e of S.extra) if (e.k === 'ind' && e.t === t && e.st === 'came' && ym(e.d) === m) { ind += e.price; k++; }
+  const rows = Object.entries(d).map(([n, x]) => [n, `${plural(x.c, 'класс', 'класса', 'классов')}, ${plural(x.n, 'посещение', 'посещения', 'посещений')}`, x.v * T.pct / 100]); if (k) rows.push(['Персональные', plural(k, 'занятие', 'занятия', 'занятий'), ind * T.ind / 100]);
+  return rows.sort((a, b) => b[2] - a[2]);
+}
+function tMe() {
+  const id = U.role, T = S.teachers[id], ms = months(), m = ms[U.pm || 0][0], a = salary(id, m), rows = earned(id, m), w = T.work || {};
+  const paid = a.paid != null ? '<span class="pill ok">Выплачено</span>' : m === ym(today()) ? '<span class="pill warn">Копится</span>' : '<span class="pill warn">Ждёт выплаты</span>';
+  const pay = `<div class="row">${seg('pm', ms.map(([, n], i) => [i, n]), U.pm || 0, 'Месяц')}${paid}</div><p class="sum">${gel(a.paid ?? a.sum)}</p><div>${rows.map(([n, d, v]) => `<div class="pr"><span><b>${n}</b><span class="muted">${d}</span></span><b class="num">${gel(Math.round(v))}</b></div>`).join('') || '<p>В этом месяце начислений пока нет.</p>'}</div><p class="muted">${T.pct}% от стоимости посещений и ${T.ind}% от персональных.</p>`;
+  const about = T.about ? `<p style="white-space:pre-line">${esc(T.about)}</p>` : '<p>Пока пусто. Расскажи о себе: ученицы читают это, когда выбирают тренера.</p>';
+  const hours = `<div class="hrs">${[1, 2, 3, 4, 5, 6, 7].map((i) => `<span class="${w[i] ? 'on' : ''}">${WD[i]}<b>${w[i] ? w[i][0] + '–' + w[i][1] : '·'}</b></span>`).join('')}</div><button class="btn g" data-act="work" data-id="${id}">Изменить часы</button>`;
+  const btns = `<div class="two2"><button class="btn" data-act="about" data-id="${id}">Изменить</button><button class="btn g" data-act="seen" data-id="${id}">Как видят ученицы</button></div>`;
+  const tags = `<div class="tags">${dirsOf(id).map((d) => `<span class="pill">${d}</span>`).join('')}</div>`;
+  return `<div class="box cmp"><img src="${photo(id)}" alt="" style="object-position:${T.photo ? 50 : SIDE[PIC[face(id)]] ?? 50}% 30%"><div><h1>${esc(T.name)}</h1><span class="muted">${esc(T.tg)}</span>${tags}</div></div>${btns}
+    <div class="stk"><span><b>${a.cls}</b>${plural(a.cls, 'класс', 'класса', 'классов').replace(/^\S+ /, '')}</span><span><b>${a.n}</b>${plural(a.n, 'визит', 'визита', 'визитов').replace(/^\S+ /, '')}</span><span><b>${Object.keys(w).length}</b>${plural(Object.keys(w).length, 'раб. день', 'раб. дня', 'раб. дней').replace(/^\S+ /, '')}</span></div>
+    <section class="price rcp"><h2>Начисления</h2>${pay}</section><div class="sd"><div class="box rip"><h2>Обо мне</h2>${about}</div></div><div class="box"><h2>Часы для персональных</h2>${hours}</div>`;
+}
 
 // ---------- the admin ----------
 const NAV = [['today', 'Сегодня'], ['leads', 'Заявки'], ['plan', 'Расписание'], ['students', 'Ученицы'], ['passes', 'Абонементы'], ['groups', 'Группы'], ['team', 'Тренеры'], ['inv', 'Счета'], ['cash', 'Касса и банк'], ['salary', 'Зарплаты', 1], ['report', 'Прибыль', 1], ['set', 'Прайс', 1]];
@@ -631,7 +661,7 @@ function aPasses() { const by = {}; for (const p of S.passes) if (p.until > toda
 function fills() { const o = {}; for (let i = 1; i <= 28; i++) for (const x of sesOn(add(today(), -i))) if (!x.off) { const k = o[x.g.id] = o[x.g.id] || { n: 0, c: 0, came: 0 }; k.n += x.on.length; k.c++; k.came += x.on.filter((b) => b.st === 'came').length; } return o; }
 function tGroups() { const f = fills(), l = S.groups.filter((g) => hit(g.dir, S.teachers[g.t].name, lvl(g), WD[g.dow])).map((g) => ({ g, f: f[g.id] || { n: 0, c: 1, came: 0 } })).sort((a, b) => a.f.n / a.f.c / a.g.cap - b.f.n / b.f.c / b.g.cap); return table(['Группа', 'Когда', 'Зал', 'Тренер', '>Мест', '>В среднем', 'Заполнено', '>Доходят', ''], l.map(({ g, f }) => { const a = f.n / f.c, p = Math.round(a / g.cap * 100); return `<tr><td><b>${g.dir}</b> <span class="muted">${lvl(g)}</span></td><td class="num">${WD[g.dow]} ${g.h}:00</td><td>${g.hall}</td><td>${S.teachers[g.t].name}</td><td class="r">${g.cap}</td><td class="r">${a.toFixed(1).replace('.', ',')}</td><td><div class="row l" style="flex-wrap:nowrap"><div class="bar" style="width:110px"><i style="width:${p}%"></i></div><span class="num">${p}%</span></div></td><td class="r">${f.n ? Math.round(f.came / f.n * 100) + '%' : ''}</td><td><button class="lnk" data-act="grp" data-id="${g.id}">Изменить</button></td></tr>`; })); }
 function aGroups() { return `<div class="tools"><h1>Группы</h1><div class="sp"><button class="btn" data-act="grp" data-id="">Добавить группу</button></div></div><p>За последние 4 недели. Сверху группы, где больше всего свободных мест.</p><div class="tools">${search('Направление, тренер, день')}</div><div id="tbl">${tGroups()}</div>`; }
-function aTeam() { const m = ym(today()), own = U.who === 'owner'; return `<div class="tools"><h1>Тренеры</h1><div class="sp"><button class="btn" data-act="newt">Добавить тренера</button></div></div>${table(['Имя', 'Telegram', 'Направления', '>Групп в неделю', '>Классов в этом месяце', '>Посещений', 'Персональные', 'Обо мне', ...(own ? ['>Группы, %', '>Индивы, %', ''] : [])], Object.values(S.teachers).map((t) => { const g = S.groups.filter((x) => x.t === t.id), a = salary(t.id, m); return `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.tg)}</td><td>${[...new Set(g.map((x) => x.dir))].join(', ')}</td><td class="r">${g.length}</td><td class="r">${a.cls}</td><td class="r">${a.n}</td><td><button class="lnk" data-act="work" data-id="${t.id}">Часы</button></td><td><button class="lnk" data-act="about" data-id="${t.id}">${t.about ? 'Изменить' : 'Добавить'}</button></td>${own ? `<td class="r">${t.pct}</td><td class="r">${t.ind}</td><td><button class="lnk" data-act="rate" data-id="${t.id}">Ставка</button></td>` : ''}</tr>`; }))}`; }
+function aTeam() { const m = ym(today()), own = U.who === 'owner'; return `<div class="tools"><h1>Тренеры</h1><div class="sp"><button class="btn" data-act="newt">Добавить тренера</button></div></div>${table(['Имя', 'Telegram', 'Направления', '>Групп в неделю', '>Классов в этом месяце', '>Посещений', 'Персональные', 'Профиль', ...(own ? ['>Группы, %', '>Индивы, %', ''] : [])], Object.values(S.teachers).map((t) => { const g = S.groups.filter((x) => x.t === t.id), a = salary(t.id, m); return `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.tg)}</td><td>${[...new Set(g.map((x) => x.dir))].join(', ')}</td><td class="r">${g.length}</td><td class="r">${a.cls}</td><td class="r">${a.n}</td><td><button class="lnk" data-act="work" data-id="${t.id}">Часы</button></td><td><button class="lnk" data-act="about" data-id="${t.id}">Изменить</button></td>${own ? `<td class="r">${t.pct}</td><td class="r">${t.ind}</td><td><button class="lnk" data-act="rate" data-id="${t.id}">Ставка</button></td>` : ''}</tr>`; }))}`; }
 function invList() { const f = U.f.inv ?? 'due', t = today(); return S.inv.filter((v) => (f === 'due' ? v.st === 'open' || v.st === 'check' : f === 'late' ? v.st === 'open' && v.due < t : f ? v.st === f : true) && hit((IX.s[v.s] || {}).name || v.who || '', v.t, 'GG-' + v.no)).sort((a, b) => b.d.localeCompare(a.d) || b.no - a.no); }
 const no = (v) => 'GG-' + String(v.no).padStart(4, '0');
 function tInv() { const l = invList(); return `<p class="muted">Найдено: ${l.length} на ${gel(l.reduce((a, v) => a + v.sum, 0))}${l.length > 150 ? ', показаны 150' : ''}</p>` + table(['Номер', 'Кому', 'За что', 'Выставлен', 'Оплатить до', '>Сумма', 'Статус', ''], l.slice(0, 150).map((v) => `<tr><td><button class="lnk num" data-act="invv" data-id="${v.id}">${no(v)}</button></td><td>${v.s ? stu(v.s) : esc(v.who)}</td><td>${esc(v.t)}</td><td class="num">${dm(v.d)}</td><td class="num">${dm(v.due)}</td><td class="r">${gel(v.sum)}</td><td>${invPill(v)}</td><td>${v.st === 'open' || v.st === 'check' ? `<button class="btn s" data-act="take" data-id="${v.id}">Принять оплату</button>` : v.st === 'paid' ? `<span class="muted">${ACC[v.acc]}, ${dm(v.paid)}</span>` : ''}</td></tr>`)); }
@@ -676,9 +706,9 @@ function dTake(id) { const v = IX.inv[id]; open_(`<h2 id="dlgT">Принять $
 function dNewInv(sid) { const s = IX.s[sid]; open_(`<h2 id="dlgT">Новый счёт</h2><form id="finv" class="form"><label class="f">Ученица<input name="s" list="sl2" required autocomplete="off" value="${s ? esc(s.name + ' ' + s.tg) : ''}"></label><datalist id="sl2">${S.students.filter((x) => !x.hide).map((x) => `<option value="${esc(x.name)} ${esc(x.tg)}">`).join('')}</datalist><label class="f">За что<select name="item">${opt(Object.entries(S.items).map(([k, i]) => [k, `${i.t}, ${i.price} ₾`]), s && s.lead ? 'week' : 'p8')}</select></label><label class="f">Скидка, %<input name="disc" type="number" min="0" max="100" value="0"></label><label class="f">Оплатить до<input name="due" type="date" required value="${add(today(), 3)}"></label><button class="btn" style="grid-column:1/-1">Выставить и отправить в Telegram</button></form>`); }
 const TOP = { exotic: 80, acro: 50, stretching: 60 }; // the dancer is low in these photos, a wide window would cut them off
 // the big photo on top of a window, with all its effects
-function cover(key, dir, title, sub, note) {
+function cover(key, dir, title, sub, note, own) {
   if (U.dpKey !== key) { U.dpKey = key; U.dpAt = Date.now(); } // a window is drawn anew after each tap: the motion goes on from the same moment
-  const ran = (Date.now() - U.dpAt) / 1000, img = `<img src="${pic(dir)}" alt="" decoding="sync" style="--br:${LIGHT[PIC[dir]]};object-position:50% ${TOP[PIC[dir]] ?? 12}%;animation-delay:-${ran}s">`;
+  const ran = (Date.now() - U.dpAt) / 1000, img = `<img src="${own || pic(dir)}" alt="" decoding="sync" style="--br:${own ? 1.15 : LIGHT[PIC[dir]]};object-position:50% ${own ? 25 : TOP[PIC[dir]] ?? 12}%;animation-delay:-${ran}s">`;
   return `<div class="dp">${img}${img}<i class="d1"></i><i class="d2"></i><i class="sh"></i><i class="gr"></i>${[[8, 13, 30, 0], [19, 29, 14, 1.1], [70, 9, 16, 2], [90, 44, 24, .6], [79, 61, 12, 1.6]].map(([x, y, w, t]) => `<i class="st" style="--x:${x}%;--y:${y}%;--w:${w}px;--t:${t - 3.4 - ran}s"></i>`).join('')}<i class="rp"></i><div><h2 id="dlgT">${esc(title)}</h2><p>${esc(sub)}</p>${note ? `<small>${esc(note)}</small>` : ''}</div></div>`;
 }
 function dDir(v) {
@@ -691,12 +721,16 @@ function dDir(v) {
   U.dlgDir = v;
 }
 function again() { const d = $('#dlg'); if (d.open && U.dlgDir) { const y = d.scrollTop; dDir(U.dlgDir); d.scrollTop = y; } }
+const tCover = (id) => { const T = S.teachers[id], ph = face(id); return cover('t' + id, ph, T.name, dirsOf(id).join(', '), T.photo ? '' : 'На фото: занятие ' + ph, T.photo); };
+function dSeen(id) { // a teacher looks at their own card the way students see it, without booking
+  const T = S.teachers[id], n = nextSlot(id);
+  open_(`${tCover(id)}${T.about ? `<div class="ab"><h3>Обо мне</h3><p>${esc(T.about)}</p></div>` : '<div class="ab"><p>Расскажи о себе: ученицы читают это, когда выбирают тренера.</p></div>'}<p>${n ? `Ближайшее свободное время: ${when(n[0])}, ${n[1]}:00.` : 'Свободных часов на неделе нет.'} Ниже ученицы выбирают направление, день и час.</p><button class="btn" data-act="about" data-id="${id}">Изменить</button>`);
+}
 function dTeach(id) {
   const T = S.teachers[id], ds = dirsOf(id); let c = U.tr;
   if (c.t !== id) { const dir = ds.includes(U.dir) ? U.dir : ds[0], n = nextSlot(id, dir); c = U.tr = { t: id, dir, d: n ? n[0] : today(), h: 0, item: 'i1' }; }
   const free = slots(id, c.dir, c.d); if (!free.includes(c.h)) c.h = 0;
-  const ph = face(id);
-  open_(`${cover('t' + id, ph, T.name, ds.join(', '), 'На фото: занятие ' + ph)}
+  open_(`${tCover(id)}
     ${T.about ? `<div class="ab"><h3>Обо мне</h3><p>${esc(T.about)}</p></div>` : ''}
     <h3 style="font-size:20px">Персональное занятие, 1&nbsp;час</h3><h3>Чем займёмся</h3><div class="chips">${ds.map((x) => `<button type="button" data-act="tset" data-k="dir" data-v="${x}" aria-pressed="${x === c.dir}">${x}</button>`).join('')}</div>
     <h3>День</h3><div class="days">${[0, 1, 2, 3, 4, 5, 6].map((i) => { const d = add(today(), i), n = slots(id, c.dir, d).length; return `<button type="button" data-act="tset" data-k="d" data-v="${d}" aria-pressed="${d === c.d}" ${n ? '' : 'disabled'}>${WD[dow(d)]}<b>${day(d).getDate()}</b></button>`; }).join('')}</div>
@@ -710,8 +744,18 @@ function dWork(id) {
 }
 function dAbout(id) {
   const T = S.teachers[id];
-  open_(`<h2 id="dlgT">Обо мне: ${esc(T.name)}</h2><p>Текст видят ученицы, когда выбирают тренера.</p><form id="fabout" data-id="${id}" style="display:grid;gap:16px"><label class="f">Опыт, стиль, с чем помогаешь<textarea name="about" rows="7" maxlength="500">${esc(T.about || '')}</textarea></label><button class="btn">Сохранить</button></form>`);
+  open_(`<h2 id="dlgT">Профиль: ${esc(T.name)}</h2><p>Фото, имя и рассказ видят ученицы, когда выбирают тренера.</p><form id="fabout" data-id="${id}" style="display:grid;gap:16px">
+    <div class="phe"><img id="phv" src="${photo(id)}" alt=""><div><label class="btn g s">Загрузить фото<input type="file" accept="image/*" data-photo hidden></label>${T.photo ? '<button type="button" class="lnk" data-act="nophoto">Убрать моё фото</button>' : '<span class="muted">Пока стоит фото направления</span>'}</div></div><input type="hidden" name="photo" value="${esc(T.photo || '')}">
+    <div class="form"><label class="f">Имя<input name="name" required maxlength="40" value="${esc(T.name)}"></label><label class="f">Telegram<input name="tg" maxlength="40" value="${esc(T.tg)}"></label></div>
+    <label class="f">Обо мне: опыт, стиль, с чем помогаешь<textarea name="about" rows="6" maxlength="500">${esc(T.about || '')}</textarea></label><p class="muted">Направления: ${dirsOf(id).join(', ') || 'пока нет'}. Их меняет администратор через группы.</p><button class="btn">Сохранить</button></form>`);
 }
+function readPhoto(file) { // made small, so that it fits the browser's storage
+  if (!file) return; const u = URL.createObjectURL(file), i = new Image();
+  i.onerror = () => { URL.revokeObjectURL(u); toast('Не получилось открыть фото. Попробуй JPG или PNG'); };
+  i.onload = () => { const k = Math.min(1, 800 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u); setPhoto(c.toDataURL('image/jpeg', .82)); };
+  i.src = u;
+}
+function setPhoto(v) { const f = $('#fabout'); if (!f) return; f.elements.photo.value = v; $('#phv').src = v || pic(face(f.dataset.id)); }
 
 const ICON = {
   home: '<path d="M4 4c1 4 4 6 7 8.500 2 1.800 4.500 2.500 7 3 2 .4 3 1.500 3 3.500h-7c-3.500 0-5-4.500-9-6.500V20M4 4c-1.200 2.500-1 5.500 1 8.500"/>',
@@ -862,7 +906,7 @@ const ACT = {
     S.extra.push({ id: nid('e'), k: 'ind', hall, d: c.d, h: c.h, t: c.t, s: U.role, title: 'Индив: ' + c.dir + (c.item === 's1' ? ', вдвоём' : ''), price: i.price, st: 'book', inv: v.id });
     tell(U.role, `Персональное с тренером ${T.name}: ${c.dir}, ${dm(c.d)} в ${c.h}:00, ${HALL[hall][0].toLowerCase()}. Возьми: ${DIRS[c.dir][1].toLowerCase()}.`); U.tr = {}; shut(); U.tab = 'me'; commit('Записали. Счёт в профиле'); scrollTo(0, 0);
   },
-  indoff: (v, id) => { const e = S.extra.find((x) => x.id === id), i = IX.inv[e.inv]; e.st = 'off'; const paid = i && (i.st === 'paid' || i.st === 'check'); if (i && !paid) i.st = 'void'; commit(paid ? 'Запись отменена. Об оплате напишет администратор' : 'Запись отменена, счёт тоже'); }, work: (v, id) => dWork(id), about: (v, id) => dAbout(id),
+  indoff: (v, id) => { const e = S.extra.find((x) => x.id === id), i = IX.inv[e.inv]; e.st = 'off'; const paid = i && (i.st === 'paid' || i.st === 'check'); if (i && !paid) i.st = 'void'; commit(paid ? 'Запись отменена. Об оплате напишет администратор' : 'Запись отменена, счёт тоже'); }, work: (v, id) => dWork(id), about: (v, id) => dAbout(id), seen: (v, id) => dSeen(id), nophoto: (v, id, el) => { setPhoto(''); el.remove(); }, pm: (v) => { U.pm = +v; render(); },
   adm: (v) => { U.adm = v; U.q = ''; render(1); }, go: (v, id, el) => { U.adm = v; U.q = ''; if (el.dataset.f) U.f[v] = el.dataset.f; render(1); }, wh: (v) => { U.wh = +v; render(); }, week: (v) => { U.week = +v ? Math.max(-7, Math.min(4, U.week + +v)) : 0; render(); },
   reset: () => { S = seed(); index(); save(); U.adm = 'today'; render(1); toast('Демо начато заново'); },
   ses: (v, id) => dSes(id), stu: (v, id) => dStu(id), invv: (v, id) => dInv(id), take: (v, id) => dTake(id), newinv: (v, id) => dNewInv(id), print: () => window.print(),
@@ -899,7 +943,7 @@ const FORM = {
   fstu: (f) => { S.students.push({ id: nid('s'), name: f.name.trim(), tg: clean(f.tg), src: f.src, since: today() }); shut(); commit('Ученица добавлена'); },
   fteach: (f) => { const id = nid('x'); S.teachers[id] = { id, name: f.name.trim(), tg: clean(f.tg), pct: 40, ind: 50, on: true, work: {} }; shut(); commit('Тренер добавлен'); },
   fgrp: (f, el) => { const id = el.dataset.id; if (id) Object.assign(IX.g[id], { dir: f.dir, lvl: f.lvl, t: f.t, cap: +f.cap }); else { if (S.groups.some((g) => g.hall === +f.hall && g.dow === +f.dow && g.h === +f.h)) return toast('В этом зале в это время уже есть группа'); S.groups.push({ id: nid('g'), hall: +f.hall, dow: +f.dow, h: +f.h, dir: f.dir, lvl: f.lvl, t: f.t, cap: +f.cap }); } shut(); commit('Группа сохранена, расписание обновлено'); },
-  fabout: (f, el) => { S.teachers[el.dataset.id].about = f.about.trim(); shut(); commit('Текст «Обо мне» сохранён'); },
+  fabout: (f, el) => { const T = S.teachers[el.dataset.id], n = f.name.trim(); if (!n) return toast('Впиши имя'); Object.assign(T, { name: n, tg: clean(f.tg), about: f.about.trim(), photo: f.photo }); shut(); commit('Профиль сохранён'); },
   fwork: (f, el) => { const w = {}; for (let i = 1; i < 8; i++) if (f['a' + i]) { if (+f['b' + i] <= +f['a' + i]) return toast(`${WD[i]}: конец должен быть позже начала`); w[i] = [+f['a' + i], +f['b' + i]]; } S.teachers[el.dataset.id].work = w; shut(); commit('Часы сохранены, свободное время обновлено'); },
   frate: (f, el) => { Object.assign(S.teachers[el.dataset.id], { pct: +f.pct, ind: +f.ind }); shut(); commit('Ставка сохранена'); },
   ftx: (f) => { S.tx.push({ id: nid('t'), d: f.d, io: +f.io, cat: f.cat, sum: +f.sum, acc: f.acc, note: f.note }); U.month = ym(f.d); shut(); commit('Операция записана'); },
@@ -908,7 +952,7 @@ const FORM = {
 const CH = { dir: (v) => { U.dir = v; }, hall: (v) => { U.hall = +v; }, who: (v) => { U.who = v; }, month: (v) => { U.month = v; }, f: (v, el) => { U.f[el.dataset.k] = v; } };
 document.addEventListener('click', (e) => { const el = e.target.closest('[data-act]'); if (!el) return; if (el.tagName === 'A') e.preventDefault(); ACT[el.dataset.act](el.dataset.v, el.dataset.id, el); });
 document.addEventListener('submit', (e) => { const f = FORM[e.target.id]; if (!f) return; e.preventDefault(); f(Object.fromEntries(new FormData(e.target)), e.target); });
-document.addEventListener('change', (e) => { const k = e.target.dataset.ch, v = e.target.value; if (!k) return; if (k === 'sub') { S.sub[e.target.dataset.id] = v; commit('Замена сохранена'); return dSes(e.target.dataset.id); } CH[k](v, e.target); render(); });
+document.addEventListener('change', (e) => { if ('photo' in e.target.dataset) return readPhoto(e.target.files[0]); const k = e.target.dataset.ch, v = e.target.value; if (!k) return; if (k === 'sub') { S.sub[e.target.dataset.id] = v; commit('Замена сохранена'); return dSes(e.target.dataset.id); } CH[k](v, e.target); render(); });
 document.addEventListener('input', (e) => { if (!('q' in e.target.dataset)) return; U.q = e.target.value; $('#tbl').innerHTML = { students: tStudents, passes: tPasses, groups: tGroups, inv: tInv, cash: tCash }[U.adm](); });
 for (const ev of ['pointerover', 'focusin']) document.addEventListener(ev, (e) => { const g = e.target.closest && e.target.closest('g.m'), t = $('.tip'); if (!t) return; t.hidden = !g; if (g) { t.textContent = g.dataset.tip; t.style.left = Math.min(74, Math.max(26, +g.dataset.x)) + '%'; } });
 $('#dlg').addEventListener('click', (e) => { if (e.target === $('#dlg')) shut(); });
