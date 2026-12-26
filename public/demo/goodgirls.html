@@ -44,16 +44,40 @@ button{cursor:pointer}
 .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:500;white-space:nowrap;background:var(--petal)}
 .pill.ok{background:var(--ok-bg);color:var(--ok)}.pill.warn{background:var(--warn-bg);color:var(--warn)}.pill.bad{background:var(--bad-bg);color:var(--bad)}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500;min-width:0}
-input,select,textarea{border:1.5px solid var(--candy);border-radius:10px;background:#fff;padding:9px 11px;font-size:16px;width:100%;min-height:42px}
+input,select,.sel,textarea{border:1.5px solid var(--candy);border-radius:10px;background:#fff;padding:9px 11px;font-size:16px;width:100%;min-height:42px}
 /* our own arrow: it stands as far from the right edge as the text from the left one */
-select{--p:15px;-webkit-appearance:none;appearance:none;padding-left:var(--p);padding-right:calc(var(--p) + 20px);text-overflow:ellipsis;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235c1030' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right var(--p) center/12px 8px no-repeat}
+select,.sel{--p:15px;-webkit-appearance:none;appearance:none;padding-left:var(--p);padding-right:calc(var(--p) + 20px);text-overflow:ellipsis;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235c1030' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right var(--p) center/12px 8px no-repeat}
+.sel{text-align:left;white-space:nowrap;overflow:hidden}
+.sel[aria-expanded=true]{border-color:var(--rasp)}
+/* the list that opens under a select or a field with hints */
+#list{position:fixed;inset:auto;margin:0;padding:6px;border:1.5px solid var(--candy);border-radius:16px;background:var(--cream);color:var(--wine);box-shadow:var(--sh);overflow:auto;overscroll-behavior:contain}
+#list:popover-open{animation:drop .14s ease-out}
+#list div{border-radius:11px;padding:10px 34px 10px 12px;line-height:1.3;cursor:pointer;position:relative;overflow-wrap:anywhere}
+#list div+div{margin-top:2px}
+#list .on{background:var(--petal)}
+#list [aria-selected=true]{background:var(--rasp);color:#fff;font-weight:600}
+#list [aria-selected=true].on{background:#bd154c}
+#list [aria-selected=true]:after{content:"";position:absolute;right:12px;top:50%;width:15px;height:15px;margin-top:-7.5px;background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
+@keyframes drop{from{opacity:0;transform:translateY(-6px)}}
+@media(prefers-reduced-motion:reduce){#list:popover-open{animation:none}}
 textarea{line-height:1.45;resize:vertical}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
 dialog{border:0;border-radius:22px;padding:0;color:var(--wine);background:var(--cream);width:min(640px,calc(100vw - 20px));max-height:calc(100dvh - 32px)}
+/* scrollbars: a pink pill without arrows; a window has its own over the content, so the photo reaches the edge */
+::-webkit-scrollbar{width:13px;height:13px}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--candy) content-box;border:3px solid transparent;border-radius:99px;min-height:44px;min-width:44px}
+::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{background-color:var(--rasp)}
+#list::-webkit-scrollbar-track{margin:9px 0}
+@supports not selector(::-webkit-scrollbar){html,.scr,.main,#list,textarea{scrollbar-width:thin;scrollbar-color:var(--candy) transparent}}
+#dlg{scrollbar-width:none}#dlg::-webkit-scrollbar{display:none}
+#bar{position:sticky;top:0;height:0;z-index:3}
+#bar i{position:absolute;right:3px;top:0;width:13px;border:3px solid transparent;border-radius:99px;background:var(--candy) content-box;touch-action:none}
+#bar i:hover,#bar i.drag{background-color:var(--rasp)}
 dialog::backdrop{background:rgba(92,16,48,.5)}
 .dlg{padding:22px;display:flex;flex-direction:column;gap:14px}
 .dlg h2{font-size:26px;padding-right:44px}
-.x{position:absolute;right:14px;top:14px;border:0;background:var(--petal);border-radius:50%;width:40px;height:40px;font-size:17px}
+.x{position:absolute;right:20px;top:14px;border:0;background:var(--petal);border-radius:50%;width:40px;height:40px;font-size:17px}
 #toast{position:fixed;width:max-content;left:50%;bottom:calc(116px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--wine);color:#fff;border-radius:14px;padding:12px 18px;max-width:min(420px,calc(100vw - 32px));z-index:50;font-size:15px}
 
 /* ---- the app ---- */
@@ -72,8 +96,8 @@ dialog::backdrop{background:rgba(92,16,48,.5)}
 /* torn paper: the edges (--up, --up2, --down, --right) are drawn by tear() below, a new one for every card */
 :root{--shc:rgba(176,38,94,.34);--sh:4px 4px 0 var(--shc)}
 .rp{position:absolute;inset:auto 0 -1px;height:24px;z-index:2;pointer-events:none}
-.rp:before,.rp:after{inset:6px 0 0;background:var(--b,var(--white));-webkit-mask-image:var(--up2),linear-gradient(#000 0 0);mask-image:var(--up2),linear-gradient(#000 0 0)}
-.rp:after{inset:6px 0 0;background:var(--b,var(--white));-webkit-mask-position:-170px 0,0 17px;mask-position:-170px 0,0 17px}
+.rp:before,.rp:after{content:"";position:absolute;inset:0;background:var(--a,var(--petal));-webkit-mask:var(--up) 0 0/640px 18px repeat-x,linear-gradient(#000 0 0) 0 17px/100% 100% no-repeat;mask:var(--up) 0 0/640px 18px repeat-x,linear-gradient(#000 0 0) 0 17px/100% 100% no-repeat}
+.rp:after{inset:6px 0 0;background:var(--b,var(--white));-webkit-mask-image:var(--up2),linear-gradient(#000 0 0);mask-image:var(--up2),linear-gradient(#000 0 0)}
 .rip,.hero{padding-bottom:32px;border-radius:22px 22px 0 0;-webkit-mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 17px) no-repeat,var(--down) 0 100%/640px 18px repeat-x;mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 17px) no-repeat,var(--down) 0 100%/640px 18px repeat-x}
 /* hard cartoon shadows; a torn shape gets its shadow from a filter, which has to sit outside the mask */
 .app .box:not(.rip),.dir,.tr,.ic>div,.tk>div,.ab{box-shadow:var(--sh)}
@@ -168,7 +192,7 @@ button.dir:active,button.tr:active{transform:translate(3px,3px);box-shadow:1px 1
 .ab h3{color:var(--rasp);margin-bottom:6px}
 .ab p{font-size:17px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
 .wrk{display:grid;grid-template-columns:28px 1fr 1fr;gap:8px;align-items:center}
-.wrk select{--p:10px;padding-right:26px}
+.wrk select,.wrk .sel{--p:10px;padding-right:26px}
 .tk{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:14px}
 @media(min-width:620px){.tk{grid-template-columns:repeat(3,1fr)}}
 .tk>div{background:var(--white);border-radius:16px;padding:13px;display:flex;flex-direction:column;gap:3px;min-width:0}
@@ -194,8 +218,8 @@ button.dir:active,button.tr:active{transform:translate(3px,3px);box-shadow:1px 1
 .main h2{font-size:19px;font-weight:600}
 .main .btn{border-radius:10px;padding:8px 14px;min-height:38px;font-size:15px}
 .main .btn.s,.adm-d .btn.s{padding:4px 11px;min-height:32px;font-size:14px}
-.main input,.main select{font-size:14.5px;min-height:38px;padding:6px 10px;border-width:1px;border-color:var(--line)}
-.main select{--p:10px;padding-right:30px}
+.main input,.main select,.main .sel{font-size:14.5px;min-height:38px;padding:6px 10px;border-width:1px;border-color:var(--line)}
+.main select,.main .sel{--p:10px;padding-right:30px}
 .main .seg{border:1px solid var(--line);border-radius:11px}.main .seg button{border-radius:8px;padding:5px 12px;min-height:30px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));background:#fff;border:1px solid var(--line);border-radius:14px}
 .kpi{padding:14px 18px;border-right:1px solid var(--line)}.kpi:last-child{border:0}
@@ -213,7 +237,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:#fff3f7}
 td .lnk,.lnk{border:0;background:none;padding:0;color:var(--rasp);font-weight:600;text-align:left}
 tr.sum td{font-weight:600;border-top:2px solid var(--candy)}
 .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.tools input[type=search]{width:250px}.tools select{width:auto}.tools .sp{margin-left:auto;display:flex;gap:8px}
+.tools input[type=search]{width:250px}.tools select,.tools .sel{width:auto}.tools .sp{margin-left:auto;display:flex;gap:8px}
 .kan{display:grid;grid-template-columns:repeat(5,minmax(178px,1fr));gap:12px;overflow:auto;align-items:start}
 .kol{background:var(--blush);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .kol h2{font-size:16px;display:flex;justify-content:space-between;padding:2px 4px}
@@ -245,7 +269,7 @@ tr.sum td{font-weight:600;border-top:2px solid var(--candy)}
 </head>
 <body>
 <div id="root"></div>
-<dialog id="dlg" aria-labelledby="dlgT"><button type="button" class="x" data-act="close" aria-label="Закрыть">✕</button><div class="dlg" id="dlgIn"></div></dialog>
+<dialog id="dlg" aria-labelledby="dlgT"><div id="bar" aria-hidden="true"><i></i></div><button type="button" class="x" data-act="close" aria-label="Закрыть">✕</button><div class="dlg" id="dlgIn"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
 'use strict';
@@ -733,7 +757,90 @@ function tear() {
     for (const [n, s, x] of e.matches('.tr>i') ? [['--right', 'right', ''], ['--right2', 'right', 'b']] : e.matches('.rip,.hero') ? [['--down', 'down', '']] : [['--up', 'up', ''], ['--up2', 'up', 'b']]) e.style.setProperty(n, edge(key + x, s));
   }
 }
-new MutationObserver(tear).observe(document.body, { childList: true, subtree: true });
+
+// ---------- lists ----------
+// The browser draws an open <select> its own way, so a button and a list of ours stand in for it.
+// The <select> stays in the page, hidden: it holds the value, and forms and handlers work as before.
+const list = document.createElement('div'); Object.assign(list, { id: 'list', popover: 'manual' }); list.setAttribute('role', 'listbox');
+let own = null, typed = '', typedAt = 0;
+const isSel = (e) => e.matches('.sel'), items = () => [...list.children], active = () => list.querySelector('.on');
+function dress() {
+  if (own && !own.isConnected) shutList();
+  if (!list.showPopover) return; // an old browser keeps its own lists
+  for (const s of document.querySelectorAll('select:not([hidden])')) {
+    const b = document.createElement('button'), l = s.closest('label'); b.type = 'button'; b.className = 'sel';
+    b.dataset.name = s.getAttribute('aria-label') || (l ? l.firstChild.textContent.trim() : ''); s.hidden = true; s.before(b); combo(b); face_(b);
+  }
+  for (const i of document.querySelectorAll('input[list]')) { i.dataset.list = i.getAttribute('list'); i.removeAttribute('list'); combo(i); i.setAttribute('aria-autocomplete', 'list'); }
+}
+function combo(e) { e.setAttribute('role', 'combobox'); e.setAttribute('aria-haspopup', 'listbox'); e.setAttribute('aria-controls', 'list'); e.setAttribute('aria-expanded', 'false'); }
+function face_(b) { const o = b.nextElementSibling.selectedOptions[0]; b.textContent = o ? o.textContent : ''; b.setAttribute('aria-label', b.dataset.name + ': ' + b.textContent); }
+function shutList() { if (!own) return; own.setAttribute('aria-expanded', 'false'); own.removeAttribute('aria-activedescendant'); own = null; list.hidePopover(); }
+function openList(e) {
+  const sel = isSel(e), q = sel ? '' : e.value.trim().toLowerCase();
+  const o = sel ? [...e.nextElementSibling.options].map((x) => [x.value, x.textContent, x.selected]) : [...document.getElementById(e.dataset.list).options].map((x) => [x.value, x.value]).filter(([v]) => v.toLowerCase().includes(q)).slice(0, 40);
+  if (!o.length || (!sel && o.length === 1 && o[0][0] === e.value)) return shutList();
+  if (own && own !== e) shutList();
+  list.innerHTML = o.map(([v, t, on], i) => `<div role="option" id="opt${i}" data-val="${esc(v)}" aria-selected="${!!on}">${esc(t)}</div>`).join('');
+  if (own !== e) { own = e; ($('#dlg').open ? $('#dlg') : document.body).append(list); list.showPopover(); e.setAttribute('aria-expanded', 'true'); }
+  list.style.fontSize = getComputedStyle(e).fontSize;
+  const b = e.getBoundingClientRect(), W = document.documentElement.clientWidth, down = innerHeight - b.bottom - 14, up = b.top - 14, over = down < 220 && up > down;
+  Object.assign(list.style, { width: '', minWidth: b.width + 'px', maxWidth: Math.max(b.width, Math.min(420, W - 16)) + 'px', maxHeight: Math.min(330, over ? up : down) + 'px' });
+  list.style.left = Math.max(8, Math.min(b.left, W - list.offsetWidth - 8)) + 'px'; list.style.top = (over ? b.top - list.offsetHeight - 6 : b.bottom + 6) + 'px';
+  mark(sel ? Math.max(0, o.findIndex((x) => x[2])) : -1);
+}
+function mark(i) {
+  const a = active(), n = items()[i]; if (a) a.classList.remove('on'); if (!n) return own.removeAttribute('aria-activedescendant');
+  n.classList.add('on'); own.setAttribute('aria-activedescendant', n.id);
+  if (n.offsetTop < list.scrollTop) list.scrollTop = n.offsetTop - 6; else if (n.offsetTop + n.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = n.offsetTop + n.offsetHeight - list.clientHeight + 6;
+}
+function pick(n) {
+  const e = own, v = n.dataset.val; shutList();
+  if (!isSel(e)) { e.value = v; e.focus(); return e.dispatchEvent(new Event('change', { bubbles: true })); }
+  const s = e.nextElementSibling, id = (x) => [x.name, x.dataset.ch, x.dataset.k, x.dataset.id].join('|'), k = id(s); if (s.value === v) return e.focus();
+  s.value = v; face_(e); s.dispatchEvent(new Event('change', { bubbles: true })); dress(); // the screen may have been drawn anew
+  const again_ = [...document.querySelectorAll('select')].filter((x) => id(x) === k).at(-1); if (again_) again_.previousElementSibling.focus({ preventScroll: true });
+}
+document.addEventListener('click', (e) => {
+  const o = e.target.closest('#list [role=option]'); if (o) return pick(o);
+  const b = e.target.closest('.sel,input[data-list]'); if (b) { if (own === b && isSel(b)) shutList(); else openList(b); }
+});
+document.addEventListener('pointerdown', (e) => { if (own && !list.contains(e.target) && !own.contains(e.target)) shutList(); }, true);
+list.addEventListener('mousedown', (e) => e.preventDefault()); // the focus stays in the field
+list.addEventListener('pointermove', (e) => { const o = e.target.closest('[role=option]'); if (o && !o.matches('.on')) { active()?.classList.remove('on'); o.classList.add('on'); } });
+document.addEventListener('input', (e) => { if (e.target.dataset.list) openList(e.target); });
+document.addEventListener('focusout', (e) => { if (e.target === own) shutList(); });
+document.addEventListener('scroll', (e) => { if (own && e.target !== list) shutList(); }, true);
+addEventListener('resize', () => { if (own && isSel(own)) shutList(); });
+document.addEventListener('keyup', (e) => { if (e.key === ' ' && e.target.matches && e.target.matches('.sel')) e.preventDefault(); });
+document.addEventListener('keydown', (e) => {
+  const b = e.target; if (!b.matches || !b.matches('.sel,input[data-list]') || e.ctrlKey || e.metaKey || e.altKey) return;
+  const sel = isSel(b), l = own === b ? items() : [], i = l.indexOf(active()), k = e.key;
+  if (k === 'ArrowDown' || k === 'ArrowUp' || (sel && k === ' ')) { e.preventDefault(); if (!l.length) return openList(b); if (k === ' ') return pick(l[i]); return mark(Math.max(0, Math.min(l.length - 1, i + (k === 'ArrowDown' ? 1 : -1)))); }
+  if (k === 'Enter' && i >= 0) { e.preventDefault(); return pick(l[i]); }
+  if (k === 'Escape' && l.length) { e.preventDefault(); return shutList(); }
+  if (sel && l.length && (k === 'Home' || k === 'End')) { e.preventDefault(); return mark(k === 'Home' ? 0 : l.length - 1); }
+  if (sel && k.length === 1) { // typing the first letters
+    typed = Date.now() - typedAt > 700 ? k : typed + k; typedAt = Date.now(); if (!l.length) openList(b);
+    const n = items().findIndex((x) => x.textContent.toLowerCase().startsWith(typed.toLowerCase())); if (n >= 0) mark(n);
+  }
+});
+// ---------- the scrollbar of a window ----------
+const thumb = $('#bar i');
+function bar() {
+  const d = $('#dlg'), h = d.clientHeight, all = d.scrollHeight; thumb.hidden = !d.open || all <= h + 1; if (thumb.hidden) return;
+  const way = h - 36, len = Math.max(44, way * h / all); thumb.style.height = len + 'px'; thumb.style.transform = `translateY(${18 + (way - len) * d.scrollTop / (all - h)}px)`;
+}
+$('#dlg').addEventListener('scroll', bar, { passive: true });
+for (const e of ['#dlg', '#dlgIn']) new ResizeObserver(bar).observe($(e));
+thumb.addEventListener('pointerdown', (e) => {
+  const d = $('#dlg'), y = e.clientY, from = d.scrollTop, k = (d.scrollHeight - d.clientHeight) / (d.clientHeight - 36 - thumb.offsetHeight);
+  e.preventDefault(); thumb.setPointerCapture(e.pointerId); thumb.classList.add('drag');
+  thumb.onpointermove = (m) => { d.scrollTop = from + (m.clientY - y) * k; };
+  thumb.onpointerup = thumb.onpointercancel = () => { thumb.onpointermove = null; thumb.classList.remove('drag'); };
+});
+
+new MutationObserver(() => { tear(); dress(); }).observe(document.body, { childList: true, subtree: true });
 
 // ---------- actions ----------
 const byName = (v) => S.students.find((s) => (s.name + ' ' + s.tg) === v.trim());
