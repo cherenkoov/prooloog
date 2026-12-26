@@ -68,17 +68,17 @@ dialog::backdrop{background:rgba(92,16,48,.5)}
 .hero .rp{z-index:2;position:absolute;height:30px;--a:var(--cream);--b:var(--cream)}
 .torn{background:var(--cream);color:var(--wine);padding:9px 16px;transform:rotate(-2deg);font:600 18px/1.25 var(--display);clip-path:polygon(0 8%,6% 0,17% 7%,31% 1%,46% 8%,61% 0,77% 6%,90% 1%,100% 9%,98% 48%,100% 92%,88% 100%,72% 94%,57% 100%,41% 93%,26% 100%,11% 94%,1% 100%,2% 52%)}
 /* torn paper: tiles that repeat, so the teeth keep their size at any width */
-:root{--sh:5px 5px 0 var(--wine);--up:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='18'%3E%3Cpath d='M0 18V9L12 15L23 7L32 17L44 6L52 10L60 2L73 13L90 6L103 17L110 2L119 8L132 15L143 7L155 10L167 3L178 9L189 3L204 11L218 17L228 3L241 4L252 10L263 1L278 1L287 2L299 13L310 7L325 9L335 10L345 14L360 4L368 4L376 15L391 6L404 7L420 9V18z'/%3E%3C/svg%3E");--down:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='18'%3E%3Cpath d='M0 0V9L9 5L20 13L28 14L45 1L55 10L72 1L81 13L98 4L105 5L114 9L122 11L137 13L145 3L154 8L161 12L172 15L180 16L195 5L211 6L224 10L240 8L254 6L269 7L283 13L299 3L310 4L318 17L334 8L349 13L358 16L368 6L385 3L393 16L405 3L420 9V0z'/%3E%3C/svg%3E");--right:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='300'%3E%3Cpath d='M0 0H9L7 16L3 31L15 40L2 50L12 59L5 71L5 79L11 95L17 108L5 121L1 134L12 146L2 160L3 167L10 179L3 189L12 197L5 211L11 226L16 237L14 253L1 269L1 285L9 300H0z'/%3E%3C/svg%3E")}
+:root{--shc:rgba(176,38,94,.34);--sh:4px 4px 0 var(--shc);--up:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='18'%3E%3Cpath d='M0 18V9L12 15L23 7L32 17L44 6L52 10L60 2L73 13L90 6L103 17L110 2L119 8L132 15L143 7L155 10L167 3L178 9L189 3L204 11L218 17L228 3L241 4L252 10L263 1L278 1L287 2L299 13L310 7L325 9L335 10L345 14L360 4L368 4L376 15L391 6L404 7L420 9V18z'/%3E%3C/svg%3E");--down:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='18'%3E%3Cpath d='M0 0V9L9 5L20 13L28 14L45 1L55 10L72 1L81 13L98 4L105 5L114 9L122 11L137 13L145 3L154 8L161 12L172 15L180 16L195 5L211 6L224 10L240 8L254 6L269 7L283 13L299 3L310 4L318 17L334 8L349 13L358 16L368 6L385 3L393 16L405 3L420 9V0z'/%3E%3C/svg%3E");--right:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='300'%3E%3Cpath d='M0 0H9L7 16L3 31L15 40L2 50L12 59L5 71L5 79L11 95L17 108L5 121L1 134L12 146L2 160L3 167L10 179L3 189L12 197L5 211L11 226L16 237L14 253L1 269L1 285L9 300H0z'/%3E%3C/svg%3E")}
 .rp{position:absolute;inset:auto 0 -1px;height:24px;z-index:2;pointer-events:none}
 .rp:before,.rp:after{content:"";position:absolute;inset:0;background:var(--a,var(--petal));-webkit-mask:var(--up) 0 0/420px 18px repeat-x,linear-gradient(#000 0 0) 0 17px/100% 100% no-repeat;mask:var(--up) 0 0/420px 18px repeat-x,linear-gradient(#000 0 0) 0 17px/100% 100% no-repeat}
 .rp:after{inset:6px 0 0;background:var(--b,var(--white));-webkit-mask-position:-170px 0,0 17px;mask-position:-170px 0,0 17px}
 .rip,.hero{padding-bottom:32px;border-radius:22px 22px 0 0;-webkit-mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 17px) no-repeat,var(--down) 0 100%/420px 18px repeat-x;mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 17px) no-repeat,var(--down) 0 100%/420px 18px repeat-x}
 /* hard cartoon shadows; a torn shape gets its shadow from a filter, which has to sit outside the mask */
 .app .box:not(.rip),.dir,.tr,.ic>div,.tk>div,.ab{box-shadow:var(--sh)}
-.sd,.price{filter:drop-shadow(5px 5px 0 var(--wine))}
+.sd,.price{filter:drop-shadow(4px 4px 0 var(--shc))}
 button.dir,button.tr{transition:transform .12s,box-shadow .12s}
-button.dir:hover,button.tr:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--wine)}
-button.dir:active,button.tr:active{transform:translate(4px,4px);box-shadow:1px 1px 0 var(--wine)}
+button.dir:hover,button.tr:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--shc)}
+button.dir:active,button.tr:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--shc)}
 .dirs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .dir{border:0;text-align:left;background:var(--white);border-radius:18px;padding:0 0 14px;overflow:hidden;display:flex;flex-direction:column;gap:4px;min-width:0}
 .dir:hover{background:var(--cream)}
