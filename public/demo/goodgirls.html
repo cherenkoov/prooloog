@@ -51,7 +51,7 @@ dialog::backdrop{background:rgba(92,16,48,.5)}
 .dlg{padding:22px;display:flex;flex-direction:column;gap:14px}
 .dlg h2{font-size:26px;padding-right:44px}
 .x{position:absolute;right:14px;top:14px;border:0;background:var(--petal);border-radius:50%;width:40px;height:40px;font-size:17px}
-#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--wine);color:#fff;border-radius:14px;padding:12px 18px;max-width:min(420px,calc(100vw - 32px));z-index:50;font-size:15px}
+#toast{position:fixed;width:max-content;left:50%;bottom:96px;transform:translateX(-50%);background:var(--wine);color:#fff;border-radius:14px;padding:12px 18px;max-width:min(420px,calc(100vw - 32px));z-index:50;font-size:15px}
 
 /* ---- the app ---- */
 .app{max-width:560px;margin:0 auto;padding:18px 16px calc(100px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:20px}
@@ -63,10 +63,13 @@ dialog::backdrop{background:rgba(92,16,48,.5)}
 .hero:after{content:"";position:absolute;right:-60px;top:-34px;width:150px;height:92px;transform:rotate(24deg);background:repeating-linear-gradient(90deg,#fff 0 11px,var(--petal) 11px 22px);border-radius:8px}
 .hero>*{position:relative;z-index:1}
 .hero h1{color:var(--wine);font-size:36px}
+.hero .girls{align-self:center;width:min(100%,430px);height:290px;object-fit:cover;object-position:50% 0;margin:0 0 -26px}
 .torn{background:var(--cream);color:var(--wine);padding:9px 16px;transform:rotate(-2deg);font:600 18px/1.25 var(--display);clip-path:polygon(0 8%,6% 0,17% 7%,31% 1%,46% 8%,61% 0,77% 6%,90% 1%,100% 9%,98% 48%,100% 92%,88% 100%,72% 94%,57% 100%,41% 93%,26% 100%,11% 94%,1% 100%,2% 52%)}
 .dirs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.dir{border:0;text-align:left;background:var(--white);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.dir{border:0;text-align:left;background:var(--white);border-radius:18px;padding:0 0 14px;overflow:hidden;display:flex;flex-direction:column;gap:4px;min-width:0}
 .dir:hover{background:var(--cream)}
+.dir img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;display:block;margin-bottom:6px;background:var(--petal)}
+.dir b,.dir span{padding:0 14px}
 .dir b{font:700 19px/1.1 var(--display);color:var(--rasp);overflow-wrap:anywhere}
 .days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
 .days button{border:0;border-radius:14px;background:var(--white);padding:8px 0;display:flex;flex-direction:column;align-items:center;font-size:13px;min-width:0}
@@ -95,6 +98,24 @@ dialog::backdrop{background:rgba(92,16,48,.5)}
 .tabs em{font-style:normal;background:var(--rasp);color:#fff;border-radius:9px;padding:0 6px;font-size:12px;margin-left:3px}
 .msg{background:var(--white);border-radius:16px 16px 16px 4px;padding:11px 14px;font-size:15px;max-width:92%}
 .msg time{display:block;font-size:12.5px;color:var(--mute);margin-top:3px}
+.x{z-index:2}
+.dp{position:relative;margin:-22px -22px 0;background:var(--wine)}
+.dp img{display:block;width:100%;height:clamp(220px,46vw,300px);object-fit:cover;object-position:50% 12%}
+.dp:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,rgba(60,8,30,.88))}
+.dp div{position:absolute;z-index:1;left:22px;right:22px;bottom:16px;color:#fff}
+.dp h2{font-size:32px;padding:0;margin-bottom:3px}
+.ic{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.ic>div{background:var(--white);border-radius:16px;padding:13px 15px}
+.ic h3{font-size:16px;font-weight:600;color:var(--rasp);margin-bottom:6px}
+.ppl{display:flex;flex-wrap:wrap;gap:6px 14px}
+.ppl span{display:flex;align-items:center;gap:7px}
+.ppl i{width:30px;height:30px;border-radius:50%;background:var(--petal);color:var(--rasp);display:grid;place-items:center;font:700 15px/1 var(--display)}
+.tk{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
+@media(min-width:620px){.tk{grid-template-columns:repeat(3,1fr)}}
+.tk>div{background:var(--white);border-radius:16px;padding:13px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.tk time{font:700 26px/1 var(--display);color:var(--rasp)}
+.tk .btn,.tk .pill{margin-top:auto;align-self:stretch;text-align:center}
+.tk .muted{margin-bottom:8px}
 .slots{display:flex;flex-wrap:wrap;gap:8px}
 
 /* ---- the admin ---- */
@@ -208,6 +229,9 @@ const DIRS = {
   'Pilates': ['Осанка, глубокие мышцы и здоровая спина', 'Носочки и бутылка воды'],
   'Акробатика': ['Мостики, стойки и перевороты с нуля', 'Удобная одежда без молний'],
 };
+// Photos come from the studio's Instagram; there is none of acrobatics, so a stretching class stands in for it.
+const PIC = { 'Pole sport': 'pole', 'Exotic pole': 'exotic', 'High heels': 'heels', 'Strip': 'strip', 'Jazz-funk': 'jazz', 'Hip-hop': 'hiphop', 'Latina solo': 'latina', 'Twerk': 'twerk', 'Vogue': 'vogue', 'Waacking': 'waacking', 'Contemporary': 'contemporary', 'Stretching': 'stretching', 'Pilates': 'pilates', 'Акробатика': 'acro' };
+const pic = (d) => '/demo/img/goodgirls/' + PIC[d] + '.jpg';
 const HALL = { 1: ['Зал 1', 'танцевальный'], 2: ['Зал 2', 'с пилонами'] };
 const ITEMS = {
   p4: { t: '4 занятия', price: 130, n: 4, days: 28, g: 'pass' }, p8: { t: '8 занятий', price: 210, n: 8, days: 28, g: 'pass' },
@@ -320,8 +344,9 @@ function index() {
 const U = { role: 's1', tab: 'home', day: 0, dir: '', hall: 0, ind: { t: 'le', d: 1 }, adm: 'today', who: 'owner', week: 0, wh: 1, q: '', f: {}, month: ym(today()) };
 const nid = (p) => p + (++S.seq);
 function commit(msg) { index(); save(); render(); if (msg) toast(msg); }
-let tt; function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => { e.hidden = true; }, 3600); }
-function open_(html, wide) { $('#dlgIn').innerHTML = html; const d = $('#dlg'); d.style.width = wide ? 'min(820px,calc(100vw - 20px))' : ''; d.className = isAdm() ? 'adm-d' : ''; if (!d.open) d.showModal(); d.scrollTop = 0; }
+let tt; function toast(t) { const e = $('#toast'), d = $('#dlg'); (d.open ? d : document.body).append(e); // an open dialog covers everything outside it
+  e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => { e.hidden = true; }, 3600); }
+function open_(html, wide) { U.dlgDir = ''; $('#dlgIn').innerHTML = html; const d = $('#dlg'); d.style.width = wide ? 'min(820px,calc(100vw - 20px))' : ''; d.className = isAdm() ? 'adm-d' : ''; if (!d.open) d.showModal(); d.scrollTop = 0; }
 const shut = () => $('#dlg').close();
 const isAdm = () => location.hash === '#admin';
 const tell = (s, t) => { (S.msgs[s] = S.msgs[s] || []).push({ at: today(), t, n: 1 }); };
@@ -389,18 +414,21 @@ function app() {
     <header class="row" style="flex-wrap:nowrap"><div class="logo">Good<br>Girls</div><p class="muted" style="max-width:210px;text-align:right;font-size:13px">Прототип. Направления, часы и цены из Instagram студии, люди и суммы вымышлены.</p></header>${view}</div>
     <nav class="tabs" aria-label="Разделы"><div>${tabs.map(([k, t]) => `<button type="button" data-act="tab" data-v="${k}" ${k === U.tab ? 'aria-current="page"' : ''}>${t}${k === 'me' && unread && U.tab !== 'me' ? `<em>${unread}</em>` : ''}</button>`).join('')}</div></nav>`;
 }
+const GIRLS = '<img class="girls" src="/demo/img/goodgirls/hero.webp" alt="Четыре танцовщицы студии в красных брюках" width="505" height="582">';
 function vHome() {
   const next = S.bk.filter((b) => b.s === U.role && b.st === 'book').map((b) => ses(b.sid)).filter((x) => !x.past && !x.off).sort((a, b) => (a.d + p2(a.h)).localeCompare(b.d + p2(b.h)))[0];
-  const hero = U.role === 'n1' ? `<div class="hero"><h1>Первое занятие за&nbsp;15&nbsp;₾</h1><span class="torn">Приходи одна или с подружкой</span><button class="btn" data-act="tab" data-v="plan">Выбрать время</button></div>`
-    : next ? `<div class="hero"><p class="script" style="color:var(--wine)">скоро танцуем</p><h1>${next.g.dir}</h1><span class="torn">${WD[dow(next.d)]}, ${dm(next.d)} в ${next.h}:00, ${HALL[next.g.hall][0].toLowerCase()}</span><p>Взять с собой: ${DIRS[next.g.dir][1].toLowerCase()}</p></div>`
-      : `<div class="hero"><h1>Пора танцевать</h1><button class="btn" data-act="tab" data-v="plan">Записаться на занятие</button></div>`;
-  return `${hero}<h1>Направления</h1><div class="dirs">${Object.entries(DIRS).map(([k, v]) => `<button type="button" class="dir" data-act="dir" data-v="${k}"><b>${k}</b><span class="muted">${v[0]}</span></button>`).join('')}</div>
+  const hero = U.role === 'n1' ? `<div class="hero"><h1>Первое занятие за&nbsp;15&nbsp;₾</h1><span class="torn">Приходи одна или с подружкой</span><button class="btn" data-act="tab" data-v="plan">Выбрать время</button>${GIRLS}</div>`
+    : next ? `<div class="hero"><p class="script" style="color:var(--wine)">скоро танцуем</p><h1>${next.g.dir}</h1><span class="torn">${WD[dow(next.d)]}, ${dm(next.d)} в ${next.h}:00, ${HALL[next.g.hall][0].toLowerCase()}</span><p>Взять с собой: ${DIRS[next.g.dir][1].toLowerCase()}</p>${GIRLS}</div>`
+      : `<div class="hero"><h1>Пора танцевать</h1><button class="btn" data-act="tab" data-v="plan">Записаться на занятие</button>${GIRLS}</div>`;
+  return `${hero}<h1>Направления</h1><div class="dirs">${Object.entries(DIRS).map(([k, v]) => `<button type="button" class="dir" data-act="dir" data-v="${k}"><img src="${pic(k)}" alt="" loading="lazy" width="456" height="342"><b>${k}</b><span class="muted">${v[0]}</span></button>`).join('')}</div>
     <div class="box"><h2>Индивидуальное занятие</h2><p>Один на один с тренером или вдвоём с подругой. Время выбираешь сама.</p><button class="btn g" data-act="ind">Подобрать время</button></div>`;
 }
-function lesson(x, full) {
+function lesBtn(x) {
   const mine = x.on.find((b) => b.s === U.role), w = x.wait.find((b) => b.s === U.role), lead = S.leads.find((q) => q.s === U.role && q.sid === x.sid && q.st === 'new');
-  const b = x.off ? '<span class="pill">Отменено</span>' : x.past ? '<span class="muted">Прошло</span>' : mine ? `<button class="btn g s" data-act="unbook" data-id="${mine.id}">Отменить</button>` : w ? '<span class="pill warn">В ожидании</span>' : lead ? '<span class="pill warn">Заявка</span>' : `<button class="btn s ${x.left ? '' : 'g'}" data-act="book" data-id="${x.sid}">${x.left ? 'Записаться' : 'В очередь'}</button>`;
-  return `<div class="les"><time>${x.h}:00</time><div><b>${x.g.dir}</b><span class="muted">${full ? WD[dow(x.d)] + ' ' + dm(x.d) + ', ' : ''}${lvl(x.g)}, ${S.teachers[x.t].name}<br>${HALL[x.g.hall][0]}${x.off || x.past ? '' : ', ' + (x.left ? plural(x.left, 'место', 'места', 'мест') : 'мест нет')}</span></div>${b}</div>`;
+  return x.off ? '<span class="pill">Отменено</span>' : x.past ? '<span class="muted">Прошло</span>' : mine ? `<button class="btn g s" data-act="unbook" data-id="${mine.id}">Отменить</button>` : w ? '<span class="pill warn">В ожидании</span>' : lead ? '<span class="pill warn">Заявка</span>' : `<button class="btn s ${x.left ? '' : 'g'}" data-act="book" data-id="${x.sid}">${x.left ? 'Записаться' : 'В очередь'}</button>`;
+}
+function lesson(x, full) {
+  return `<div class="les"><time>${x.h}:00</time><div><b>${x.g.dir}</b><span class="muted">${full ? WD[dow(x.d)] + ' ' + dm(x.d) + ', ' : ''}${lvl(x.g)}, ${S.teachers[x.t].name}<br>${HALL[x.g.hall][0]}${x.off || x.past ? '' : ', ' + (x.left ? plural(x.left, 'место', 'места', 'мест') : 'мест нет')}</span></div>${lesBtn(x)}</div>`;
 }
 function vPlan() {
   const t = today(), d = add(t, U.day), list = sesOn(d, U.hall).filter((x) => !U.dir || x.g.dir === U.dir);
@@ -517,6 +545,16 @@ function dStu(id) {
 function dInv(id) { const v = IX.inv[id], open = v.st === 'open' || v.st === 'check'; open_(`<div class="logo">Good<br>Girls</div><h2 id="dlgT">Счёт ${no(v)} от ${dm(v.d)}</h2><p>91 Zurab Gorgiladze St, Batumi</p><div class="scr"><table><thead><tr><th>Кому</th><th>За что</th><th class="r">Сумма</th></tr></thead><tbody><tr><td>${esc(v.s ? IX.s[v.s].name : v.who)}</td><td>${esc(v.t)}</td><td class="r"><b>${gel(v.sum)}</b></td></tr></tbody></table></div><p>${v.st === 'paid' ? `Оплачен ${dm(v.paid)}, ${ACC[v.acc].toLowerCase()}.` : v.st === 'void' ? 'Отменён.' : `Оплатить до ${dm(v.due)}.`}</p><p class="muted">Прототип, не платёжный документ.</p><div class="row l">${open ? `<button class="btn" data-act="take" data-id="${id}">Принять оплату</button><button class="btn g" data-act="void" data-id="${id}">Отменить счёт</button>` : ''}<button class="btn g" data-act="print">Распечатать</button></div>`); }
 function dTake(id) { const v = IX.inv[id]; open_(`<h2 id="dlgT">Принять ${gel(v.sum)}</h2><p>${esc(v.s ? IX.s[v.s].name : v.who)}, ${esc(v.t)}. ${S.items[v.item] && S.items[v.item].days && !S.passes.some((p) => p.inv === v.id) ? 'Абонемент включится сразу после оплаты.' : ''}</p><div class="row l"><button class="btn" data-act="paid" data-id="${id}" data-v="cash">Наличные, в кассу</button><button class="btn" data-act="paid" data-id="${id}" data-v="bank">Перевод, на счёт</button></div>`); }
 function dNewInv(sid) { const s = IX.s[sid]; open_(`<h2 id="dlgT">Новый счёт</h2><form id="finv" class="form"><label class="f">Ученица<input name="s" list="sl2" required autocomplete="off" value="${s ? esc(s.name + ' ' + s.tg) : ''}"></label><datalist id="sl2">${S.students.filter((x) => !x.hide).map((x) => `<option value="${esc(x.name)} ${esc(x.tg)}">`).join('')}</datalist><label class="f">За что<select name="item">${opt(Object.entries(S.items).map(([k, i]) => [k, `${i.t}, ${i.price} ₾`]), s && s.lead ? 'week' : 'p8')}</select></label><label class="f">Скидка, %<input name="disc" type="number" min="0" max="100" value="0"></label><label class="f">Оплатить до<input name="due" type="date" required value="${add(today(), 3)}"></label><button class="btn" style="grid-column:1/-1">Выставить и отправить в Telegram</button></form>`); }
+function dDir(v) {
+  const g = S.groups.filter((x) => x.dir === v), t = today(), next = []; for (let i = 0; i < 8; i++) for (const x of sesOn(add(t, i))) if (x.g.dir === v && !x.past && !x.off) next.push(x);
+  const day_ = (d) => d === t ? 'Сегодня' : d === add(t, 1) ? 'Завтра' : WD[dow(d)] + ', ' + dm(d);
+  open_(`<div class="dp"><img src="${pic(v)}" alt=""><div><h2 id="dlgT">${v}</h2><p>${DIRS[v][0]}</p></div></div>
+    <div class="ic"><div><h3>Взять с собой</h3><p>${DIRS[v][1]}</p></div><div><h3>Тренеры</h3><div class="ppl">${[...new Set(g.map((x) => x.t))].map((k) => `<span><i aria-hidden="true">${esc(S.teachers[k].name[0])}</i>${esc(S.teachers[k].name)}</span>`).join('')}</div></div></div>
+    <h3 style="font-size:20px">Ближайшие занятия</h3><div class="tk">${next.slice(0, 6).map((x) => `<div><b>${day_(x.d)}</b><time>${x.h}:00</time><span>${S.teachers[x.t].name}, ${HALL[x.g.hall][0].toLowerCase()}</span><span class="muted">${lvl(x.g)}, ${x.left ? plural(x.left, 'место', 'места', 'мест') : 'мест нет'}</span>${lesBtn(x)}</div>`).join('') || '<p>На этой неделе занятий нет.</p>'}</div>
+    <button class="btn g" data-act="dirgo" data-v="${v}">Все занятия в расписании</button>`);
+  U.dlgDir = v;
+}
+function again() { const d = $('#dlg'); if (d.open && U.dlgDir) { const y = d.scrollTop; dDir(U.dlgDir); d.scrollTop = y; } }
 function dInd() {
   const T = ['le', 'vi', 'ri', 'ev', 'di', 'ka'], d = add(today(), U.ind.d), busy = (h) => S.groups.some((g) => g.dow === dow(d) && g.h === h && (g.hall === 2 || g.t === U.ind.t)) || S.extra.some((e) => e.d === d && e.h === h && e.st !== 'off' && (e.hall === 2 || e.t === U.ind.t));
   open_(`<h2 id="dlgT">Индивидуальное занятие</h2><div class="form"><label class="f">Тренер<select data-ch="it">${opt(T.map((t) => [t, S.teachers[t].name]), U.ind.t)}</select></label><label class="f">День<select data-ch="id">${opt([1, 2, 3, 4, 5, 6, 7].map((i) => [i, WD[dow(add(today(), i))] + ', ' + dm(add(today(), i))]), U.ind.d)}</select></label></div><p>Свободное время. Одна: ${gel(S.items.i1.price)}, вдвоём с подругой: ${gel(S.items.s1.price)}.</p><div class="slots">${[9, 10, 12, 13, 14, 15, 16, 17].filter((h) => !busy(h)).map((h) => `<button class="btn g s" data-act="indgo" data-v="${h}">${h}:00</button>`).join('') || '<p>На этот день окон нет, выбери другой.</p>'}</div>`);
@@ -527,9 +565,9 @@ const byName = (v) => S.students.find((s) => (s.name + ' ' + s.tg) === v.trim())
 function csv(name, rows) { const cell = (x) => { let s = String(x ?? ''); if (/^[=+\-@\t]/.test(s) && isNaN(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }; const a = document.createElement('a'), u = URL.createObjectURL(new Blob(['\ufeff' + rows.map((r) => r.map(cell).join(';')).join('\r\n')], { type: 'text/csv' })); a.href = u; a.download = name + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); }
 const ACT = {
   close: shut, role: (v) => { U.role = v; U.tab = 'home'; render(1); }, tab: (v) => { U.tab = v; render(1); }, day: (v) => { U.day = +v; render(); },
-  dir: (v) => { const g = S.groups.filter((x) => x.dir === v); open_(`<h2 id="dlgT">${v}</h2><p>${DIRS[v][0]}.</p><p><b>Взять с собой:</b> ${DIRS[v][1].toLowerCase()}.</p><p><b>Тренеры:</b> ${[...new Set(g.map((x) => S.teachers[x.t].name))].join(', ')}.</p><p><b>Когда:</b> ${g.map((x) => WD[x.dow] + ' ' + x.h + ':00').join(', ')}.</p><button class="btn" data-act="dirgo" data-v="${v}">Выбрать занятие</button>`); },
+  dir: dDir,
   dirgo: (v) => { shut(); U.dir = v; U.tab = 'plan'; for (let i = 0; i < 7; i++) if (sesOn(add(today(), i)).some((x) => x.g.dir === v && !x.past && !x.off)) { U.day = i; break; } render(1); },
-  book: (v, id) => commit(book(U.role, id)), unbook: (v, id) => { unbook(id); commit('Запись отменена, занятие вернулось на абонемент'); },
+  book: (v, id) => { commit(book(U.role, id)); again(); }, unbook: (v, id) => { const b = S.bk.find((x) => x.id === id); unbook(id); commit(b && b.k === 'pass' ? 'Запись отменена, занятие вернулось на абонемент' : 'Запись отменена'); again(); },
   buy: (v, id) => { if (IX.s[U.role].lead) IX.s[U.role].hide = false; const i = S.items[id], n = invoice(U.role, id, i.t, i.price); commit(); ACT.payme('', n.id); },
   payme: (v, id) => { const x = IX.inv[id]; open_(`<h2 id="dlgT">${gel(x.sum)}</h2><p>${esc(x.t)}. Счёт ${no(x)}.</p><p>Переведи на счёт студии или заплати наличными администратору. Реквизиты в рабочей версии укажет студия.</p><div class="row l"><button class="btn" data-act="sent" data-id="${id}">Я перевела</button><button class="btn g" data-act="close">Заплачу в студии</button></div>`); },
   sent: (v, id) => { IX.inv[id].st = 'check'; shut(); U.tab = 'me'; commit('Спасибо! Администратор проверит перевод'); },
