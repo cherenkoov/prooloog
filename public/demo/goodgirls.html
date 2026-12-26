@@ -68,13 +68,13 @@ dialog::backdrop{background:rgba(92,16,48,.5)}
 .hero h1{color:var(--wine);font-size:36px}
 .hero .girls{align-self:center;width:min(100%,430px);height:290px;object-fit:cover;object-position:50% 0;margin:0 0 -26px}
 .hero .rp{z-index:2;position:absolute;height:30px;--a:var(--cream);--b:var(--cream)}
-.torn{background:var(--cream);color:var(--wine);padding:9px 16px;transform:rotate(-2deg);font:600 18px/1.25 var(--display);clip-path:polygon(0 8%,6% 0,17% 7%,31% 1%,46% 8%,61% 0,77% 6%,90% 1%,100% 9%,98% 48%,100% 92%,88% 100%,72% 94%,57% 100%,41% 93%,26% 100%,11% 94%,1% 100%,2% 52%)}
-/* torn paper: tiles that repeat, so the teeth keep their size at any width */
-:root{--shc:rgba(176,38,94,.34);--sh:4px 4px 0 var(--shc);--up:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='18'%3E%3Cpath d='M0 18V9L12 15L23 7L32 17L44 6L52 10L60 2L73 13L90 6L103 17L110 2L119 8L132 15L143 7L155 10L167 3L178 9L189 3L204 11L218 17L228 3L241 4L252 10L263 1L278 1L287 2L299 13L310 7L325 9L335 10L345 14L360 4L368 4L376 15L391 6L404 7L420 9V18z'/%3E%3C/svg%3E");--down:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='18'%3E%3Cpath d='M0 0V9L9 5L20 13L28 14L45 1L55 10L72 1L81 13L98 4L105 5L114 9L122 11L137 13L145 3L154 8L161 12L172 15L180 16L195 5L211 6L224 10L240 8L254 6L269 7L283 13L299 3L310 4L318 17L334 8L349 13L358 16L368 6L385 3L393 16L405 3L420 9V0z'/%3E%3C/svg%3E");--right:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='300'%3E%3Cpath d='M0 0H9L7 16L3 31L15 40L2 50L12 59L5 71L5 79L11 95L17 108L5 121L1 134L12 146L2 160L3 167L10 179L3 189L12 197L5 211L11 226L16 237L14 253L1 269L1 285L9 300H0z'/%3E%3C/svg%3E")}
+.torn{background:var(--cream);color:var(--wine);padding:9px 16px;transform:rotate(-2deg);font:600 18px/1.25 var(--display)}
+/* torn paper: the edges (--up, --up2, --down, --right) are drawn by tear() below, a new one for every card */
+:root{--shc:rgba(176,38,94,.34);--sh:4px 4px 0 var(--shc)}
 .rp{position:absolute;inset:auto 0 -1px;height:24px;z-index:2;pointer-events:none}
-.rp:before,.rp:after{content:"";position:absolute;inset:0;background:var(--a,var(--petal));-webkit-mask:var(--up) 0 0/420px 18px repeat-x,linear-gradient(#000 0 0) 0 17px/100% 100% no-repeat;mask:var(--up) 0 0/420px 18px repeat-x,linear-gradient(#000 0 0) 0 17px/100% 100% no-repeat}
+.rp:before,.rp:after{inset:6px 0 0;background:var(--b,var(--white));-webkit-mask-image:var(--up2),linear-gradient(#000 0 0);mask-image:var(--up2),linear-gradient(#000 0 0)}
 .rp:after{inset:6px 0 0;background:var(--b,var(--white));-webkit-mask-position:-170px 0,0 17px;mask-position:-170px 0,0 17px}
-.rip,.hero{padding-bottom:32px;border-radius:22px 22px 0 0;-webkit-mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 17px) no-repeat,var(--down) 0 100%/420px 18px repeat-x;mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 17px) no-repeat,var(--down) 0 100%/420px 18px repeat-x}
+.rip,.hero{padding-bottom:32px;border-radius:22px 22px 0 0;-webkit-mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 17px) no-repeat,var(--down) 0 100%/640px 18px repeat-x;mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 17px) no-repeat,var(--down) 0 100%/640px 18px repeat-x}
 /* hard cartoon shadows; a torn shape gets its shadow from a filter, which has to sit outside the mask */
 .app .box:not(.rip),.dir,.tr,.ic>div,.tk>div,.ab{box-shadow:var(--sh)}
 .sd,.price{filter:drop-shadow(4px 4px 0 var(--shc))}
@@ -110,7 +110,7 @@ button.dir:active,button.tr:active{transform:translate(3px,3px);box-shadow:1px 1
 .dots i{width:24px;height:22px;background:var(--petal);clip-path:path("M12 21C5 15 1 11 1 6.500 1 3 3.500 1 6.500 1 9 1 11 2.500 12 4.500 13 2.500 15 1 17.500 1 20.500 1 23 3 23 6.500 23 11 19 15 12 21Z")}
 .dots i.on{background:var(--rasp)}
 .tabs{position:fixed;inset:auto 0 0 0;background:var(--cream);padding:22px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:10}
-.tabs{-webkit-mask:var(--up) 0 0/420px 18px repeat-x,linear-gradient(#000 0 0) 0 17px/100% 100% no-repeat;mask:var(--up) 0 0/420px 18px repeat-x,linear-gradient(#000 0 0) 0 17px/100% 100% no-repeat}
+.tabs{-webkit-mask:var(--up) 0 0/640px 18px repeat-x,linear-gradient(#000 0 0) 0 17px/100% 100% no-repeat;mask:var(--up) 0 0/640px 18px repeat-x,linear-gradient(#000 0 0) 0 17px/100% 100% no-repeat}
 .tabs div{max-width:560px;margin:0 auto;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
 .tabs button{border:0;background:none;border-radius:14px;padding:10px 2px;font:600 clamp(12px,3.5vw,14.5px)/1.2 var(--display);min-height:46px;white-space:nowrap}
 .tabs button[aria-current=page]{background:var(--petal);color:var(--rasp)}
@@ -128,9 +128,7 @@ button.dir:active,button.tr:active{transform:translate(3px,3px);box-shadow:1px 1
 .dp .sh{background:linear-gradient(transparent 35%,rgba(70,8,36,.82) 88%)}
 .dp .gr{opacity:.38;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
 .dp .st{inset:auto;width:var(--w);height:var(--w);left:var(--x);top:var(--y);background:#fff;clip-path:polygon(50% 0,57% 43%,100% 50%,57% 57%,50% 100%,43% 57%,0 50%,43% 43%);animation:spark 3.4s ease-in-out var(--t) infinite}
-.dp .t1,.dp .t2{inset:auto 0 -1px;height:30px}
-.dp .t1{background:#fbd0de;clip-path:polygon(0 100%,0.0% 30%,2.0% 45%,3.8% 40%,6.3% 17%,9.3% 16%,12.0% 17%,13.8% 34%,17.6% 20%,19.7% 44%,23.8% 42%,26.4% 61%,28.2% 55%,30.5% 21%,32.4% 29%,36.1% 23%,39.3% 45%,41.8% 40%,43.6% 17%,45.7% 47%,48.4% 29%,51.6% 36%,53.9% 52%,57.4% 26%,60.4% 39%,64.3% 49%,66.7% 61%,68.6% 34%,72.1% 21%,75.0% 16%,78.4% 51%,81.4% 56%,83.9% 47%,87.0% 42%,89.8% 54%,93.8% 37%,97.2% 17%,100% 38%,100% 100%)}
-.dp .t2{background:var(--cream);clip-path:polygon(0 100%,0.0% 71%,4.2% 78%,6.5% 62%,9.9% 49%,12.7% 54%,14.6% 50%,18.2% 53%,20.4% 62%,24.3% 51%,27.0% 68%,30.9% 77%,34.8% 58%,37.5% 61%,41.4% 82%,43.4% 54%,45.6% 56%,48.4% 69%,50.7% 48%,53.4% 61%,56.5% 82%,59.9% 67%,63.1% 72%,64.8% 80%,68.4% 79%,72.1% 62%,74.7% 52%,78.0% 50%,79.8% 56%,81.8% 60%,83.5% 48%,85.5% 52%,88.1% 49%,91.9% 70%,93.9% 57%,96.4% 61%,98.3% 79%,100% 66%,100% 100%)}
+.dp .rp{inset:auto 0 -1px;height:28px;--b:var(--cream)}
 .dp div{position:absolute;z-index:1;left:22px;right:22px;bottom:42px;color:#fff}
 .dp h2{font-size:clamp(42px,9vw,58px);line-height:1;padding:0;margin-bottom:8px;overflow-wrap:anywhere}
 .dp p{font-size:clamp(18px,3.4vw,22px);line-height:1.3;text-wrap:balance}
@@ -150,7 +148,7 @@ button.dir:active,button.tr:active{transform:translate(3px,3px);box-shadow:1px 1
 .tr>i{position:relative;overflow:hidden}
 .tr>i:before,.tr img{-webkit-mask:linear-gradient(#000 0 0) 0 0/calc(100% - 17px) 100% no-repeat,var(--right) 100% 0/18px 300px repeat-y;mask:linear-gradient(#000 0 0) 0 0/calc(100% - 17px) 100% no-repeat,var(--right) 100% 0/18px 300px repeat-y}
 .tr>i:before{content:"";position:absolute;inset:0;background:var(--candy)}
-.tr img{position:absolute;inset:0 auto 0 0;width:calc(100% - 7px);height:100%;object-fit:cover;-webkit-mask-position:0 0,100% -130px;mask-position:0 0,100% -130px}
+.tr img{--right:var(--right2);position:absolute;inset:0 auto 0 0;width:calc(100% - 7px);height:100%;object-fit:cover}
 .tr b{font:700 23px/1.1 var(--display);color:var(--rasp)}
 .tr div{padding:16px 14px 16px 0;justify-content:center;display:flex;flex-direction:column;gap:5px;min-width:0}
 .dlg .days button,.dlg .slot{background:var(--white)}
@@ -653,7 +651,7 @@ const TOP = { exotic: 80, acro: 50, stretching: 60 }; // the dancer is low in th
 function cover(key, dir, title, sub, note) {
   if (U.dpKey !== key) { U.dpKey = key; U.dpAt = Date.now(); } // a window is drawn anew after each tap: the motion goes on from the same moment
   const ran = (Date.now() - U.dpAt) / 1000, img = `<img src="${pic(dir)}" alt="" decoding="sync" style="--br:${LIGHT[PIC[dir]]};object-position:50% ${TOP[PIC[dir]] ?? 12}%;animation-delay:-${ran}s">`;
-  return `<div class="dp">${img}${img}<i class="d1"></i><i class="d2"></i><i class="sh"></i><i class="gr"></i>${[[8, 13, 30, 0], [19, 29, 14, 1.1], [70, 9, 16, 2], [90, 44, 24, .6], [79, 61, 12, 1.6]].map(([x, y, w, t]) => `<i class="st" style="--x:${x}%;--y:${y}%;--w:${w}px;--t:${t - 3.4 - ran}s"></i>`).join('')}<i class="t1"></i><i class="t2"></i><div><h2 id="dlgT">${esc(title)}</h2><p>${esc(sub)}</p>${note ? `<small>${esc(note)}</small>` : ''}</div></div>`;
+  return `<div class="dp">${img}${img}<i class="d1"></i><i class="d2"></i><i class="sh"></i><i class="gr"></i>${[[8, 13, 30, 0], [19, 29, 14, 1.1], [70, 9, 16, 2], [90, 44, 24, .6], [79, 61, 12, 1.6]].map(([x, y, w, t]) => `<i class="st" style="--x:${x}%;--y:${y}%;--w:${w}px;--t:${t - 3.4 - ran}s"></i>`).join('')}<i class="rp"></i><div><h2 id="dlgT">${esc(title)}</h2><p>${esc(sub)}</p>${note ? `<small>${esc(note)}</small>` : ''}</div></div>`;
 }
 function dDir(v) {
   const g = S.groups.filter((x) => x.dir === v), t = today(), next = []; for (let i = 0; i < 8; i++) for (const x of sesOn(add(t, i))) if (x.g.dir === v && !x.past && !x.off) next.push(x);
@@ -686,6 +684,43 @@ function dAbout(id) {
   const T = S.teachers[id];
   open_(`<h2 id="dlgT">Обо мне: ${esc(T.name)}</h2><p>Текст видят ученицы, когда выбирают тренера.</p><form id="fabout" data-id="${id}" style="display:grid;gap:16px"><label class="f">Опыт, стиль, с чем помогаешь<textarea name="about" rows="7" maxlength="500">${esc(T.about || '')}</textarea></label><button class="btn">Сохранить</button></form>`);
 }
+
+// ---------- torn paper ----------
+// Every card gets an edge of its own as soon as it appears on the page, a card added in the admin too.
+// The edge grows from the card's id or title, so it stays the same when the screen is drawn again.
+const edges = new Map();
+function rng(k) { // the same key gives the same row of random numbers
+  let r = 2166136261; for (const c of k) r = Math.imul(r ^ c.charCodeAt(0), 16777619) >>> 0;
+  return () => { r = (r + 0x6D2B79F5) >>> 0; let t = Math.imul(r ^ r >>> 15, 1 | r); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function edge(key, side) {
+  const k = side + key; if (edges.has(k)) return edges.get(k);
+  const rnd = rng(k);
+  const len = side === 'right' ? 300 : 640, step = 7 + rnd() * 9, deep = 9 + rnd() * 7, p = [[0, 9]]; // big or small teeth, deep or shallow
+  for (let x = step; x < len - 5; x += step * (.5 + rnd())) p.push([Math.round(x), Math.round(9 + (rnd() - .5) * deep)]);
+  p.push([len, 9]);
+  const v = side === 'right', d = p.map(([x, y]) => v ? y + ' ' + x : x + ' ' + y).join('L');
+  const path = v ? `M0 0L${d}L0 ${len}z` : side === 'down' ? `M0 0L${d}L${len} 0z` : `M0 18L${d}L${len} 18z`;
+  const u = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='${v ? 18 : len}' height='${v ? len : 18}'%3E%3Cpath d='${path}'/%3E%3C/svg%3E")`;
+  edges.set(k, u); return u;
+}
+function strip(key) { // a label torn on all four sides
+  const rnd = rng(key), p = [];
+  for (let x = 0; x < 97; x += 5 + rnd() * 9) p.push(`${x}% ${rnd() * 10}%`);
+  p.push(`100% ${rnd() * 10}%`, '98.5% 50%');
+  for (let x = 100; x > 3; x -= 5 + rnd() * 9) p.push(`${x}% ${100 - rnd() * 10}%`);
+  p.push(`0 ${100 - rnd() * 10}%`, '1.5% 50%');
+  return `polygon(${p.join(',')})`;
+}
+function tear() {
+  for (const e of document.querySelectorAll('.rp,.rip,.hero,.tabs,.tr>i,.torn')) {
+    if (e.dataset.torn) continue; e.dataset.torn = 1;
+    const c = e.closest('.dir,.tr,.dp,.hero,.rip,.tabs') || e, t = c.querySelector('h1,h2'), key = c.dataset.id || c.dataset.v || (t ? t.textContent : c.className);
+    if (e.matches('.torn')) { e.style.clipPath = strip(e.textContent); continue; }
+    for (const [n, s, x] of e.matches('.tr>i') ? [['--right', 'right', ''], ['--right2', 'right', 'b']] : e.matches('.rip,.hero') ? [['--down', 'down', '']] : [['--up', 'up', ''], ['--up2', 'up', 'b']]) e.style.setProperty(n, edge(key + x, s));
+  }
+}
+new MutationObserver(tear).observe(document.body, { childList: true, subtree: true });
 
 // ---------- actions ----------
 const byName = (v) => S.students.find((s) => (s.name + ' ' + s.tg) === v.trim());
