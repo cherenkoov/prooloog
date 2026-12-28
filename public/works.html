@@ -72,6 +72,8 @@ img{display:block;max-width:100%}
 html[lang=en]:not(.ready) body{visibility:hidden}
 
 /* the canvas lies over the plain colours of the sections and under everything people read */
+/* the sheet is exactly as tall as the content and clips the drawing, so the drawing can never make the page longer */
+#sheet{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none}
 #art{position:absolute;left:0;top:0;width:100%;height:0;z-index:0;pointer-events:none;display:block}
 body{position:relative}
 .wrap,.run{position:relative;z-index:1}
@@ -265,6 +267,7 @@ body{position:relative}
 .more h2,.how h2{width:fit-content}
 .copy,.more h2,.how h2,.how blockquote{position:relative;isolation:isolate}
 .copy::before,.more h2::before,.how h2::before,.how blockquote::before{content:"";position:absolute;z-index:-1;inset:-46px -54px;border-radius:60px;background:rgba(246,247,237,.9);filter:blur(22px);pointer-events:none}
+.how blockquote::before{bottom:4px}
 
 /* 5. how I work */
 .how{padding-top:clamp(50px,8vw,100px);padding-bottom:clamp(50px,8vw,100px)}
@@ -300,7 +303,7 @@ body{position:relative}
 </style>
 </head>
 <body>
-<svg id="art" aria-hidden="true" preserveAspectRatio="none"></svg>
+<div id="sheet" aria-hidden="true"><svg id="art" preserveAspectRatio="none"></svg></div>
 <nav class="bar" aria-label="Навигация">
   <button class="pill back" id="back" hidden aria-label="К документу">←<b>К документу</b></button>
   <div class="right">
@@ -764,7 +767,7 @@ var grain=(function(){
 function paint(){
   var W=document.documentElement.clientWidth, small=W<900;
   art.style.height='0';
-  var H=document.documentElement.scrollHeight, oy=window.scrollY, seed=11, out=[], placed=[];
+  var H=document.body.offsetHeight, oy=window.scrollY, seed=11, out=[], placed=[];
   function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
   function pick(a){return a[Math.floor(rnd()*a.length)]}
   function box(el){var r=el.getBoundingClientRect();return{x0:r.left,x1:r.right,y0:r.top+oy,y1:r.bottom+oy}}
@@ -954,10 +957,10 @@ function paint(){
   art.style.height=H+'px';
   art.setAttribute('viewBox','0 0 '+W+' '+H);
   art.innerHTML='<defs><image id="grain" width="1" height="1" preserveAspectRatio="none" href="'+grain+'"/></defs>'+out.join('');
-  artKey=W+'x'+document.documentElement.scrollHeight+lang;
+  artKey=W+'x'+H+lang;
 }
 var artTimer;
-function repaint(){clearTimeout(artTimer);artTimer=setTimeout(function(){if(artKey!==document.documentElement.clientWidth+'x'+document.documentElement.scrollHeight+lang)paint()},120)}
+function repaint(){clearTimeout(artTimer);artTimer=setTimeout(function(){if(artKey!==document.documentElement.clientWidth+'x'+document.body.offsetHeight+lang)paint()},120)}
 var ticking=false;
 function onScroll(){if(!ticking){ticking=true;requestAnimationFrame(function(){ticking=false;frame()})}}
 [].forEach.call(document.querySelectorAll('[data-lang]'),function(b){b.addEventListener('click',function(){
