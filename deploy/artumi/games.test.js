@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('crypto');
-const { createEngine, checkInitData, CONTENT } = require('./artumi-games.js');
+const { createEngine, checkInitData, checkSignature, CONTENT } = require('./artumi-games.js');
 
 const host = { id: 'h1', name: 'Ведущий', host: true };
 const host2 = { id: 'h2', name: 'Второй ведущий', host: true };
@@ -26,6 +26,22 @@ test('вход: только свежая подпись Telegram', () => {
   assert.equal(checkInitData(sign('другой', 0), '1:T'), null);
   assert.equal(checkInitData(sign('1:T', 49 * 3600), '1:T'), null);
   assert.equal(checkInitData('', '1:T'), null);
+});
+
+test('вход без токена: подпись Telegram по ID бота', () => {
+  const pair = crypto.generateKeyPairSync('ed25519');
+  const pub = pair.publicKey.export({ format: 'der', type: 'spki' }).subarray(-32).toString('hex');
+  const sign = (bot, age) => {
+    const p = { auth_date: String(Math.floor(Date.now() / 1000) - age), user: JSON.stringify({ id: 7, first_name: 'Нина' }) };
+    const text = bot + ':WebAppData\n' + Object.keys(p).sort().map(k => k + '=' + p[k]).join('\n');
+    return new URLSearchParams({ ...p, hash: 'aa', signature: crypto.sign(null, Buffer.from(text), pair.privateKey).toString('base64url') }).toString();
+  };
+  assert.equal(checkSignature(sign('55', 0), '55', pub).id, 7);
+  assert.equal(checkSignature(sign('56', 0), '55', pub), null, 'чужой бот');
+  assert.equal(checkSignature(sign('55', 49 * 3600), '55', pub), null, 'старая подпись');
+  assert.equal(checkSignature(sign('55', 0).replace('first_name', 'last_name'), '55', pub), null, 'подменённые данные');
+  assert.equal(checkSignature(sign('55', 0), '55'), null, 'подписано не ключом Telegram');
+  assert.equal(checkSignature('', '55', pub), null);
 });
 
 test('гость не управляет вечером, закрытое мероприятие не принимает ответы', () => {

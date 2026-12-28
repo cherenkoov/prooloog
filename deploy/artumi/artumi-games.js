@@ -12,6 +12,8 @@
  *      BOT_TOKEN  токен того бота, в котором стоит кнопка. Он нужен только для
  *                 проверки подписи Telegram. Файл сам ничего не отправляет и
  *                 не читает обновления, поэтому работе бота не мешает.
+ *      BOT_ID     вместо BOT_TOKEN, если токен давать не хочется: только число до
+ *                 двоеточия в токене. Подпись тогда проверяется открытым ключом Telegram.
  *      HOST_IDS   Telegram ID двух ведущих через запятую. Только им виден пульт.
  *                 Свой ID ведущий увидит на экране ожидания, если откроет игры
  *                 до начала мероприятия.
@@ -1252,15 +1254,35 @@ function checkInitData(initData, token) {
   const mine = crypto.createHmac('sha256', secret).update(text).digest();
   const theirs = Buffer.from(hash, 'hex');
   if (theirs.length !== mine.length || !crypto.timingSafeEqual(mine, theirs)) return null;
+  return freshUser(params);
+}
+
+// Тот же вход без токена: Telegram подписывает данные ещё и своим ключом, для проверки хватает ID бота.
+// https://core.telegram.org/bots/webapps#validating-data-for-third-party-use
+const TELEGRAM_KEY = 'e7bf03a2fa4602af4580703d88dda5bb59f32ed8b02a56c187fe7d34caed242d';
+function checkSignature(initData, botId, publicKey) {
+  const crypto = require('crypto');
+  const params = new URLSearchParams(String(initData || ''));
+  const signature = Buffer.from(params.get('signature') || '', 'base64url');
+  if (signature.length !== 64) return null;
+  params.delete('hash');
+  params.delete('signature');
+  const text = botId + ':WebAppData\n' + [...params.entries()].map(([k, v]) => k + '=' + v).sort().join('\n');
+  // Перед самим ключом стоит постоянный заголовок формата SPKI для Ed25519.
+  const key = crypto.createPublicKey({ key: Buffer.from('302a300506032b6570032100' + (publicKey || TELEGRAM_KEY), 'hex'), format: 'der', type: 'spki' });
+  return crypto.verify(null, Buffer.from(text), key, signature) ? freshUser(params) : null;
+}
+
+function freshUser(params) {
   // 48 часов: гость может держать страницу открытой всю ночь.
-  if (Date.now() / 1000 - Number(params.get('auth_date')) > 48 * 3600) return null;
+  if (!(Date.now() / 1000 - Number(params.get('auth_date')) <= 48 * 3600)) return null;
   try { return JSON.parse(params.get('user')); } catch (e) { return null; }
 }
 
 function createHandler(options) {
   const fs = require('fs');
-  const { token, dev } = options;
-  if (!token && !dev) throw new Error('Не задан BOT_TOKEN');
+  const { token, botId, dev } = options;
+  if (!token && !botId && !dev) throw new Error('Не задан BOT_TOKEN или BOT_ID');
   const hostIds = (options.hostIds || []).map(String);
   const file = options.dataFile || './artumi-games-data.json';
 
@@ -1277,7 +1299,7 @@ function createHandler(options) {
       const name = String(body.as || 'Гость').slice(0, 40);
       return { id: 'dev_' + name, name, host: !!body.host };
     }
-    const t = checkInitData(body.init, token);
+    const t = (token && checkInitData(body.init, token)) || (botId && checkSignature(body.init, botId));
     if (!t || !t.id) return null;
     return { id: String(t.id), name: String(t.first_name || 'Гость').slice(0, 40), host: hostIds.includes(String(t.id)) };
   };
@@ -1315,18 +1337,18 @@ function createHandler(options) {
   };
 }
 
-module.exports = { createHandler, createEngine, checkInitData, CONTENT, PAGE };
+module.exports = { createHandler, createEngine, checkInitData, checkSignature, CONTENT, PAGE };
 
 if (require.main === module) {
-  const { BOT_TOKEN, HOST_IDS, PORT, DATA_FILE, DEV } = process.env;
-  const dev = DEV === '1' && !BOT_TOKEN; // с настоящим токеном тестовый вход не включится
-  if (!BOT_TOKEN && !dev) {
-    console.error('Задайте BOT_TOKEN и HOST_IDS. Для проверки без Telegram: DEV=1 node artumi-games.js');
+  const { BOT_TOKEN, BOT_ID, HOST_IDS, PORT, DATA_FILE, DEV } = process.env;
+  const dev = DEV === '1' && !BOT_TOKEN && !BOT_ID; // с настоящим ботом тестовый вход не включится
+  if (!BOT_TOKEN && !BOT_ID && !dev) {
+    console.error('Задайте BOT_TOKEN (или BOT_ID) и HOST_IDS. Для проверки без Telegram: DEV=1 node artumi-games.js');
     process.exit(1);
   }
   const hostIds = (HOST_IDS || '').split(',').map(s => s.trim()).filter(Boolean);
   if (!dev && !hostIds.length) console.warn('HOST_IDS пуст: пульт ведущего никому не будет виден.');
   const port = Number(PORT) || 3000;
-  require('http').createServer(createHandler({ token: BOT_TOKEN, hostIds, dataFile: DATA_FILE, dev }))
+  require('http').createServer(createHandler({ token: BOT_TOKEN, botId: BOT_ID, hostIds, dataFile: DATA_FILE, dev }))
     .listen(port, () => console.log('Игры ARTUMI запущены, порт ' + port + (dev ? ' (тестовый вход)' : '')));
 }

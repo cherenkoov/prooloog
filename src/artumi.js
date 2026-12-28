@@ -1,0 +1,78 @@
+'use strict';
+// The New Year games of the ARTUMI cafe (deploy/artumi/artumi-games.js), served from here so that the cafe needs
+// no server of its own: its developer adds one button to the cafe's bot. Guests sign in with the signature Telegram
+// gives them, through this bot or through the cafe's one. The state is one record in Postgres: a free Render
+// instance has no disk that survives a restart.
+const express = require('express');
+const cfg = require('./config');
+const db = require('./db');
+const auth = require('./auth');
+const { createEngine, checkInitData, checkSignature, CONTENT, PAGE } = require('../deploy/artumi/artumi-games.js');
+
+const PATH = '/ny2027', START = 'ny2027';
+const STATE = 'artumi_state', SETUP = 'artumi_setup'; // SETUP: { bot: '123', hosts: ['1', '2'] }
+
+let engine = null, setup = null;
+let queue = Promise.resolve();
+// One request at a time: a request reads the state, changes it and has it saved before the next one starts.
+const inTurn = (fn) => { const p = queue.then(fn); queue = p.catch(() => {}); return p; };
+
+async function getSetup() {
+  if (!setup) setup = Object.assign({ bot: '', hosts: [] }, await db.kvGet(SETUP));
+  return setup;
+}
+async function whoIs(init) {
+  const s = await getSetup();
+  const u = checkInitData(init, cfg.botToken) || (s.bot && checkSignature(init, s.bot));
+  if (!u || !/^\d{1,20}$/.test(String(u.id))) return null;
+  const id = String(u.id);
+  return { id, name: String(u.first_name || 'Гость').slice(0, 40), host: s.hosts.includes(id) || id === await auth.ownerId() };
+}
+
+async function play(req, res) {
+  const b = req.body;
+  if (!b || typeof b !== 'object' || typeof b.init !== 'string') return res.status(400).json({ ok: false, error: CONTENT.texts.error });
+  const user = await whoIs(b.init);
+  if (!user) return res.status(401).json({ ok: false, error: 'Открой игры кнопкой в боте.' });
+  const out = await inTurn(async () => {
+    // Read at the first request, not at the start: during a deploy the old instance still answers for a while.
+    if (!engine) engine = createEngine(CONTENT, await db.kvGet(STATE));
+    const r = engine.call(user, String(b.action), b.payload);
+    // Not saved means not done: the next request reads the state from the database again.
+    if (r.changed) { try { await db.kvSet(STATE, engine.dump()); } catch (e) { engine = null; throw e; } }
+    return r.out;
+  });
+  res.json(out);
+}
+
+function routes(app, limiter) {
+  app.get(PATH, (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.type('html').send(PAGE); });
+  // All guests sit behind one address, the cafe's Wi-Fi, and every open page asks for news every 3 seconds.
+  app.post(PATH, limiter(3000, 60000), express.json({ limit: '20kb' }), (req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    play(req, res).catch(next);
+  });
+}
+
+// /artumi, for the owner: who runs the evening and which bot the guests come from.
+async function command(arg, botName) {
+  const s = await getSetup();
+  const m = /^(host|unhost|bot)\s+(\d{1,20})$/i.exec(arg);
+  if (arg && !m) return 'Не понял. ID состоит только из цифр: <code>/artumi host 123456</code> или <code>/artumi bot 123456</code>.';
+  if (m) {
+    const id = m[2], what = m[1].toLowerCase(), next = { bot: s.bot, hosts: s.hosts.filter((x) => x !== id) };
+    if (what === 'host') next.hosts.push(id);
+    if (what === 'bot') { next.bot = id; next.hosts = s.hosts; }
+    await db.kvSet(SETUP, next);
+    setup = next;
+  }
+  return '<b>Игры ARTUMI</b>' + (m ? ': сохранено' : '') + '\n\n' +
+    '• Открыть через этого бота: ' + (botName ? 'https://t.me/' + botName + '?start=' + START : '/start ' + START) + '\n' +
+    '• Адрес для кнопки в боте кафе: ' + cfg.baseUrl + PATH + '\n' +
+    '• Бот кафе: ' + (setup.bot ? '<code>' + setup.bot + '</code>' : 'не задан, гости оттуда войти не смогут') + '\n' +
+    '• Ведущие: ты' + setup.hosts.map((x) => ', <code>' + x + '</code>').join('') + '\n\n' +
+    '<code>/artumi host ID</code> — добавить ведущего (ID виден на экране ожидания в играх), <code>/artumi unhost ID</code> — убрать.\n' +
+    '<code>/artumi bot ID</code> — бот кафе: число до двоеточия в его токене. Сам токен не нужен.';
+}
+
+module.exports = { routes, command, PATH, START };

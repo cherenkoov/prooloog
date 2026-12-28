@@ -4603,3 +4603,29 @@ test('a club meetup in the same bot: setup, a guest pays by screenshot, the orga
   await update(msg(GUEST, { text: 'привет' }));
   assert.doesNotMatch(lastSay().params.text, /Форум нетворкинг/);
 });
+
+test('the New Year games: open to guests by the bot link, two hosts, the state survives a restart', async () => {
+  const play = (user, action, payload) => call('POST', '/ny2027', { json: { init: initData(user), action, payload } });
+  assert.match((await call('GET', '/ny2027')).text, /Новогодняя ночь в ARTUMI/);
+  await update(msg(EVE, { text: '/start ny2027' }));
+  assert.equal(lastSay().params.reply_markup.inline_keyboard[0][0].web_app.url, 'https://prooloog.test/ny2027');
+
+  assert.equal((await call('POST', '/ny2027', { json: { init: initData(EVE, 0, '9:OTHER'), action: 'state' } })).status, 401);
+  assert.equal((await call('POST', '/ny2027', { json: { init: initData(EVE), as: 'x', host: true, action: 'state' } })).json.state.me.host, false);
+  assert.equal((await play(EVE, 'status', { status: 'open' })).json.ok, false, 'a guest does not run the evening');
+  assert.equal((await play(OWNER, 'status', { status: 'open' })).json.state.status, 'open');
+
+  await update(msg(EVE, { text: '/artumi host ' + EVE.id }));
+  assert.equal((await play(EVE, 'state')).json.state.me.host, false, 'only the owner names hosts');
+  await update(msg(OWNER, { text: '/artumi host ' + BOB.id }));
+  assert.match(lastSay().params.text, new RegExp(String(BOB.id)));
+  await update(msg(OWNER, { text: '/artumi bot 4242' }));
+  assert.match(lastSay().params.text, /4242/);
+  const round = (await play(BOB, 'roundStart', { type: 'poll', content: 'P01' })).json.state.round;
+  // both guests answer at once
+  await Promise.all([EVE, { id: 777009, first_name: 'Нина' }].map((u) => play(u, 'vote', { round: round.id, option: round.options[0].id })));
+  const kept = await require('../src/db').kvGet('artumi_state');
+  assert.equal(Object.keys(kept.rounds[0].votes).length, 2);
+  const engine = require('../deploy/artumi/artumi-games.js').createEngine(require('../deploy/artumi/artumi-games.js').CONTENT, kept);
+  assert.equal(engine.call({ id: String(OWNER.id), name: 'Alex', host: true }, 'state').out.state.host.answered, 2);
+});
