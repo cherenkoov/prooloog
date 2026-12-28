@@ -71,36 +71,33 @@ img{display:block;max-width:100%}
 .pill.back b{font-weight:inherit}
 html[lang=en]:not(.ready) body{visibility:hidden}
 
-/* 1. hero: the products stand on plinths of the page's own colour, seen only by the shade of their sides.
-   Two browser windows are far and blurred, the phones stand nearer. Every layer moves by its own --d
-   with the scroll and the pointer, which is what makes the depth. The plinths fade out at the bottom. */
+/* 1. hero: the products float on the clean page. Two browser windows are far and blurred, the phones are nearer.
+   Every layer moves by its own --d with the scroll and the pointer, which is what makes the depth. */
 .hero{position:relative;overflow:hidden;overflow:clip;min-height:100vh;min-height:100svh;padding-bottom:0;display:flex;flex-direction:column}
 .hero .wrap{position:relative;z-index:2;width:100%}
-.float{position:relative;z-index:1;flex:1;order:-1;overflow:hidden;overflow:clip;min-height:calc(var(--u) * 1.25);margin-bottom:-22px;--u:min(100vw,56svh)}
-.float::after{content:"";position:absolute;z-index:2;inset:auto 0 0;height:25%;background:linear-gradient(rgba(246,247,237,0),var(--cream) 88%)}
+.float{position:relative;z-index:1;flex:1;order:-1;min-height:calc(var(--u) * 1.24);--u:min(100vw,56svh)}
 .lay{position:absolute;left:var(--l);top:calc(var(--t) * var(--u) / 100 + var(--top));width:calc(var(--w) * var(--u) / 100);margin-left:calc(var(--w) * var(--u) / -200);transform:translate3d(calc(var(--mx,0) * var(--d) * 1px),calc((var(--my,0) + var(--sy,0)) * var(--d) * 1px),0);will-change:transform}
 .lay img{width:100%;height:auto;animation:settle 1s cubic-bezier(.23,1,.32,1) both;animation-delay:calc(var(--d) * 5ms)}
 @keyframes settle{from{opacity:0;transform:translateY(calc(var(--d) * 1.2px + 10px))}}
-.l-tucan{--w:66;--l:24%;--t:17;--d:6}
-.l-nest{--w:64;--l:82%;--t:19;--d:9}
-.l-art{--w:44;--l:55%;--t:15;--d:13}
-.l-good{--w:46;--l:87%;--t:44;--d:17}
-.l-show{--w:48;--l:11%;--t:43;--d:20}
-.l-meet{--w:50;--l:72%;--t:60;--d:26}
-.l-proo{--w:58;--l:40%;--t:52;--d:34}
+.l-tucan{--w:58;--l:25%;--t:17;--d:6}
+.l-nest{--w:56;--l:81%;--t:20;--d:9}
+.l-art{--w:30;--l:54%;--t:15;--d:13}
+.l-good{--w:32;--l:87%;--t:51;--d:17}
+.l-show{--w:33;--l:13%;--t:48;--d:20}
+.l-meet{--w:34;--l:67%;--t:68;--d:26}
+.l-proo{--w:40;--l:38%;--t:59;--d:34}
 .l-tucan img,.l-nest img{filter:blur(1.5px)}
 @media (min-width:900px){
   .hero{--mute:rgba(0,31,63,.82);display:block;min-height:max(100svh,680px)}
   .hero .wrap{position:absolute;left:0;bottom:clamp(36px,7svh,80px);max-width:none;padding-left:max(var(--gut),min(10.2vw,calc(50vw - 620px + var(--gut))))}
-  .float{position:absolute;inset:0;margin:0;min-height:0;--u:min(48vw,92svh)}
-  .float::after{height:22%}
-  .l-tucan{--w:72;--l:59%;--t:9}
-  .l-nest{--w:70;--l:91%;--t:13}
-  .l-art{--w:46;--l:76%;--t:8}
-  .l-good{--w:48;--l:93%;--t:46}
-  .l-show{--w:52;--l:83.5%;--t:35}
-  .l-meet{--w:50;--l:57.5%;--t:57;z-index:1}
-  .l-proo{--w:62;--l:72.5%;--t:51}
+  .float{position:absolute;inset:0;min-height:0;--u:min(48vw,78svh)}
+  .l-tucan{--w:64;--l:58%;--t:10}
+  .l-nest{--w:60;--l:91%;--t:12}
+  .l-art{--w:33;--l:75%;--t:8}
+  .l-good{--w:35;--l:92.5%;--t:68}
+  .l-show{--w:37;--l:85%;--t:36}
+  .l-meet{--w:37;--l:57.5%;--t:64}
+  .l-proo{--w:45;--l:72%;--t:54}
   .l-tucan img,.l-nest img{filter:blur(2.5px)}
 }
 .hero .role{color:var(--mute);font:700 14px/1 var(--display);text-transform:uppercase;letter-spacing:.06em}
@@ -319,13 +316,13 @@ html[lang=en]:not(.ready) body{visibility:hidden}
   </div>
 </div>
   <div class="float" id="float" role="img" aria-label="Мои приложения и сайты: Prooloog, ShowTime, Бизнес-встречи, ArtHub, Good Girls Dance, TucanBRAS и Nesterov Ceramics">
-    <span class="lay l-tucan"><img src="/works/hero/tucan-s.webp" srcset="/works/hero/tucan-s.webp 450w, /works/hero/tucan.webp 900w" sizes="(min-width:900px) 36vw, 70vw" alt="" width="450" height="739" decoding="async"></span>
-    <span class="lay l-nest"><img src="/works/hero/nesterov-s.webp" srcset="/works/hero/nesterov-s.webp 450w, /works/hero/nesterov.webp 900w" sizes="(min-width:900px) 36vw, 70vw" alt="" width="450" height="739" decoding="async"></span>
-    <span class="lay l-art"><img src="/works/hero/arthub-s.webp" srcset="/works/hero/arthub-s.webp 500w, /works/hero/arthub.webp 1000w" sizes="(min-width:900px) 36vw, 70vw" alt="" width="500" height="1150" decoding="async"></span>
-    <span class="lay l-good"><img src="/works/hero/goodgirls-s.webp" srcset="/works/hero/goodgirls-s.webp 500w, /works/hero/goodgirls.webp 1000w" sizes="(min-width:900px) 36vw, 70vw" alt="" width="500" height="1150" decoding="async"></span>
-    <span class="lay l-show"><img src="/works/hero/showtime-s.webp" srcset="/works/hero/showtime-s.webp 500w, /works/hero/showtime.webp 1000w" sizes="(min-width:900px) 36vw, 70vw" alt="" width="500" height="1150" decoding="async"></span>
-    <span class="lay l-meet"><img src="/works/hero/meet-s.webp" srcset="/works/hero/meet-s.webp 500w, /works/hero/meet.webp 1000w" sizes="(min-width:900px) 36vw, 70vw" alt="" width="500" height="1150" decoding="async"></span>
-    <span class="lay l-proo"><img id="heroMain" fetchpriority="high" src="/works/hero/prooloog-s.webp" srcset="/works/hero/prooloog-s.webp 500w, /works/hero/prooloog.webp 1000w" sizes="(min-width:900px) 36vw, 70vw" alt="" width="500" height="1150" decoding="async"></span>
+    <span class="lay l-tucan"><img src="/works/hero/tucan-s.webp" srcset="/works/hero/tucan-s.webp 540w, /works/hero/tucan.webp 1080w" sizes="(min-width:900px) 31vw, 58vw" alt="" width="540" height="405" decoding="async"></span>
+    <span class="lay l-nest"><img src="/works/hero/nesterov-s.webp" srcset="/works/hero/nesterov-s.webp 540w, /works/hero/nesterov.webp 1080w" sizes="(min-width:900px) 31vw, 58vw" alt="" width="540" height="405" decoding="async"></span>
+    <span class="lay l-art"><img src="/works/hero/arthub-s.webp" srcset="/works/hero/arthub-s.webp 292w, /works/hero/arthub.webp 584w" sizes="(min-width:900px) 21vw, 40vw" alt="" width="292" height="450" decoding="async"></span>
+    <span class="lay l-good"><img src="/works/hero/goodgirls-s.webp" srcset="/works/hero/goodgirls-s.webp 292w, /works/hero/goodgirls.webp 584w" sizes="(min-width:900px) 21vw, 40vw" alt="" width="292" height="450" decoding="async"></span>
+    <span class="lay l-show"><img src="/works/hero/showtime-s.webp" srcset="/works/hero/showtime-s.webp 292w, /works/hero/showtime.webp 584w" sizes="(min-width:900px) 21vw, 40vw" alt="" width="292" height="450" decoding="async"></span>
+    <span class="lay l-meet"><img src="/works/hero/meet-s.webp" srcset="/works/hero/meet-s.webp 292w, /works/hero/meet.webp 584w" sizes="(min-width:900px) 21vw, 40vw" alt="" width="292" height="450" decoding="async"></span>
+    <span class="lay l-proo"><img id="heroMain" fetchpriority="high" src="/works/hero/prooloog-s.webp" srcset="/works/hero/prooloog-s.webp 292w, /works/hero/prooloog.webp 584w" sizes="(min-width:900px) 21vw, 40vw" alt="" width="292" height="450" decoding="async"></span>
   </div>
 </header>
 
@@ -676,7 +673,7 @@ function translate(){
   document.title=say(titleRu);
   words=[];fillP.innerHTML=fillRu;split(fillP);
   var f='/works/hero/prooloog'+(lang==='en'?'-en':'');
-  if(heroMain.getAttribute('src')!==f+'-s.webp'){heroMain.srcset=f+'-s.webp 500w, '+f+'.webp 1000w';heroMain.src=f+'-s.webp'}
+  if(heroMain.getAttribute('src')!==f+'-s.webp'){heroMain.srcset=f+'-s.webp 292w, '+f+'.webp 584w';heroMain.src=f+'-s.webp'}
   [].forEach.call(document.querySelectorAll('[data-lang]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-lang')===lang?'true':'false')});
 }
 translate();root.classList.add('ready');
