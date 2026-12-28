@@ -31,6 +31,7 @@ const desk = require('./desk');
 const ipath = require('./path');
 const kit = require('./kit');
 const meet = require('./meetbot');
+const artumi = require('./artumi');
 
 let botName = '', botId = 0, botReadsAll = false;
 
@@ -669,6 +670,7 @@ async function onCommand(m, role, cmd, arg) {
   if (cmd === 'cancel') { await db.setState(uid, {}); return say(chat, 'Отменил.'); }
   // the intern is an editor at most: the path is hers, whatever her role
   if (cmd === 'path') return pathCmd(chat, uid, role, arg);
+  if (cmd === 'artumi' && owner) return say(chat, await artumi.command(arg, botName));
   // what belongs to a project is for everybody who runs it; what belongs to the whole dashboard is the owner's
   const LEAD = ['digest', 'onboard', 'club', 'announce', 'votes', 'answers', 'members', 'offer', 'map', 'invoice', 'desk'];
   const WHOLE = ['ask', 'end', 'memory', 'forget', 'connect', 'usage', 'google', 'notes', 'backup', 'restore', 'invite', 'remove', 'admin', 'trip'];
@@ -807,6 +809,11 @@ async function onMessage(m) {
   // «Открыть карту проекта» under a message in a work chat (src/map.js)
   const mp = cmd && cmd[1].toLowerCase() === 'start' ? /^mp_([A-Za-z0-9_-]{16})$/.exec((cmd[2] || '').trim()) : null;
   if (mp) return pmap.start(m, mp[1]);
+  // the guests of the ARTUMI cafe on New Year's Eve: the games open for anybody who has the link (src/artumi.js)
+  if (cmd && cmd[1].toLowerCase() === 'start' && (cmd[2] || '').trim() === artumi.START) {
+    const b = openBtn('Новогодняя ночь', artumi.PATH);
+    return say(m.chat.id, b ? 'Добро пожаловать в ARTUMI! Игры открываются кнопкой ниже.' : 'У сервера пока нет публичного адреса, игры открыть не могу.', b ? kb([b]) : undefined);
+  }
   // a kit handed to somebody outside the team: the page opens here, and what they write next goes to its project (src/kit.js)
   const kt = cmd && cmd[1].toLowerCase() === 'start' ? /^kit_([a-z0-9-]{1,60})$/.exec((cmd[2] || '').trim()) : null;
   if (kt) return kit.start(m, kt[1]);
