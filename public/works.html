@@ -11,6 +11,18 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@600&display=swap" rel="stylesheet">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+/* language: ?lang= in the address, then the last choice, then the language of Telegram or the browser */
+(function(){
+  var m=/[?&]lang=(ru|en)\b/.exec(location.search), l=m&&m[1];
+  try{l=l||localStorage.getItem('works-lang')}catch(e){}
+  if(l!=='ru'&&l!=='en'){
+    var t=window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initDataUnsafe&&Telegram.WebApp.initDataUnsafe.user;
+    l=/^(ru|be|uk|kk|ky)\b/i.test(t&&t.language_code||navigator.language||'ru')?'ru':'en';
+  }
+  document.documentElement.lang=l;
+})();
+</script>
 <style>
 /* The palette and the type of the owner's own site: navy ink on cream, lime and green as the loud notes.
    The phone screens inside use Prooloog's own palette, so the product looks like itself. */
@@ -44,20 +56,55 @@ img{display:block;max-width:100%}
 .bar>*{pointer-events:auto}
 .pill{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;font:700 13px/1 var(--display);text-transform:uppercase;letter-spacing:.02em;text-decoration:none;border:0;cursor:pointer}
 .pill.back{background:var(--cream);color:var(--navy);box-shadow:inset 0 0 0 1.5px var(--navy)}
-.pill.write{background:var(--lime);color:var(--blue);margin-left:auto}
+.pill.write{background:var(--lime);color:var(--blue)}
 .pill[hidden]{display:none}
 .pill,.big,.copy .link,.contact ul a{transition:transform .14s cubic-bezier(.23,1,.32,1)}
 .pill:active,.big:active,.copy .link:active,.contact ul a:active{transform:scale(.97)}
 .who{display:flex;align-items:center;gap:16px}
 .ava{flex:none;width:58px;height:58px;border-radius:22px;background:var(--navy) url(/works/img/portrait.jpg) 50% 40%/cover;box-shadow:0 0 0 1px rgba(0,31,63,.12)}
 
-/* 1. hero: the name, then the photo opens up as the page moves */
-.hero{padding-top:calc(110px + var(--top));padding-bottom:clamp(36px,6vw,72px)}
+.langs{display:flex;padding:0;border-radius:999px;background:var(--cream);box-shadow:inset 0 0 0 1.5px var(--navy)}
+.langs button{min-width:44px;height:44px;padding:0 5px;border:3px solid transparent;border-radius:999px;background:none padding-box;color:var(--navy);font:700 13px/1 var(--display);letter-spacing:.02em;cursor:pointer}
+.langs button[aria-pressed=true]{background-color:var(--navy);color:var(--cream)}
+.right{display:flex;gap:8px;margin-left:auto}
+@media (max-width:479px){.pill.back b{display:none}.pill.back{padding:0 16px}}
+.pill.back b{font-weight:inherit}
+html[lang=en]:not(.ready) body{visibility:hidden}
+
+/* 1. hero: the products float over shapes of the page's own colour, seen only by their shadows.
+   Layers: a blurred far wall, two blurred browser windows, two phones, and the nearest phone in front.
+   Every layer moves by its own --d with the scroll and the pointer, which is what makes the depth. */
+.hero{position:relative;overflow:hidden;overflow:clip;min-height:100vh;min-height:100svh;padding-top:calc(76px + var(--top));padding-bottom:0;display:flex;flex-direction:column}
+.hero .wrap{position:relative;z-index:2;width:100%}
+.float{position:relative;z-index:1;flex:1;min-height:calc(var(--u) * 1.24);--u:min(100vw,56svh)}
+.lay{position:absolute;left:var(--l);top:var(--t);width:calc(var(--w) * var(--u) / 100);aspect-ratio:var(--ar,1);margin:calc(var(--w) * var(--u) / -200 / var(--ar,1)) 0 0 calc(var(--w) * var(--u) / -200);transform:translate3d(calc(var(--mx,0) * var(--d) * 1px),calc((var(--my,0) + var(--sy,0)) * var(--d) * 1px),0);will-change:transform}
+.lay img{width:100%;height:100%;animation:settle 1s cubic-bezier(.23,1,.32,1) both;animation-delay:calc(var(--d) * 4ms)}
+@keyframes settle{from{opacity:0;transform:translateY(calc(var(--d) * 1.2px + 10px))}}
+.l-far{--w:230;--l:50%;--t:calc(var(--u) * .62);--d:5;--ar:1.6}
+.l-tucan{--w:100;--l:80%;--t:calc(var(--u) * .38);--d:10}
+.l-nest{--w:92;--l:22%;--t:calc(var(--u) * .95);--d:13}
+.l-show{--w:94;--l:18%;--t:calc(var(--u) * .46);--d:20}
+.l-meet{--w:96;--l:87%;--t:calc(var(--u) * .82);--d:25}
+.l-proo{--w:124;--l:50%;--t:calc(var(--u) * .74);--d:38}
+.l-tucan img{filter:blur(1.5px)}.l-nest img{filter:blur(2px)}
+@media (min-width:900px){
+  .hero{--mute:rgba(0,31,63,.82);display:block;min-height:max(100svh,680px)}
+  .hero .wrap{position:absolute;left:0;bottom:clamp(36px,7svh,80px);max-width:none;padding-left:max(var(--gut),min(10.2vw,calc(50vw - 620px + var(--gut))))}
+  .float{position:absolute;inset:0;min-height:0;--u:min(48vw,92svh)}
+  .l-far{--w:240;--l:58%;--t:48%}
+  .l-tucan{--w:92;--l:43%;--t:24%}
+  .l-nest{--w:88;--l:91%;--t:80%}
+  .l-tucan img{filter:blur(2.5px)}
+  .l-show{--w:84;--l:89%;--t:33%}
+  .l-meet{--w:78;--l:55%;--t:71%}
+  .l-proo{--w:112;--l:72%;--t:54%}
+}
 .hero .role{color:var(--mute);font:700 14px/1 var(--display);text-transform:uppercase;letter-spacing:.06em}
-.hero h1{font-size:clamp(58px,13.5vw,196px);margin:14px 0 22px;color:var(--navy)}
+.hero h1{font-size:clamp(50px,min(15.5vw,9svh),84px);margin:12px 0 14px;color:var(--navy)}
 .hero .say{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;max-width:560px}
 .hero .say b{font:400 clamp(20px,2.4vw,26px)/1.3 var(--mono)}
 .hero .say span{color:var(--mute);font-size:15px}
+@media (min-width:900px){.hero h1{font-size:min(8.6vw,17svh,150px);margin:18px 0 22px}.hero .say{max-width:400px}}
 
 /* 2. the running line, moved by the scroll itself */
 .run{overflow:hidden;padding:clamp(28px,5vw,60px) 0;white-space:nowrap}
@@ -174,7 +221,7 @@ img{display:block;max-width:100%}
 .win .chrome i{flex:none;width:9px;height:9px;border-radius:50%;background:#d9d9de}
 .win .chrome i:nth-child(1){background:#ff5f57}.win .chrome i:nth-child(2){background:#febc2e}.win .chrome i:nth-child(3){background:#28c840}
 .win .chrome span{flex:1;max-width:260px;margin:0 auto;height:18px;border-radius:6px;background:#fff;color:#7a7f8c;font:400 10.5px/18px var(--mono);text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.win .screen{position:relative;aspect-ratio:16/10;background:#111;overflow:hidden}
+.win .screen{position:relative;border-radius:0;aspect-ratio:16/10;background:#111;overflow:hidden}
 .win .screen video,.win .screen img{display:block;width:100%;height:100%;object-fit:cover}
 /* phone */
 .phones-t{width:100%}
@@ -236,6 +283,9 @@ img{display:block;max-width:100%}
 
 @media (prefers-reduced-motion:reduce){
   .run div{transform:none}
+  .lay{transform:none}
+  .lay img{animation:none}
+  .langs button{transition:none}
   .fill span{opacity:1}
   .view,.ch,.toast{transition:none}
   .win{transform:none;transition:none}
@@ -246,16 +296,29 @@ img{display:block;max-width:100%}
 </head>
 <body>
 <nav class="bar" aria-label="Навигация">
-  <button class="pill back" id="back" hidden>← К документу</button>
-  <a class="pill write" href="https://t.me/cherenkov_alex" data-out>Написать</a>
+  <button class="pill back" id="back" hidden aria-label="К документу">←<b>К документу</b></button>
+  <div class="right">
+    <div class="langs" role="group" aria-label="Язык"><button type="button" data-lang="ru" lang="ru" aria-label="Русский">RU</button><button type="button" data-lang="en" lang="en" aria-label="English">EN</button></div>
+    <a class="pill write" href="https://t.me/cherenkov_alex" data-out>Написать</a>
+  </div>
 </nav>
 
-<header class="hero wrap" id="top">
+<header class="hero" id="top">
+<div class="wrap">
   <div class="who"><span class="ava" role="img" aria-label="Александр Черенков"></span><p class="role">Продуктовый дизайнер</p></div>
   <h1 class="dsp">Александр<br>Черенков</h1>
   <div class="say">
     <b>Собираю продукты целиком в одиночку.</b>
     <span>Архитектура, интерфейсы, запуск. Код пишет AI — я держу структуру и решения.</span>
+  </div>
+</div>
+  <div class="float" id="float" role="img" aria-label="Мои приложения и сайты: Prooloog, ShowTime, Бизнес-встречи, TucanBRAS и Nesterov Ceramics">
+    <span class="lay l-far"><img src="/works/hero/far.webp" alt="" width="800" height="500" decoding="async"></span>
+    <span class="lay l-tucan"><img src="/works/hero/tucan-s.webp" srcset="/works/hero/tucan-s.webp 500w, /works/hero/tucan.webp 1000w" sizes="(min-width:900px) 48vw, 100vw" alt="" width="500" height="500" decoding="async"></span>
+    <span class="lay l-nest"><img src="/works/hero/nesterov-s.webp" srcset="/works/hero/nesterov-s.webp 500w, /works/hero/nesterov.webp 1000w" sizes="(min-width:900px) 48vw, 100vw" alt="" width="500" height="500" decoding="async"></span>
+    <span class="lay l-show"><img src="/works/hero/showtime-s.webp" srcset="/works/hero/showtime-s.webp 700w, /works/hero/showtime.webp 1400w" sizes="(min-width:900px) 48vw, 100vw" alt="" width="700" height="700" decoding="async"></span>
+    <span class="lay l-meet"><img src="/works/hero/meet-s.webp" srcset="/works/hero/meet-s.webp 700w, /works/hero/meet.webp 1400w" sizes="(min-width:900px) 48vw, 100vw" alt="" width="700" height="700" decoding="async"></span>
+    <span class="lay l-proo"><img id="heroMain" fetchpriority="high" src="/works/hero/prooloog-s.webp" srcset="/works/hero/prooloog-s.webp 750w, /works/hero/prooloog.webp 1500w" sizes="(min-width:900px) 48vw, 100vw" alt="" width="750" height="750" decoding="async"></span>
   </div>
 </header>
 
@@ -469,6 +532,105 @@ var tg=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData!
 if(tg){try{tg.ready();tg.expand();tg.setHeaderColor&&tg.setHeaderColor('#F6F7ED');tg.setBackgroundColor&&tg.setBackgroundColor('#F6F7ED')}catch(e){}}
 var inTg=!!(tg&&tg.initData);
 
+/* two languages: the texts of the markup are swapped in place, so the page has one structure */
+/* English copy. The Russian text in the markup is the original; the key is that text with its spaces squeezed.
+   A new line of text on the page needs a line here, otherwise it stays Russian in the English version. */
+var EN={
+'Александр Черенков — работы':'Alexander Cherenkov — work',
+'Продуктовый дизайнер. Prooloog — проект в Telegram от анкеты до оплаты, и другие продукты, собранные в одиночку.':'Product designer. Prooloog, a project run in Telegram from the first form to payment, and other products built single-handedly.',
+'Навигация':'Navigation','К документу':'To the document','Написать':'Write to me','Язык':'Language',
+'Александр Черенков':'Alexander Cherenkov','Продуктовый дизайнер':'Product designer','Александр':'Alexander','Черенков':'Cherenkov',
+'Собираю продукты целиком в одиночку.':'I build whole products on my own.',
+'Архитектура, интерфейсы, запуск. Код пишет AI — я держу структуру и решения.':'Architecture, interfaces, launch. AI writes the code, I own the structure and the decisions.',
+'Мои приложения и сайты: Prooloog, ShowTime, Бизнес-встречи, TucanBRAS и Nesterov Ceramics':'My apps and sites: Prooloog, ShowTime, Business Meetups, TucanBRAS and Nesterov Ceramics',
+'проект в Telegram':'a project in Telegram','анкета':'form','условия':'terms','оплата':'payment','созвон':'call',
+'Главный проект · Telegram mini app и бот':'Main project · Telegram mini app and bot','Пролог любого проекта':'The prologue to any project',
+'Всё, что происходит до и вокруг работы, — в том Telegram, где команда и так живёт.':'Everything that happens before and around the work, inside the Telegram your team already lives in.',
+'Анкета, после которой человек уже в проекте. Условия, с которыми соглашаются одной кнопкой. Счёт, созвон, напоминания, задачи — и Claude, который предлагает изменения, но ничего не меняет сам.':'A form that puts a person straight into the project. Terms accepted with one button. Invoices, calls, reminders, tasks, and Claude, which suggests changes but never makes them itself.',
+'Проекты разваливаются не на задачах, а на договорённостях. Кто согласился с условиями? Кто оплатил? Кто придёт на созвон? Где последняя версия плана?':'Projects don’t fall apart over tasks. They fall apart over agreements. Who accepted the terms? Who paid? Who is coming to the call? Where is the latest plan?',
+'Prooloog держит ответы на эти вопросы в одном месте — и с именами.':'Prooloog keeps the answers in one place, with names attached.',
+'Главы':'Chapters','Закрыть':'Close',
+'EcoChakra · анкета команды':'EcoChakra · team form','Как вы поможете проекту?':'How will you help the project?','Имя':'Name','Мария':'Maria',
+'Сцена':'Stage','Логистика':'Logistics','Фото':'Photo','Кухня':'Kitchen','Звук':'Sound','Приглашение':'Invitation',
+'QR для личной встречи: навёл камеру — и в анкете':'A QR for meeting in person: scan it and you’re in the form','Дальше':'Next',
+'Условия участия в фестивале':'Festival participation terms','☑ Проживание и питание — за счёт проекта':'☑ Food and lodging covered by the project','☑ Смена — 6 часов в день':'☑ A shift is 6 hours a day','☑ Ответ до 10 декабря':'☑ Reply by 10 December',
+'Ваш ответ':'Your answer','Согласен с условиями':'I accept the terms','Хочу уточнить':'I have a question','Мария согласилась · 14:02':'Maria accepted · 14:02',
+'Счёт · Буковы':'Invoice · Bukovy','Как удобнее оплатить?':'How would you like to pay?','К оплате':'To pay','103,2 USD':'103.2 USD','Звёзды Telegram':'Telegram Stars','в одно касание':'one tap','Перевод на карту':'Card transfer','реквизиты':'details','Коины':'Coins','баланс 6':'balance 6','Код K7QM2P: скидка 14%':'Code K7QM2P: 14% off','Вместо 120 USD':'Instead of 120 USD',
+'Созвон команды через 30 минут':'Team call in 30 minutes','Сегодня, 19:00 · Zoom':'Today, 19:00 · Zoom','Ваша личная ссылка — бот отметит, что вы пришли':'Your personal link: the bot will note that you came','Буду':'I’ll be there','Не смогу':'Can’t make it','Буду ✓':'I’ll be there ✓','Кто будет':'Who’s coming','Аня, Дима, Мария · 3 из 5':'Anya, Dima, Maria · 3 of 5','А':'A','Д':'D','М':'M','Разбор созвона готов: 4 решения, 2 задачи. Открыть?':'Call notes are ready: 4 decisions, 2 tasks. Open?',
+'Ждёт ревью · Claude':'Awaiting review · Claude','3 изменения в проекте':'3 changes to the project','Следующий шаг':'Next step','Собрать анкеты команды':'Collect the team forms','Разослать условия участия':'Send out the terms','Новая задача':'New task','Забронировать автобус на 14 человек':'Book a bus for 14 people','Верста':'Milestone','Монтаж сцены · 12 дек':'Stage build · 12 Dec','Монтаж сцены · 14 дек':'Stage build · 14 Dec','Отклонить':'Decline','Применить 3':'Apply 3',
+'1 из 5 · Онбординг':'1 of 5 · Onboarding','Анкета вместо таблицы':'A form, not a spreadsheet','У каждого проекта своя анкета в Telegram. Человек прошёл её — и уже привязан к проекту, а координатор видит, кто чем может помочь. Для живых встреч — приглашение с QR-кодом.':'Every project has its own form in Telegram. Fill it in and you belong to the project, while the coordinator sees who can help with what. For meeting in person there is an invitation with a QR code.',
+'2 из 5 · Договорённость':'2 of 5 · Agreement','Согласие с именем':'A yes with a name','Документ с условиями уходит боту файлом и приходит в чат команды кнопкой. Каждый отвечает «Согласен» или «Хочу уточнить» — ответ сразу у того, кто ведёт проект. Длинный документ открывается короткими экранами.':'The terms go to the bot as a file and reach the team chat as a button. Everyone answers “I accept” or “I have a question”, and whoever runs the project sees it at once. A long document opens as short screens.',
+'3 из 5 · Оплата':'3 of 5 · Payment','Счёт, который платят':'An invoice that gets paid','Счёт из того же документа: звёзды Telegram, перевод, реферальный код со скидкой и коины за друзей. Сумма сама встаёт в бюджет проекта плановым доходом.':'The invoice comes from the same document: Telegram Stars, bank transfer, a referral code with a discount and coins for bringing friends. The amount lands in the project budget as planned income.',
+'4 из 5 · Встречи':'4 of 5 · Meetings','Все на созвоне':'Everyone on the call','Бот напоминает о встрече, даёт каждому личную ссылку и видит, кто пришёл. После — расшифровка и разбор: решения и задачи ложатся во встречу и уходят в чат проекта.':'The bot reminds people about the call, gives each a personal link and sees who came. Then come the transcript and notes: decisions and tasks are saved with the meeting and sent to the project chat.',
+'5 из 5 · Дэшборд и Claude':'5 of 5 · Dashboard and Claude','AI предлагает — человек решает':'AI suggests, people decide','Задачи, вёрсты, бюджет, контакты и лента проекта в одном мини-приложении. Claude читает переписку и предлагает правки списком «было / станет»; в проект попадает только то, что владелец отметил.':'Tasks, milestones, budget, contacts and the project feed in one mini app. Claude reads the chat and suggests edits as a before-and-after list; only what the owner ticks gets into the project.',
+'Главное правило:':'The main rule:','бот только сохраняет ответ клиента.':'the bot only saves the client’s answer.','Проект меняется после ревью владельца — сервер это правило не обходит.':'The project changes after the owner’s review, and the server never bypasses that.',
+'Сервер':'Server','Node и Postgres на Render. Данные — на своём сервере, копия всех данных раз в неделю приходит владельцу в Telegram.':'Node and Postgres on Render. The data stays on its own server, and a full copy reaches the owner in Telegram once a week.',
+'Роли':'Roles','Владелец, координатор, редактор, зритель. Доступ к отдельным проектам — по ссылке-приглашению.':'Owner, coordinator, editor, viewer. Access to individual projects is by invitation link.',
+'Ответы в дэшборде, сессии в боте с памятью между ними, коннектор для чата Claude. Каждое предложение ждёт ревью.':'Answers in the dashboard, bot sessions that remember each other, a connector for the Claude chat. Every suggestion waits for review.',
+'Языки':'Languages','Сообщения участникам встреч — на их языке. Голосовые расшифровываются, из переписки собирается лента проекта.':'Meeting participants get messages in their own language. Voice notes are transcribed, and the chat turns into a project feed.',
+'Хочу такой для своей команды':'I want this for my team','Другие работы':'Other work','Ещё работы':'More work',
+'Экраны приложения встреч, листаются вбок':'Screens of the meetup app, swipe sideways','приложения встреч: карточка встречи с программой и спикерами':'Meetup app: an event with its programme and speakers','приложения встреч: QR-билет гостя':'Meetup app: a guest’s QR ticket','приложения встреч: каталог участников клуба':'Meetup app: the club members’ directory','приложения встреч: проверка билетов на входе':'Meetup app: checking tickets at the door',
+'Telegram mini app и бот · мероприятия':'Telegram mini app and bot · events','Бизнес-встречи':'Business meetups','Бот и приложение для вечеров бизнес-клуба':'A bot and an app for business club evenings',
+'Задача':'Task','Что сделал':'What I did','Результат':'Result',
+'Регистрация, оплата, рассадка, еда и вход на каждой встрече. Вести всё это вручную в переписке долго, и легко кого-то потерять.':'Sign-up, payment, seating, food and entry for every event. Running it all by hand in chats is slow, and it is easy to lose someone.',
+'Гость регистрируется в Telegram, сразу получает QR-билет с номером стола и заранее заказывает ужин. Организатор проверяет оплаты и рассылает сообщения из админки, на входе билет сканируют камерой телефона, а заказы уходят на кухню ресторана.':'A guest signs up in Telegram, gets a QR ticket with a table number right away and orders dinner in advance. The organiser checks payments and sends messages from the admin panel, tickets are scanned at the door with a phone camera, and orders go to the restaurant kitchen.',
+'Рабочий бот с сервером и базой: от регистрации до входа гость не выходит из Telegram.':'A working bot with a server and a database: from sign-up to the door, the guest never leaves Telegram.',
+'QR-билет':'QR ticket','предзаказ еды':'food pre-order','напоминания за сутки и за':'reminders a day and','часа':'hours before','Открыть демо':'Open the demo',
+'Запись: главная страница Nesterov Ceramics пролистывается сверху вниз':'Recording: the Nesterov Ceramics home page scrolling from top to bottom','Магазин керамики ручной работы':'A store for handmade ceramics',
+'Продавать керамику из Грузии по всему миру и не отпугивать покупателей чужими ценами.':'Sell ceramics from Georgia worldwide without putting buyers off with prices in a foreign currency.',
+'Витрина по коллекциям, вокруг самих предметов. Цены показываются в валюте покупателя на шести рынках — EUR, GEL, GBP, AUD, NZD, JPY, — а оплата идёт в одной валюте.':'A storefront arranged by collection, built around the pieces themselves. Prices appear in the buyer’s currency across six markets (EUR, GEL, GBP, AUD, NZD, JPY), while payment runs in one.',
+'Магазин работает и отправляет заказы за границу.':'The store is live and ships orders abroad.','валют на витрине':'display currencies','валюта оплаты':'payment currency','Открыть магазин':'Open the store',
+'Лендинг TucanBRAS: «Learn Portuguese — and fly to Brazil» и статуя Христа':'TucanBRAS landing page: “Learn Portuguese — and fly to Brazil” and the statue of Christ','Лендинг · онлайн-школа':'Landing page · online school','Школа португальского с бразильским акцентом':'A Portuguese school with a Brazilian accent',
+'Превратить прайс в причину начать. Три разные аудитории: переезжают в Бразилию, влюблены в неё, сдают CELPE-BRAS.':'Turn a price list into a reason to start. Three different audiences: people moving to Brazil, people in love with it, people taking CELPE-BRAS.',
+'Страница как путь, а не каталог. Преподаватели — люди, а не дипломы. Ученик выбирает преподавателя и тариф прямо на странице, платит картой или криптой и продолжает в кабинете в Telegram. Три языка, тексты школа правит сама.':'The page is a journey, not a catalogue. Teachers are people, not diplomas. A student picks a teacher and a plan right on the page, pays by card or crypto and carries on in a Telegram account. Three languages, and the school edits the copy itself.',
+'Работает и набирает учеников.':'Live and enrolling students.','языка':'languages','аудитории':'audiences','карта и крипта':'card and crypto','Открыть сайт':'Open the site',
+'Экраны ShowTime, листаются вбок':'ShowTime screens, swipe sideways','ShowTime: выезд на площадку, время отправления и прибытия':'ShowTime: a trip to the venue with departure and arrival times','ShowTime: календарь выездов на месяц':'ShowTime: a month of trips in a calendar','ShowTime: обзор труппы в гостевом доступе':'ShowTime: the troupe overview in guest access',
+'Telegram mini app · инструмент':'Telegram mini app · tool','Мини-приложение для гастролирующих шоу':'A mini app for touring shows',
+'Гастрольные команды живут на скриншотах в чатах: расписания, дороги, отели, расселение. Никто не знает, какая версия последняя.':'Touring teams live on screenshots in chats: schedules, routes, hotels, rooms. Nobody knows which version is the latest.',
+'Модель данных и интерфейс: настоящее время вместо текста, люди по именам вместо «человек 5», коллективы отделены друг от друга. Каждая правка подписана автором и откатывается в одно касание. Три языка.':'The data model and the interface: real times instead of text, people by name instead of “about 5 people”, troupes kept separate from each other. Every edit is signed by its author and undone in one tap. Three languages.',
+'Команда пользуется каждый день — и я тоже: работаю в этом шоу с реквизитом и в подтанцовке, поэтому знаю, где на самом деле ломается координация.':'The team uses it every day, and so do I: I work on this show with the props and as a backing dancer, so I know where coordination really breaks.',
+'касание до отката правки':'tap to undo an edit','Открыть в Telegram':'Open in Telegram',
+'Как я работаю':'How I work','Архитектура':'Architecture','Разбираю хаос: что за чем идёт и почему.':'I sort out the chaos: what follows what, and why.','Интерфейс':'Interface','Экраны, по которым человек проходит без инструкции.':'Screens people get through without a manual.','Запуск':'Launch','Сборка, домен, аналитика, передача вашей команде.':'Build, domain, analytics, handover to your team.',
+'«Я не пишу код руками. Я проектирую систему и собираю её с AI-инструментами — поэтому один человек делает то, на что раньше нужна была команда».':'“I don’t write code by hand. I design the system and build it with AI tools, so one person does what used to take a team.”',
+'Контакты':'Contacts','Есть что собрать? Напишите — обсудим.':'Got something to build? Write to me and we’ll talk it through.','Работаю удалённо':'I work remotely'
+};
+var root=document.documentElement, lang=root.lang==='en'?'en':'ru', fillP=document.getElementById('fill'), fillRu=fillP.innerHTML, words=[];
+function norm(t){return t.replace(/\s+/g,' ').trim()}
+function say(ru){var k=norm(ru);return lang==='en'&&EN[k]?ru.replace(ru.trim(),function(){return EN[k]}):ru}
+var texts=[], attrs=[];
+(function collect(node){
+  [].forEach.call(node.childNodes,function(n){
+    if(n.nodeType===3){if(/[а-яё]/i.test(n.nodeValue)||EN[norm(n.nodeValue)])texts.push([n,n.nodeValue])}
+    else if(n.nodeType===1&&n!==fillP&&n.tagName!=='SCRIPT'&&!n.hasAttribute('data-lang')){
+      ['aria-label','alt'].forEach(function(a){var v=n.getAttribute(a);if(v&&/[а-яё]/i.test(v))attrs.push([n,a,v])});
+      collect(n);
+    }
+  });
+})(document.body);
+var desc=document.querySelector('meta[name=description]');attrs.push([desc,'content',desc.content]);
+var titleRu=document.title, heroMain=document.getElementById('heroMain');
+/* the sentence that fills with light: one span per word */
+function split(node){
+  [].slice.call(node.childNodes).forEach(function(n){
+    if(n.nodeType===3){
+      var frag=document.createDocumentFragment();
+      say(n.nodeValue).split(/(\s+)/).forEach(function(w){if(!w)return;if(/^\s+$/.test(w)){frag.appendChild(document.createTextNode(w));return}var s=document.createElement('span');s.textContent=w;words.push(s);frag.appendChild(s)});
+      n.parentNode.replaceChild(frag,n);
+    }else split(n);
+  });
+}
+function translate(){
+  root.lang=lang;
+  texts.forEach(function(t){t[0].nodeValue=say(t[1])});
+  attrs.forEach(function(t){t[0].setAttribute(t[1],say(t[2]))});
+  document.title=say(titleRu);
+  words=[];fillP.innerHTML=fillRu;split(fillP);
+  var f='/works/hero/prooloog'+(lang==='en'?'-en':'');
+  if(heroMain.getAttribute('src')!==f+'-s.webp'){heroMain.srcset=f+'-s.webp 750w, '+f+'.webp 1500w';heroMain.src=f+'-s.webp'}
+  [].forEach.call(document.querySelectorAll('[data-lang]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-lang')===lang?'true':'false')});
+}
+translate();root.classList.add('ready');
+
 /* back to the document this page was opened from */
 var fromDoc=/[?&]from=doc\b/.test(location.search), back=document.getElementById('back');
 function goBack(){if(history.length>1)history.back();else location.href='/'}
@@ -487,18 +649,6 @@ var vh=window.innerHeight;
 function clamp(v){return v<0?0:v>1?1:v}
 /* how far an element has travelled: 0 when its top meets `a` of the screen, 1 when its bottom meets `b` */
 function travel(el,a,b){var r=el.getBoundingClientRect();return clamp((vh*a-r.top)/((vh*a-r.top)+(r.bottom-vh*b)||1))}
-
-/* the sentence: one span per word */
-var fillP=document.getElementById('fill'), words=[];
-(function split(node){
-  [].slice.call(node.childNodes).forEach(function(n){
-    if(n.nodeType===3){
-      var frag=document.createDocumentFragment();
-      n.textContent.split(/(\s+)/).forEach(function(w){if(!w)return;if(/^\s+$/.test(w)){frag.appendChild(document.createTextNode(w));return}var s=document.createElement('span');s.textContent=w;words.push(s);frag.appendChild(s)});
-      n.parentNode.replaceChild(frag,n);
-    }else split(n);
-  });
-})(fillP);
 
 /* the story: dots, chapters and phone screens */
 var story=document.getElementById('story'), dotsBox=document.getElementById('dots');
@@ -547,9 +697,11 @@ if('IntersectionObserver' in window){
   })},{rootMargin:'-30% 0px -30% 0px'});
   [].forEach.call(document.querySelectorAll('.work'),function(w){io.observe(w)});
 }
+var float=document.getElementById('float');
 function frame(){
   var y=window.scrollY;
   if(!still){
+    if(y<vh*1.3)float.style.setProperty('--sy',(-y/vh*3).toFixed(3));
     run.style.setProperty('--x',(-y*.45%(run.scrollWidth/2||1)).toFixed(1)+'px');
     var f=travel(fillBox,.85,.45)*words.length;
     for(var i=0;i<words.length;i++)words[i].style.setProperty('--w',clamp(f-i).toFixed(2));
@@ -560,6 +712,24 @@ function frame(){
 }
 var ticking=false;
 function onScroll(){if(!ticking){ticking=true;requestAnimationFrame(function(){ticking=false;frame()})}}
+/* a mouse shifts the hero layers a little; a finger only scrolls */
+if(!still&&matchMedia('(hover:hover) and (pointer:fine)').matches){
+  var hero=document.getElementById('top'), mx=0,my=0,tx=0,ty=0,run2=false;
+  function ease(){mx+=(tx-mx)*.08;my+=(ty-my)*.08;float.style.setProperty('--mx',mx.toFixed(3));float.style.setProperty('--my',my.toFixed(3));
+    if(Math.abs(tx-mx)+Math.abs(ty-my)>.002)requestAnimationFrame(ease);else run2=false}
+  function aim(x,y){tx=x;ty=y;if(!run2){run2=true;requestAnimationFrame(ease)}}
+  hero.addEventListener('pointermove',function(e){aim(.5-e.clientX/window.innerWidth,.5-e.clientY/vh)});
+  hero.addEventListener('pointerleave',function(){aim(0,0)});
+}
+[].forEach.call(document.querySelectorAll('[data-lang]'),function(b){b.addEventListener('click',function(){
+  var l=b.getAttribute('data-lang');if(l===lang)return;
+  /* the texts differ in length: keep the block being read where it was */
+  var mark=document.elementFromPoint(window.innerWidth/2,vh/2);mark=mark&&mark.closest('article,section,header,footer,.story,.made');
+  var at=mark&&mark.getBoundingClientRect().top;
+  lang=l;try{localStorage.setItem('works-lang',l)}catch(e){}
+  translate();dots.forEach(function(d,i){d.setAttribute('aria-label',chs[i].querySelector('h3').textContent)});
+  size();if(mark)window.scrollBy({top:mark.getBoundingClientRect().top-at,behavior:'instant'});frame();
+})});
 window.addEventListener('scroll',onScroll,{passive:true});
 window.addEventListener('resize',function(){vh=window.innerHeight;size();frame()});
 if(tg&&tg.onEvent)tg.onEvent('viewportChanged',function(){vh=window.innerHeight;size();frame()});
