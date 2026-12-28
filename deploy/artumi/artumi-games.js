@@ -1,0 +1,1332 @@
+/*
+ * ARTUMI · Новогодняя ночь 2027 · игры для Telegram-бота
+ * ======================================================
+ * Один файл, без npm-зависимостей. Нужен Node.js 18+.
+ * Это Telegram Mini App: игры открываются по кнопке внутри вашего бота.
+ * Код бота (на любом языке) почти не меняется: нужна одна кнопка.
+ *
+ * ЗАПУСК
+ *   1. Положите файл на сервер с HTTPS и постоянным диском.
+ *   2. Запустите:
+ *        BOT_TOKEN=токен_бота HOST_IDS=111111,222222 PORT=3000 node artumi-games.js
+ *      BOT_TOKEN  токен того бота, в котором стоит кнопка. Он нужен только для
+ *                 проверки подписи Telegram. Файл сам ничего не отправляет и
+ *                 не читает обновления, поэтому работе бота не мешает.
+ *      HOST_IDS   Telegram ID двух ведущих через запятую. Только им виден пульт.
+ *                 Свой ID ведущий увидит на экране ожидания, если откроет игры
+ *                 до начала мероприятия.
+ *      DATA_FILE  где хранить состояние, по умолчанию ./artumi-games-data.json.
+ *                 Если диск очищается при перезапуске, пропадут карточки и голоса.
+ *      Запускайте ОДИН процесс (без cluster и нескольких реплик).
+ *   3. Направьте на порт HTTPS-адрес, например https://ваш-домен/ny2027
+ *      (подойдёт любой путь, страница обращается к своему же адресу).
+ *   4. Добавьте в бота ответ на /start ny2027 с кнопкой web_app.
+ *      QR-код на столах: https://t.me/ИМЯ_БОТА?start=ny2027
+ *
+ *      Bot API, для любого языка, метод sendMessage:
+ *        { "chat_id": ..., "text": "Добро пожаловать в ARTUMI!",
+ *          "reply_markup": { "inline_keyboard": [[
+ *            { "text": "Новогодняя ночь", "web_app": { "url": "https://ваш-домен/ny2027" } } ]] } }
+ *
+ *      aiogram 3 (этот обработчик должен стоять ВЫШЕ обычного /start):
+ *        @router.message(CommandStart(deep_link=True, magic=F.args == "ny2027"))
+ *        async def ny(m: Message):
+ *            await m.answer("Добро пожаловать в ARTUMI!", reply_markup=InlineKeyboardMarkup(
+ *                inline_keyboard=[[InlineKeyboardButton(text="Новогодняя ночь",
+ *                    web_app=WebAppInfo(url="https://ваш-домен/ny2027"))]]))
+ *
+ *      Важно: нужна именно inline-кнопка или кнопка меню бота. Кнопка web_app в обычной
+ *      (reply) клавиатуре не передаёт подпись пользователя, и вход не сработает.
+ *
+ * ЕСЛИ БОТ УЖЕ НА NODE.JS, отдельный процесс не нужен:
+ *        const { createHandler } = require('./artumi-games.js');
+ *        app.use('/ny2027', createHandler({ token, hostIds: ['111111', '222222'] }));
+ *      Подключайте до express.json(), файл читает тело запроса сам.
+ *
+ * ПРОВЕРКА НА КОМПЬЮТЕРЕ, без Telegram:
+ *        DEV=1 node artumi-games.js
+ *        гость    http://localhost:3000/?as=Нина
+ *        ведущий  http://localhost:3000/?as=Саша&host=1
+ *      DEV=1 отключает проверку входа. На рабочем сервере не включайте.
+ *
+ * ВЕЧЕР
+ *   Ведущий открывает «Пульт» и нажимает «Открыть мероприятие».
+ *   После репетиции: закрыть мероприятие и нажать «Удалить все данные».
+ *   То же самое после праздника, чтобы не хранить имена и заявки гостей.
+ *
+ * Тексты, вопросы и задания лежат сразу ниже, в CONTENT. id не меняйте после старта.
+ */
+'use strict';
+
+const CONTENT = {
+  "schema_version": "1.0",
+  "event_id": "artumi_nye_2027",
+  "locale": "ru",
+  "timezone": "Asia/Tbilisi",
+  "feature_priorities": {
+    "bingo": "P0",
+    "missions": "P0",
+    "polls": "P0",
+    "host_control": "P0",
+    "quiz": "P1",
+    "music_requests": "P1",
+    "host_decks": "P1",
+    "wishes": "P2",
+    "compass": "P2"
+  },
+  "texts": {
+    "welcome": "Добро пожаловать в ARTUMI! Сегодня знакомимся, играем и создаём приятные воспоминания вместе. Выбирай активность по настроению — участие добровольное.",
+    "menu": "Что хочешь попробовать?",
+    "guest_buttons": {
+      "bingo": "Социальное бинго",
+      "mission": "Моя тайная миссия",
+      "poll": "Голосование вечера",
+      "quiz": "Новогодний квиз",
+      "music": "Заказать песню",
+      "wish": "Тайное пожелание",
+      "compass": "Новогодний компас",
+      "back": "Назад в меню"
+    },
+    "host_buttons": {
+      "open_event": "Открыть мероприятие",
+      "close_event": "Закрыть мероприятие",
+      "start_poll": "Начать голосование",
+      "start_quiz": "Начать викторину",
+      "current_round": "Текущий вопрос",
+      "close_round": "Закрыть и показать результат",
+      "next_question": "Следующий вопрос",
+      "music_queue": "Музыкальные заявки",
+      "host_decks": "Карточки ведущего",
+      "wish_review": "Пожелания на модерацию"
+    },
+    "bingo_intro": "Найди человека, которому подходит утверждение, и отметь клетку. Три клетки по горизонтали, вертикали или диагонали — БИНГО! По возможности найди разных собеседников. Не обязательно заполнить всё поле.",
+    "bingo_progress": "Совпадений: {marked_count} из 9.",
+    "bingo_win": "БИНГО! Линия собрана 🎉 Сегодня стало на несколько знакомств больше.",
+    "bingo_host_notice": "Гость собрал линию бинго: {display_name}.",
+    "mission_intro": "Твоя секретная миссия:",
+    "mission_done": "Миссия выполнена! Спасибо, что сделал этот вечер чуть теплее.",
+    "mission_buttons": {
+      "get": "Получить миссию",
+      "done": "Выполнено ✓",
+      "replace": "Другая миссия",
+      "skip": "Пропустить",
+      "next": "Получить новую миссию"
+    },
+    "poll_open": "Выбери один вариант. До окончания голосования можешь изменить свой ответ.",
+    "vote_saved": "Твой ответ принят: {option_text}. Результаты объявим вместе.",
+    "round_closed": "Раунд завершён. Ответы больше не принимаются.",
+    "no_round": "Сейчас нет активного вопроса. Следи за объявлениями ведущих.",
+    "poll_results": "Голосование завершено. Всего ответили: {total}. Результаты:\n{results}",
+    "poll_tie": "Несколько вариантов набрали одинаковое количество голосов.",
+    "poll_empty": "В этом раунде пока никто не проголосовал.",
+    "quiz_answer": "Правильный ответ: {correct_text}.\n{explanation}",
+    "music_prompt": "Какую песню ты точно хотел бы услышать сегодня? Напиши исполнителя и название композиции одним сообщением. Передадим пожелание ведущим.",
+    "music_received": "Спасибо! Твоя заявка передана ведущим. Музыку будем выбирать по настроению всей компании.",
+    "wish_prompt": "Напиши небольшое доброе пожелание человеку, с которым, возможно, ещё незнаком. Или выбери одну из готовых карточек. Не указывай личные данные.",
+    "wish_received": "Спасибо! Пожелание принято и будет доступно после проверки ведущими.",
+    "wish_draw": "Твоё пожелание на 2027 год: {wish_text}",
+    "wish_pending": "Пожелания ещё не открыты. Возвращайся после встречи Нового года.",
+    "compass_intro": "Выбери вопрос, который откликается. Можно ответить про себя или поделиться с человеком рядом. Бот не просит записывать личные ответы.",
+    "host_card_prefix": "Карточка ведущего — {category}:",
+    "host_next_card": "Следующая карточка",
+    "event_closed": "Спасибо, что были с нами! Активности новогодней ночи завершены.",
+    "not_available": "Эта активность пока недоступна.",
+    "cancel": "Отмена",
+    "stale_button": "Эта кнопка больше не актуальна. Открой меню мероприятия.",
+    "error": "Не удалось выполнить действие. Попробуй ещё раз или обратись к ведущему."
+  },
+  "bingo": {
+    "size": 3,
+    "recommended_bingo_ids": [
+      "B09",
+      "B11",
+      "B01",
+      "B10",
+      "B04",
+      "B13",
+      "B06",
+      "B08",
+      "B02"
+    ],
+    "cells": [
+      { "id": "B01", "text": "Любит готовить" },
+      { "id": "B02", "text": "Любит танцевать" },
+      { "id": "B03", "text": "Умеет играть на музыкальном инструменте" },
+      { "id": "B04", "text": "Любит настольные игры" },
+      { "id": "B05", "text": "Читает книги перед сном" },
+      { "id": "B06", "text": "Занимается каким-нибудь творчеством" },
+      { "id": "B07", "text": "Любит петь" },
+      { "id": "B08", "text": "Может порекомендовать хороший фильм" },
+      { "id": "B09", "text": "Любит море зимой" },
+      { "id": "B10", "text": "Знает несколько языков" },
+      { "id": "B11", "text": "Освоил новый навык" },
+      { "id": "B12", "text": "Попробовал новое блюдо" },
+      { "id": "B13", "text": "Побывал в новом для себя городе" },
+      { "id": "B14", "text": "Нашёл новое увлечение" },
+      { "id": "B15", "text": "Познакомился с интересным человеком" },
+      { "id": "B16", "text": "Открыл любимое место в Батуми" },
+      { "id": "B17", "text": "Сделал что-то впервые" },
+      { "id": "B18", "text": "Был на концерте или фестивале" },
+      { "id": "B19", "text": "Исполнил небольшую мечту" },
+      { "id": "B20", "text": "Занимался спортом" },
+      { "id": "B21", "text": "Любит чай больше кофе" },
+      { "id": "B22", "text": "Любит спонтанные путешествия" },
+      { "id": "B23", "text": "Любит собак" },
+      { "id": "B24", "text": "Любит кошек" },
+      { "id": "B25", "text": "Любит горы больше моря" },
+      { "id": "B26", "text": "Умеет готовить любимое блюдо из детства" },
+      { "id": "B27", "text": "Часто слушает музыку из нулевых" },
+      { "id": "B28", "text": "Родился в том же месяце, что и ты" },
+      { "id": "B29", "text": "Может посоветовать интересное место в Грузии" },
+      { "id": "B30", "text": "Уже знает, чего хочет от нового года" }
+    ]
+  },
+  "missions": [
+    { "id": "M01", "text": "Узнай, какое место в Батуми особенно нравится новому знакомому." },
+    { "id": "M02", "text": "Получи рекомендацию хорошего фильма." },
+    { "id": "M03", "text": "Найди человека, с которым у тебя есть общее увлечение." },
+    { "id": "M04", "text": "Узнай, какое блюдо напоминает кому-то детство." },
+    { "id": "M05", "text": "Найди человека, который в этом году попробовал что-то впервые." },
+    { "id": "M06", "text": "Попроси кого-нибудь посоветовать песню для танцпола." },
+    { "id": "M07", "text": "Узнай, куда кто-нибудь мечтает отправиться в путешествие." },
+    { "id": "M08", "text": "Найди человека, который любит тот же музыкальный жанр, что и ты." },
+    { "id": "M09", "text": "Узнай, какой Новый год особенно запомнился твоему собеседнику." },
+    { "id": "M10", "text": "Найди человека, с которым у тебя совпадают кулинарные предпочтения." },
+    { "id": "M11", "text": "Получи рекомендацию интересной книги." },
+    { "id": "M12", "text": "Узнай, чему кто-нибудь хотел бы научиться в новом году." },
+    { "id": "M13", "text": "Найди человека, который умеет делать что-то необычное." },
+    { "id": "M14", "text": "Узнай, какой запах ассоциируется у кого-нибудь с Новым годом." },
+    { "id": "M15", "text": "Поделись с новым знакомым одним приятным воспоминанием года." },
+    { "id": "M16", "text": "Пожелай человеку рядом чего-нибудь хорошего на 2027 год." },
+    { "id": "M17", "text": "Узнай, какое простое удовольствие делает кого-нибудь счастливым." },
+    { "id": "M18", "text": "Найди человека, с которым у тебя совпадает любимое время года." },
+    { "id": "M19", "text": "Узнай, какой концерт кто-нибудь хотел бы посетить." },
+    { "id": "M20", "text": "Найди человека, который тоже сегодня пришёл за новыми знакомствами." }
+  ],
+  "polls": [
+    {
+      "id": "P01",
+      "question": "С чего лучше начать 1 января?",
+      "options": [
+        { "id": "A", "text": "Выспаться" },
+        { "id": "B", "text": "Прогуляться у моря" },
+        { "id": "C", "text": "Вкусно позавтракать" },
+        { "id": "D", "text": "Продолжить праздник" }
+      ]
+    },
+    {
+      "id": "P02",
+      "question": "Что чаще всего обещают себе в новом году?",
+      "options": [
+        { "id": "A", "text": "Заняться спортом" },
+        { "id": "B", "text": "Больше путешествовать" },
+        { "id": "C", "text": "Меньше работать" },
+        { "id": "D", "text": "Больше зарабатывать" }
+      ]
+    },
+    {
+      "id": "P03",
+      "question": "Что важнее в путешествии?",
+      "options": [
+        { "id": "A", "text": "Люди" },
+        { "id": "B", "text": "Еда" },
+        { "id": "C", "text": "Природа" },
+        { "id": "D", "text": "Архитектура" }
+      ]
+    },
+    {
+      "id": "P04",
+      "question": "Какой Новый год уютнее?",
+      "options": [
+        { "id": "A", "text": "Дома" },
+        { "id": "B", "text": "В ресторане" },
+        { "id": "C", "text": "В путешествии" },
+        { "id": "D", "text": "На большой вечеринке" }
+      ]
+    },
+    {
+      "id": "P05",
+      "question": "Что быстрее поднимает настроение?",
+      "options": [
+        { "id": "A", "text": "Музыка" },
+        { "id": "B", "text": "Вкусная еда" },
+        { "id": "C", "text": "Прогулка" },
+        { "id": "D", "text": "Хорошая компания" }
+      ]
+    },
+    {
+      "id": "P06",
+      "question": "Чего хочется больше в 2027 году?",
+      "options": [
+        { "id": "A", "text": "Приключений" },
+        { "id": "B", "text": "Спокойствия" },
+        { "id": "C", "text": "Творчества" },
+        { "id": "D", "text": "Любви" }
+      ]
+    },
+    {
+      "id": "P07",
+      "question": "Что сложнее всего сделать 1 января?",
+      "options": [
+        { "id": "A", "text": "Встать с кровати" },
+        { "id": "B", "text": "Убрать стол" },
+        { "id": "C", "text": "Вспомнить обещания" },
+        { "id": "D", "text": "Перестать есть салаты" }
+      ]
+    },
+    {
+      "id": "P08",
+      "question": "Какую музыку включаем после полуночи?",
+      "options": [
+        { "id": "A", "text": "80-е" },
+        { "id": "B", "text": "90-е" },
+        { "id": "C", "text": "2000-е" },
+        { "id": "D", "text": "Современное диско" }
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "Q01",
+      "question": "Что традиционно съедают испанцы под бой часов в новогоднюю ночь?",
+      "options": [
+        { "id": "A", "text": "12 оливок" },
+        { "id": "B", "text": "12 виноградин" },
+        { "id": "C", "text": "12 мандаринов" }
+      ],
+      "correct_id": "B",
+      "explanation": "В Испании принято съедать по одной виноградине на каждый из двенадцати ударов часов.",
+      "source": "https://www.spain.info/en/game/tradition-fun-facts-spain-quiz/"
+    },
+    {
+      "id": "Q02",
+      "question": "Сколько раз традиционно звучит колокол в буддийских храмах Японии в канун Нового года?",
+      "options": [
+        { "id": "A", "text": "12" },
+        { "id": "B", "text": "48" },
+        { "id": "C", "text": "108" }
+      ],
+      "correct_id": "C",
+      "explanation": "108 ударов — часть буддийской новогодней традиции очищения Joya no Kane.",
+      "source": "https://www.japan.travel/pt/br/press-release/ano-novo-no-japao-celebracao-mais-importante-do-calendario-do-arquipelago-busca-renovacao-e-purificacao/"
+    },
+    {
+      "id": "Q03",
+      "question": "Как в Грузии называется традиционное новогоднее деревце с завитой древесной стружкой?",
+      "options": [
+        { "id": "A", "text": "Чичилаки" },
+        { "id": "B", "text": "Чурчхела" },
+        { "id": "C", "text": "Чонгури" }
+      ],
+      "correct_id": "A",
+      "explanation": "Чичилаки традиционно делают из ветви орешника.",
+      "source": "https://georgia.travel/georgian-traditions-and-rituals/two-new-years-eves-and-more"
+    },
+    {
+      "id": "Q04",
+      "question": "Что в Италии традиционно едят на Новый год как символ достатка?",
+      "options": [
+        { "id": "A", "text": "Чечевицу" },
+        { "id": "B", "text": "Мороженое" },
+        { "id": "C", "text": "Картофель" }
+      ],
+      "correct_id": "A",
+      "explanation": "Чечевица ассоциируется с монетами и благополучием.",
+      "source": "https://www.italia.it/en/italy/things-to-do/new-year-traditions-in-italy"
+    },
+    {
+      "id": "Q05",
+      "question": "Что некоторые датчане традиционно делают в момент наступления Нового года?",
+      "options": [
+        { "id": "A", "text": "Прыгают со стула" },
+        { "id": "B", "text": "Надевают две шапки" },
+        { "id": "C", "text": "Прячут часы" }
+      ],
+      "correct_id": "A",
+      "explanation": "Это символический прыжок в новый год. Мы только угадываем традицию и не предлагаем повторять её в зале.",
+      "source": "https://www.visitdenmark.com/denmark/inspiration/seasons/new-years-eve"
+    },
+    {
+      "id": "Q06",
+      "question": "Когда впервые опустили новогодний шар на Таймс-сквер?",
+      "options": [
+        { "id": "A", "text": "1907" },
+        { "id": "B", "text": "1950" },
+        { "id": "C", "text": "1985" }
+      ],
+      "correct_id": "A",
+      "explanation": "Традиция опускания новогоднего шара в Нью-Йорке началась в 1907 году.",
+      "source": "https://www.timessquarenyc.org/nye/nye-history-times-square-ball"
+    },
+    {
+      "id": "Q07",
+      "question": "Как называется грузинский праздник 2 января, связанный с судьбой наступающего года?",
+      "options": [
+        { "id": "A", "text": "Тбилисоба" },
+        { "id": "B", "text": "Бедоба" },
+        { "id": "C", "text": "Ртвели" }
+      ],
+      "correct_id": "B",
+      "explanation": "Существует поверье, что то, как проходит этот день, связано с будущим годом.",
+      "source": "https://georgia.travel/georgian-traditions-and-rituals/new-years-supra"
+    },
+    {
+      "id": "Q08",
+      "question": "Кто такой меквле в грузинской новогодней традиции?",
+      "options": [
+        { "id": "A", "text": "Первый гость дома" },
+        { "id": "B", "text": "Повар" },
+        { "id": "C", "text": "Музыкант" }
+      ],
+      "correct_id": "A",
+      "explanation": "Первый посетитель нового года символически приносит дому благополучие.",
+      "source": "https://georgia.travel/georgian-traditions-and-rituals/two-new-years-eves-and-more"
+    },
+    {
+      "id": "Q09",
+      "question": "Из чего традиционно готовят грузинские гозинаки?",
+      "options": [
+        { "id": "A", "text": "Мука и сыр" },
+        { "id": "B", "text": "Орехи и мёд" },
+        { "id": "C", "text": "Виноград и рис" }
+      ],
+      "correct_id": "B",
+      "explanation": "Это традиционное новогоднее лакомство из орехов и мёда.",
+      "source": "https://georgia.travel/georgian-traditions-and-rituals/new-years-supra"
+    },
+    {
+      "id": "Q10",
+      "question": "В каком году вышла песня ABBA Happy New Year?",
+      "options": [
+        { "id": "A", "text": "1970" },
+        { "id": "B", "text": "1980" },
+        { "id": "C", "text": "1990" }
+      ],
+      "correct_id": "B",
+      "explanation": "Песня вошла в альбом Super Trouper 1980 года.",
+      "source": "https://abbasite.com/articles/in-focus-happy-new-year/"
+    },
+    {
+      "id": "Q11",
+      "question": "Кто сыграл одну из главных ролей в фильме «Карнавальная ночь»?",
+      "options": [
+        { "id": "A", "text": "Людмила Гурченко" },
+        { "id": "B", "text": "Алиса Фрейндлих" },
+        { "id": "C", "text": "Рената Литвинова" }
+      ],
+      "correct_id": "A",
+      "explanation": "Людмила Гурченко — одна из звёзд музыкальной комедии 1956 года.",
+      "source": "https://www.mosfilm.ru/cinema/films/karnavalnaya-noch/"
+    },
+    {
+      "id": "Q12",
+      "question": "Какой из этих фильмов был создан раньше?",
+      "options": [
+        { "id": "A", "text": "Карнавальная ночь" },
+        { "id": "B", "text": "Ирония судьбы" }
+      ],
+      "correct_id": "A",
+      "explanation": "«Карнавальная ночь» — 1956 год, «Ирония судьбы» была создана в 1975-м и впервые показана в 1976-м.",
+      "source": [
+        "https://www.mosfilm.ru/cinema/films/karnavalnaya-noch/",
+        "https://www.mosfilm.ru/about/news/novaya-ekspozitsiya-v-ekskursionnom-marshrute/"
+      ]
+    }
+  ],
+  "music_requests": {
+    "max_chars": 150,
+    "pre_event_prompt": "Назови одну песню, под которую точно не сможешь усидеть на месте, и одну песню, которая напоминает о молодости."
+  },
+  "wishes": {
+    "max_chars": 250,
+    "presets": [
+      { "id": "W01", "text": "Пусть в новом году будет больше моментов, в которых ты чувствуешь себя живым." },
+      { "id": "W02", "text": "Пусть рядом будут люди, с которыми можно быть собой." },
+      { "id": "W03", "text": "Пусть найдётся время на то, что давно хотелось сделать." },
+      { "id": "W04", "text": "Пусть у тебя появится место, в котором ты чувствуешь себя дома." },
+      { "id": "W05", "text": "Пусть новый год принесёт приятные и неожиданные знакомства." },
+      { "id": "W06", "text": "Пусть тебе чаще удаётся замечать красоту в обычных вещах." },
+      { "id": "W07", "text": "Пусть у тебя будет достаточно смелости начать что-то новое." },
+      { "id": "W08", "text": "Пусть сбудется одна мечта, о которой ты пока никому не рассказал." },
+      { "id": "W09", "text": "Пусть в твоей жизни будет больше музыки, путешествий и смеха." },
+      { "id": "W10", "text": "Пусть ты найдёшь что-то, что по-настоящему тебя вдохновляет." },
+      { "id": "W11", "text": "Пусть будет больше дней, которые хочется запомнить." },
+      { "id": "W12", "text": "Пусть наступающий год окажется добрее к тебе." }
+    ]
+  },
+  "compass": {
+    "before_midnight": [
+      { "id": "C01", "text": "За что я благодарен уходящему году?" },
+      { "id": "C02", "text": "Что хочу оставить в прошлом?" },
+      { "id": "C03", "text": "Что хорошее хочу взять с собой в новый год?" }
+    ],
+    "after_midnight": [
+      { "id": "N01", "text": "В 2027 году мне хочется чаще…" },
+      { "id": "N02", "text": "Я хочу научиться…" },
+      { "id": "N03", "text": "Через год хочу поблагодарить себя за…" },
+      { "id": "N04", "text": "Какое событие хочу прожить в новом году?" }
+    ]
+  },
+  "host_decks": {
+    "charades": {
+      "name": "Крокодил",
+      "cards": [
+        { "id": "CHARADES_01", "text": "Ёлка" },
+        { "id": "CHARADES_02", "text": "Мандарин" },
+        { "id": "CHARADES_03", "text": "Снеговик" },
+        { "id": "CHARADES_04", "text": "Распутывать новогоднюю гирлянду" },
+        { "id": "CHARADES_05", "text": "Пингвин опаздывает на самолёт" },
+        { "id": "CHARADES_06", "text": "Дед Мороз застрял в лифте" },
+        { "id": "CHARADES_07", "text": "Кот пытается украсть мандарин" },
+        { "id": "CHARADES_08", "text": "Собирать ёлку без инструкции" },
+        { "id": "CHARADES_09", "text": "Танцевать на льду" },
+        { "id": "CHARADES_10", "text": "Открывать бутылку шампанского" },
+        { "id": "CHARADES_11", "text": "Заснуть под новогодний салют" },
+        { "id": "CHARADES_12", "text": "Снеговик впервые увидел море" },
+        { "id": "CHARADES_13", "text": "Дед Мороз потерял мешок" }
+      ],
+      "how": "Участник показывает без слов, зал угадывает. Для «испорченного крокодила» жесты передают по цепочке, угадывает последний."
+    },
+    "questions": {
+      "name": "Вопросы для знакомства",
+      "cards": [
+        { "id": "QUESTIONS_01", "text": "Какой Новый год из детства тебе особенно запомнился?" },
+        { "id": "QUESTIONS_02", "text": "Какой момент 2026 года хочется сохранить?" },
+        { "id": "QUESTIONS_03", "text": "Какой запах напоминает тебе дом?" },
+        { "id": "QUESTIONS_04", "text": "Какую мечту ты хотел бы осуществить в новом году?" },
+        { "id": "QUESTIONS_05", "text": "Какую песню ты ассоциируешь со своей молодостью?" },
+        { "id": "QUESTIONS_06", "text": "Какое маленькое открытие года тебя порадовало?" },
+        { "id": "QUESTIONS_07", "text": "Какое место в Батуми можно порекомендовать новому знакомому?" },
+        { "id": "QUESTIONS_08", "text": "Какой вкус или звук напоминает тебе о доме?" }
+      ],
+      "how": "Для знакомства в парах или за столом."
+    },
+    "sounds": {
+      "name": "Звуковой крокодил",
+      "cards": [
+        { "id": "SOUNDS_01", "text": "Кипящий чайник" },
+        { "id": "SOUNDS_02", "text": "Кот просит еду" },
+        { "id": "SOUNDS_03", "text": "Старый холодильник" },
+        { "id": "SOUNDS_04", "text": "Кофемашина" },
+        { "id": "SOUNDS_05", "text": "Машина не заводится" },
+        { "id": "SOUNDS_06", "text": "Новогодний салют" },
+        { "id": "SOUNDS_07", "text": "Ветер у моря" },
+        { "id": "SOUNDS_08", "text": "Телефон вибрирует на столе" }
+      ],
+      "how": "Участник изображает только звуком, зал угадывает."
+    },
+    "telephone": {
+      "name": "Испорченный телефон",
+      "cards": [
+        { "id": "TELEPHONE_01", "text": "Пусть твои планы сбываются быстрее, чем исчезают мандарины со стола." },
+        { "id": "TELEPHONE_02", "text": "Дед Мороз приехал в Батуми на самокате и заказал пять хачапури." },
+        { "id": "TELEPHONE_03", "text": "Желаю тебе встретить Новый год без тревог, с горячим хачапури и тёплыми носками." },
+        { "id": "TELEPHONE_04", "text": "На следующий Новый год пингвины обещали открыть в Батуми танцевальную студию." }
+      ],
+      "how": "Прошепчите фразу первому гостю, дальше она идёт по столам. Сравните начало и финал."
+    },
+    "neighbor": {
+      "name": "Угадай своего соседа",
+      "cards": [
+        { "id": "NEIGHBOR_01", "text": "Море или горы?" },
+        { "id": "NEIGHBOR_02", "text": "Спонтанное путешествие или продуманный маршрут?" },
+        { "id": "NEIGHBOR_03", "text": "Домашний вечер или танцы до утра?" },
+        { "id": "NEIGHBOR_04", "text": "Приключения или спокойствие?" },
+        { "id": "NEIGHBOR_05", "text": "Чай или кофе?" },
+        { "id": "NEIGHBOR_06", "text": "Встречать рассвет или закат?" }
+      ],
+      "how": "Гости в парах угадывают выбор соседа, потом он отвечает сам."
+    }
+  }
+};
+
+/* ------------------------------------------------------------------ */
+/* Правила игр. Чистая функция состояния, без сети и диска.            */
+/* ------------------------------------------------------------------ */
+function createEngine(content, saved, opts) {
+  const now = (opts && opts.now) || Date.now;
+  const random = (opts && opts.random) || Math.random;
+  const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  const FEATURES = ['bingo', 'missions', 'rounds', 'music', 'wishes', 'compass'];
+  const T = content.texts;
+
+  const blank = () => ({
+    status: 'draft', seq: 0,
+    features: Object.fromEntries(FEATURES.map(f => [f, true])),
+    players: {}, bingo: {}, missions: {}, rounds: [], winners: [],
+    music: [], wishes: [], wishesOpen: false, draws: {}, decks: {}
+  });
+  let S = saved || blank();
+
+  const byId = (list, id) => list.find(x => x.id === id);
+  const nextId = p => p + (++S.seq);
+  const pick = list => list[Math.floor(random() * list.length)];
+  const shuffle = list => {
+    const a = list.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  const fail = msg => { const e = new Error(msg); e.user = true; throw e; };
+  const openRound = () => S.rounds.find(r => r.status === 'open') || null;
+  const question = r => byId(r.type === 'quiz' ? content.quiz : content.polls, r.content_id);
+  const wins = marked => LINES.filter(l => l.every(i => marked[i]));
+  const cleanText = (v, max) => {
+    const t = String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+    if (!t) fail('Напиши хотя бы пару слов.');
+    if (t.length > max) fail('Слишком длинно. Максимум ' + max + ' символов.');
+    return t;
+  };
+
+  function newMission(uid) {
+    const m = S.missions[uid] || (S.missions[uid] = { current: null, seen: [], done: 0 });
+    let pool = content.missions.filter(x => !m.seen.includes(x.id));
+    if (!pool.length) {
+      const last = m.seen[m.seen.length - 1];
+      m.seen = [];
+      pool = content.missions.filter(x => x.id !== last);
+    }
+    const card = pick(pool);
+    m.seen.push(card.id);
+    m.current = { id: nextId('a'), mission_id: card.id };
+  }
+
+  const guest = {
+    bingoGet(u) {
+      if (S.bingo[u.id]) return;
+      S.bingo[u.id] = { cards: shuffle(content.bingo.recommended_bingo_ids), marked: Array(9).fill(false), notified: false };
+    },
+    // Клиент присылает нужное состояние клетки, а не «переключить»: повтор запроса безопасен.
+    bingoMark(u, p) {
+      const b = S.bingo[u.id];
+      if (!b || !Number.isInteger(p.cell) || p.cell < 0 || p.cell > 8) fail(T.stale_button);
+      b.marked[p.cell] = !!p.on;
+      if (wins(b.marked).length && !b.notified) {
+        b.notified = true;
+        S.winners.push({ uid: u.id, at: now() });
+      }
+    },
+    missionGet(u) {
+      const m = S.missions[u.id];
+      if (!m || !m.current) newMission(u.id);
+    },
+    missionDone(u, p) {
+      const m = S.missions[u.id];
+      if (!m || !m.current || m.current.id !== p.id) return; // повторное нажатие
+      m.done++; m.current = null;
+    },
+    missionReplace(u, p) {
+      const m = S.missions[u.id];
+      if (!m || !m.current || m.current.id !== p.id) return;
+      newMission(u.id);
+    },
+    vote(u, p) {
+      const r = openRound();
+      if (!r || r.id !== p.round) fail(T.round_closed);
+      if (!byId(question(r).options, p.option)) fail(T.stale_button);
+      r.votes[u.id] = p.option;
+    },
+    music(u, p) {
+      const text = cleanText(p.text, content.music_requests.max_chars);
+      const mine = S.music.filter(x => x.uid === u.id);
+      if (mine.some(x => x.text === text && now() - x.at < 60000)) return; // повторная отправка
+      if (mine.length >= 10) fail('У тебя уже 10 заявок. Дадим шанс и другим гостям!');
+      S.music.push({ id: nextId('s'), uid: u.id, text, status: 'new', at: now() });
+    },
+    wish(u, p) {
+      const text = cleanText(p.text, content.wishes.max_chars);
+      const mine = S.wishes.filter(x => x.uid === u.id);
+      if (mine.some(x => x.text === text)) return;
+      if (mine.length >= 5) fail('Пять пожеланий от одного гостя, больше не принимаем. Спасибо!');
+      S.wishes.push({ id: nextId('w'), uid: u.id, text, status: 'new', to: null, at: now() });
+    },
+    wishDraw(u) {
+      if (!S.wishesOpen) fail(T.wish_pending);
+      if (S.draws[u.id]) return;
+      const own = S.wishes.filter(w => w.status === 'ok' && !w.to && w.uid !== u.id);
+      if (own.length) {
+        const w = pick(own);
+        w.to = u.id;
+        S.draws[u.id] = w.text;
+        return;
+      }
+      const used = Object.values(S.draws);
+      const fresh = content.wishes.presets.filter(w => !used.includes(w.text));
+      S.draws[u.id] = pick(fresh.length ? fresh : content.wishes.presets).text;
+    }
+  };
+  const FEATURE_OF = {
+    bingoGet: 'bingo', bingoMark: 'bingo', missionGet: 'missions', missionDone: 'missions',
+    missionReplace: 'missions', vote: 'rounds', music: 'music', wish: 'wishes', wishDraw: 'wishes'
+  };
+
+  const host = {
+    status(u, p) {
+      if (!['open', 'closed'].includes(p.status)) fail(T.error);
+      if (p.status === 'closed') S.rounds.forEach(r => { if (r.status === 'open') { r.status = 'closed'; r.closed_at = now(); } });
+      S.status = p.status;
+    },
+    feature(u, p) {
+      if (!FEATURES.includes(p.name)) fail(T.error);
+      S.features[p.name] = !!p.on;
+    },
+    roundStart(u, p) {
+      if (S.status !== 'open') fail('Сначала откройте мероприятие.');
+      if (openRound()) fail('Вопрос уже идёт. Сначала закройте его.');
+      const type = p.type === 'quiz' ? 'quiz' : 'poll';
+      const q = byId(type === 'quiz' ? content.quiz : content.polls, p.content);
+      if (!q) fail(T.stale_button);
+      const ids = q.options.map(o => o.id);
+      S.rounds.push({
+        id: nextId('r'), type, content_id: q.id, status: 'open',
+        // В квизе варианты перемешиваются, иначе верный слишком часто стоит первым.
+        order: type === 'quiz' ? shuffle(ids) : ids,
+        votes: {}, opened_at: now(), closed_at: null
+      });
+    },
+    roundClose(u, p) {
+      const r = byId(S.rounds, p.round);
+      if (!r) fail(T.stale_button);
+      if (r.status === 'open') { r.status = 'closed'; r.closed_at = now(); }
+    },
+    musicStatus(u, p) {
+      const m = byId(S.music, p.id);
+      if (!m || !['new', 'reviewed', 'played'].includes(p.status)) fail(T.stale_button);
+      m.status = p.status;
+    },
+    wishReview(u, p) {
+      const w = byId(S.wishes, p.id);
+      if (!w || !['ok', 'no'].includes(p.status)) fail(T.stale_button);
+      if (w.to) fail('Это пожелание уже получил гость.');
+      w.status = p.status;
+    },
+    wishesOpen(u, p) { S.wishesOpen = !!p.on; },
+    deckNext(u, p) {
+      const deck = Object.prototype.hasOwnProperty.call(content.host_decks, p.deck) && content.host_decks[p.deck];
+      if (!deck) fail(T.stale_button);
+      const d = S.decks[p.deck] || (S.decks[p.deck] = { seen: [], current: {} });
+      let pool = deck.cards.filter(c => !d.seen.includes(c.id));
+      if (!pool.length) {
+        const last = d.seen[d.seen.length - 1];
+        d.seen = [];
+        pool = deck.cards.filter(c => c.id !== last);
+      }
+      const card = pick(pool);
+      d.seen.push(card.id);
+      d.current[u.id] = card.id; // у каждого ведущего своя карточка на экране
+    },
+    reset() {
+      if (S.status === 'open') fail('Сначала закройте мероприятие.');
+      S = blank();
+    }
+  };
+
+  function results(r) {
+    const q = question(r);
+    const count = {};
+    Object.values(r.votes).forEach(o => { count[o] = (count[o] || 0) + 1; });
+    const total = Object.values(r.votes).length;
+    const max = Math.max(0, ...Object.values(count));
+    const options = r.order.map(id => ({
+      id, text: byId(q.options, id).text, count: count[id] || 0,
+      percent: total ? Math.round((count[id] || 0) / total * 100) : 0,
+      leader: max > 0 && count[id] === max,
+      correct: r.type === 'quiz' ? id === q.correct_id : undefined
+    }));
+    return { id: r.id, type: r.type, question: q.question, total, options,
+      tie: options.filter(o => o.leader).length > 1, explanation: q.explanation };
+  }
+
+  function view(u) {
+    const r = openRound();
+    const closed = S.rounds.filter(x => x.status === 'closed');
+    const last = closed.sort((a, b) => b.closed_at - a.closed_at)[0];
+    const b = S.bingo[u.id];
+    const m = S.missions[u.id];
+    const name = uid => (S.players[uid] ? S.players[uid].name : 'Гость');
+    const v = {
+      now: now(), me: { id: u.id, name: u.name, host: !!u.host }, status: S.status, features: S.features,
+      bingo: b ? { cells: b.cards.map(id => byId(content.bingo.cells, id).text), marked: b.marked,
+        won: [...new Set(wins(b.marked).flat())] } : null,
+      mission: m && m.current ? { id: m.current.id, text: byId(content.missions, m.current.mission_id).text } : null,
+      missionsDone: m ? m.done : 0,
+      round: r ? { id: r.id, type: r.type, question: question(r).question,
+        options: r.order.map(id => ({ id, text: byId(question(r).options, id).text })), my: r.votes[u.id] || null } : null,
+      last: last ? Object.assign(results(last), { my: last.votes[u.id] || null }) : null,
+      music: S.music.filter(x => x.uid === u.id).map(x => x.text),
+      wishSent: S.wishes.filter(x => x.uid === u.id).length,
+      wishesOpen: S.wishesOpen, wishDrawn: S.draws[u.id] || null
+    };
+    if (u.host) {
+      const used = {};
+      S.rounds.forEach(x => { used[x.content_id] = true; });
+      v.host = {
+        players: Object.keys(S.players).length, used,
+        answered: r ? Object.keys(r.votes).length : 0,
+        correct: r && r.type === 'quiz' ? question(r).correct_id : null,
+        winners: S.winners.map(w => ({ name: name(w.uid), at: w.at })),
+        music: S.music.map(x => ({ id: x.id, text: x.text, status: x.status, name: name(x.uid) })),
+        wishes: S.wishes.map(x => ({ id: x.id, text: x.text, status: x.status, given: !!x.to })),
+        decks: Object.fromEntries(Object.entries(content.host_decks).map(([k, d]) => {
+          const cur = S.decks[k] && S.decks[k].current[u.id];
+          return [k, cur ? byId(d.cards, cur).text : null];
+        }))
+      };
+    }
+    return v;
+  }
+
+  // Статичные тексты. Правильные ответы сюда не попадают.
+  function statics(u) {
+    const s = { texts: T, presets: content.wishes.presets.map(w => w.text), compass: content.compass,
+      musicMax: content.music_requests.max_chars, musicHint: content.music_requests.pre_event_prompt,
+      wishMax: content.wishes.max_chars };
+    if (u.host) {
+      const short = q => ({ id: q.id, question: q.question });
+      s.host = { poll: content.polls.map(short), quiz: content.quiz.map(short),
+        decks: Object.entries(content.host_decks).map(([id, d]) => ({ id, name: d.name, how: d.how })) };
+    }
+    return s;
+  }
+
+  function call(u, action, payload) {
+    const p = payload || {};
+    let error = null, changed = false;
+    try {
+      if (S.status === 'open' && (!S.players[u.id] || S.players[u.id].name !== u.name)) {
+        S.players[u.id] = { name: u.name, joined_at: S.players[u.id] ? S.players[u.id].joined_at : now() };
+        changed = true;
+      }
+      if (action !== 'state') {
+        const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+        if (own(host, action)) {
+          if (!u.host) fail('Это доступно только ведущим.');
+          host[action](u, p);
+        } else if (own(guest, action)) {
+          if (S.status !== 'open') fail(S.status === 'closed' ? T.event_closed : T.not_available);
+          if (!S.features[FEATURE_OF[action]]) fail(T.not_available);
+          guest[action](u, p);
+        } else fail(T.stale_button);
+        changed = true;
+      }
+    } catch (e) {
+      if (!e.user) throw e;
+      error = e.message;
+    }
+    const out = { ok: !error, error, state: view(u) };
+    if (p.first) out.content = statics(u);
+    return { out, changed };
+  }
+
+  return { call, dump: () => S };
+}
+
+/* ------------------------------------------------------------------ */
+/* Страница                                                            */
+/* ------------------------------------------------------------------ */
+const PAGE = String.raw`<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Новогодняя ночь в ARTUMI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<!--TG--><script async src="https://telegram.org/js/telegram-web-app.js" onload="window.onTelegram&&onTelegram()"></script><!--/TG-->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Golos+Text:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--sea:#0c3b38;--deep:#082b2a;--lift:#17524c;--line:#2c6a62;--ink:#fff8ea;--soft:#b4d3cb;--peel:#ff8e2e;--rind:#d96a10;--leaf:#5cb574;--dark:#241203;--paper:#fffaf0;--ease:cubic-bezier(.23,1,.32,1)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--sea)}
+body{margin:0;min-height:100dvh;background:var(--sea);color:var(--ink);font:400 17px/1.45 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+#app{max-width:560px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top) + var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px)) 16px calc(40px + env(safe-area-inset-bottom))}
+.hastabs #app{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+h1,h2,.big{font-family:"Dela Gothic One","Golos Text",system-ui,sans-serif;font-weight:400;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(27px,8vw,36px)}h2{font-size:21px}
+p{margin:0}.soft{color:var(--soft)}.small{font-size:15px}
+button,textarea{font:inherit;color:inherit}
+button{touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer;border:0;background:none;text-align:left;transition:transform .14s var(--ease),background-color .14s,opacity .14s}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.btn{display:block;width:100%;min-height:54px;padding:13px 18px;border-radius:14px;font-weight:600;text-align:center;background:var(--lift)}
+.btn.main{background:var(--peel);color:var(--dark)}
+.btn.line{background:none;box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn.slim{min-height:44px;padding:9px 14px;font-size:15px}
+.stack{display:grid;gap:12px}.stack.wide{gap:22px}
+.row{display:flex;gap:10px;align-items:center}.row>.btn{flex:1}
+.back{display:inline-flex;align-items:center;min-height:44px;padding:0 14px 0 0;margin:-8px 0 8px;color:var(--soft);font-weight:500}
+svg{display:block}
+
+.hero{position:relative;margin:calc(-16px - env(safe-area-inset-top)) -16px 0;overflow:hidden}
+.hero svg{width:100%;height:auto}
+.hero+div{margin-top:-6px;margin-bottom:20px}
+.menu{display:grid;border-top:1px solid var(--line)}
+.menu button{display:grid;grid-template-columns:40px 1fr auto;gap:14px;align-items:center;min-height:72px;padding:12px 4px;border-bottom:1px solid var(--line)}
+.menu svg{width:40px;height:40px}
+.menu b{display:block;font-weight:600;font-size:18px;line-height:1.25}
+.menu small{display:block;font-size:15px;color:var(--soft);line-height:1.35}
+.tag{font-size:14px;font-weight:600;color:var(--peel);white-space:nowrap;flex:none}
+.call{display:block;width:100%;background:var(--peel);color:var(--dark);border-radius:20px;padding:18px;margin-bottom:18px}
+.call b{display:block;font:400 21px/1.2 "Dela Gothic One","Golos Text",sans-serif;margin:4px 0 12px}
+.call span{font-weight:600;font-size:15px}
+.call i{font-style:normal;font-weight:600;display:inline-block;background:var(--dark);color:var(--ink);border-radius:11px;padding:10px 16px}
+
+.card{background:var(--paper);color:var(--dark);border-radius:22px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:8px;gap:6px}
+.cell{position:relative;aspect-ratio:1/1.12;padding:4px;display:grid;place-items:center;text-align:center;font-size:clamp(12px,3.65vw,15.5px);line-height:1.2;font-weight:500;border-radius:14px;background:#fdebcd;hyphens:manual;overflow-wrap:break-word;color:var(--dark)}
+.cell svg{position:absolute;inset:4%;width:92%;height:92%;opacity:0;transform:scale(.8);transition:transform .28s var(--ease),opacity .16s}
+.cell span{position:relative}
+.cell[aria-pressed=true] svg{opacity:1;transform:none}
+.cell[aria-pressed=true]{font-weight:600}
+.cell.won{background:#bfe3c4}
+.note{border-radius:16px;padding:16px 18px;background:var(--lift)}
+.note.win{background:var(--leaf);color:#04210e}
+.mission{padding:30px 24px 34px;min-height:230px;display:grid;align-content:center;gap:14px}
+.mission svg{width:54px;height:54px}
+.mission p{font-size:22px;line-height:1.3;font-weight:500}
+
+.opt{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:60px;padding:14px 18px;border-radius:16px;background:var(--lift);font-weight:500;font-size:18px}
+.opt[aria-pressed=true]{background:var(--peel);color:var(--dark);font-weight:600}
+.opt svg{width:26px;height:26px;flex:none}
+.bar{display:grid;gap:6px}
+.bar div{display:flex;justify-content:space-between;gap:12px}
+.bar em{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--lift);overflow:hidden}
+.bar i::before{content:"";display:block;height:100%;width:var(--w);background:var(--soft);border-radius:7px}
+.bar.top i::before{background:var(--peel)}.bar.top{font-weight:600}
+textarea{display:block;width:100%;min-height:112px;resize:vertical;border:1.5px solid var(--line);background:var(--deep);border-radius:16px;padding:14px 16px;font-size:17px}
+textarea::placeholder{color:#8db5ab}
+.list{display:grid}.list>*{padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.list>button{display:flex;justify-content:space-between;gap:12px;align-items:center;width:100%;min-height:52px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--deep);border-radius:14px;padding:4px}
+.seg button{min-height:44px;border-radius:11px;text-align:center;font-weight:500;font-size:16px;color:var(--soft)}
+.seg [aria-pressed=true]{background:var(--lift);color:var(--ink);font-weight:600}
+.chips{display:flex;gap:4px;overflow-x:auto;margin:0 -16px;padding:4px 16px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:44px;padding:0 14px;border-radius:12px;font-weight:500;color:var(--soft)}
+.chips [aria-pressed=true]{background:var(--lift);color:var(--ink)}
+.count{font-size:64px;line-height:1;font-variant-numeric:tabular-nums}
+.switch{display:flex;padding:0;align-items:center;justify-content:space-between;width:100%;min-height:52px;gap:12px}
+.switch::after{content:"";flex:none;width:52px;height:32px;border-radius:16px;background:radial-gradient(circle at 16px 16px,var(--soft) 11px,transparent 12px) var(--deep)}
+.switch[aria-checked=true]::after{background:radial-gradient(circle at 36px 16px,var(--dark) 11px,transparent 12px) var(--peel)}
+.tabs{position:fixed;inset:auto 0 0;background:var(--deep);padding:8px 16px calc(8px + env(safe-area-inset-bottom));z-index:3}
+.tabs .seg{max-width:528px;margin:auto}
+.ping{position:fixed;left:16px;right:16px;width:calc(100% - 32px);bottom:calc(16px + env(safe-area-inset-bottom));max-width:528px;margin:auto;z-index:2;box-shadow:0 8px 24px #04191880}
+.hastabs .ping{bottom:calc(84px + env(safe-area-inset-bottom))}
+#toast{position:fixed;left:16px;right:16px;top:calc(16px + env(safe-area-inset-top) + var(--tg-content-safe-area-inset-top,0px));max-width:528px;margin:auto;background:var(--paper);color:var(--dark);border-radius:14px;padding:14px 18px;font-weight:500;z-index:9;opacity:0;transform:translateY(-12px);pointer-events:none;transition:opacity .2s,transform .3s var(--ease)}
+#toast.on{opacity:1;transform:none}
+@media(hover:hover) and (pointer:fine){.menu button:hover,.list button:hover{background:#ffffff0a}.btn:hover,.opt:hover{filter:brightness(1.07)}}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}button:active{transform:none}}
+</style>
+</head>
+<body>
+<main id="app"><p class="soft">Открываем игры…</p></main>
+<div id="nav"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+'use strict';
+const app = document.getElementById('app'), nav = document.getElementById('nav'), toastEl = document.getElementById('toast');
+const query = new URLSearchParams(location.search);
+// Подпись Telegram читаем из адреса сами: вход работает, даже если их скрипт не загрузился.
+const initData = new URLSearchParams(location.hash.slice(1)).get('tgWebAppData') || '';
+let S = null, C = null, tg = null, busy = false, seq = 0, lastKey = '';
+let screen = 'home', tab = 'play', panel = 'round', bank = 'poll', deck = '', year = '', compassAt = 0;
+let justDone = false, sure = false, offline = false, fatal = '';
+const draft = { music: '', wish: '' };
+try { Object.assign(draft, JSON.parse(sessionStorage.getItem('artumi-draft') || '{}')); } catch (e) {}
+const keepDraft = () => { try { sessionStorage.setItem('artumi-draft', JSON.stringify(draft)); } catch (e) {} };
+
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const k in props || {}) {
+    if (props[k] == null || props[k] === false && !k.startsWith('aria')) continue;
+    if (k === 'on') el.addEventListener('click', props[k]);
+    else if (k === 'w') el.style.setProperty('--w', props[k] + '%');
+    else el.setAttribute(k, props[k] === true && !k.startsWith('aria') ? '' : props[k]);
+  }
+  el.append(...kids.flat(3).filter(x => x != null && x !== false));
+  return el;
+}
+const svg = (box, body) => { const t = document.createElement('template'); t.innerHTML = '<svg viewBox="' + box + '" aria-hidden="true">' + body + '</svg>'; return t.content.firstChild; };
+const fruit = (x, y, r) => '<g transform="translate(' + x + ' ' + y + ') scale(' + r / 40 + ')"><ellipse rx="42" ry="38" fill="#ff8e2e"/><path d="M-42 0a42 38 0 0 0 84 0c-6 20-24 27-42 27S-36 20-42 0z" fill="#ec7a1b"/><path d="M-26-13q7-11 18-13" stroke="#ffd09a" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M0-36q4-24 32-24-4 24-32 24z" fill="#5cb574"/><path d="M0-34v-9" stroke="#3a2410" stroke-width="5" stroke-linecap="round"/></g>';
+const flat = '<ellipse cx="50" cy="54" rx="47" ry="43" fill="#ffb066"/><path d="M50 13q4-12 20-12-3 13-20 12z" fill="#4da367"/>';
+const stroke = body => '<g fill="none" stroke="#ff8e2e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' + body + '</g>';
+const ICON = {
+  bingo: '<rect x="6" y="6" width="28" height="28" rx="5"/><path d="M15.3 6v28M24.700 6v28M6 15.300h28M6 24.700h28"/>',
+  mission: '<rect x="5" y="10" width="30" height="21" rx="4"/><path d="M6 13l14 10 14-10"/>',
+  round: '<path d="M7 33V21h7v12M16.500 33V8h7v25M26 33V15h7v18M4 33h32"/>',
+  music: '<circle cx="12" cy="29" r="5"/><circle cx="29" cy="26" r="5"/><path d="M17 29V10l17-4v20"/>',
+  wish: '<path d="M20 33S6 25 6 15.500C6 7 16.500 5.500 20 13c3.500-7.500 14-6 14 2.500C34 25 20 33 20 33z"/>',
+  compass: '<circle cx="20" cy="20" r="14.500"/><path d="M26 14l-3.500 8.500L14 26l3.500-8.500z"/>'
+};
+const icon = n => svg('0 0 40 40', stroke(ICON[n]));
+const check = () => svg('0 0 24 24', '<path d="M4 12.500l5.500 5.500L20 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>');
+const hero = () => h('div', { class: 'hero' }, svg('0 0 390 212',
+  '<path d="M-10 26C70 74 128 12 206 44s128 18 200-22" fill="none" stroke="#082b2a" stroke-width="7" stroke-linecap="round"/>' +
+  '<g fill="#3f9159"><path d="M22 40q-6 34-34 38 2-32 34-38zM92 42q30-6 40-34-32 2-40 34zM150 34q-4 26 14 44 16-28-14-44zM232 52q4 30 34 36 0-30-34-36zM300 52q22-24 50-14-16 26-50 14zM366 34q-6 26 10 46 20-28-10-46z"/></g>' +
+  '<g stroke="#082b2a" stroke-width="3"><path d="M64 48v42M196 40v70M322 50v44M132 34v20M262 56v8"/></g>' +
+  fruit(64, 116, 34) + fruit(196, 146, 45) + fruit(322, 124, 38) + fruit(130, 74, 21) + fruit(264, 86, 22)));
+
+// Мягкий перенос только в очень длинных словах, чтобы клетки читались на узком экране.
+const soften = t => t.replace(/[а-яё]{12,}/gi, w => { const m = w.slice(5).search(/[бвгджзклмнпрстфхцчшщ][аеёиоуыэюя]/i); return m < 0 ? w : w.slice(0, 5 + m) + '\u00AD' + w.slice(5 + m); });
+const plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? b : c;
+const buzz = kind => { try { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred(kind); } catch (e) {} };
+let toastTimer;
+function toast(text) {
+  toastEl.textContent = text; toastEl.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('on'), 3600);
+}
+
+async function send(action, payload) {
+  if (window.ARTUMI_DEMO) return window.ARTUMI_DEMO(action, payload);
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 9000);
+  try {
+    const r = await fetch(location.pathname, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ init: initData, as: query.get('as'), host: query.get('host') === '1', action, payload }) });
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+async function act(action, payload, after) {
+  if (busy) return;
+  busy = true; const my = ++seq;
+  try {
+    const r = await send(action, payload || {});
+    offline = false;
+    if (r.state && my === seq) S = r.state;
+    if (r.ok) { if (after) after(); } else { buzz('error'); toast(r.error); }
+  } catch (e) { toast('Нет связи. Проверь интернет и нажми ещё раз.'); }
+  busy = false; draw(true);
+}
+async function refresh() {
+  if (busy || document.hidden) return;
+  const my = seq;
+  try {
+    const r = await send('state', { first: !C });
+    if (my !== seq) return;
+    if (!r.state) { fatal = r.error || 'Не удалось открыть игры.'; return draw(true); }
+    if (r.content) C = r.content;
+    const isNew = S && r.state.round && (!S.round || S.round.id !== r.state.round.id);
+    S = r.state; fatal = '';
+    if (offline) { offline = false; toast('Связь вернулась.'); }
+    if (isNew && !S.me.host) { buzz('success'); if (screen === 'round') scrollTo(0, 0); }
+    draw();
+  } catch (e) {
+    if (!C) { fatal = 'Нет связи. Пробуем ещё раз…'; draw(true); }
+    else if (!offline) { offline = true; toast('Нет связи. Пробуем ещё раз…'); }
+  }
+}
+function go(to) { screen = to; toastEl.classList.remove('on'); justDone = false; scrollTo(0, 0); draw(true); }
+const back = () => go('home');
+
+const btn = (text, on, cls, extra) => h('button', Object.assign({ class: 'btn ' + (cls || ''), on }, extra), text);
+const head = (title, text) => [
+  tg && tg.BackButton && tg.isVersionAtLeast('6.1') ? null : h('button', { class: 'back', on: back }, 'Назад в меню'),
+  h('div', { class: 'stack' }, h('h1', {}, title), text && h('p', { class: 'soft' }, text))];
+const seg = (items, cur, set) => h('div', { class: 'seg' }, items.map(([id, name]) => h('button', { 'aria-pressed': String(id === cur), on: () => { set(id); draw(true); } }, name)));
+
+function results(r) {
+  const right = r.options.find(o => o.correct);
+  return h('div', { class: 'stack wide' },
+    h('h2', {}, r.question),
+    r.type === 'quiz' && h('div', { class: 'note win stack' }, h('b', {}, 'Правильный ответ: ' + right.text), h('p', {}, r.explanation)),
+    r.type === 'quiz' && r.my && h('p', {}, r.my === right.id ? 'Верно, ты угадал ответ!' : 'Твой ответ был другим. В следующий раз повезёт!'),
+    r.total ? h('div', { class: 'stack' }, r.options.map(o => h('div', { class: 'bar' + ((r.type === 'quiz' ? o.correct : o.leader) ? ' top' : '') },
+      h('div', {}, h('span', {}, o.text + (r.my === o.id ? ' (твой ответ)' : '')), h('em', {}, o.count + ' (' + o.percent + '%)')), h('i', { w: o.percent }))))
+      : h('p', { class: 'soft' }, C.texts.poll_empty),
+    r.total > 0 && h('p', { class: 'soft small' }, 'Всего ответили: ' + r.total + '.' + (r.tie && r.type === 'poll' ? ' ' + C.texts.poll_tie : '')));
+}
+
+const midnight = Date.parse('2027-01-01T00:00:00+04:00');
+function clock() {
+  const m = Math.ceil((midnight - S.now) / 60000);
+  if (m <= 0) return 'С Новым 2027 годом!';
+  const d = Math.floor(m / 1440), hrs = Math.floor(m % 1440 / 60), min = m % 60;
+  return 'До Нового года ' + (d ? d + ' ' + plural(d, 'день', 'дня', 'дней') + ' ' : '') + (hrs ? hrs + ' ч ' : '') + (d ? '' : min + ' мин');
+}
+
+const SCREENS = {
+  home() {
+    const f = S.features, item = (to, name, text, tag) => h('button', { on: () => go(to) }, icon(to), h('span', {}, h('b', {}, name), h('small', {}, text)), tag && h('span', { class: 'tag' }, tag));
+    const marked = S.bingo ? S.bingo.marked.filter(Boolean).length : 0, r = S.round;
+    return [hero(), h('div', { class: 'stack' }, h('h1', {}, 'Новогодняя ночь в ARTUMI'), h('p', { class: 'soft' }, clock())),
+      f.rounds && r && h('button', { class: 'call', on: () => go('round') }, h('span', {}, r.type === 'quiz' ? 'Идёт квиз' : 'Идёт голосование'), h('b', {}, r.question), h('i', {}, r.my ? 'Изменить ответ' : 'Ответить')),
+      h('div', { class: 'menu' },
+        f.bingo && item('bingo', 'Социальное бинго', 'Найди гостей, которым подходят фразы', S.bingo && (S.bingo.won.length ? 'Бинго!' : marked + ' из 9')),
+        f.missions && item('mission', 'Моя тайная миссия', 'Маленькое задание на вечер', S.mission ? 'В деле' : S.missionsDone ? 'Готово: ' + S.missionsDone : null),
+        f.rounds && !r && item('round', 'Голосование и квиз', S.last ? 'Результаты последнего вопроса' : 'Общий вопрос от ведущих'),
+        f.music && item('music', 'Заказать песню', 'Передадим ведущим', S.music.length ? 'Заявок: ' + S.music.length : null),
+        f.wishes && item('wish', 'Тайное пожелание', 'Доброе слово незнакомцу', S.wishDrawn ? 'Получено' : S.wishesOpen ? 'Открыто' : null),
+        f.compass && item('compass', 'Новогодний компас', 'Вопросы для себя и соседа'))];
+  },
+  bingo() {
+    const b = S.bingo;
+    if (!b) return [h('div', { class: 'stack wide' }, h('div', {}, head('Социальное бинго', C.texts.bingo_intro)), btn('Получить карточку', () => act('bingoGet'), 'main'))];
+    const n = b.marked.filter(Boolean).length;
+    return [h('div', { class: 'stack wide' }, h('div', {}, head('Социальное бинго', 'Отмечай клетку, когда нашёл такого человека. Нужны три в ряд, по возможности с разными людьми.')),
+      h('div', { class: 'card grid' }, b.cells.map((t, i) => h('button', { class: 'cell' + (b.won.includes(i) ? ' won' : ''), 'aria-pressed': String(b.marked[i]), 'data-k': 'c' + i, on: () => {
+        const had = b.won.length, on = !b.marked[i];
+        b.marked[i] = on; draw(true);
+        act('bingoMark', { cell: i, on }, () => { if (!had && S.bingo.won.length) buzz('success'); });
+      } }, svg('0 0 100 100', flat), h('span', {}, soften(t))))),
+      b.won.length ? h('div', { class: 'note win' }, h('b', {}, C.texts.bingo_win.replace(' 🎉', '!'))) : h('p', { class: 'soft' }, C.texts.bingo_progress.replace('{marked_count}', n)))];
+  },
+  mission() {
+    const m = S.mission, B = C.texts.mission_buttons;
+    return [h('div', { class: 'stack wide' }, h('div', {}, head('Тайная миссия', m ? 'Никому не говори, что это задание.' : 'Выдадим маленькое задание, чтобы легче начать разговор.')),
+      m ? [h('div', { class: 'card mission' }, svg('0 0 100 100', fruit(50, 58, 40)), h('p', {}, m.text)),
+        h('div', { class: 'stack' }, btn('Выполнено', () => act('missionDone', { id: m.id }, () => { justDone = true; buzz('success'); }), 'main'),
+          h('div', { class: 'row' }, btn(B.replace, () => act('missionReplace', { id: m.id })), btn(B.skip, back, 'line')))]
+        : [justDone && h('div', { class: 'note win' }, h('b', {}, C.texts.mission_done)),
+          btn(S.missionsDone ? B.next : B.get, () => act('missionGet', {}, () => { justDone = false; }), 'main'),
+          S.missionsDone > 0 && h('p', { class: 'soft' }, 'Выполнено за вечер: ' + S.missionsDone)])];
+  },
+  round() {
+    const r = S.round;
+    if (r) return [h('div', { class: 'stack wide' }, h('div', {}, head(r.question, C.texts.poll_open)),
+      h('div', { class: 'stack' }, r.options.map(o => h('button', { class: 'opt', 'aria-pressed': String(r.my === o.id), 'data-k': o.id, on: () => act('vote', { round: r.id, option: o.id }) }, o.text, r.my === o.id && check()))),
+      r.my && h('p', {}, C.texts.vote_saved.replace('{option_text}', r.options.find(o => o.id === r.my).text)))];
+    return [h('div', { class: 'stack wide' }, h('div', {}, head(S.last ? 'Результаты' : 'Голосование и квиз', S.last ? null : C.texts.no_round)), S.last && results(S.last))];
+  },
+  music() {
+    return [h('div', { class: 'stack wide' }, h('div', {}, head('Заказать песню', C.musicHint)),
+      h('div', { class: 'stack' }, field('music', 'Исполнитель и название', C.musicMax), btn('Отправить ведущим', () => act('music', { text: draft.music }, () => { draft.music = ''; keepDraft(); buzz('success'); toast(C.texts.music_received); }), 'main')),
+      S.music.length > 0 && h('div', {}, h('h2', {}, 'Твои заявки'), h('div', { class: 'list' }, S.music.slice().reverse().map(t => h('p', {}, t)))))];
+  },
+  wish() {
+    return [h('div', { class: 'stack wide' }, h('div', {}, head('Тайное пожелание', S.wishDrawn ? 'Его написал кто-то из гостей или ведущих.' : C.texts.wish_prompt)),
+      S.wishDrawn ? h('div', { class: 'card mission' }, svg('0 0 100 100', fruit(50, 58, 40)), h('p', {}, S.wishDrawn))
+        : S.wishesOpen ? btn('Получить своё пожелание', () => act('wishDraw', {}, () => buzz('success')), 'main') : null,
+      h('div', { class: 'stack' }, S.wishDrawn && h('h2', {}, 'Написать другому гостю'), field('wish', 'Твоё пожелание', C.wishMax),
+        btn('Отправить пожелание', () => act('wish', { text: draft.wish }, () => { draft.wish = ''; keepDraft(); buzz('success'); toast(C.texts.wish_received); }), S.wishesOpen && !S.wishDrawn ? '' : 'main'),
+        btn('Подставить готовое', () => { const l = C.presets.filter(t => t !== draft.wish); draft.wish = l[Math.floor(Math.random() * l.length)]; keepDraft(); draw(true); }, 'line')),
+      S.wishSent > 0 && h('p', { class: 'soft' }, 'Отправлено: ' + S.wishSent + '. ' + (S.wishesOpen ? '' : 'Своё пожелание можно будет получить после полуночи.')))];
+  },
+  compass() {
+    const y = year || (S.now >= midnight ? 'after_midnight' : 'before_midnight'), list = C.compass[y], i = compassAt % list.length;
+    return [h('div', { class: 'stack wide' }, h('div', {}, head('Новогодний компас', C.texts.compass_intro)),
+      seg([['before_midnight', 'Уходящий год'], ['after_midnight', 'Новый год']], y, v => { year = v; compassAt = 0; }),
+      h('div', { class: 'card mission' }, h('p', {}, list[i].text)), btn('Следующий вопрос', () => { compassAt++; draw(true); }, 'main'))];
+  }
+};
+function field(name, label, max) {
+  const el = h('textarea', { id: 'f-' + name, 'aria-label': label, placeholder: label, maxlength: max });
+  el.value = draft[name];
+  el.addEventListener('input', () => { draft[name] = el.value; keepDraft(); });
+  return el;
+}
+
+const DECK_ORDER = ['charades', 'sounds', 'telephone', 'questions', 'neighbor'];
+const PANELS = {
+  round() {
+    const r = S.round, H = S.host, used = H.used;
+    const list = C.host[bank], start = (type, id) => act('roundStart', { type, content: id }, () => scrollTo(0, 0));
+    if (r) return h('div', { class: 'stack wide' },
+      h('div', { class: 'stack' }, h('p', { class: 'soft' }, r.type === 'quiz' ? 'Идёт квиз' : 'Идёт голосование'), h('h2', {}, r.question)),
+      h('div', { class: 'row' }, h('div', { class: 'big count' }, String(H.answered)), h('p', {}, plural(H.answered, 'ответ', 'ответа', 'ответов') + ', в игре ' + H.players + ' ' + plural(H.players, 'человек', 'человека', 'человек'))),
+      h('div', { class: 'list' }, r.options.map(o => h('p', {}, o.text + (H.correct === o.id ? ' (верный ответ)' : '')))),
+      r.type === 'poll' && h('p', { class: 'soft' }, 'Перед закрытием спросите зал вслух, какой вариант победит.'),
+      btn(C.texts.host_buttons.close_round, () => act('roundClose', { round: r.id }, () => { bank = r.type; scrollTo(0, 0); }), 'main'));
+    const next = list.find(q => !used[q.id]);
+    return h('div', { class: 'stack wide' },
+      S.last && h('div', { class: 'stack' }, h('p', { class: 'soft' }, 'Результат, гости его тоже видят'), results(Object.assign({}, S.last, { my: null }))),
+      h('div', { class: 'stack' }, seg([['poll', 'Голосование'], ['quiz', 'Квиз']], bank, v => { bank = v; }),
+        next && btn('Запустить следующий вопрос', () => start(bank, next.id), 'main', { disabled: S.status !== 'open' }),
+        next && h('p', { class: 'soft small' }, 'Следующий: ' + next.question)),
+      h('div', {}, h('h2', {}, 'Или выберите сами'), h('div', { class: 'list' }, list.map(q => h('button', { disabled: S.status !== 'open', on: () => start(bank, q.id) }, h('span', {}, q.question), h('span', { class: 'tag' }, used[q.id] ? 'Был' : 'Начать'))))));
+  },
+  decks() {
+    const cur = C.host.decks.find(d => d.id === deck);
+    if (!cur) return h('div', { class: 'list' }, DECK_ORDER.map(id => C.host.decks.find(d => d.id === id)).map(d => h('button', { on: () => { deck = d.id; draw(true); } }, h('span', {}, h('b', {}, d.name), h('br'), h('span', { class: 'soft small' }, d.how)))));
+    const text = S.host.decks[deck];
+    return h('div', { class: 'stack wide' }, h('div', { class: 'stack' }, h('h2', {}, cur.name), h('p', { class: 'soft' }, cur.how)),
+      text && h('div', { class: 'card mission' }, h('p', {}, text)),
+      h('div', { class: 'stack' }, btn(text ? 'Следующая карточка' : 'Показать карточку', () => act('deckNext', { deck }), 'main'), btn('Все категории', () => { deck = ''; draw(true); }, 'line')));
+  },
+  music() {
+    const names = { new: 'Новая', reviewed: 'Просмотрена', played: 'Сыграна' }, rank = { new: 0, reviewed: 1, played: 2 };
+    const l = S.host.music.slice().sort((a, b) => rank[a.status] - rank[b.status]);
+    if (!l.length) return h('p', { class: 'soft' }, 'Заявок пока нет. Напомните гостям про кнопку «Заказать песню».');
+    return h('div', { class: 'list' }, l.map(m => h('div', { class: 'stack' }, h('div', {}, h('b', {}, m.text), h('p', { class: 'soft small' }, m.name + '. ' + names[m.status])),
+      m.status !== 'played' && h('div', { class: 'row' }, m.status === 'new' && btn('Просмотрена', () => act('musicStatus', { id: m.id, status: 'reviewed' }), 'slim line'), btn('Сыграна', () => act('musicStatus', { id: m.id, status: 'played' }), 'slim line')))));
+  },
+  wishes() {
+    const l = S.host.wishes, wait = l.filter(w => w.status === 'new'), ok = l.filter(w => w.status === 'ok');
+    return h('div', { class: 'stack wide' },
+      h('div', { class: 'stack' }, h('button', { class: 'switch', role: 'switch', 'aria-checked': String(S.wishesOpen), on: () => act('wishesOpen', { on: !S.wishesOpen }) }, 'Гости могут получить пожелание'),
+        h('p', { class: 'soft small' }, 'Включите после полуночи. Каждый получит одно чужое одобренное или готовое.')),
+      h('div', {}, h('h2', {}, 'На проверке: ' + wait.length), h('div', { class: 'list' }, wait.map(w => h('div', { class: 'stack' }, h('p', {}, w.text),
+        h('div', { class: 'row' }, btn('Одобрить', () => act('wishReview', { id: w.id, status: 'ok' }), 'slim'), btn('Отклонить', () => act('wishReview', { id: w.id, status: 'no' }), 'slim line')))))),
+      h('div', { class: 'stack' }, h('h2', {}, 'Одобрено: ' + ok.length), ok.length > 0 && h('div', { class: 'list' }, ok.map(w => h('p', {}, w.text + (w.given ? ' (уже получено)' : '')))),
+        btn('Скопировать для печати', () => {
+          const all = ok.map(w => w.text).concat(C.presets).join('\n\n');
+          (navigator.clipboard ? navigator.clipboard.writeText(all) : Promise.reject()).then(() => toast('Скопировано: одобренные и готовые пожелания.'), () => toast('Не удалось скопировать на этом телефоне.'));
+        }, 'line')));
+  },
+  setup() {
+    const N = { bingo: 'Социальное бинго', missions: 'Тайные миссии', rounds: 'Голосования и квиз', music: 'Заявки на песни', wishes: 'Пожелания', compass: 'Компас' };
+    const open = S.status === 'open', W = S.host.winners;
+    return h('div', { class: 'stack wide' },
+      h('div', { class: 'stack' }, h('h2', {}, open ? 'Мероприятие открыто' : S.status === 'closed' ? 'Мероприятие закрыто' : 'Мероприятие ещё не открыто'),
+        h('p', { class: 'soft' }, 'В игре: ' + S.host.players),
+        btn(open ? C.texts.host_buttons.close_event : C.texts.host_buttons.open_event, () => act('status', { status: open ? 'closed' : 'open' }), open ? 'line' : 'main')),
+      h('div', {}, h('h2', {}, 'Собрали бинго: ' + W.length), W.length > 0 && h('div', { class: 'list' }, W.map(w => h('p', {}, w.name)))),
+      h('div', {}, h('h2', {}, 'Что видят гости'), Object.keys(N).map(k => h('button', { class: 'switch', role: 'switch', 'aria-checked': String(S.features[k]), on: () => act('feature', { name: k, on: !S.features[k] }) }, N[k]))),
+      !open && h('div', { class: 'stack' }, h('h2', {}, 'Удалить все данные'), h('p', { class: 'soft' }, 'После репетиции и после праздника. Удалит карточки, голоса, заявки и пожелания без возврата.'),
+        btn(sure ? 'Точно удалить всё' : 'Удалить все данные', () => { if (!sure) { sure = true; return draw(true); } act('reset', {}, () => { sure = false; toast('Данные удалены.'); }); }, sure ? 'main' : 'line')));
+  }
+};
+
+function draw(force) {
+  const typing = document.activeElement && document.activeElement.tagName === 'TEXTAREA' && app.contains(document.activeElement);
+  if (!force && typing) return;
+  const key = S && JSON.stringify(Object.assign({}, S, { now: Math.floor(S.now / 60000) }));
+  if (!force && key === lastKey) return;
+  lastKey = key;
+  const active = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null;
+  let out, bottom = [];
+  if (!C) out = [h('div', { class: 'stack' }, h('h1', {}, 'Новогодняя ночь в ARTUMI'), h('p', { class: 'soft' }, fatal || 'Открываем игры…'))];
+  else if (fatal) out = [h('p', {}, fatal)];
+  else {
+    const host = S.me.host;
+    if (host) bottom.push(h('div', { class: 'tabs' }, seg([['play', 'Игры'], ['desk', 'Пульт']], tab, v => { tab = v; sure = false; scrollTo(0, 0); })));
+    if (host && tab === 'desk') {
+      const waitM = S.host.music.filter(m => m.status === 'new').length, waitW = S.host.wishes.filter(w => w.status === 'new').length;
+      const items = [['round', 'Вопрос'], ['decks', 'Карточки'], ['music', 'Песни' + (waitM ? ' ' + waitM : '')], ['wishes', 'Пожелания' + (waitW ? ' ' + waitW : '')], ['setup', 'Настройки']];
+      out = [h('div', { class: 'stack wide' }, h('h1', {}, 'Пульт ведущих'),
+        h('div', { class: 'chips' }, items.map(([id, name]) => h('button', { 'aria-pressed': String(panel === id), on: () => { panel = id; sure = false; draw(true); } }, name))),
+        S.status !== 'open' && panel !== 'setup' && h('div', { class: 'note stack' }, h('p', {}, 'Мероприятие закрыто для гостей.'), btn(C.texts.host_buttons.open_event, () => act('status', { status: 'open' }), 'main')),
+        PANELS[panel]())];
+    } else if (S.status !== 'open') {
+      out = [hero(), h('div', { class: 'stack' }, h('h1', {}, 'Новогодняя ночь в ARTUMI'),
+        h('p', {}, S.status === 'closed' ? C.texts.event_closed : 'Скоро начнём! Игры откроются, когда ведущие дадут старт.'), S.status === 'draft' && h('p', { class: 'soft' }, clock()), S.status === 'draft' && h('p', { class: 'soft small' }, 'Твой Telegram ID: ' + S.me.id))];
+    } else {
+      const need = { mission: 'missions', round: 'rounds', wish: 'wishes' }[screen] || screen;
+      if (screen !== 'home' && !S.features[need]) screen = 'home';
+      out = SCREENS[screen]();
+      if (S.features.rounds && S.round && !S.round.my && !['home', 'round'].includes(screen)) bottom.push(btn('Ведущие задали вопрос. Ответить', () => go('round'), 'main ping'));
+    }
+    document.body.classList.toggle('hastabs', host);
+    if (tg && tg.BackButton) tg.BackButton[screen !== 'home' && !(host && tab === 'desk') && S.status === 'open' ? 'show' : 'hide']();
+  }
+  const chips = app.querySelector('.chips'), left = chips ? chips.scrollLeft : 0;
+  app.replaceChildren(...out.flat(3).filter(Boolean));
+  nav.replaceChildren(...bottom);
+  if (app.querySelector('.chips')) app.querySelector('.chips').scrollLeft = left;
+  if (active) { const el = app.querySelector('[data-k="' + active + '"]'); if (el) el.focus({ preventScroll: true }); }
+}
+
+window.onTelegram = () => {
+  const w = window.Telegram && window.Telegram.WebApp;
+  if (!w || !initData) return;
+  tg = w;
+  try {
+    tg.ready(); tg.expand();
+    if (tg.isVersionAtLeast('6.1')) { tg.setHeaderColor('#0c3b38'); tg.setBackgroundColor('#0c3b38'); tg.BackButton.onClick(back); }
+  } catch (e) {}
+  if (C) draw(true);
+};
+if (window.Telegram) window.onTelegram();
+document.addEventListener('visibilitychange', refresh);
+document.addEventListener('focusout', () => setTimeout(refresh, 200));
+setInterval(refresh, 3000);
+refresh();
+}
+</script>
+</body>
+</html>`;
+
+/* ------------------------------------------------------------------ */
+/* Сервер                                                              */
+/* ------------------------------------------------------------------ */
+function checkInitData(initData, token) {
+  const crypto = require('crypto');
+  const params = new URLSearchParams(String(initData || ''));
+  const hash = params.get('hash') || '';
+  params.delete('hash');
+  const text = [...params.entries()].map(([k, v]) => k + '=' + v).sort().join('\n');
+  const secret = crypto.createHmac('sha256', 'WebAppData').update(token).digest();
+  const mine = crypto.createHmac('sha256', secret).update(text).digest();
+  const theirs = Buffer.from(hash, 'hex');
+  if (theirs.length !== mine.length || !crypto.timingSafeEqual(mine, theirs)) return null;
+  // 48 часов: гость может держать страницу открытой всю ночь.
+  if (Date.now() / 1000 - Number(params.get('auth_date')) > 48 * 3600) return null;
+  try { return JSON.parse(params.get('user')); } catch (e) { return null; }
+}
+
+function createHandler(options) {
+  const fs = require('fs');
+  const { token, dev } = options;
+  if (!token && !dev) throw new Error('Не задан BOT_TOKEN');
+  const hostIds = (options.hostIds || []).map(String);
+  const file = options.dataFile || './artumi-games-data.json';
+
+  let saved = null;
+  if (fs.existsSync(file)) saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const engine = createEngine(CONTENT, saved);
+  const save = () => {
+    fs.writeFileSync(file + '.tmp', JSON.stringify(engine.dump()));
+    fs.renameSync(file + '.tmp', file);
+  };
+
+  const identify = body => {
+    if (dev) {
+      const name = String(body.as || 'Гость').slice(0, 40);
+      return { id: 'dev_' + name, name, host: !!body.host };
+    }
+    const t = checkInitData(body.init, token);
+    if (!t || !t.id) return null;
+    return { id: String(t.id), name: String(t.first_name || 'Гость').slice(0, 40), host: hostIds.includes(String(t.id)) };
+  };
+
+  const json = (res, code, data) => {
+    res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify(data));
+  };
+
+  return function handler(req, res) {
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+      return res.end(PAGE);
+    }
+    if (req.method !== 'POST') return json(res, 405, { ok: false, error: 'Метод не поддерживается' });
+    const chunks = [];
+    let size = 0;
+    req.on('data', c => { size += c.length; if (size <= 20000) chunks.push(c); });
+    req.on('end', () => {
+      try {
+        if (size > 20000) return json(res, 413, { ok: false, error: CONTENT.texts.error });
+        let body;
+        try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (e) { body = null; }
+        if (!body || typeof body !== 'object') return json(res, 400, { ok: false, error: CONTENT.texts.error });
+        const user = identify(body);
+        if (!user) return json(res, 401, { ok: false, error: 'Открой игры кнопкой в боте ARTUMI.' });
+        const { out, changed } = engine.call(user, String(body.action), body.payload);
+        if (changed) save();
+        json(res, 200, out);
+      } catch (e) {
+        console.error(e);
+        json(res, 500, { ok: false, error: CONTENT.texts.error });
+      }
+    });
+  };
+}
+
+module.exports = { createHandler, createEngine, checkInitData, CONTENT, PAGE };
+
+if (require.main === module) {
+  const { BOT_TOKEN, HOST_IDS, PORT, DATA_FILE, DEV } = process.env;
+  const dev = DEV === '1' && !BOT_TOKEN; // с настоящим токеном тестовый вход не включится
+  if (!BOT_TOKEN && !dev) {
+    console.error('Задайте BOT_TOKEN и HOST_IDS. Для проверки без Telegram: DEV=1 node artumi-games.js');
+    process.exit(1);
+  }
+  const hostIds = (HOST_IDS || '').split(',').map(s => s.trim()).filter(Boolean);
+  if (!dev && !hostIds.length) console.warn('HOST_IDS пуст: пульт ведущего никому не будет виден.');
+  const port = Number(PORT) || 3000;
+  require('http').createServer(createHandler({ token: BOT_TOKEN, hostIds, dataFile: DATA_FILE, dev }))
+    .listen(port, () => console.log('Игры ARTUMI запущены, порт ' + port + (dev ? ' (тестовый вход)' : '')));
+}
