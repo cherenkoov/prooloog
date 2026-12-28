@@ -136,9 +136,14 @@ body{position:relative}
   .ch p{font-size:16px}
 }
 
-/* on a phone the canvas shows around the drawn phone, and the chapter text keeps a plain ground */
-#art2{display:none}
-@media (max-width:899px){#art2{display:block;position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}.story .dots,.story .scene,.story .texts{position:relative;z-index:1}}
+/* phones: shapes scroll under the pinned chapter. They are never cut: the page colour melts over them where the text and the progress bar are */
+@media (max-width:899px){
+  .story .dots{position:relative;z-index:1}.story .fit{z-index:1;grid-area:1/1}.story .texts{position:relative;z-index:2;grid-area:2/1}
+  .story .dots::before{content:"";position:absolute;z-index:-1;left:-100vw;right:-100vw;pointer-events:none}
+  .story .dots::before{top:-140px;bottom:-70px;background:linear-gradient(rgba(0,31,63,.8),rgba(0,31,63,.8) calc(100% - 78px),rgba(0,31,63,0))}
+  .story .scene::before{content:"";grid-area:2/1;z-index:0;margin:-84px -100vw -40px;pointer-events:none;background:linear-gradient(rgba(0,31,63,0),rgba(0,31,63,.5) 46px,rgba(0,31,63,.88) 92px)}
+  .story .stage{overflow-x:clip}
+}
 @media (max-width:899px) and (max-height:620px){.stage{gap:10px;padding-bottom:10px}.ch p{font-size:13px;line-height:1.4}.ch h3{font-size:26px;margin:8px 0}}
 /* the phone: drawn at 300×620 and scaled to the room it has */
 .phone{position:absolute;left:50%;top:50%;width:300px;height:620px;margin:-310px 0 0 -150px;transform:scale(var(--k,1));border-radius:46px;background:#0d1016;padding:10px;box-shadow:0 0 0 2px rgba(246,247,237,.16),0 40px 80px rgba(0,0,0,.45)}
@@ -197,7 +202,7 @@ body{position:relative}
 .more{padding:clamp(70px,10vw,130px) 0 clamp(40px,6vw,80px)}
 .more>.wrap>h2{font-size:clamp(54px,9vw,120px);margin-bottom:clamp(36px,5vw,64px)}
 /* each work: a stage with the product running in a device, the story beside it */
-.work{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(22px,3vw,32px);margin-bottom:clamp(124px,10vw,140px)}
+.work{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(22px,3vw,32px);margin-bottom:clamp(170px,17vw,250px)}
 .work:last-of-type{margin-bottom:0}
 .stage-p{position:relative;display:grid;place-items:center;overflow:hidden;border-radius:clamp(24px,3vw,36px);padding:clamp(22px,4vw,56px) clamp(16px,3.4vw,48px);background:var(--bgp);isolation:isolate}
 .stage-p::before{content:"";position:absolute;inset:-30%;z-index:-1;background:radial-gradient(40% 45% at 30% 20%,var(--glow),transparent 70%),radial-gradient(35% 40% at 80% 90%,var(--glow2,transparent),transparent 70%)}
@@ -332,7 +337,6 @@ body{position:relative}
 
   <div class="story" id="story" style="--n:5">
     <div class="stage wrap">
-      <svg id="art2" aria-hidden="true"></svg>
       <div class="dots" id="dots" role="tablist" aria-label="Главы"></div>
       <div class="scene">
         <div class="fit" id="fit">
@@ -909,26 +913,42 @@ function paint(){
   }
   var big=small?[26,20,15,11]:[W/22,W/28,W/36,W/48,W/62,W/80].map(function(v){return Math.min(v,72)});
   fill(pro.y0+30,pro.y1-20,['slabs','loops','blocks','steps','wall'],big,small?420:560,true);
-  fill(more.y0,more.y1,['loops','wall','slabs','steps','blocks'],small?[22,18,15,12]:big,small?160:300);
+  /* phones: large figures on both sides behind the pinned phone, scrolling under the whole chapter */
+  if(small){
+    var ord=[['steps',0,.2],['blocks',1,.12],['wall',0,.24],['slabs',1,.2],['loops',0,.28],['blocks',1,.12],['steps',0,.2],['wall',1,.24],['loops',0,.2],['slabs',1,.18]],kk=Math.max(24,Math.min(40,W/15)),step=kk*10.4;
+    for(var t=0,y=st.y0+window.innerHeight*1.2+kk*4.4-step*3;;t++,y+=step){
+      if(y<st.y0+20)continue;
+      var g=ord[t%ord.length],z=bounds(g[0],[0,0],kk),zw=z.b[2]-z.b[0];
+      if(y+z.b[3]-z.b[1]>st.y1-30)break;
+      figure(g[0],[(g[1]?W-zw*(1-g[2]):-zw*g[2])-z.b[0],y-z.b[1]],kk,true);
+    }
+  }
+  /* more works: few figures but large, one by the title and one in every gap between the projects, always whole */
+  (function(){
+    var ws=[].map.call(document.querySelectorAll('.work'),box), names=['blocks','wall','slabs','steps','loops'], edge=small?8:28, turn=0;
+    function one(y0,y1,right){
+      /* the figures take turns; one that does not fit large gives its turn to the next */
+      for(var pass=0;pass<2;pass++)for(var m=0;m<5;m++)for(var k=small?Math.min(44,W/12):Math.min(64,W/22);k>=(pass?(small?10:18):(small?14.5:28));k*=.93){
+        var name=names[(turn+m)%names.length],z=bounds(name,[0,0],k),w=z.b[2]-z.b[0],h=z.b[3]-z.b[1];
+        if(w>W-2*edge||h>y1-y0)continue;
+        for(var a=0;a<8;a++)for(var c=0;c<=8;c++){
+          var dx=(W-w-2*edge)*a/14,o=[(right?W-edge-w-dx:edge+dx)-z.b[0],y0+(y1-y0-h)*(.5+(c%2?1:-1)*Math.ceil(c/2)/8)-z.b[1]],g=bounds(name,o,k),b=g.b;
+          if(covered(b)||g.hs.some(hits)||placed.some(function(p){return b[0]<p[2]+30&&b[2]>p[0]-30&&b[1]<p[3]+30&&b[3]>p[1]-30}))continue;
+          figure(name,o,k);placed.push(b);turn+=m+1;return;
+        }
+      }
+    }
+    if(ws[0])one(more.y0+10,ws[0].y0+(small?0:160),true);
+    for(var i=1;i<ws.length;i++)one(ws[i-1].y1-(small?90:220),ws[i].y0+(small?0:160),small||i%2===0);
+  })();
   fill(how.y0,how.y1,['steps','wall','loops'],small?[18,13,10]:big,360);
   fill(con.y0+20,con.y1-(small?200:300),['loops','slabs'],small?[16,12]:big,400);
   stars(pro.y0,pro.y1,'#DBE64C',small?700:620,small?22:44);
-  stars(more.y0,how.y1,INK,small?620:560,small?20:42);
+  stars(how.y0,how.y1,INK,small?620:560,small?20:42);
   city({x0:small?12:24,x1:W-(small?12:24),y1:H-(small?14:26)},small?Math.max(20,W/17):Math.min(54,W/27),function(x){return H-(small?170:260)+Math.sin(x*9+1)*(small?26:46)},true);
   art.style.height=H+'px';
   art.setAttribute('viewBox','0 0 '+W+' '+H);
   art.innerHTML='<defs><image id="grain" width="1" height="1" preserveAspectRatio="none" href="'+grain+'"/></defs>'+out.join('');
-  /* phones: the story's phone is pinned, so its figures are pinned with it, whole, on both sides */
-  if(small){
-    out=[];var sg=q('.story .stage').getBoundingClientRect(),ph=q('.story .phone').getBoundingClientRect();
-    [['steps',0,.04],['wall',1,.12],['slabs',0,.36],['blocks',1,.5],['loops',0,.7],['steps',1,.8]].forEach(function(t){
-      var z=bounds(t[0],[0,0],1),zw=z.b[2]-z.b[0],zh=z.b[3]-z.b[1],room=ph.left-sg.left-12,k=Math.min(room/zw,ph.height*.26/zh);
-      if(k<4)return;
-      var x=t[1]?sg.width-6-zw*k:6,y=ph.top-sg.top+Math.min(ph.height*t[2],ph.height-zh*k);
-      figure(t[0],[x-z.b[0]*k,y-z.b[1]*k],k,true);
-    });
-    document.getElementById('art2').innerHTML=out.join('');
-  }
   artKey=W+'x'+document.documentElement.scrollHeight+lang;
 }
 var artTimer;
