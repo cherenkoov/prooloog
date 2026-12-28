@@ -819,7 +819,7 @@ function paint(){
 
   /* 1. the city: whole towers on one isometric ground, rows from the back to the front. The cell is sized so that
      a whole number of towers fits the width; the front row ends in a zigzag, nothing is cropped */
-  function city(r,k0,sky,dark){
+  function city(r,k0,sky,dark,under){
     var n=Math.max(2,Math.round((r.x1-r.x0)/(k0*3.464))), bw=(r.x1-r.x0)/n, k=bw/3.464, top=1e9,
       names=dark?['blue','cream','lime','navy','orange','pink','navy']:['lime','navy','cream','green','orange','cream','navy','lime','pink','green','blue'], last='';
     for(var s=0;s<=20;s++)top=Math.min(top,sky(s/20));
@@ -828,7 +828,7 @@ function paint(){
       var x=r.x0+(j+.5+odd/2)*bw, base=r.y1-(R-i)*k, t=sky((x-r.x0)/(r.x1-r.x0)), y=t+(r.y1-3.7*k-t)*i/R+(rnd()-.5)*k*1.8, name=pick(names);
       while(name===last)name=pick(names);last=name;
       var w1=rnd(),w2=rnd(),w3=rnd(),F=null,hh=0;
-      for(var q1=0;q1<8;q1++){hh=(base-2*k-y)/k;if(hh<1.1){F=null;if(i<R||q1)break;y=base-3.2*k;hh=1.2}F=faces([x,y],k,[0,0,-hh,2,2,hh]);if(!hits(F.hull))break;F=null;y+=k*.8}
+      for(var q1=0;q1<8;q1++){hh=(base-2*k-y)/k;if(hh<1.1){F=null;if(i<R||q1)break;y=base-3.2*k;hh=1.2}F=faces([x,y],k,[0,0,-hh,2,2,hh]);if(under||!hits(F.hull))break;F=null;y+=k*.8}
       if(!F)continue;
       var c=PAL[name];solidBox(F,c);
       F.left.shade(0,1,-Math.min(1,1.5/hh),1,.5);F.right.shade(0,1,-Math.min(1,2/hh),1,.9);
@@ -897,7 +897,10 @@ function paint(){
   var hero=box(q('.hero')), pro=box(q('.pro')), more=box(q('.more')), how=box(q('.how')), con=box(q('.contact')), fl=box(q('#float')), hv=hero.y1-hero.y0;
   if(small){
     var fh=fl.y1-fl.y0;sun(W*.2,fl.y0+fh*.3,W*.11,'#EA5426');
-    city({x0:12,x1:W-12,y1:fl.y1},Math.max(22,W/15),function(x){return fl.y0+fh*(.2+Math.pow(Math.abs(x-.66)*1.5,1.5)*.45)});
+    /* the city goes on under the name and dissolves into the page colour there, so the text stays readable */
+    city({x0:12,x1:W-12,y1:hero.y1-6},Math.max(22,W/15),function(x){return fl.y0+fh*(.2+Math.pow(Math.abs(x-.66)*1.5,1.5)*.45)},false,true);
+    var y2=fl.y1-Math.min(110,fh*.34),y3=fl.y1+6;
+    out.push('<linearGradient id="melt" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="'+f(y2)+'" y2="'+f(y3)+'"><stop offset="0" stop-color="#F6F7ED" stop-opacity="0"/><stop offset=".55" stop-color="#F6F7ED" stop-opacity=".5"/><stop offset="1" stop-color="#F6F7ED" stop-opacity=".88"/></linearGradient><path class="veil" fill="url(#melt)" d="M0 '+f(y2)+'H'+W+'V'+f(hero.y1)+'H0Z"/>');
   }else{
     var k1=Math.max(34,Math.min(W/27,hv/15));
     sun(W*.55,hv*.24,Math.min(W,hv*1.5)*.075,'#EA5426');
