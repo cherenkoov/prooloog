@@ -9,10 +9,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Golos+Text:wght@400;500;600&display=swap">
 <style>
-:root{color-scheme:dark;--sea:#0c3b38;--deep:#082b2a;--lift:#17524c;--line:#2c6a62;--ink:#fff8ea;--soft:#b4d3cb;--peel:#ff8e2e;--rind:#d96a10;--leaf:#5cb574;--dark:#241203;--paper:#fffaf0;--ease:cubic-bezier(.23,1,.32,1)}
+:root{color-scheme:dark;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.7' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.62'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");--sea:#083a66;--deep:#05203f;--lift:#164a7a;--line:#3a6b98;--ink:#fff8ea;--soft:#bfd6ea;--peel:#ff8e2e;--rind:#d96a10;--leaf:#5cb574;--dark:#241203;--paper:#fffaf0;--ease:cubic-bezier(.23,1,.32,1)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html{background:var(--sea)}
-body{margin:0;min-height:100dvh;background:var(--sea);color:var(--ink);font:400 17px/1.45 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+html{background:#04172f}
+body{margin:0;min-height:100dvh;color:var(--ink);font:400 17px/1.45 "Golos Text",system-ui,sans-serif;overflow-x:clip}
 #app{max-width:560px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top) + var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px)) 16px calc(40px + env(safe-area-inset-bottom))}
 .hastabs #app{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 h1,h2,.big{font-family:"Dela Gothic One","Golos Text",system-ui,sans-serif;font-weight:400;line-height:1.12;margin:0;text-wrap:balance}
@@ -32,8 +32,13 @@ button:disabled{opacity:.45;cursor:default}
 .back{display:inline-flex;align-items:center;min-height:44px;padding:0 14px 0 0;margin:-8px 0 8px;color:var(--soft);font-weight:500}
 svg{display:block}
 
-.hero{position:relative;margin:calc(-16px - env(safe-area-inset-top)) -16px 0;overflow:hidden}
-.hero svg{width:100%;height:auto}
+.hero{position:relative;margin:calc(-16px - env(safe-area-inset-top)) -16px 0}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;background:var(--grain);-webkit-mask:linear-gradient(#000 70%,transparent);mask:linear-gradient(#000 70%,transparent)}
+@media(min-width:600px){.hero::after{-webkit-mask:radial-gradient(closest-side,#000 70%,transparent);mask:radial-gradient(closest-side,#000 70%,transparent)}}
+#sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:linear-gradient(#04172f,#07335c 45%,#0a4a7c)}
+#sky::after{content:"";position:absolute;inset:0;opacity:.22;background:var(--grain)}
+#sky svg{position:absolute;top:0;left:0}
+.hero svg{width:100%;height:auto;overflow:visible}
 .hero+div{margin-top:-6px;margin-bottom:20px}
 .menu{display:grid;border-top:1px solid var(--line)}
 .menu button{display:grid;grid-template-columns:40px 1fr auto;gap:14px;align-items:center;min-height:72px;padding:12px 4px;border-bottom:1px solid var(--line)}
@@ -41,24 +46,36 @@ svg{display:block}
 .menu b{display:block;font-weight:600;font-size:18px;line-height:1.25}
 .menu small{display:block;font-size:15px;color:var(--soft);line-height:1.35}
 .tag{font-size:14px;font-weight:600;color:var(--peel);white-space:nowrap;flex:none}
-.call{display:block;width:100%;background:var(--peel);color:var(--dark);border-radius:20px;padding:18px;margin-bottom:18px}
-.call b{display:block;font:400 21px/1.2 "Dela Gothic One","Golos Text",sans-serif;margin:4px 0 12px}
+.toy{--mid:#4f84e2;--edge:#5f97ff;--r:15px;position:relative;color:var(--ink);background:var(--grain),radial-gradient(farthest-side,#0b2f57 var(--a,30%),#17406f var(--b,58%),var(--mid) var(--c,88%),var(--edge) var(--d,106%));background-blend-mode:soft-light,normal;
+-webkit-mask:linear-gradient(#000 0 0) center/calc(100% - 1.1*var(--r)) calc(100% - 1.1*var(--r)) no-repeat,radial-gradient(farthest-side,#000 96%,transparent) 0 0/calc(2*var(--r)) calc(2*var(--r)) round;mask:linear-gradient(#000 0 0) center/calc(100% - 1.1*var(--r)) calc(100% - 1.1*var(--r)) no-repeat,radial-gradient(farthest-side,#000 96%,transparent) 0 0/calc(2*var(--r)) calc(2*var(--r)) round}
+.toy.pink{--mid:#c9558f;--edge:#ff66a3}.toy.green{--mid:#5f9f7f;--edge:#86c787}.toy.peach{--mid:#c08f95;--edge:#f6b3ab}
+.hang{position:relative;padding-top:15px}
+.hang>svg{position:absolute;top:0;left:50%;width:30px;height:20px;margin-left:-15px;z-index:1}
+.call{display:block;width:100%;text-align:center;padding:30px 34px 32px}
+.menu{margin-top:20px}
+body:has(.ping) #app{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
+.call b{display:block;font:400 21px/1.2 "Dela Gothic One","Golos Text",sans-serif;margin:6px 0 14px;text-wrap:balance}
 .call span{font-weight:600;font-size:15px}
-.call i{font-style:normal;font-weight:600;display:inline-block;background:var(--dark);color:var(--ink);border-radius:11px;padding:10px 16px}
+.call i{font-style:normal;font-weight:600;display:inline-block;background:var(--peel);color:var(--dark);border-radius:14px;padding:11px 20px}
+.call:focus-visible{filter:brightness(1.25)}
+.talk{display:grid;grid-template-columns:clamp(58px,21vw,82px) 1fr clamp(58px,21vw,82px);gap:6px;align-items:center;margin:4px -8px 18px}
+.talk p{background:radial-gradient(farthest-side,#17406f 40%,#2a6199);border-radius:22px;padding:12px 14px;text-align:center;font-weight:500;line-height:1.3;text-wrap:balance}
+@media(max-width:360px){.talk p{font-size:15px;padding:10px}}
+.face{display:block;width:100%;height:auto;aspect-ratio:248/236}
+.mission .face{width:104px;margin:0 auto}
 
-.card{background:var(--paper);color:var(--dark);border-radius:22px}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:8px;gap:6px}
-.cell{position:relative;aspect-ratio:1/1.12;padding:4px;display:grid;place-items:center;text-align:center;font-size:clamp(12px,3.65vw,15.5px);line-height:1.2;font-weight:500;border-radius:14px;background:#fdebcd;hyphens:manual;overflow-wrap:break-word;color:var(--dark)}
-.cell svg{position:absolute;inset:4%;width:92%;height:92%;opacity:0;transform:scale(.8);transition:transform .28s var(--ease),opacity .16s}
+.grid{--r:13px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:20px 16px;gap:4px}
+.cell{position:relative;aspect-ratio:1/1.12;padding:4px;display:grid;place-items:center;text-align:center;font-size:clamp(12px,3.65vw,15.5px);line-height:1.2;font-weight:500;border-radius:18px;background:#05203f59;hyphens:manual;overflow-wrap:break-word;color:var(--ink)}
+.cell svg{position:absolute;inset:-3%;width:106%;height:106%;opacity:0;transform:scale(.8);transition:transform .28s var(--ease),opacity .16s}
 .cell span{position:relative}
 .cell[aria-pressed=true] svg{opacity:1;transform:none}
 .cell[aria-pressed=true]{font-weight:600}
-.cell.won{background:#bfe3c4}
-.note{border-radius:16px;padding:16px 18px;background:var(--lift)}
-.note.win{background:var(--leaf);color:#04210e}
-.mission{padding:30px 24px 34px;min-height:230px;display:grid;align-content:center;gap:14px}
-.mission svg{width:54px;height:54px}
-.mission p{font-size:22px;line-height:1.3;font-weight:500}
+.cell.won{background:#fff0a033;box-shadow:inset 0 0 0 2px #fff0a0}
+.note{border-radius:22px;padding:16px 18px;background:radial-gradient(farthest-side,#17406f 40%,#2a6199)}
+.note.win{background:radial-gradient(farthest-side,#0f4a52 35%,#2f7a64 80%,#5fae7c 108%);color:var(--ink)}
+.mission{--a:48%;--b:78%;--c:104%;--d:122%;padding:38px 38px 42px;min-height:250px;display:grid;align-content:center;gap:14px;text-align:center}
+
+.mission p{font-size:22px;line-height:1.3;font-weight:500;text-wrap:balance}
 
 .opt{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:60px;padding:14px 18px;border-radius:16px;background:var(--lift);font-weight:500;font-size:18px}
 .opt[aria-pressed=true]{background:var(--peel);color:var(--dark);font-weight:600}
@@ -70,7 +87,7 @@ svg{display:block}
 .bar i::before{content:"";display:block;height:100%;width:var(--w);background:var(--soft);border-radius:7px}
 .bar.top i::before{background:var(--peel)}.bar.top{font-weight:600}
 textarea{display:block;width:100%;min-height:112px;resize:vertical;border:1.5px solid var(--line);background:var(--deep);border-radius:16px;padding:14px 16px;font-size:17px}
-textarea::placeholder{color:#8db5ab}
+textarea::placeholder{color:#93b4d2}
 .list{display:grid}.list>*{padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .list>button{display:flex;justify-content:space-between;gap:12px;align-items:center;width:100%;min-height:52px}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--deep);border-radius:14px;padding:4px}
@@ -86,7 +103,7 @@ textarea::placeholder{color:#8db5ab}
 .switch[aria-checked=true]::after{background:radial-gradient(circle at 36px 16px,var(--dark) 11px,transparent 12px) var(--peel)}
 .tabs{position:fixed;inset:auto 0 0;background:var(--deep);padding:8px 16px calc(8px + env(safe-area-inset-bottom));z-index:3}
 .tabs .seg{max-width:528px;margin:auto}
-.ping{position:fixed;left:16px;right:16px;width:calc(100% - 32px);bottom:calc(16px + env(safe-area-inset-bottom));max-width:528px;margin:auto;z-index:2;box-shadow:0 8px 24px #04191880}
+.ping{position:fixed;left:16px;right:16px;width:calc(100% - 32px);bottom:calc(16px + env(safe-area-inset-bottom));max-width:528px;margin:auto;z-index:2;box-shadow:0 8px 24px #020d1c80}
 .hastabs .ping{bottom:calc(84px + env(safe-area-inset-bottom))}
 #toast{position:fixed;left:16px;right:16px;top:calc(16px + env(safe-area-inset-top) + var(--tg-content-safe-area-inset-top,0px));max-width:528px;margin:auto;background:var(--paper);color:var(--dark);border-radius:14px;padding:14px 18px;font-weight:500;z-index:9;opacity:0;transform:translateY(-12px);pointer-events:none;transition:opacity .2s,transform .3s var(--ease)}
 #toast.on{opacity:1;transform:none}
@@ -95,7 +112,8 @@ textarea::placeholder{color:#8db5ab}
 </style>
 </head>
 <body>
-<p style="margin:0;padding:8px 16px;background:#082b2a;color:#b4d3cb;font-size:14px;text-align:center">Демо. Гости и их ответы вымышленные.</p>
+<div id="sky" aria-hidden="true"></div>
+<p style="margin:0;padding:8px 16px;background:#05203f;color:#bfd6ea;font-size:14px;text-align:center">Демо. Гости и их ответы вымышленные.</p>
 <main id="app"><p class="soft">Открываем игры…</p></main>
 <div id="nav"></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -436,8 +454,7 @@ function h(tag, props, ...kids) {
   return el;
 }
 const svg = (box, body) => { const t = document.createElement('template'); t.innerHTML = '<svg viewBox="' + box + '" aria-hidden="true">' + body + '</svg>'; return t.content.firstChild; };
-const fruit = (x, y, r) => '<g transform="translate(' + x + ' ' + y + ') scale(' + r / 40 + ')"><ellipse rx="42" ry="38" fill="#ff8e2e"/><path d="M-42 0a42 38 0 0 0 84 0c-6 20-24 27-42 27S-36 20-42 0z" fill="#ec7a1b"/><path d="M-26-13q7-11 18-13" stroke="#ffd09a" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M0-36q4-24 32-24-4 24-32 24z" fill="#5cb574"/><path d="M0-34v-9" stroke="#3a2410" stroke-width="5" stroke-linecap="round"/></g>';
-const flat = '<ellipse cx="50" cy="54" rx="47" ry="43" fill="#ffb066"/><path d="M50 13q4-12 20-12-3 13-20 12z" fill="#4da367"/>';
+const flat = i => '<path d="M43 6h14l2 9H41z" fill="url(#t-gold)"/><rect x="3" y="13" width="94" height="84" rx="42" fill="url(#t-' + ['pink', 'blue', 'green', 'peach'][i % 4] + '-w)"/>';
 const stroke = body => '<g fill="none" stroke="#ff8e2e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' + body + '</g>';
 const ICON = {
   bingo: '<rect x="6" y="6" width="28" height="28" rx="5"/><path d="M15.3 6v28M24.700 6v28M6 15.300h28M6 24.700h28"/>',
@@ -449,11 +466,123 @@ const ICON = {
 };
 const icon = n => svg('0 0 40 40', stroke(ICON[n]));
 const check = () => svg('0 0 24 24', '<path d="M4 12.500l5.500 5.500L20 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>');
-const hero = () => h('div', { class: 'hero' }, svg('0 0 390 212',
-  '<path d="M-10 26C70 74 128 12 206 44s128 18 200-22" fill="none" stroke="#082b2a" stroke-width="7" stroke-linecap="round"/>' +
-  '<g fill="#3f9159"><path d="M22 40q-6 34-34 38 2-32 34-38zM92 42q30-6 40-34-32 2-40 34zM150 34q-4 26 14 44 16-28-14-44zM232 52q4 30 34 36 0-30-34-36zM300 52q22-24 50-14-16 26-50 14zM366 34q-6 26 10 46 20-28-10-46z"/></g>' +
-  '<g stroke="#082b2a" stroke-width="3"><path d="M64 48v42M196 40v70M322 50v44M132 34v20M262 56v8"/></g>' +
-  fruit(64, 116, 34) + fruit(196, 146, 45) + fruit(322, 124, 38) + fruit(130, 74, 21) + fruit(264, 86, 22)));
+// Ёлочные игрушки на главном экране. Каждая висит от точки 0,0: колпачок там, где кончается нитка.
+const TOY = {
+  ball: '<ellipse cy="40" rx="48" ry="40"/>',
+  star: '<path d="M-6.3 8.5Q0.0 0.0 6.3 8.5L10.1 13.7Q17.5 23.7 29.8 25.1L36.2 25.8Q46.8 27.0 42.5 36.7L39.9 42.7Q35.0 54.0 39.9 65.3L42.5 71.3Q46.8 81.0 36.2 82.2L29.8 82.9Q17.5 84.3 10.2 94.3L6.3 99.5Q0.0 108.0 -6.3 99.5L-10.1 94.3Q-17.5 84.3 -29.8 82.9L-36.2 82.2Q-46.8 81.0 -42.5 71.3L-39.9 65.3Q-35.0 54.0 -39.9 42.7L-42.5 36.7Q-46.8 27.0 -36.2 25.8L-29.8 25.1Q-17.5 23.7 -10.2 13.7z"/>',
+  cone: '<path d="M-22 0H22A13 13 0 0 1 32 24A13 13 0 0 1 32 48A13 13 0 0 1 25 71A12 12 0 0 1 14 91A15 15 0 0 1-14 91A12 12 0 0 1-25 71A13 13 0 0 1-32 48A13 13 0 0 1-32 24A13 13 0 0 1-22 0z"/>',
+  drop: '<path d="M0 0C30 0 50 16 50 36C50 56 32 62 19 68C11 72 11 78 19 82C32 88 40 96 40 108C40 124 20 130 11 140C6 146 4 156 2 164Q0 168-2 164C-4 156-6 146-11 140C-20 130-40 124-40 108C-40 96-32 88-19 82C-11 78-11 72-19 68C-32 62-50 56-50 36C-50 16-30 0 0 0z"/>'
+};
+const toy = (kind, color, x, y, k, thread, solid) => '<path d="M' + x + ' 0V' + (y - 9 * k) + '" stroke="#f3e6c0" stroke-width="1.6" opacity="' + (thread || 1) + '"/>' +
+  '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')"><g fill="url(#t-' + color + ')" opacity="' + (solid || .9) + '">' + TOY[kind] + '</g>' +
+  '<path d="M-7-10H7L9 3H-9z" fill="url(#t-gold)" stroke="url(#t-gold)" stroke-width="2" stroke-linejoin="round"/></g>';
+const glow = (id, edge, mid, wide) => '<radialGradient id="t-' + id + '" r=".56"><stop stop-color="#0b2f57"/><stop offset="' + (wide ? .6 : .22) + '" stop-color="#143a63"/><stop offset="' + (wide ? .86 : .66) + '" stop-color="' + mid + '"/><stop offset="1" stop-color="' + edge + '"/></radialGradient>';
+const spark = (x, y, k) => '<path transform="translate(' + x + ' ' + y + ') scale(' + k + ')" d="M0-14Q1-1 14 0Q1 1 0 14Q-1 1-14 0Q-1-1 0-14z"/>';
+const DEFS = '<defs>' + glow('blue', '#5f97ff', '#4f84e2') + glow('green', '#86c787', '#69a883') + glow('pink', '#ff66a3', '#d65c9a') + glow('peach', '#f6b3ab', '#cb9a9c') +
+  // то же с широкой тёмной серединой: под текст в клетках бинго
+  glow('blue-w', '#5f97ff', '#4f84e2', 1) + glow('green-w', '#86c787', '#69a883', 1) + glow('pink-w', '#ff66a3', '#d65c9a', 1) + glow('peach-w', '#f6b3ab', '#cb9a9c', 1) +
+  '<linearGradient id="t-gold" x2="1" y2="1"><stop stop-color="#a86a12"/><stop offset=".45" stop-color="#f4d58a"/><stop offset=".6" stop-color="#c98f2c"/><stop offset="1" stop-color="#8f5a10"/></linearGradient></defs>';
+const hero = () => h('div', { class: 'hero' }, svg('0 0 390 262',
+  '<g fill="#3f7fb5" opacity=".45">' + spark(24, 206, 1) + spark(158, 226, .8) + spark(262, 214, .55) + spark(372, 176, .8) + spark(118, 30, .5) + spark(300, 24, .6) + '</g>' +
+  toy('drop', 'blue', 112, 34, 1.02) + toy('ball', 'peach', 292, 44, 1) +
+  toy('cone', 'green', 34, 104, .98) + toy('star', 'pink', 206, 112, 1.12) + toy('drop', 'green', 342, 118, .8)));
+// Дальний ряд под контентом: он не прокручивается, поэтому страница едет над ним. Игрушки держатся у краёв, где меньше текста.
+// Строка: игрушка, цвет, отступ от левого (или, если минус, от правого) края, высота в долях экрана, размер.
+const FAR = [
+  ['cone', 'green', -10, .36, .85], ['star', 'pink', 0, .45, .55], ['drop', 'blue', -16, .56, .85],
+  ['drop', 'green', 0, .63, .62], ['ball', 'peach', -8, .79, .85], ['cone', 'blue', 2, .85, .7]
+];
+let skyW = 0, skyH = 0;
+function sky() {
+  const w = innerWidth, hh = Math.max(skyW === w ? skyH : 0, innerHeight); // клавиатура уменьшает окно, фон при этом не прыгает
+  if (w === skyW && hh === skyH) return;
+  skyW = w; skyH = hh;
+  // На широком экране по бокам от колонки пусто: там свой ряд, гуще.
+  const side = (w - 560) / 2, kinds = ['drop', 'star', 'ball', 'cone'], colors = ['blue', 'pink', 'peach', 'green'];
+  const list = side > 100 ? [] : FAR.map(([kind, color, x, y, k]) => [kind, color, x < 0 ? w + x : x, y * hh, k]);
+  for (let i = 0, x = 60; x < side - 40; i++, x += 110) [x, w - x].forEach((at, right) => {
+    const n = i + right * 2;
+    list.push([kinds[n % 4], colors[n % 4], at, hh * (.08 + (n * 37 % 50) / 100), 1.1], [kinds[(n + 2) % 4], colors[(n + 1) % 4], at + 40, hh * (.5 + (n * 23 % 32) / 100), .95]);
+  });
+  // Верхняя игрушка непрозрачная, к самой нижней плавно до 60%.
+  const ys = list.map(t => t[3]), top = Math.min(...ys), drop = Math.max(...ys) - top || 1;
+  list.sort((a, b) => b[3] - a[3]);
+  const dots = Array.from({ length: Math.round(w * hh / 26000) }, (_, i) => spark(Math.round((i * .7549 + .1) % 1 * w), Math.round((i * .5698 + .2) % 1 * hh), .4 + i % 3 * .25)).join('');
+  const el = svg('0 0 ' + w + ' ' + hh, DEFS + '<g fill="#5a9bd0" opacity=".35">' + dots + '</g>' +
+    list.map(t => '<g opacity="' + (1 - .4 * (t[3] - top) / drop).toFixed(2) + '">' + toy(t[0], t[1], t[2], t[3], t[4], side > 100 ? .8 : .3, 1) + '</g>').join(''));
+  el.setAttribute('width', w); el.setAttribute('height', hh);
+  document.getElementById('sky').replaceChildren(el);
+}
+sky();
+addEventListener('resize', sky);
+
+// Маскоты приложения, ведущие вечера: sasha и kolya. Настроение: calm, joy или wink.
+const MASCOT = (() => {
+  const ink = 'stroke="#140b10" stroke-linecap="round" stroke-linejoin="round"';
+  const line = (d, w) => '<path d="' + d + '" fill="none" ' + ink + ' stroke-width="' + (w || 5) + '"/>';
+  const shape = (d, fill, w) => '<path d="' + d + '" fill="' + fill + '" ' + ink + ' stroke-width="' + (w || 6) + '"/>';
+  // Кудри: круги сначала обводятся все вместе, потом заливаются, и контур получается общий.
+  const curls = (list, fill) => '<g fill="#140b10">' + list.map(c => '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + (c[2] + 5.5) + '"/>').join('') + '</g><g fill="' + fill + '">' +
+    list.map(c => '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '"/>').join('') + '</g>';
+  const ringlet = (x, y, r, t) => '<path transform="translate(' + x + ' ' + y + ') rotate(' + (t || 0) + ') scale(' + r / 10 + ')" d="M-9 2C-8-8 7-9 8 0C8 7-3 8-3 1C-2-3 3-2 2 1" fill="none" ' + ink + ' stroke-width="' + 32 / r + '"/>';
+  const face = 'M56 122C54 180 88 216 124 216C160 216 194 180 192 122C191 84 166 68 124 68C82 68 57 84 56 122Z';
+  const eye = (x, y, look, mood, right) => {
+    if (mood === 'joy' || mood === 'wink' && right) return line('M' + (x - 17) + ' ' + (y + 6) + 'Q' + x + ' ' + (y - 18) + ' ' + (x + 17) + ' ' + (y + 6), 7);
+    return '<ellipse cx="' + x + '" cy="' + y + '" rx="19" ry="17" fill="#fff4dc" ' + ink + ' stroke-width="4"/>' +
+      '<ellipse cx="' + (x + look * 6) + '" cy="' + (y + 1) + '" rx="12.500" ry="14.500" fill="#140b10"/><circle cx="' + (x + look * 6 + 4) + '" cy="' + (y - 5) + '" r="4" fill="#fff4dc"/>' +
+      '<circle cx="' + (x + look * 6 - 4) + '" cy="' + (y + 7) + '" r="2" fill="#fff4dc"/>' + line('M' + (x - 21) + ' ' + (y - 6) + 'Q' + x + ' ' + (y - 24) + ' ' + (x + 21) + ' ' + (y - 6), 7);
+  };
+  const base = look => shape('M58 128C40 116 32 132 38 148C42 160 54 162 62 154Z', '#fb9a76', 6) + shape('M190 128C208 116 216 132 210 148C206 160 194 162 186 154Z', '#fb9a76', 6) +
+    line('M46 134Q54 138 50 148', 3.5) + line('M202 134Q194 138 198 148', 3.5) +
+    shape(face, '#ffab86', 0) + '<path d="M192 122C194 180 160 216 124 216C112 216 101 212 91 206C140 206 172 170 172 84C186 92 192 104 192 122Z" fill="#f77a5a"/>' +
+    '<path d="M62 112C58 150 68 180 88 200" fill="none" stroke="#ffe39a" stroke-width="7" stroke-linecap="round"/>' +
+    '<circle cx="78" cy="161" r="14" fill="#f4503f" opacity=".75"/><circle cx="170" cy="161" r="14" fill="#f4503f" opacity=".75"/>';
+  const nose = '<path d="M116 156l7-9-2 11 9-10-3 11 6-6" fill="none" stroke="#e23c2c" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>';
+  const mouth = (y, mood) => mood === 'calm' ? line('M106 ' + y + 'Q124 ' + (y + 13) + ' 143 ' + (y - 3), 5) :
+    '<path d="M101 ' + (y - 3) + 'Q124 ' + (y + 5) + ' 147 ' + (y - 3) + 'Q143 ' + (y + 20) + ' 124 ' + (y + 20) + 'Q105 ' + (y + 20) + ' 101 ' + (y - 3) + 'Z" fill="#7c1522" ' + ink + ' stroke-width="5"/><path d="M106 ' + y + 'Q124 ' + (y + 6) + ' 142 ' + y + 'L140 ' + (y + 6) + 'Q124 ' + (y + 11) + ' 108 ' + (y + 6) + 'Z" fill="#fff4dc"/>';
+  const shine = d => '<path d="' + d + '" fill="none" stroke="#fff0a0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>';
+  const dots = '<pattern id="h" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><circle cx="2.500" cy="2.500" r="1.150" fill="#a3232b"/></pattern>';
+
+  function sasha(mood) {
+    const gold = '#e6ad55', dark = '#bd7c35';
+    const back = [[70,66,24],[50,92,24],[38,122,23],[36,154,22],[44,184,20],[60,206,17],[178,64,24],[199,90,24],[211,120,23],[214,152,22],[207,183,20],[190,206,17]];
+    return curls(back, dark) + ringlet(38, 122, 13, 20) + ringlet(42, 176, 12, 80) + ringlet(211, 128, 13, 160) + ringlet(206, 180, 12, 220) + base(1) +
+      // борода и усы
+      '<path d="M58 146C62 186 92 217 124 217C156 217 187 186 190 146C182 164 172 172 160 172C148 160 134 164 124 168C114 164 100 160 88 172C76 172 66 164 58 146Z" fill="#c27a38"/>' +
+      '<g fill="none" stroke="#8d4d20" stroke-width="3.500" stroke-linecap="round"><path d="M74 182l5 8M88 196l4 8M108 204l2 7M138 204l-1 7M158 196l-4 8M173 182l-5 8M100 172l-6 5M148 172l6 5"/></g>' +
+      line(face, 7) + eye(96, 130, 1, mood) + eye(151, 130, 1, mood, true) +
+      line('M76 107Q92 95 112 104', 9) + line('M137 104Q156 95 172 107', 9) + nose + mouth(181, mood) +
+      curls([[62,88,17],[76,66,20],[98,52,22],[124,45,23],[150,51,22],[173,65,20],[187,88,17]], gold) +
+      '<path d="M54 92C70 100 84 84 92 74C106 90 118 80 124 70C134 88 152 86 160 74C168 88 180 98 194 92L186 66L124 40L62 66Z" fill="' + gold + '"/>' +
+      line('M56 98C72 102 84 86 92 75C104 90 118 82 124 70C134 88 150 88 160 75C168 88 180 102 193 98', 6) +
+      ringlet(74, 72, 11, 10) + ringlet(176, 70, 11, 200) + ringlet(148, 58, 10, 120) + shine('M88 48q8-10 11 0t10 0t10 0') + '<circle cx="132" cy="44" r="4" fill="#fff0a0"/>';
+  }
+  function kolya(mood) {
+    const gold = '#f3ad48', dark = '#d17f2e';
+    return curls([[62,62,30],[48,94,28],[42,126,24],[40,154,20],[48,178,17],[186,62,30],[200,94,28],[206,126,24],[208,154,20],[200,178,17]], dark) +
+      line('M30 112C24 130 40 138 32 158', 4.5) + line('M218 112C224 130 208 138 216 158', 4.5) + line('M46 186C54 180 52 170 46 164', 4.5) + line('M202 186C194 180 196 170 202 164', 4.5) + base(-1) +
+      '<path d="M64 160C70 194 98 217 124 217C150 217 178 194 184 160C176 178 164 184 154 182C146 170 134 168 124 173C114 168 102 170 94 182C84 184 72 178 64 160Z" fill="#e39a45"/>' +
+      '<g fill="none" stroke="#b8662a" stroke-width="3.500" stroke-linecap="round"><path d="M108 203l3 7M124 206v7M140 203l-3 7M76 184l3 5M172 184l-3 5M84 194l3 4M164 194l-3 4"/></g>' +
+      line(face, 7) + eye(94, 134, -1, mood, true) + eye(153, 134, -1, mood) +
+      line('M74 104Q92 97 110 107', 9) + line('M138 107Q156 97 174 104', 9) +
+      '<g ' + ink + ' stroke-width="6" fill="#bfe4ff" fill-opacity=".14"><rect x="66" y="112" width="53" height="45" rx="17"/><rect x="129" y="112" width="53" height="45" rx="17"/></g>' + line('M119 130Q124 125 129 130', 6) + line('M66 126L57 122M182 126L191 122', 6) +
+      '<path d="M75 146l14-26M83 150l10-18M139 146l14-26" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>' +
+      nose.replace('<path', '<path transform="translate(1 9)"') + mouth(186, mood) +
+      shape('M126 30C112 14 84 20 74 32C54 34 40 54 42 72C30 86 36 106 46 112C44 124 50 134 58 136C56 122 60 114 70 110C68 98 78 92 90 92C94 80 108 82 114 72C122 68 126 60 126 52C130 62 132 68 140 72C146 82 158 80 162 92C174 92 182 98 180 110C190 114 194 124 191 136C200 134 206 124 204 112C214 106 218 86 208 72C210 54 196 36 176 32C164 18 140 16 126 30Z', gold, 7) +
+      '<path d="M50 106C46 92 58 86 56 74C70 76 70 88 62 98C58 104 56 112 56 122ZM200 106C204 92 192 86 194 74C180 76 180 88 188 98C192 104 194 112 194 122Z" fill="' + dark + '"/>' +
+      line('M126 54C120 46 128 38 126 30', 5) + line('M78 88C80 74 96 76 100 60', 4) + line('M174 88C172 74 156 76 152 60', 4) +
+      shine('M66 58q8-14 13-2t12-8t11-4') + '<circle cx="114" cy="38" r="4" fill="#fff0a0"/>';
+  }
+  const art = { sasha, kolya };
+  return (who, mood) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 248 236" width="496" height="472"><defs>' + dots +
+    '<filter id="w" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>' +
+    '<g id="a" filter="url(#w)">' + art[who](mood || 'calm') + '</g><mask id="m"><use href="#a" style="filter:brightness(9)"/></mask></defs><use href="#a"/><rect width="248" height="236" fill="url(#h)" opacity=".3" mask="url(#m)"/></svg>');
+})();
+// Одна картинка на место: при перерисовке экрана она переезжает, а не загружается заново.
+const faces = {};
+const mascot = (who, mood) => faces[who + mood] || (faces[who + mood] = h('img', { class: 'face', alt: '', src: MASCOT(who, mood) }));
+const talk = (text, sasha, kolya) => h('div', { class: 'talk' }, mascot('sasha', sasha || 'calm'), h('p', {}, text), mascot('kolya', kolya || sasha || 'calm'));
+const hang = card => h('div', { class: 'hang' }, svg('0 0 30 20', '<path d="M7 2h16l3 17H4z" fill="url(#t-gold)" stroke="url(#t-gold)" stroke-width="2" stroke-linejoin="round"/>'), card);
 
 // Мягкий перенос только в очень длинных словах, чтобы клетки читались на узком экране.
 const soften = t => t.replace(/[а-яё]{12,}/gi, w => { const m = w.slice(5).search(/[бвгджзклмнпрстфхцчшщ][аеёиоуыэюя]/i); return m < 0 ? w : w.slice(0, 5 + m) + '\u00AD' + w.slice(5 + m); });
@@ -529,15 +658,15 @@ function clock() {
   const m = Math.ceil((midnight - S.now) / 60000);
   if (m <= 0) return 'С Новым 2027 годом!';
   const d = Math.floor(m / 1440), hrs = Math.floor(m % 1440 / 60), min = m % 60;
-  return 'До Нового года ' + (d ? d + ' ' + plural(d, 'день', 'дня', 'дней') + ' ' : '') + (hrs ? hrs + ' ч ' : '') + (d ? '' : min + ' мин');
+  return 'До Нового\u00a0года ' + (d ? d + ' ' + plural(d, 'день', 'дня', 'дней') + ' ' : '') + (hrs ? hrs + ' ч ' : '') + (d ? '' : min + ' мин');
 }
 
 const SCREENS = {
   home() {
     const f = S.features, item = (to, name, text, tag) => h('button', { on: () => go(to) }, icon(to), h('span', {}, h('b', {}, name), h('small', {}, text)), tag && h('span', { class: 'tag' }, tag));
-    const marked = S.bingo ? S.bingo.marked.filter(Boolean).length : 0, r = S.round;
-    return [hero(), h('div', { class: 'stack' }, h('h1', {}, 'Новогодняя ночь в ARTUMI'), h('p', { class: 'soft' }, clock())),
-      f.rounds && r && h('button', { class: 'call', on: () => go('round') }, h('span', {}, r.type === 'quiz' ? 'Идёт квиз' : 'Идёт голосование'), h('b', {}, r.question), h('i', {}, r.my ? 'Изменить ответ' : 'Ответить')),
+    const marked = S.bingo ? S.bingo.marked.filter(Boolean).length : 0, r = f.rounds && S.round;
+    return [hero(), h('div', { class: 'stack' }, h('h1', {}, 'Новогодняя ночь в ARTUMI'), talk(clock(), r && !r.my ? 'wink' : 'calm')),
+      r && hang(h('button', { class: 'call toy pink', on: () => go('round') }, h('span', {}, r.type === 'quiz' ? 'Идёт квиз' : 'Идёт голосование'), h('b', {}, r.question), h('i', {}, r.my ? 'Изменить ответ' : 'Ответить'))),
       h('div', { class: 'menu' },
         f.bingo && item('bingo', 'Социальное бинго', 'Найди гостей, которым подходят фразы', S.bingo && (S.bingo.won.length ? 'Бинго!' : marked + ' из 9')),
         f.missions && item('mission', 'Моя тайная миссия', 'Маленькое задание на вечер', S.mission ? 'В деле' : S.missionsDone ? 'Готово: ' + S.missionsDone : null),
@@ -551,20 +680,20 @@ const SCREENS = {
     if (!b) return [h('div', { class: 'stack wide' }, h('div', {}, head('Социальное бинго', C.texts.bingo_intro)), btn('Получить карточку', () => act('bingoGet'), 'main'))];
     const n = b.marked.filter(Boolean).length;
     return [h('div', { class: 'stack wide' }, h('div', {}, head('Социальное бинго', 'Отмечай клетку, когда нашёл такого человека. Нужны три в ряд, по возможности с разными людьми.')),
-      h('div', { class: 'card grid' }, b.cells.map((t, i) => h('button', { class: 'cell' + (b.won.includes(i) ? ' won' : ''), 'aria-pressed': String(b.marked[i]), 'data-k': 'c' + i, on: () => {
+      h('div', { class: 'toy grid' }, b.cells.map((t, i) => h('button', { class: 'cell' + (b.won.includes(i) ? ' won' : ''), 'aria-pressed': String(b.marked[i]), 'data-k': 'c' + i, on: () => {
         const had = b.won.length, on = !b.marked[i];
         b.marked[i] = on; draw(true);
         act('bingoMark', { cell: i, on }, () => { if (!had && S.bingo.won.length) buzz('success'); });
-      } }, svg('0 0 100 100', flat), h('span', {}, soften(t))))),
-      b.won.length ? h('div', { class: 'note win' }, h('b', {}, C.texts.bingo_win.replace(' 🎉', '!'))) : h('p', { class: 'soft' }, C.texts.bingo_progress.replace('{marked_count}', n)))];
+      } }, svg('0 0 100 100', flat(i)), h('span', {}, soften(t))))),
+      b.won.length ? talk(C.texts.bingo_win.replace(' 🎉', '!'), 'joy') : h('p', { class: 'soft' }, C.texts.bingo_progress.replace('{marked_count}', n)))];
   },
   mission() {
     const m = S.mission, B = C.texts.mission_buttons;
     return [h('div', { class: 'stack wide' }, h('div', {}, head('Тайная миссия', m ? 'Никому не говори, что это задание.' : 'Выдадим маленькое задание, чтобы легче начать разговор.')),
-      m ? [h('div', { class: 'card mission' }, svg('0 0 100 100', fruit(50, 58, 40)), h('p', {}, m.text)),
+      m ? [hang(h('div', { class: 'toy mission green' }, mascot('sasha', 'wink'), h('p', {}, m.text))),
         h('div', { class: 'stack' }, btn('Выполнено', () => act('missionDone', { id: m.id }, () => { justDone = true; buzz('success'); }), 'main'),
           h('div', { class: 'row' }, btn(B.replace, () => act('missionReplace', { id: m.id })), btn(B.skip, back, 'line')))]
-        : [justDone && h('div', { class: 'note win' }, h('b', {}, C.texts.mission_done)),
+        : [justDone && talk(C.texts.mission_done, 'joy'),
           btn(S.missionsDone ? B.next : B.get, () => act('missionGet', {}, () => { justDone = false; }), 'main'),
           S.missionsDone > 0 && h('p', { class: 'soft' }, 'Выполнено за вечер: ' + S.missionsDone)])];
   },
@@ -582,7 +711,7 @@ const SCREENS = {
   },
   wish() {
     return [h('div', { class: 'stack wide' }, h('div', {}, head('Тайное пожелание', S.wishDrawn ? 'Его написал кто-то из гостей или ведущих.' : C.texts.wish_prompt)),
-      S.wishDrawn ? h('div', { class: 'card mission' }, svg('0 0 100 100', fruit(50, 58, 40)), h('p', {}, S.wishDrawn))
+      S.wishDrawn ? hang(h('div', { class: 'toy mission pink' }, mascot('kolya', 'joy'), h('p', {}, S.wishDrawn)))
         : S.wishesOpen ? btn('Получить своё пожелание', () => act('wishDraw', {}, () => buzz('success')), 'main') : null,
       h('div', { class: 'stack' }, S.wishDrawn && h('h2', {}, 'Написать другому гостю'), field('wish', 'Твоё пожелание', C.wishMax),
         btn('Отправить пожелание', () => act('wish', { text: draft.wish }, () => { draft.wish = ''; keepDraft(); buzz('success'); toast(C.texts.wish_received); }), S.wishesOpen && !S.wishDrawn ? '' : 'main'),
@@ -593,7 +722,7 @@ const SCREENS = {
     const y = year || (S.now >= midnight ? 'after_midnight' : 'before_midnight'), list = C.compass[y], i = compassAt % list.length;
     return [h('div', { class: 'stack wide' }, h('div', {}, head('Новогодний компас', C.texts.compass_intro)),
       seg([['before_midnight', 'Уходящий год'], ['after_midnight', 'Новый год']], y, v => { year = v; compassAt = 0; }),
-      h('div', { class: 'card mission' }, h('p', {}, list[i].text)), btn('Следующий вопрос', () => { compassAt++; draw(true); }, 'main'))];
+      hang(h('div', { class: 'toy mission' }, h('p', {}, list[i].text))), btn('Следующий вопрос', () => { compassAt++; draw(true); }, 'main'))];
   }
 };
 function field(name, label, max) {
@@ -627,7 +756,7 @@ const PANELS = {
     if (!cur) return h('div', { class: 'list' }, DECK_ORDER.map(id => C.host.decks.find(d => d.id === id)).map(d => h('button', { on: () => { deck = d.id; draw(true); } }, h('span', {}, h('b', {}, d.name), h('br'), h('span', { class: 'soft small' }, d.how)))));
     const text = S.host.decks[deck];
     return h('div', { class: 'stack wide' }, h('div', { class: 'stack' }, h('h2', {}, cur.name), h('p', { class: 'soft' }, cur.how)),
-      text && h('div', { class: 'card mission' }, h('p', {}, text)),
+      text && hang(h('div', { class: 'toy mission peach' }, h('p', {}, text))),
       h('div', { class: 'stack' }, btn(text ? 'Следующая карточка' : 'Показать карточку', () => act('deckNext', { deck }), 'main'), btn('Все категории', () => { deck = ''; draw(true); }, 'line')));
   },
   music() {
@@ -686,7 +815,7 @@ function draw(force) {
         PANELS[panel]())];
     } else if (S.status !== 'open') {
       out = [hero(), h('div', { class: 'stack' }, h('h1', {}, 'Новогодняя ночь в ARTUMI'),
-        h('p', {}, S.status === 'closed' ? C.texts.event_closed : 'Скоро начнём! Игры откроются, когда ведущие дадут старт.'), S.status === 'draft' && h('p', { class: 'soft' }, clock()), S.status === 'draft' && h('p', { class: 'soft small' }, 'Твой Telegram ID: ' + S.me.id))];
+        S.status === 'closed' ? talk(C.texts.event_closed, 'joy') : talk('Скоро начнём! Игры откроются, когда мы дадим старт.', 'calm', 'wink'), S.status === 'draft' && h('p', { class: 'soft' }, clock()), S.status === 'draft' && h('p', { class: 'soft small' }, 'Твой Telegram ID: ' + S.me.id))];
     } else {
       const need = { mission: 'missions', round: 'rounds', wish: 'wishes' }[screen] || screen;
       if (screen !== 'home' && !S.features[need]) screen = 'home';
@@ -709,7 +838,7 @@ window.onTelegram = () => {
   tg = w;
   try {
     tg.ready(); tg.expand();
-    if (tg.isVersionAtLeast('6.1')) { tg.setHeaderColor('#0c3b38'); tg.setBackgroundColor('#0c3b38'); tg.BackButton.onClick(back); }
+    if (tg.isVersionAtLeast('6.1')) { tg.setHeaderColor('#04172f'); tg.setBackgroundColor('#04172f'); tg.BackButton.onClick(back); }
   } catch (e) {}
   if (C) draw(true);
 };
