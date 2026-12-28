@@ -903,7 +903,7 @@ body:has(.ping) #app{padding-bottom:calc(180px + env(safe-area-inset-bottom))}
 .cell span{position:relative}
 .cell[aria-pressed=true] svg{opacity:1;transform:none}
 .cell[aria-pressed=true]{font-weight:600}
-.cell.won{background:#fff0a033;box-shadow:inset 0 0 0 2px #fff0a0}
+.cell.won{background:#05203f8c;box-shadow:inset 0 0 0 2px #fff0a0}
 .note{border-radius:22px;padding:16px 18px;background:radial-gradient(farthest-side,#17406f 40%,#2a6199)}
 .note.win{background:radial-gradient(farthest-side,#0f4a52 35%,#2f7a64 80%,#5fae7c 108%);color:var(--ink)}
 .mission{--a:48%;--b:78%;--c:104%;--d:122%;padding:38px 38px 42px;min-height:250px;display:grid;align-content:center;gap:14px;text-align:center}
@@ -977,7 +977,23 @@ function h(tag, props, ...kids) {
   return el;
 }
 const svg = (box, body) => { const t = document.createElement('template'); t.innerHTML = '<svg viewBox="' + box + '" aria-hidden="true">' + body + '</svg>'; return t.content.firstChild; };
-const flat = i => '<path d="M43 6h14l2 9H41z" fill="url(#t-gold)"/><rect x="3" y="13" width="94" height="84" rx="42" fill="url(#t-' + ['pink', 'blue', 'green', 'peach'][i % 4] + '-w)"/>';
+// Девять форм, по одной на клетку бинго. Середина у всех широкая: в ней до пяти строк текста.
+// Форма: сколько лучей, их длина, вид волны (0 плавная, 1 фестоны, 2 острая) и насколько основа квадратная.
+const FORMS = [[0, 0, 0, 2.3], [6, .085, 0, 2.3], [12, .07, 1, 3.4], 'M50 14C68 14 79 23 83 38C86 50 86 62 95 74C100 82 96 90 86 90H64C63 95 57 98 50 98S37 95 36 90H14C4 90 0 82 5 74C14 62 14 50 17 38C21 23 32 14 50 14z',
+  [8, .1, 1, 2.7], [18, .075, 2, 2.3], 'M50 14C78 14 98 29 98 50C98 71 80 81 63 86C56 88 53 92 50 98C47 92 44 88 37 86C20 81 2 71 2 50C2 29 22 14 50 14z', [4, .1, 1, 3.2], [0, 0, 0, 1.55]
+].map(f => {
+  if (typeof f === 'string') return f;
+  const [n, amp, wave, pow] = f, pts = [];
+  for (let k = 0; k < 180; k++) {
+    const a = k / 90 * Math.PI, t = n * a, c = Math.cos(a), d = Math.sin(a);
+    const w = wave === 1 ? 2 * Math.abs(Math.cos(t / 2)) - 1 : wave === 2 ? 1 - 2 * Math.acos(Math.cos(t)) / Math.PI : Math.cos(t);
+    const r = (1 + amp * w) / Math.pow(Math.pow(Math.abs(c), pow) + Math.pow(Math.abs(d), pow), 1 / pow);
+    pts.push([r * d, -r * c]);
+  }
+  const mx = Math.max(...pts.map(p => Math.abs(p[0]))), my = Math.max(...pts.map(p => Math.abs(p[1])));
+  return 'M' + pts.map(p => (50 + p[0] / mx * 48).toFixed(1) + ' ' + (56 + p[1] / my * 42).toFixed(1)).join('L') + 'z';
+});
+const flat = i => '<path d="M43 6h14l2 9H41z" fill="url(#t-gold)"/><path d="' + FORMS[i % 9] + '" fill="url(#t-' + ['pink', 'blue', 'green', 'peach'][i % 4] + '-w)"/>';
 const stroke = body => '<g fill="none" stroke="#ff8e2e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' + body + '</g>';
 const ICON = {
   play: '<path d="M20 6l4 9 10 1-7.500 7 2 10-8.500-5-8.500 5 2-10L6 16l10-1z"/>',
