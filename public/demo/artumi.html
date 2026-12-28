@@ -58,10 +58,10 @@ body:has(.ping) #app{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
 .call span{font-weight:600;font-size:15px}
 .call i{font-style:normal;font-weight:600;display:inline-block;background:var(--peel);color:var(--dark);border-radius:14px;padding:11px 20px}
 .call:focus-visible{filter:brightness(1.25)}
-.talk{display:grid;grid-template-columns:clamp(58px,21vw,82px) 1fr clamp(58px,21vw,82px);gap:6px;align-items:center;margin:4px -8px 18px}
+.talk{display:grid;grid-template-columns:clamp(52px,18.5vw,72px) 1fr clamp(52px,18.5vw,72px);gap:6px;align-items:center;margin:4px -8px 18px}
 .talk p{background:radial-gradient(farthest-side,#17406f 40%,#2a6199);border-radius:22px;padding:12px 14px;text-align:center;font-weight:500;line-height:1.3;text-wrap:balance}
 @media(max-width:360px){.talk p{font-size:15px;padding:10px}}
-.face{display:block;width:100%;height:auto;aspect-ratio:248/236}
+.face{display:block;width:100%;height:auto;aspect-ratio:196/218}
 .mission .face{width:104px;margin:0 auto}
 
 .grid{--r:13px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:20px 16px;gap:4px}
@@ -544,9 +544,8 @@ const MASCOT = (() => {
   const dots = '<pattern id="h" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><circle cx="2.500" cy="2.500" r="1.150" fill="#a3232b"/></pattern>';
 
   function sasha(mood) {
-    const gold = '#e6ad55', dark = '#bd7c35';
-    const back = [[70,66,24],[50,92,24],[38,122,23],[36,154,22],[44,184,20],[60,206,17],[178,64,24],[199,90,24],[211,120,23],[214,152,22],[207,183,20],[190,206,17]];
-    return curls(back, dark) + ringlet(38, 122, 13, 20) + ringlet(42, 176, 12, 80) + ringlet(211, 128, 13, 160) + ringlet(206, 180, 12, 220) + base(1) +
+    const gold = '#e6ad55';
+    return base(1) +
       // борода и усы
       '<path d="M58 146C62 186 92 217 124 217C156 217 187 186 190 146C182 164 172 172 160 172C148 160 134 164 124 168C114 164 100 160 88 172C76 172 66 164 58 146Z" fill="#c27a38"/>' +
       '<g fill="none" stroke="#8d4d20" stroke-width="3.500" stroke-linecap="round"><path d="M74 182l5 8M88 196l4 8M108 204l2 7M138 204l-1 7M158 196l-4 8M173 182l-5 8M100 172l-6 5M148 172l6 5"/></g>' +
@@ -559,8 +558,7 @@ const MASCOT = (() => {
   }
   function kolya(mood) {
     const gold = '#f3ad48', dark = '#d17f2e';
-    return curls([[62,62,30],[48,94,28],[42,126,24],[40,154,20],[48,178,17],[186,62,30],[200,94,28],[206,126,24],[208,154,20],[200,178,17]], dark) +
-      line('M30 112C24 130 40 138 32 158', 4.5) + line('M218 112C224 130 208 138 216 158', 4.5) + line('M46 186C54 180 52 170 46 164', 4.5) + line('M202 186C194 180 196 170 202 164', 4.5) + base(-1) +
+    return base(-1) +
       '<path d="M64 160C70 194 98 217 124 217C150 217 178 194 184 160C176 178 164 184 154 182C146 170 134 168 124 173C114 168 102 170 94 182C84 184 72 178 64 160Z" fill="#e39a45"/>' +
       '<g fill="none" stroke="#b8662a" stroke-width="3.500" stroke-linecap="round"><path d="M108 203l3 7M124 206v7M140 203l-3 7M76 184l3 5M172 184l-3 5M84 194l3 4M164 194l-3 4"/></g>' +
       line(face, 7) + eye(94, 134, -1, mood, true) + eye(153, 134, -1, mood) +
@@ -574,7 +572,7 @@ const MASCOT = (() => {
       shine('M66 58q8-14 13-2t12-8t11-4') + '<circle cx="114" cy="38" r="4" fill="#fff0a0"/>';
   }
   const art = { sasha, kolya };
-  return (who, mood) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 248 236" width="496" height="472"><defs>' + dots +
+  return (who, mood) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="26 4 196 218" width="392" height="436"><defs>' + dots +
     '<filter id="w" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>' +
     '<g id="a" filter="url(#w)">' + art[who](mood || 'calm') + '</g><mask id="m"><use href="#a" style="filter:brightness(9)"/></mask></defs><use href="#a"/><rect width="248" height="236" fill="url(#h)" opacity=".3" mask="url(#m)"/></svg>');
 })();
