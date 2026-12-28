@@ -137,7 +137,8 @@ body{position:relative}
 }
 
 /* on a phone the canvas shows around the drawn phone, and the chapter text keeps a plain ground */
-@media (max-width:899px){.texts,.story .dots{position:relative;z-index:2;background:var(--navy);box-shadow:0 0 0 100vmax var(--navy);clip-path:inset(0 -100vmax -40px)}.texts{padding-top:14px}.story .dots{clip-path:inset(-120px -100vmax 0)}}
+#art2{display:none}
+@media (max-width:899px){#art2{display:block;position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}.story .dots,.story .scene,.story .texts{position:relative;z-index:1}}
 @media (max-width:899px) and (max-height:620px){.stage{gap:10px;padding-bottom:10px}.ch p{font-size:13px;line-height:1.4}.ch h3{font-size:26px;margin:8px 0}}
 /* the phone: drawn at 300×620 and scaled to the room it has */
 .phone{position:absolute;left:50%;top:50%;width:300px;height:620px;margin:-310px 0 0 -150px;transform:scale(var(--k,1));border-radius:46px;background:#0d1016;padding:10px;box-shadow:0 0 0 2px rgba(246,247,237,.16),0 40px 80px rgba(0,0,0,.45)}
@@ -196,12 +197,14 @@ body{position:relative}
 .more{padding:clamp(70px,10vw,130px) 0 clamp(40px,6vw,80px)}
 .more>.wrap>h2{font-size:clamp(54px,9vw,120px);margin-bottom:clamp(36px,5vw,64px)}
 /* each work: a stage with the product running in a device, the story beside it */
-.work{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(22px,3vw,32px);margin-bottom:clamp(72px,10vw,140px)}
+.work{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(22px,3vw,32px);margin-bottom:clamp(124px,10vw,140px)}
 .work:last-of-type{margin-bottom:0}
 .stage-p{position:relative;display:grid;place-items:center;overflow:hidden;border-radius:clamp(24px,3vw,36px);padding:clamp(22px,4vw,56px) clamp(16px,3.4vw,48px);background:var(--bgp);isolation:isolate}
 .stage-p::before{content:"";position:absolute;inset:-30%;z-index:-1;background:radial-gradient(40% 45% at 30% 20%,var(--glow),transparent 70%),radial-gradient(35% 40% at 80% 90%,var(--glow2,transparent),transparent 70%)}
-.w-nest{--bgp:#1f1813;--glow:rgba(201,164,118,.35);--glow2:rgba(120,90,60,.35)}
-.w-tucan{--bgp:#0f3a2a;--glow:rgba(219,230,76,.32);--glow2:rgba(30,72,143,.45)}
+/* websites stand on the canvas itself: just the browser window, no plate under it */
+.w-nest .stage-p,.w-tucan .stage-p{padding:0;overflow:visible;border-radius:0;background:none;min-height:0}
+.w-nest .stage-p::before,.w-tucan .stage-p::before{content:none}
+.w-nest .win,.w-tucan .win{max-width:none;box-shadow:0 0 0 1px rgba(0,31,63,.16)}
 .w-show{--bgp:#dfe3ea;--glow:rgba(255,255,255,.9);--glow2:rgba(30,72,143,.18)}
 .w-meet{--bgp:#9cb6de;--glow:rgba(255,255,255,.55);--glow2:rgba(243,211,74,.55)}
 .w-art{--bgp:#efe7d2;--glow:rgba(0,194,203,.4);--glow2:rgba(255,204,0,.5)}
@@ -246,6 +249,7 @@ body{position:relative}
 @media (min-width:980px){
   .work{grid-template-columns:minmax(0,7fr) minmax(0,5fr);align-items:center;gap:clamp(36px,4vw,64px)}
   .stage-p{min-height:min(72vh,600px)}
+  .w-nest .stage-p,.w-tucan .stage-p{min-height:0}
   .win{--tilt:7deg}
   .work.in .win{--tilt:0deg}
 }
@@ -328,6 +332,7 @@ body{position:relative}
 
   <div class="story" id="story" style="--n:5">
     <div class="stage wrap">
+      <svg id="art2" aria-hidden="true"></svg>
       <div class="dots" id="dots" role="tablist" aria-label="Главы"></div>
       <div class="scene">
         <div class="fit" id="fit">
@@ -754,17 +759,18 @@ function paint(){
   function box(el){var r=el.getBoundingClientRect();return{x0:r.left,x1:r.right,y0:r.top+oy,y1:r.bottom+oy}}
   function q(s){return document.querySelector(s)}
   /* where nothing may be drawn: every line of text that lies on the bare page */
-  var no=[], pad=small?12:26, solid='.stage-p,.how li,.phone,.pill,.langs,.big:not(.ghost),.link,.facts,.story,script,style,#art', range=document.createRange();
+  var no=[], pad=small?12:26, solid='.stage-p,.how li,.phone,.pill,.langs,.big:not(.ghost),.link,.facts,.story,script,style,svg', range=document.createRange();
   var walk=document.createTreeWalker(document.body,4), n;
   while(n=walk.nextNode()){
     if(!n.nodeValue.trim()||n.parentNode.closest(solid))continue;
     range.selectNodeContents(n);
     [].forEach.call(range.getClientRects(),function(r){if(r.width>1)no.push({x0:r.left-pad,x1:r.right+pad,y0:r.top+oy-pad,y1:r.bottom+oy+pad})});
   }
-  [].forEach.call(document.querySelectorAll('.ava,.contact ul svg,.big.ghost,.run,.facts,.link'+(small?',.copy,.parts,.how li':'')),function(e){var b=box(e);no.push({x0:b.x0-pad,x1:b.x1+pad,y0:b.y0-pad/2,y1:b.y1+pad/2})});
+  [].forEach.call(document.querySelectorAll('.ava,.contact ul svg,.big,.run,.facts,.link'+(small?',.copy dl,.parts,.how li':'')),function(e){var b=box(e);no.push({x0:b.x0-pad,x1:b.x1+pad,y0:b.y0-pad/2,y1:b.y1+pad/2})});
   /* the story is pinned: its text column sweeps the whole section, so that column stays empty */
   var st=box(q('.story')), tx=box(q('#texts'));
-  if(!small)no.push({x0:tx.x0-pad,x1:Math.min(tx.x1,tx.x0+560)+pad,y0:st.y0,y1:st.y1});
+  if(small)no.push({x0:0,x1:W,y0:st.y0,y1:st.y1});
+  else no.push({x0:tx.x0-pad,x1:Math.min(tx.x1,tx.x0+560)+pad,y0:st.y0,y1:st.y1});
   var hide=[].map.call(document.querySelectorAll('.stage-p,.how li'),box);
   no.sort(function(a,b){return a.y0-b.y0});
   /* does a convex polygon touch a text rectangle */
@@ -811,25 +817,26 @@ function paint(){
   function solidBox(F,t){F.top.draw(t[0]);F.left.draw(t[1]);F.right.draw(t[2])}
   var NICHE=[['#F7A325','#F3A79A','#FBD2AE','#0B1524'],['#DBE64C','#74C365','#B5E5A9',INK],['#F4A3AC','#8DB4F5','#D5E3FB',INK]];
 
-  /* 1. the city: rows of towers from the back to the front, cropped by the edge of its place like a poster */
-  function city(id,r,k,sky,dark){
-    var bw=k*2*.866*2, rows=Math.ceil((r.y1-r.y0)/(k*1.7))+2, names=dark?['blue','cream','lime','navy','orange','pink','navy']:['lime','navy','cream','green','orange','cream','navy','lime','pink','green','blue'], last='';
-    out.push('<clipPath id="'+id+'"><path d="M'+[r.x0,r.y0].join(' ')+'H'+r.x1+'V'+r.y1+'H'+r.x0+'Z"/></clipPath><g clip-path="url(#'+id+')">');
-    for(var i=0;i<rows;i++)for(var j=-1;j<(r.x1-r.x0)/bw+1;j++){
-      var x=r.x0+(j+(i%2)/2)*bw, y=sky((x-r.x0)/(r.x1-r.x0))+i*k*1.75+(rnd()-.5)*k*2.4, name=pick(names);
+  /* 1. the city: whole towers on one isometric ground, rows from the back to the front. The cell is sized so that
+     a whole number of towers fits the width; the front row ends in a zigzag, nothing is cropped */
+  function city(r,k0,sky,dark){
+    var n=Math.max(2,Math.round((r.x1-r.x0)/(k0*3.464))), bw=(r.x1-r.x0)/n, k=bw/3.464, top=1e9,
+      names=dark?['blue','cream','lime','navy','orange','pink','navy']:['lime','navy','cream','green','orange','cream','navy','lime','pink','green','blue'], last='';
+    for(var s=0;s<=20;s++)top=Math.min(top,sky(s/20));
+    var R=Math.max(1,Math.round((r.y1-top)/(k*2.1)));
+    for(var i=0;i<=R;i++)for(var odd=(R-i)%2,j=0;j<n-odd;j++){
+      var x=r.x0+(j+.5+odd/2)*bw, base=r.y1-(R-i)*k, t=sky((x-r.x0)/(r.x1-r.x0)), y=t+(r.y1-3.7*k-t)*i/R+(rnd()-.5)*k*1.8, name=pick(names);
       while(name===last)name=pick(names);last=name;
-      var w1=rnd(),w2=rnd(),w3=rnd();
-      if(y>r.y1+k)continue;
-      var F=null,ok=false,hh=(r.y1-y)/k+3;
-      for(var t=0;t<5&&!ok;t++){F=faces([x,y],k,[0,0,-hh,2,2,hh]);var hull=F.hull.map(function(v){return[v[0],Math.min(v[1],r.y1-pad/2-1)]});ok=!hits(hull);if(!ok){y+=k*1.5;hh=(r.y1-y)/k+3;if(hh<2)break}}
-      if(!ok)continue;
+      var w1=rnd(),w2=rnd(),w3=rnd(),F=null,hh=0;
+      for(var q1=0;q1<8;q1++){hh=(base-2*k-y)/k;if(hh<1.1){F=null;if(i<R||q1)break;y=base-3.2*k;hh=1.2}F=faces([x,y],k,[0,0,-hh,2,2,hh]);if(!hits(F.hull))break;F=null;y+=k*.8}
+      if(!F)continue;
       var c=PAL[name];solidBox(F,c);
-      F.left.shade(0,3.6/hh,-1.5/hh,1,.5);F.right.shade(0,3.4/hh,-2/hh,1,.9);
+      F.left.shade(0,1,-Math.min(1,1.5/hh),1,.5);F.right.shade(0,1,-Math.min(1,2/hh),1,.9);
       var win=name==='navy'||name==='blue'?PAL.lime[1]:INK, wl=name==='orange'?PAL.pink[2]:PAL.blue[2];
-      if(w1<.62)F.left.slit(.38,.8/hh,.2,1.5/hh,win,wl);
-      if(w2<.4)F.right.niche(.2,.7/hh,.6,1.15/hh,NICHE[w3<.5?0:w3<.8?1:2]);else if(w2<.62)F.right.slit(.4,.7/hh,.2,1.5/hh,win,wl);
+      if(hh<2.4)continue;
+      if(w1<.62)F.left.slit(.38,.8/hh,.2,1.3/hh,win,wl);
+      if(w2<.4)F.right.niche(.2,.7/hh,.6,1.15/hh,NICHE[w3<.5?0:w3<.8?1:2]);else if(w2<.62)F.right.slit(.4,.7/hh,.2,1.3/hh,win,wl);
     }
-    out.push('</g>');
   }
   function sun(x,y,r,c){out.push('<circle cx="'+f(x)+'" cy="'+f(y)+'" r="'+f(r)+'" fill="'+c+'"/>')}
   function star(x,y,r,c){var d='';for(var i=0;i<12;i++){var a=i*Math.PI/12+.06;d+='M'+f(x-Math.cos(a)*r)+' '+f(y-Math.sin(a)*r)+'L'+f(x+Math.cos(a)*r)+' '+f(y+Math.sin(a)*r)}out.push('<path d="'+d+'" stroke="'+c+'" stroke-width="'+f(Math.max(1.2,r/34))+'" fill="none"/><circle cx="'+f(x)+'" cy="'+f(y)+'" r="'+f(r*.09)+'" fill="'+c+'"/>')}
@@ -864,17 +871,19 @@ function paint(){
   function bounds(name,o,k){var b=[1e9,1e9,-1e9,-1e9],hs=FIG[name].map(function(x){return faces(o,k,x).hull});hs.forEach(function(h){h.forEach(function(v){b[0]=Math.min(b[0],v[0]);b[1]=Math.min(b[1],v[1]);b[2]=Math.max(b[2],v[0]);b[3]=Math.max(b[3],v[1])})});return{b:b,hs:hs}}
   function seen(b){ /* the share of the figure that is on the page and not under a picture */
     var c=0;for(var i=0;i<6;i++)for(var j=0;j<6;j++){var x=b[0]+(b[2]-b[0])*(i+.5)/6,y=b[1]+(b[3]-b[1])*(j+.5)/6;if(x<0||x>W)continue;if(!hide.some(function(r){return x>r.x0&&x<r.x1&&y>r.y0&&y<r.y1}))c++}return c/36}
+  function covered(b){return hide.some(function(r){return b[0]<r.x1+6&&b[2]>r.x0-6&&b[1]<r.y1+6&&b[3]>r.y0-6})}
   function fill(y0,y1,order,ks,gap,dark){
-    var turn=0,y=y0;
+    var turn=0,y=y0,edge=small?6:20;
     while(y<y1){
       var best=null;
-      for(var s=0;s<ks.length&&!best;s++)for(var m=0;m<order.length&&!best;m++){
+      for(var m=0;m<order.length&&!best;m++)for(var s=0;s<ks.length&&!best;s++){
         var name=order[(turn+m)%order.length],k=ks[s],z=bounds(name,[0,0],k),w=z.b[2]-z.b[0],h=z.b[3]-z.b[1];
-        for(var a=0;a<16&&!best;a++){
-          var cx=a<10?((turn+a)%2?W-w*(.5-rnd()*.42):w*(.5-rnd()*.42)):rnd()*W, cy=y+rnd()*gap*.8;
+        for(var a=0;a<24&&!best;a++){
+          if(w>W-2*edge)break;
+          var free=W-w-2*edge, cx=edge+w/2+(a<14?((turn+a)%2?free-rnd()*free*.06:rnd()*free*.06):rnd()*free), cy=y+rnd()*gap*.8;
           if(cy+h>y1||cy<y0)continue;
           var o=[cx-(z.b[0]+z.b[2])/2,cy-z.b[1]],q2=bounds(name,o,k),b=q2.b;
-          if(seen(b)<.42||q2.hs.some(hits))continue;
+          if(b[0]<edge||b[2]>W-edge||b[1]<y0||b[3]>y1||seen(b)<1||covered(b)||q2.hs.some(hits))continue;
           if(placed.some(function(p){return b[0]<p[2]+30&&b[2]>p[0]-30&&b[1]<p[3]+30&&b[3]>p[1]-30}))continue;
           best={name:name,o:o,k:k,b:b};
         }
@@ -883,29 +892,40 @@ function paint(){
       y+=best?gap*(.45+rnd()*.3):gap*.35;
     }
   }
-  function stars(y0,y1,c,step,r){for(var y=y0+step*.4;y<y1;y+=step)for(var t=0;t<14;t++){var x=r+rnd()*(W-2*r),v=y+rnd()*step*.6;if(v+r>y1)continue;var b=[x-r,v-r,x+r,v+r];if(seen(b)<.95||hits([[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]])||placed.some(function(p){return b[0]<p[2]+14&&b[2]>p[0]-14&&b[1]<p[3]+14&&b[3]>p[1]-14}))continue;star(x,v,r,c);placed.push(b);break}}
+  function stars(y0,y1,c,step,r){for(var y=y0+step*.4;y<y1;y+=step)for(var t=0;t<14;t++){var x=r+rnd()*(W-2*r),v=y+rnd()*step*.6;if(v+r>y1)continue;var b=[x-r,v-r,x+r,v+r];if(covered(b)||hits([[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]])||placed.some(function(p){return b[0]<p[2]+14&&b[2]>p[0]-14&&b[1]<p[3]+14&&b[3]>p[1]-14}))continue;star(x,v,r,c);placed.push(b);break}}
 
   var hero=box(q('.hero')), pro=box(q('.pro')), more=box(q('.more')), how=box(q('.how')), con=box(q('.contact')), fl=box(q('#float')), hv=hero.y1-hero.y0;
   if(small){
     var fh=fl.y1-fl.y0;sun(W*.2,fl.y0+fh*.3,W*.11,'#EA5426');
-    city('c1',{x0:0,x1:W,y0:0,y1:fl.y1},Math.max(22,W/15),function(x){return fl.y0+fh*(.3+Math.pow(Math.abs(x-.66)*1.5,1.5)*.55)});
+    city({x0:12,x1:W-12,y1:fl.y1},Math.max(22,W/15),function(x){return fl.y0+fh*(.2+Math.pow(Math.abs(x-.66)*1.5,1.5)*.45)});
   }else{
     var k1=Math.max(34,Math.min(W/27,hv/15));
     sun(W*.55,hv*.24,Math.min(W,hv*1.5)*.075,'#EA5426');
-    city('c1',{x0:0,x1:W,y0:0,y1:hero.y1},k1,function(x){return hero.y0+hv*(.16+Math.pow(Math.abs(x-.8)*2.1,1.6)*.5)});
+    city({x0:24,x1:W-24,y1:hero.y1-pad/2-2},k1,function(x){return hero.y0+hv*(.14+Math.pow(Math.abs(x-.8)*2.1,1.6)*.5)});
     star(W*.17,hv*.24,Math.min(70,W*.04),INK);
   }
-  var big=small?[26,20,15]:[W/22,W/28,W/36,W/48].map(function(v){return Math.min(v,72)});
+  var big=small?[26,20,15,11]:[W/22,W/28,W/36,W/48,W/62,W/80].map(function(v){return Math.min(v,72)});
   fill(pro.y0+30,pro.y1-20,['slabs','loops','blocks','steps','wall'],big,small?420:560,true);
-  fill(more.y0,more.y1,['loops','wall','slabs','steps','blocks'],small?[22,17,13,10]:big,small?300:420);
+  fill(more.y0,more.y1,['loops','wall','slabs','steps','blocks'],small?[22,18,15,12]:big,small?160:300);
   fill(how.y0,how.y1,['steps','wall','loops'],small?[18,13,10]:big,360);
   fill(con.y0+20,con.y1-(small?200:300),['loops','slabs'],small?[16,12]:big,400);
   stars(pro.y0,pro.y1,'#DBE64C',small?700:620,small?22:44);
   stars(more.y0,how.y1,INK,small?620:560,small?20:42);
-  city('c2',{x0:0,x1:W,y0:con.y0,y1:H},small?Math.max(20,W/17):Math.min(54,W/27),function(x){return H-(small?150:230)+Math.sin(x*9+1)*(small?26:46)},true);
+  city({x0:small?12:24,x1:W-(small?12:24),y1:H-(small?14:26)},small?Math.max(20,W/17):Math.min(54,W/27),function(x){return H-(small?170:260)+Math.sin(x*9+1)*(small?26:46)},true);
   art.style.height=H+'px';
   art.setAttribute('viewBox','0 0 '+W+' '+H);
   art.innerHTML='<defs><image id="grain" width="1" height="1" preserveAspectRatio="none" href="'+grain+'"/></defs>'+out.join('');
+  /* phones: the story's phone is pinned, so its figures are pinned with it, whole, on both sides */
+  if(small){
+    out=[];var sg=q('.story .stage').getBoundingClientRect(),ph=q('.story .phone').getBoundingClientRect();
+    [['steps',0,.04],['wall',1,.12],['slabs',0,.36],['blocks',1,.5],['loops',0,.7],['steps',1,.8]].forEach(function(t){
+      var z=bounds(t[0],[0,0],1),zw=z.b[2]-z.b[0],zh=z.b[3]-z.b[1],room=ph.left-sg.left-12,k=Math.min(room/zw,ph.height*.26/zh);
+      if(k<4)return;
+      var x=t[1]?sg.width-6-zw*k:6,y=ph.top-sg.top+Math.min(ph.height*t[2],ph.height-zh*k);
+      figure(t[0],[x-z.b[0]*k,y-z.b[1]*k],k,true);
+    });
+    document.getElementById('art2').innerHTML=out.join('');
+  }
   artKey=W+'x'+document.documentElement.scrollHeight+lang;
 }
 var artTimer;
