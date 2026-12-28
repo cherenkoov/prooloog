@@ -861,7 +861,7 @@ button:disabled{opacity:.45;cursor:default}
 .btn.slim{border-radius:22px;min-height:44px;padding:9px 14px;font-size:15px}
 .stack{display:grid;gap:12px}.stack.wide{gap:22px}
 .row{display:flex;gap:10px;align-items:center}.row>.btn{flex:1}
-.back{display:inline-flex;align-items:center;min-height:44px;padding:0 14px 0 0;margin:-8px 0 8px;color:var(--soft);font-weight:500}
+.back{display:inline-flex;width:auto;align-items:center;gap:6px;padding:9px 18px 9px 11px;margin:0 0 14px;position:relative;z-index:1}.back svg{width:22px;height:22px}
 svg{display:block}
 
 .hero{position:relative;margin:calc(-16px - env(safe-area-inset-top)) -16px 0}
@@ -894,6 +894,7 @@ body:has(.ping) #app{padding-bottom:calc(180px + env(safe-area-inset-bottom))}
 .talk{display:grid;grid-template-columns:clamp(52px,18.5vw,72px) 1fr clamp(52px,18.5vw,72px);gap:6px;align-items:center;margin:4px -8px 18px}
 .talk p{background:radial-gradient(farthest-side,#17406f 40%,#2a6199);border-radius:22px;padding:12px 14px;text-align:center;font-weight:500;line-height:1.3;text-wrap:balance}
 @media(max-width:360px){.talk p{font-size:15px;padding:10px}}
+.pic{margin:0 0 14px}.pic>*{display:block;width:100%;max-width:420px;height:auto;margin:0 auto;aspect-ratio:390/190;overflow:visible}
 .face{display:block;width:100%;height:auto;aspect-ratio:196/218}
 .mission .face{width:104px;margin:0 auto}
 
@@ -1112,14 +1113,58 @@ const MASCOT = (() => {
       line('M126 54C120 46 128 38 126 30', 5) + line('M78 88C80 74 96 76 100 60', 4) + line('M174 88C172 74 156 76 152 60', 4) +
       shine('M66 58q8-14 13-2t12-8t11-4') + '<circle cx="114" cy="38" r="4" fill="#fff0a0"/>';
   }
+  // Сценки над играми: те же лица, рядом предмет из игры. Поле 390 на 190.
+  const put = (body, x, y, k, t) => '<g transform="translate(' + x + ' ' + y + ') rotate(' + (t || 0) + ') scale(' + (k || 1) + ')">' + body + '</g>';
+  const headAt = (who, mood, x, y, k, t) => put(put(art[who](mood), -124, -113), x, y, k || .7, t);
+  const box = (x, y, w, h, rx, fill, sw) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + rx + '" fill="' + fill + '" ' + ink + ' stroke-width="' + (sw || 4.5) + '"/>';
+  const grip = (x, y, t) => put([0, 1, 2, 3].map(i => box(-13 + (i % 3 ? 3 : 0), -23 + i * 11.5, 27, 12, 6, '#ffab86', 3.5)).join(''), x, y, 1, t);
+  const star = (x, y, k) => put('<path d="M0-14Q1.500-1.500 14 0Q1.500 1.500 0 14Q-1.500 1.500-14 0Q-1.500-1.500 0-14z" fill="#fff0a0"/>', x, y, k);
+  const scenes = {
+    bingo: () => headAt('sasha', 'joy', 82, 86, .72, -7) + headAt('kolya', 'wink', 308, 86, .72, 7) +
+      put(box(-64, -72, 128, 146, 16, '#5f97ff', 5) + [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => {
+        const x = -53 + i % 3 * 37, y = -60 + Math.floor(i / 3) * 42, on = i % 4 === 0;
+        return box(x, y, 32, 36, 8, on ? '#ff9c3c' : '#123a68', 3) + (on ? line('M' + (x + 9) + ' ' + (y + 19) + 'l5 6l10-13', 4.5) : '');
+      }).join(''), 195, 92, 1, -4) + grip(130, 112, -4) + put(grip(0, 0), 261, 106, 1, 176) + star(138, 20, .8) + star(254, 14, 1.1) + star(20, 30, .7) + star(372, 34, .8),
+    mission: () => headAt('sasha', 'wink', 128, 88, .76, -4) +
+      put(box(-62, -42, 124, 88, 10, '#ffe2bd', 5) + line('M-60 42L-14 4M60 42L14 4', 4) + shape('M-60-38L0 14L60-38Z', '#f6b3ab', 4.5) +
+        '<circle cy="10" r="17" fill="#ff5a4d" ' + ink + ' stroke-width="4.500"/>' + '<path d="M0 18S-9 12-9 6C-9 1-3 0 0 5C3 0 9 1 9 6C9 12 0 18 0 18z" fill="#fff4dc"/>', 268, 92, 1, 8) +
+      grip(207, 104, 8) + put(box(-6.5, -30, 13, 40, 6.5, '#ffab86', 4) + box(-17, 2, 34, 27, 12, '#ffab86', 4) + line('M-6 10v9M4 10v9', 3), 129, 146, 1, 4) +
+      star(212, 26, 1.1) + star(344, 24, .8) + star(352, 150, .9) + star(50, 24, .8),
+    round: () => headAt('sasha', 'joy', 74, 92, .72, -4) + headAt('kolya', 'calm', 318, 94, .72, 5) +
+      shape('M154 22H236Q258 22 258 44V88Q258 110 236 110H188L158 132L164 110H154Q134 110 134 88V44Q134 22 154 22Z', '#ff9c3c', 5) +
+      line('M180 56Q180 42 196 42Q212 42 212 56Q212 66 196 71V80', 9) + '<circle cx="196" cy="94" r="5.500" fill="#140b10"/>' +
+      put(box(-8, 0, 16, 52, 7, '#2a6199', 4.5) + '<circle cy="-8" r="17" fill="#f6b3ab" ' + ink + ' stroke-width="4.500"/>' + line('M-11-14L5 4M-3-20L13-3M11-15L-6 4', 2.2) + box(-13, 4, 26, 8, 4, '#f4d58a', 3.5), 134, 134, 1, 34) + grip(116, 162, -56) +
+      star(124, 14, .9) + star(272, 22, 1) + star(20, 22, .7) + star(376, 24, .7)
+  };
   const art = { sasha, kolya };
-  return (who, mood) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="26 4 196 218" width="392" height="436"><defs>' + dots +
+  return (who, mood) => scenes[who] ? wrap(scenes[who](), 390, 190, '0 0 390 190') : wrap(art[who](mood || 'calm'), 248, 236, '26 4 196 218');
+  function wrap(body, w, height, view) { const k = view.split(' '); return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + view + '" width="' + k[2] * 2 + '" height="' + k[3] * 2 + '"><defs>' + dots +
     '<filter id="w" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>' +
-    '<g id="a" filter="url(#w)">' + art[who](mood || 'calm') + '</g><mask id="m"><use href="#a" style="filter:brightness(9)"/></mask></defs><use href="#a"/><rect width="248" height="236" fill="url(#h)" opacity=".3" mask="url(#m)"/></svg>');
+    '<g id="a" filter="url(#w)">' + body + '</g><mask id="m"><use href="#a" style="filter:brightness(9)"/></mask></defs><use href="#a"/><rect width="' + w + '" height="' + height + '" fill="url(#h)" opacity=".3" mask="url(#m)"/></svg>'); }
 })();
 // Одна картинка на место: при перерисовке экрана она переезжает, а не загружается заново.
 const faces = {};
 const mascot = (who, mood) => faces[who + mood] || (faces[who + mood] = h('img', { class: 'face', alt: '', src: MASCOT(who, mood) }));
+// Иллюстрация над текстом игры. Сценка с ведущими или, где их нет, предметы игры в виде ёлочных игрушек.
+const cap = (x, y, k) => '<path d="M' + x + '-400V' + (y - 9) + '" stroke="#f3e6c0" stroke-width="1.6"/><path transform="translate(' + x + ' ' + y + ') scale(' + (k || 1) + ')" d="M-7-10H7L9 3H-9z" fill="url(#t-gold)" stroke="url(#t-gold)" stroke-width="2" stroke-linejoin="round"/>';
+const bits = (...list) => '<g fill="#3f7fb5" opacity=".6">' + list.map(p => spark(...p)).join('') + '</g>';
+const HEART = 'M0 100C-20 84-56 60-56 28C-56 2-18-10 0 14C18-10 56 2 56 28C56 60 20 84 0 100z';
+const ART = {
+  music: () => bits([24, 40, .8], [150, 24, .7], [262, 150, .9], [372, 30, .7]) +
+    '<circle cx="195" cy="98" r="70" fill="url(#t-blue-w)"/><g fill="none" stroke="#8fb8ff" stroke-width="1.6" opacity=".5"><circle cx="195" cy="98" r="55"/><circle cx="195" cy="98" r="45"/><circle cx="195" cy="98" r="35"/></g><circle cx="195" cy="98" r="23" fill="#ff9c3c"/><circle cx="195" cy="98" r="5" fill="#0b2f57"/>' + cap(195, 26, 1.2) +
+    '<path d="M54 38L112 24Q118 23 118 30V104A18 15 0 1 1 104 90V56L68 64V118A18 15 0 1 1 54 104V44Z" fill="url(#t-pink)"/>' + cap(86, 28) +
+    '<path d="M306 50Q312 46 316 52Q322 70 340 76Q352 84 344 104Q340 88 320 84V130A20 16 0 1 1 306 116Z" fill="url(#t-green)"/>' + cap(312, 46),
+  wish: () => bits([30, 120, .8], [128, 20, .7], [270, 26, .8], [366, 140, .7]) +
+    '<g transform="translate(195 34) scale(1.36)"><path d="' + HEART + '" fill="url(#t-pink)"/></g>' + cap(195, 44, 1.2) +
+    '<g transform="rotate(-7 78 92)"><rect x="32" y="62" width="92" height="66" rx="12" fill="url(#t-peach)"/><path d="M38 70L78 102L118 70" fill="none" stroke="#ffe2d8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>' + cap(75, 60) +
+    '<g transform="translate(318 54) scale(.74)"><path d="' + HEART + '" fill="url(#t-green)"/></g>' + cap(318, 60),
+  compass: () => bits([26, 34, .8], [122, 150, .8], [268, 24, .8], [368, 130, .8]) +
+    '<circle cx="195" cy="98" r="72" fill="url(#t-gold)"/><circle cx="195" cy="98" r="64" fill="url(#t-blue-w)"/><g stroke="#fff0a0" stroke-width="3" stroke-linecap="round"><path d="M195 42v10M195 144v10M139 98h10M241 98h10"/></g><g stroke="#8fb8ff" stroke-width="2" stroke-linecap="round" opacity=".7"><path d="M155 58l5 5M235 58l-5 5M155 138l5-5M235 138l-5-5"/></g>' +
+    '<g transform="rotate(32 195 98)"><path d="M195 50L207 98H183z" fill="#ff8e2e"/><path d="M195 146L207 98H183z" fill="#fff8ea"/><circle cx="195" cy="98" r="6" fill="url(#t-gold)"/></g>' + cap(195, 24, 1.3) +
+    toy('star', 'pink', 74, 52, .84).replace(/ 0V/, '-400V') + toy('drop', 'green', 318, 38, .68).replace(/ 0V/, '-400V')
+};
+const pics = {};
+const picture = name => h('div', { class: 'pic', 'aria-hidden': 'true' }, ART[name] ? svg('0 0 390 190', ART[name]()) : pics[name] || (pics[name] = h('img', { alt: '', src: MASCOT(name) })));
 const talk = (text, sasha, kolya) => h('div', { class: 'talk' }, mascot('sasha', sasha || 'calm'), h('p', {}, text), mascot('kolya', kolya || sasha || 'calm'));
 const hang = card => h('div', { class: 'hang' }, svg('0 0 30 20', '<path d="M7 2h16l3 17H4z" fill="url(#t-gold)" stroke="url(#t-gold)" stroke-width="2" stroke-linejoin="round"/>'), card);
 
@@ -1175,8 +1220,9 @@ function go(to) { screen = to; toastEl.classList.remove('on'); justDone = false;
 const back = () => go('home');
 
 const btn = (text, on, cls, extra) => h('button', Object.assign({ class: 'btn ' + (cls || ''), on }, extra), text);
-const head = (title, text) => [
-  tg && tg.BackButton && tg.isVersionAtLeast('6.1') ? null : h('button', { class: 'back', on: back }, 'Назад в меню'),
+// Своя кнопка «Назад» видна всегда: стрелку Telegram в шапке легко не заметить.
+const backBtn = (text, on) => h('button', { class: 'btn slim line back', on }, svg('0 0 24 24', '<path d="M14.500 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/>'), text);
+const head = (title, text, pic) => [backBtn('Назад', back), pic && picture(pic),
   h('div', { class: 'stack' }, h('h1', {}, title), text && h('p', { class: 'soft' }, text))];
 const seg = (items, cur, set) => h('div', { class: 'seg' }, items.map(([id, name]) => h('button', { 'aria-pressed': String(id === cur), on: () => { set(id); draw(true); } }, name)));
 
@@ -1216,9 +1262,9 @@ const SCREENS = {
   },
   bingo() {
     const b = S.bingo;
-    if (!b) return [h('div', { class: 'stack wide' }, h('div', {}, head('Социальное бинго', C.texts.bingo_intro)), btn('Получить карточку', () => act('bingoGet'), 'main'))];
+    if (!b) return [h('div', { class: 'stack wide' }, h('div', {}, head('Социальное бинго', C.texts.bingo_intro, 'bingo')), btn('Получить карточку', () => act('bingoGet'), 'main'))];
     const n = b.marked.filter(Boolean).length;
-    return [h('div', { class: 'stack wide' }, h('div', {}, head('Социальное бинго', 'Отмечай клетку, когда нашёл такого человека. Нужны три в ряд, по возможности с разными людьми.')),
+    return [h('div', { class: 'stack wide' }, h('div', {}, head('Социальное бинго', 'Отмечай клетку, когда нашёл такого человека. Нужны три в ряд, по возможности с разными людьми.', 'bingo')),
       h('div', { class: 'toy grid' }, b.cells.map((t, i) => h('button', { class: 'cell' + (b.won.includes(i) ? ' won' : ''), 'aria-pressed': String(b.marked[i]), 'data-k': 'c' + i, on: () => {
         const had = b.won.length, on = !b.marked[i];
         b.marked[i] = on; draw(true);
@@ -1228,7 +1274,7 @@ const SCREENS = {
   },
   mission() {
     const m = S.mission, B = C.texts.mission_buttons;
-    return [h('div', { class: 'stack wide' }, h('div', {}, head('Тайная миссия', m ? 'Никому не говори, что это задание.' : 'Выдадим маленькое задание, чтобы легче начать разговор.')),
+    return [h('div', { class: 'stack wide' }, h('div', {}, head('Тайная миссия', m ? 'Никому не говори, что это задание.' : 'Выдадим маленькое задание, чтобы легче начать разговор.', 'mission')),
       m ? [hang(h('div', { class: 'toy mission green' }, mascot('sasha', 'wink'), h('p', {}, m.text))),
         h('div', { class: 'stack' }, btn('Выполнено', () => act('missionDone', { id: m.id }, () => { justDone = true; buzz('success'); }), 'main'),
           h('div', { class: 'row' }, btn(B.replace, () => act('missionReplace', { id: m.id })), btn(B.skip, back, 'line')))]
@@ -1238,18 +1284,18 @@ const SCREENS = {
   },
   round() {
     const r = S.round;
-    if (r) return [h('div', { class: 'stack wide' }, h('div', {}, head(r.question, C.texts.poll_open)),
+    if (r) return [h('div', { class: 'stack wide' }, h('div', {}, head(r.question, C.texts.poll_open, 'round')),
       h('div', { class: 'stack' }, r.options.map(o => h('button', { class: 'opt', 'aria-pressed': String(r.my === o.id), 'data-k': o.id, on: () => act('vote', { round: r.id, option: o.id }) }, o.text, r.my === o.id && check()))),
       r.my && h('p', {}, C.texts.vote_saved.replace('{option_text}', r.options.find(o => o.id === r.my).text)))];
-    return [h('div', { class: 'stack wide' }, h('div', {}, head(S.last ? 'Результаты' : 'Голосование и квиз', S.last ? null : C.texts.no_round)), S.last && results(S.last))];
+    return [h('div', { class: 'stack wide' }, h('div', {}, head(S.last ? 'Результаты' : 'Голосование и квиз', S.last ? null : C.texts.no_round, 'round')), S.last && results(S.last))];
   },
   music() {
-    return [h('div', { class: 'stack wide' }, h('div', {}, head('Заказать песню', C.musicHint)),
+    return [h('div', { class: 'stack wide' }, h('div', {}, head('Заказать песню', C.musicHint, 'music')),
       h('div', { class: 'stack' }, field('music', 'Исполнитель и название', C.musicMax), btn('Отправить ведущим', () => act('music', { text: draft.music }, () => { draft.music = ''; keepDraft(); buzz('success'); toast(C.texts.music_received); }), 'main')),
       S.music.length > 0 && h('div', {}, h('h2', {}, 'Твои заявки'), h('div', { class: 'list' }, S.music.slice().reverse().map(t => h('p', {}, t)))))];
   },
   wish() {
-    return [h('div', { class: 'stack wide' }, h('div', {}, head('Тайное пожелание', S.wishDrawn ? 'Его написал кто-то из гостей или ведущих.' : C.texts.wish_prompt)),
+    return [h('div', { class: 'stack wide' }, h('div', {}, head('Тайное пожелание', S.wishDrawn ? 'Его написал кто-то из гостей или ведущих.' : C.texts.wish_prompt, 'wish')),
       S.wishDrawn ? hang(h('div', { class: 'toy mission pink' }, mascot('kolya', 'joy'), h('p', {}, S.wishDrawn)))
         : S.wishesOpen ? btn('Получить своё пожелание', () => act('wishDraw', {}, () => buzz('success')), 'main') : null,
       h('div', { class: 'stack' }, S.wishDrawn && h('h2', {}, 'Написать другому гостю'), field('wish', 'Твоё пожелание', C.wishMax),
@@ -1259,7 +1305,7 @@ const SCREENS = {
   },
   compass() {
     const y = year || (S.now >= midnight ? 'after_midnight' : 'before_midnight'), list = C.compass[y], i = compassAt % list.length;
-    return [h('div', { class: 'stack wide' }, h('div', {}, head('Новогодний компас', C.texts.compass_intro)),
+    return [h('div', { class: 'stack wide' }, h('div', {}, head('Новогодний компас', C.texts.compass_intro, 'compass')),
       seg([['before_midnight', 'Уходящий год'], ['after_midnight', 'Новый год']], y, v => { year = v; compassAt = 0; }),
       hang(h('div', { class: 'toy mission' }, h('p', {}, list[i].text))), btn('Следующий вопрос', () => { compassAt++; draw(true); }, 'main'))];
   }
@@ -1294,9 +1340,9 @@ const PANELS = {
     const cur = C.host.decks.find(d => d.id === deck);
     if (!cur) return h('div', { class: 'list' }, DECK_ORDER.map(id => C.host.decks.find(d => d.id === id)).map(d => h('button', { on: () => { deck = d.id; draw(true); } }, h('span', {}, h('b', {}, d.name), h('br'), h('span', { class: 'soft small' }, d.how)))));
     const text = S.host.decks[deck];
-    return h('div', { class: 'stack wide' }, h('div', { class: 'stack' }, h('h2', {}, cur.name), h('p', { class: 'soft' }, cur.how)),
+    return h('div', { class: 'stack wide' }, h('div', {}, backBtn('Все категории', () => { deck = ''; draw(true); }), h('div', { class: 'stack' }, h('h2', {}, cur.name), h('p', { class: 'soft' }, cur.how))),
       text && hang(h('div', { class: 'toy mission peach' }, h('p', {}, text))),
-      h('div', { class: 'stack' }, btn(text ? 'Следующая карточка' : 'Показать карточку', () => act('deckNext', { deck }), 'main'), btn('Все категории', () => { deck = ''; draw(true); }, 'line')));
+      btn(text ? 'Следующая карточка' : 'Показать карточку', () => act('deckNext', { deck }), 'main'));
   },
   music() {
     const names = { new: 'Новая', reviewed: 'Просмотрена', played: 'Сыграна' }, rank = { new: 0, reviewed: 1, played: 2 };
