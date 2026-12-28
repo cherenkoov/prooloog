@@ -164,6 +164,7 @@ img{display:block;max-width:100%}
 .w-nest{--bgp:#1f1813;--glow:rgba(201,164,118,.35);--glow2:rgba(120,90,60,.35)}
 .w-tucan{--bgp:#0f3a2a;--glow:rgba(219,230,76,.32);--glow2:rgba(30,72,143,.45)}
 .w-show{--bgp:#dfe3ea;--glow:rgba(255,255,255,.9);--glow2:rgba(30,72,143,.18)}
+.w-meet{--bgp:#9cb6de;--glow:rgba(255,255,255,.55);--glow2:rgba(243,211,74,.55)}
 /* browser window */
 .win{width:100%;max-width:760px;border-radius:14px 14px 0 0;overflow:hidden;background:#fff;box-shadow:0 30px 60px -20px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08);transform:perspective(1600px) rotateX(var(--tilt,0deg));transform-origin:50% 100%;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
 .win .chrome{display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;background:#f1f1f3;border-bottom:1px solid #e3e3e8}
@@ -184,7 +185,7 @@ img{display:block;max-width:100%}
 .phones-t .dots{display:flex;justify-content:center;gap:6px;margin-top:-18px}
 .phones-t .dots b{width:6px;height:6px;border-radius:3px;background:rgba(0,31,63,.25);transition:width .3s,background .3s}
 .phones-t .dots b.on{width:18px;background:var(--navy)}
-.w-show .stage-p{padding-left:0;padding-right:0}
+.w-show .stage-p,.w-app .stage-p{grid-template-columns:minmax(0,1fr);padding-left:0;padding-right:0}
 /* the story */
 .copy .tag{display:inline-flex;align-items:center;min-height:28px;padding:0 12px;border-radius:999px;background:rgba(0,31,63,.06);color:var(--navy);font:700 12px/1 var(--display);text-transform:uppercase;letter-spacing:.05em}
 .copy h3{font:700 clamp(40px,5vw,68px)/.92 var(--display);text-transform:uppercase;margin:16px 0 10px}
@@ -362,6 +363,22 @@ img{display:block;max-width:100%}
 <section class="more" id="more" aria-labelledby="more-h">
   <div class="wrap">
     <h2 class="dsp" id="more-h">Ещё работы</h2>
+
+    <article class="work w-app w-meet">
+      <div class="stage-p"><div class="phones-t"><div class="reel" tabindex="0" aria-label="Экраны приложения встреч, листаются вбок"><div class="ph on"><img src="/works/img/meet-event.jpg" alt="приложения встреч: карточка встречи с программой и спикерами" loading="lazy" width="900" height="1948"></div><div class="ph"><img src="/works/img/meet-ticket.jpg" alt="приложения встреч: QR-билет гостя" loading="lazy" width="900" height="1948"></div><div class="ph"><img src="/works/img/meet-people.jpg" alt="приложения встреч: каталог участников клуба" loading="lazy" width="900" height="1948"></div><div class="ph"><img src="/works/img/meet-door.jpg" alt="приложения встреч: проверка билетов на входе" loading="lazy" width="900" height="1948"></div></div><div class="dots" aria-hidden="true"><b class="on"></b><b></b><b></b><b></b></div></div></div>
+      <div class="copy">
+        <p class="tag">Telegram mini app и бот · мероприятия</p>
+        <h3>Бизнес-встречи</h3>
+        <p class="sub">Бот и приложение для вечеров бизнес-клуба</p>
+        <dl>
+          <div><dt>Задача</dt><dd>Регистрация, оплата, рассадка, еда и вход на каждой встрече. Вести всё это вручную в переписке долго, и легко кого-то потерять.</dd></div>
+          <div><dt>Что сделал</dt><dd>Гость регистрируется в Telegram, сразу получает QR-билет с номером стола и заранее заказывает ужин. Организатор проверяет оплаты и рассылает сообщения из админки, на входе билет сканируют камерой телефона, а заказы уходят на кухню ресторана.</dd></div>
+          <div><dt>Результат</dt><dd>Рабочий бот с сервером и базой: от регистрации до входа гость не выходит из Telegram.</dd></div>
+        </dl>
+        <ul class="facts"><li>QR-билет</li><li>предзаказ еды</li><li>напоминания за сутки и за <b style="margin:0">2</b> часа</li></ul>
+        <a class="link" href="https://prooloog.onrender.com/demo/meetup" data-out>Открыть демо<svg viewBox="0 0 33.6 12.672" aria-hidden="true"><path d="M23.376 12.672C23.696 11.84 24.048 11.072 24.432 10.368C24.816 9.632 25.248 8.944 25.728 8.304H0V4.368H25.728C25.28 3.728 24.864 3.056 24.48 2.352C24.096 1.616 23.744 .832 23.424 0H27.072C29.056 2.336 31.232 4.112 33.6 5.328V7.392C31.232 8.544 29.056 10.304 27.072 12.672H23.376Z" fill="currentColor"/></svg></a>
+      </div>
+    </article>
 
     <article class="work w-nest">
       <div class="stage-p"><div class="win"><div class="chrome"><i></i><i></i><i></i><span>nesterovceramics.com</span></div>
