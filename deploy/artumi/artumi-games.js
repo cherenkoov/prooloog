@@ -1275,7 +1275,7 @@ const SCREENS = {
   mission() {
     const m = S.mission, B = C.texts.mission_buttons;
     return [h('div', { class: 'stack wide' }, h('div', {}, head('Тайная миссия', m ? 'Никому не говори, что это задание.' : 'Выдадим маленькое задание, чтобы легче начать разговор.', 'mission')),
-      m ? [hang(h('div', { class: 'toy mission green' }, mascot('sasha', 'wink'), h('p', {}, m.text))),
+      m ? [hang(h('div', { class: 'toy mission green' }, h('p', {}, m.text))),
         h('div', { class: 'stack' }, btn('Выполнено', () => act('missionDone', { id: m.id }, () => { justDone = true; buzz('success'); }), 'main'),
           h('div', { class: 'row' }, btn(B.replace, () => act('missionReplace', { id: m.id })), btn(B.skip, back, 'line')))]
         : [justDone && talk(C.texts.mission_done, 'joy'),
