@@ -202,7 +202,7 @@ body{position:relative}
 .more{padding:clamp(70px,10vw,130px) 0 clamp(40px,6vw,80px)}
 .more>.wrap>h2{font-size:clamp(54px,9vw,120px);margin-bottom:clamp(36px,5vw,64px)}
 /* each work: a stage with the product running in a device, the story beside it */
-.work{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(22px,3vw,32px);margin-bottom:clamp(170px,17vw,250px)}
+.work{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(22px,3vw,32px);margin-bottom:clamp(170px,14vw,210px)}
 .work:last-of-type{margin-bottom:0}
 .stage-p{position:relative;display:grid;place-items:center;overflow:hidden;border-radius:clamp(24px,3vw,36px);padding:clamp(22px,4vw,56px) clamp(16px,3.4vw,48px);background:var(--bgp);isolation:isolate}
 .stage-p::before{content:"";position:absolute;inset:-30%;z-index:-1;background:radial-gradient(40% 45% at 30% 20%,var(--glow),transparent 70%),radial-gradient(35% 40% at 80% 90%,var(--glow2,transparent),transparent 70%)}
@@ -258,6 +258,13 @@ body{position:relative}
   .win{--tilt:7deg}
   .work.in .win{--tilt:0deg}
 }
+
+/* the big pattern runs under these texts: a soft cloud of the page colour keeps them readable */
+.more,.how{overflow-x:clip}
+.work .stage-p,.how ol{position:relative;z-index:1}
+.more h2,.how h2{width:fit-content}
+.copy,.more h2,.how h2,.how blockquote{position:relative;isolation:isolate}
+.copy::before,.more h2::before,.how h2::before,.how blockquote::before{content:"";position:absolute;z-index:-1;inset:-46px -54px;border-radius:60px;background:rgba(246,247,237,.9);filter:blur(22px);pointer-events:none}
 
 /* 5. how I work */
 .how{padding-top:clamp(50px,8vw,100px);padding-bottom:clamp(50px,8vw,100px)}
@@ -923,28 +930,26 @@ function paint(){
       figure(g[0],[(g[1]?W-zw*(1-g[2]):-zw*g[2])-z.b[0],y-z.b[1]],kk,true);
     }
   }
-  /* more works: few figures but large, one by the title and one in every gap between the projects, always whole */
+  /* more works and how I work: one huge pattern under the content. It bleeds over the sides, never over the top or bottom;
+     under the texts a soft cloud of the page colour covers it (see .copy::before) */
   (function(){
-    var ws=[].map.call(document.querySelectorAll('.work'),box), names=['blocks','wall','slabs','steps','loops'], edge=small?8:28, turn=0;
-    function one(y0,y1,right){
-      /* the figures take turns; one that does not fit large gives its turn to the next */
-      for(var pass=0;pass<2;pass++)for(var m=0;m<5;m++)for(var k=small?Math.min(44,W/12):Math.min(64,W/22);k>=(pass?(small?10:18):(small?14.5:28));k*=.93){
-        var name=names[(turn+m)%names.length],z=bounds(name,[0,0],k),w=z.b[2]-z.b[0],h=z.b[3]-z.b[1];
-        if(w>W-2*edge||h>y1-y0)continue;
-        for(var a=0;a<8;a++)for(var c=0;c<=8;c++){
-          var dx=(W-w-2*edge)*a/14,o=[(right?W-edge-w-dx:edge+dx)-z.b[0],y0+(y1-y0-h)*(.5+(c%2?1:-1)*Math.ceil(c/2)/8)-z.b[1]],g=bounds(name,o,k),b=g.b;
-          if(covered(b)||g.hs.some(hits)||placed.some(function(p){return b[0]<p[2]+30&&b[2]>p[0]-30&&b[1]<p[3]+30&&b[3]>p[1]-30}))continue;
-          figure(name,o,k);placed.push(b);turn+=m+1;return;
-        }
+    var seq=['blocks','loops','wall','slabs','steps'], y0=more.y0+(small?26:40), y1=how.y1-(small?26:40);
+    function column(side,start,first,k,bleed){
+      for(var y=start,t=first;;t++){
+        var z,h,name,tries=0;
+        do{name=seq[(t+tries)%seq.length];z=bounds(name,[0,0],k);h=z.b[3]-z.b[1]}while(y+h>y1&&++tries<seq.length);
+        if(y+h>y1)break;
+        t+=tries;
+        var w=z.b[2]-z.b[0],right=side==='zig'?t%2===0:side==='right';
+        figure(name,[(right?W-w*(1-bleed):-w*bleed)-z.b[0],y-z.b[1]],k);
+        y+=h+k*(small?.5:.9);
       }
     }
-    if(ws[0])one(more.y0+10,ws[0].y0+(small?0:160),true);
-    for(var i=1;i<ws.length;i++)one(ws[i-1].y1-(small?90:220),ws[i].y0+(small?0:160),small||i%2===0);
+    if(small)column('zig',y0,0,W/6.6,.14);
+    else{var kb=Math.min(150,W/11.5);column('right',y0,0,kb,.12);column('left',y0+kb*3.2,2,kb,.2)}
   })();
-  fill(how.y0,how.y1,['steps','wall','loops'],small?[18,13,10]:big,360);
   fill(con.y0+20,con.y1-(small?200:300),['loops','slabs'],small?[16,12]:big,400);
   stars(pro.y0,pro.y1,'#DBE64C',small?700:620,small?22:44);
-  stars(how.y0,how.y1,INK,small?620:560,small?20:42);
   city({x0:small?12:24,x1:W-(small?12:24),y1:H-(small?14:26)},small?Math.max(20,W/17):Math.min(54,W/27),function(x){return H-(small?170:260)+Math.sin(x*9+1)*(small?26:46)},true);
   art.style.height=H+'px';
   art.setAttribute('viewBox','0 0 '+W+' '+H);
