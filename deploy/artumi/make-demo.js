@@ -41,7 +41,7 @@ const swap = (html, from, to) => {
 const json = JSON.stringify(CONTENT).replace(/</g, '\\u003c');
 let html = PAGE.replace(/<!--TG-->[\s\S]*?<!--\/TG-->\n/, ''); // скрипт Telegram в демо не нужен
 html = swap(html, '<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex">');
-html = swap(html, '<main id="app">', '<p style="margin:0;padding:8px 16px;background:#082b2a;color:#b4d3cb;font-size:14px;text-align:center">Демо. Гости и их ответы вымышленные.</p>\n<main id="app">');
+html = swap(html, '<main id="app">', '<p style="margin:0;padding:8px 16px;background:#05203f;color:#bfd6ea;font-size:14px;text-align:center">Демо. Гости и их ответы вымышленные.</p>\n<main id="app">');
 html = swap(html, '<div id="toast" role="status" aria-live="polite"></div>\n',
   '<div id="toast" role="status" aria-live="polite"></div>\n<script>\n{\n' + createEngine + '\n' + startDemo + '\nstartDemo(createEngine(' + json + '));\n}\n</script>\n');
 const file = path.join(__dirname, '../../public/demo/artumi.html');
