@@ -33,6 +33,8 @@ button:disabled{opacity:.45;cursor:default}
 svg{display:block}
 
 .hero{position:relative;margin:calc(-16px - env(safe-area-inset-top)) -16px 0;overflow:hidden}
+.hero{background:linear-gradient(#04172f,#073a63 58%,var(--sea))}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.3;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.7' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.62'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");-webkit-mask:linear-gradient(#000 70%,transparent);mask:linear-gradient(#000 70%,transparent)}
 .hero svg{width:100%;height:auto}
 .hero+div{margin-top:-6px;margin-bottom:20px}
 .menu{display:grid;border-top:1px solid var(--line)}
@@ -449,11 +451,25 @@ const ICON = {
 };
 const icon = n => svg('0 0 40 40', stroke(ICON[n]));
 const check = () => svg('0 0 24 24', '<path d="M4 12.500l5.500 5.500L20 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>');
-const hero = () => h('div', { class: 'hero' }, svg('0 0 390 212',
-  '<path d="M-10 26C70 74 128 12 206 44s128 18 200-22" fill="none" stroke="#082b2a" stroke-width="7" stroke-linecap="round"/>' +
-  '<g fill="#3f9159"><path d="M22 40q-6 34-34 38 2-32 34-38zM92 42q30-6 40-34-32 2-40 34zM150 34q-4 26 14 44 16-28-14-44zM232 52q4 30 34 36 0-30-34-36zM300 52q22-24 50-14-16 26-50 14zM366 34q-6 26 10 46 20-28-10-46z"/></g>' +
-  '<g stroke="#082b2a" stroke-width="3"><path d="M64 48v42M196 40v70M322 50v44M132 34v20M262 56v8"/></g>' +
-  fruit(64, 116, 34) + fruit(196, 146, 45) + fruit(322, 124, 38) + fruit(130, 74, 21) + fruit(264, 86, 22)));
+// Ёлочные игрушки на главном экране. Каждая висит от точки 0,0: колпачок там, где кончается нитка.
+const TOY = {
+  ball: '<ellipse cy="40" rx="48" ry="40"/>',
+  star: '<path d="M-6.3 8.5Q0.0 0.0 6.3 8.5L10.1 13.7Q17.5 23.7 29.8 25.1L36.2 25.8Q46.8 27.0 42.5 36.7L39.9 42.7Q35.0 54.0 39.9 65.3L42.5 71.3Q46.8 81.0 36.2 82.2L29.8 82.9Q17.5 84.3 10.2 94.3L6.3 99.5Q0.0 108.0 -6.3 99.5L-10.1 94.3Q-17.5 84.3 -29.8 82.9L-36.2 82.2Q-46.8 81.0 -42.5 71.3L-39.9 65.3Q-35.0 54.0 -39.9 42.7L-42.5 36.7Q-46.8 27.0 -36.2 25.8L-29.8 25.1Q-17.5 23.7 -10.2 13.7z"/>',
+  cone: '<path d="M-22 0H22A13 13 0 0 1 32 24A13 13 0 0 1 32 48A13 13 0 0 1 25 71A12 12 0 0 1 14 91A15 15 0 0 1-14 91A12 12 0 0 1-25 71A13 13 0 0 1-32 48A13 13 0 0 1-32 24A13 13 0 0 1-22 0z"/>',
+  drop: '<path d="M0 0C30 0 50 16 50 36C50 56 32 62 19 68C11 72 11 78 19 82C32 88 40 96 40 108C40 124 20 130 11 140C6 146 4 156 2 164Q0 168-2 164C-4 156-6 146-11 140C-20 130-40 124-40 108C-40 96-32 88-19 82C-11 78-11 72-19 68C-32 62-50 56-50 36C-50 16-30 0 0 0z"/>'
+};
+const toy = (kind, color, x, y, k) => '<path d="M' + x + ' 0V' + (y - 9 * k) + '" stroke="#f3e6c0" stroke-width="1.6"/>' +
+  '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')"><g fill="url(#t-' + color + ')" opacity=".9">' + TOY[kind] + '</g>' +
+  '<path d="M-7-10H7L9 3H-9z" fill="url(#t-gold)" stroke="url(#t-gold)" stroke-width="2" stroke-linejoin="round"/></g>';
+const glow = (id, edge, mid) => '<radialGradient id="t-' + id + '" r=".56"><stop stop-color="#0b2f57"/><stop offset=".22" stop-color="#143a63"/><stop offset=".66" stop-color="' + mid + '"/><stop offset="1" stop-color="' + edge + '"/></radialGradient>';
+const spark = (x, y, k) => '<path transform="translate(' + x + ' ' + y + ') scale(' + k + ')" d="M0-14Q1-1 14 0Q1 1 0 14Q-1 1-14 0Q-1-1 0-14z"/>';
+const hero = () => h('div', { class: 'hero' }, svg('0 0 390 262',
+  '<defs>' + glow('blue', '#5f97ff', '#4f84e2') + glow('green', '#86c787', '#69a883') + glow('pink', '#ff66a3', '#d65c9a') + glow('peach', '#f6b3ab', '#cb9a9c') +
+  '<linearGradient id="t-gold" x2="1" y2="1"><stop stop-color="#a86a12"/><stop offset=".45" stop-color="#f4d58a"/><stop offset=".6" stop-color="#c98f2c"/><stop offset="1" stop-color="#8f5a10"/></linearGradient></defs>' +
+  '<g fill="#3f7fb5" opacity=".45">' + spark(24, 206, 1) + spark(158, 226, .8) + spark(262, 214, .55) + spark(372, 176, .8) + spark(118, 30, .5) + spark(300, 24, .6) + '</g>' +
+  toy('ball', 'peach', 14, 26, 1) + toy('cone', 'green', 190, 28, 1.02) + toy('drop', 'blue', 352, 14, .86) +
+  toy('drop', 'blue', 92, 34, 1.06) + toy('ball', 'peach', 372, 122, .92) + toy('star', 'pink', 262, 56, .98) +
+  toy('cone', 'green', 20, 116, .98) + toy('ball', 'peach', 196, 130, .98) + toy('star', 'pink', 112, 124, 1.12) + toy('drop', 'green', 298, 128, .74)));
 
 // Мягкий перенос только в очень длинных словах, чтобы клетки читались на узком экране.
 const soften = t => t.replace(/[а-яё]{12,}/gi, w => { const m = w.slice(5).search(/[бвгджзклмнпрстфхцчшщ][аеёиоуыэюя]/i); return m < 0 ? w : w.slice(0, 5 + m) + '\u00AD' + w.slice(5 + m); });
