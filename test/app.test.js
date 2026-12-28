@@ -203,6 +203,9 @@ test('page, health and the webhook lock', async () => {
   assert.match(goodgirls.text, /Good Girls Dance/);
   for (const p of ['pole.jpg', 'hero.webp']) assert.equal((await call('GET', '/demo/img/goodgirls/' + p)).status, 200);
   assert.equal((await call('GET', '/demo/img/goodgirls/none.jpg')).status, 404);
+  const hiring = await call('GET', '/demo/hiring');
+  assert.equal(hiring.status, 200);
+  assert.match(hiring.text, /Схемы найма/);
   const musiclab = await call('GET', '/demo/musiclab');
   assert.equal(musiclab.status, 200);
   assert.match(musiclab.text, /Онлайн-заказ для Music Lab/);
