@@ -980,8 +980,8 @@ const TOY = {
   cone: '<path d="M-22 0H22A13 13 0 0 1 32 24A13 13 0 0 1 32 48A13 13 0 0 1 25 71A12 12 0 0 1 14 91A15 15 0 0 1-14 91A12 12 0 0 1-25 71A13 13 0 0 1-32 48A13 13 0 0 1-32 24A13 13 0 0 1-22 0z"/>',
   drop: '<path d="M0 0C30 0 50 16 50 36C50 56 32 62 19 68C11 72 11 78 19 82C32 88 40 96 40 108C40 124 20 130 11 140C6 146 4 156 2 164Q0 168-2 164C-4 156-6 146-11 140C-20 130-40 124-40 108C-40 96-32 88-19 82C-11 78-11 72-19 68C-32 62-50 56-50 36C-50 16-30 0 0 0z"/>'
 };
-const toy = (kind, color, x, y, k, thread) => '<path d="M' + x + ' 0V' + (y - 9 * k) + '" stroke="#f3e6c0" stroke-width="1.6" opacity="' + (thread || 1) + '"/>' +
-  '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')"><g fill="url(#t-' + color + ')" opacity=".9">' + TOY[kind] + '</g>' +
+const toy = (kind, color, x, y, k, thread, solid) => '<path d="M' + x + ' 0V' + (y - 9 * k) + '" stroke="#f3e6c0" stroke-width="1.6" opacity="' + (thread || 1) + '"/>' +
+  '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')"><g fill="url(#t-' + color + ')" opacity="' + (solid || .9) + '">' + TOY[kind] + '</g>' +
   '<path d="M-7-10H7L9 3H-9z" fill="url(#t-gold)" stroke="url(#t-gold)" stroke-width="2" stroke-linejoin="round"/></g>';
 const glow = (id, edge, mid) => '<radialGradient id="t-' + id + '" r=".56"><stop stop-color="#0b2f57"/><stop offset=".22" stop-color="#143a63"/><stop offset=".66" stop-color="' + mid + '"/><stop offset="1" stop-color="' + edge + '"/></radialGradient>';
 const spark = (x, y, k) => '<path transform="translate(' + x + ' ' + y + ') scale(' + k + ')" d="M0-14Q1-1 14 0Q1 1 0 14Q-1 1-14 0Q-1-1 0-14z"/>';
@@ -989,32 +989,32 @@ const DEFS = '<defs>' + glow('blue', '#5f97ff', '#4f84e2') + glow('green', '#86c
   '<linearGradient id="t-gold" x2="1" y2="1"><stop stop-color="#a86a12"/><stop offset=".45" stop-color="#f4d58a"/><stop offset=".6" stop-color="#c98f2c"/><stop offset="1" stop-color="#8f5a10"/></linearGradient></defs>';
 const hero = () => h('div', { class: 'hero' }, svg('0 0 390 262',
   '<g fill="#3f7fb5" opacity=".45">' + spark(24, 206, 1) + spark(158, 226, .8) + spark(262, 214, .55) + spark(372, 176, .8) + spark(118, 30, .5) + spark(300, 24, .6) + '</g>' +
-  toy('ball', 'peach', 14, 26, 1) + toy('cone', 'green', 190, 28, 1.02) + toy('drop', 'blue', 352, 14, .86) +
-  toy('drop', 'blue', 92, 34, 1.06) + toy('ball', 'peach', 372, 122, .92) + toy('star', 'pink', 262, 56, .98) +
-  toy('cone', 'green', 20, 116, .98) + toy('ball', 'peach', 196, 130, .98) + toy('star', 'pink', 112, 124, 1.12) + toy('drop', 'green', 298, 128, .74)));
-// Дальний ряд под контентом: он не прокручивается, поэтому страница едет над ним. Края заняты плотнее, середина реже.
-// Строка: игрушка, цвет, отступ от левого (или, если минус, от правого) края, высота в долях экрана, размер, заметность.
+  toy('drop', 'blue', 112, 34, 1.02) + toy('ball', 'peach', 292, 44, 1) +
+  toy('cone', 'green', 34, 104, .98) + toy('star', 'pink', 206, 112, 1.12) + toy('drop', 'green', 342, 118, .8)));
+// Дальний ряд под контентом: он не прокручивается, поэтому страница едет над ним. Игрушки держатся у краёв, где меньше текста.
+// Строка: игрушка, цвет, отступ от левого (или, если минус, от правого) края, высота в долях экрана, размер.
 const FAR = [
-  ['star', 'pink', 6, .40, .8, .5], ['cone', 'green', -14, .37, .85, .5], ['ball', 'peach', 52, .55, .55, .3],
-  ['drop', 'blue', -30, .55, .85, .5], ['drop', 'green', 14, .64, .8, .5], ['star', 'pink', -84, .73, .5, .3],
-  ['ball', 'peach', -4, .77, .85, .5], ['cone', 'blue', 70, .80, .6, .28], ['star', 'pink', 178, .47, .5, .2], ['drop', 'green', 236, .60, .55, .2], ['ball', 'peach', 0, .87, .7, .5], ['star', 'pink', -52, .88, .75, .5]
+  ['cone', 'green', -10, .36, .85], ['star', 'pink', 0, .45, .55], ['drop', 'blue', -16, .56, .85],
+  ['drop', 'green', 0, .63, .62], ['ball', 'peach', -8, .79, .85], ['cone', 'blue', 2, .85, .7]
 ];
 let skyW = 0, skyH = 0;
 function sky() {
   const w = innerWidth, hh = Math.max(skyW === w ? skyH : 0, innerHeight); // клавиатура уменьшает окно, фон при этом не прыгает
   if (w === skyW && hh === skyH) return;
   skyW = w; skyH = hh;
-  const list = FAR.map(([kind, color, x, y, k, o]) => [kind, color, x < 0 || Object.is(x, -0) ? w + x : x, y * hh, k, o]);
-  // На широком экране по бокам от колонки пусто: там игрушек больше и они ярче.
+  // На широком экране по бокам от колонки пусто: там свой ряд, гуще.
   const side = (w - 560) / 2, kinds = ['drop', 'star', 'ball', 'cone'], colors = ['blue', 'pink', 'peach', 'green'];
-  for (let i = 0, x = 60; x < side - 40; i++, x += 92) [x, w - x].forEach((at, right) => {
+  const list = side > 100 ? [] : FAR.map(([kind, color, x, y, k]) => [kind, color, x < 0 ? w + x : x, y * hh, k]);
+  for (let i = 0, x = 60; x < side - 40; i++, x += 110) [x, w - x].forEach((at, right) => {
     const n = i + right * 2;
-    list.push([kinds[n % 4], colors[n % 4], at, hh * (.08 + (n * 37 % 50) / 100), 1.1, .85, .9], [kinds[(n + 2) % 4], colors[(n + 1) % 4], at + 40, hh * (.5 + (n * 23 % 32) / 100), .95, .7, .7]);
+    list.push([kinds[n % 4], colors[n % 4], at, hh * (.08 + (n * 37 % 50) / 100), 1.1], [kinds[(n + 2) % 4], colors[(n + 1) % 4], at + 40, hh * (.5 + (n * 23 % 32) / 100), .95]);
   });
-  list.sort((a, b) => a[5] - b[5]);
+  // Верхняя игрушка непрозрачная, к самой нижней плавно до 60%.
+  const ys = list.map(t => t[3]), top = Math.min(...ys), drop = Math.max(...ys) - top || 1;
+  list.sort((a, b) => b[3] - a[3]);
   const dots = Array.from({ length: Math.round(w * hh / 26000) }, (_, i) => spark(Math.round((i * .7549 + .1) % 1 * w), Math.round((i * .5698 + .2) % 1 * hh), .4 + i % 3 * .25)).join('');
   const el = svg('0 0 ' + w + ' ' + hh, DEFS + '<g fill="#5a9bd0" opacity=".35">' + dots + '</g>' +
-    list.map(t => '<g opacity="' + t[5] + '">' + toy(t[0], t[1], t[2], t[3], t[4], t[6] || .3) + '</g>').join(''));
+    list.map(t => '<g opacity="' + (1 - .4 * (t[3] - top) / drop).toFixed(2) + '">' + toy(t[0], t[1], t[2], t[3], t[4], side > 100 ? .8 : .3, 1) + '</g>').join(''));
   el.setAttribute('width', w); el.setAttribute('height', hh);
   document.getElementById('sky').replaceChildren(el);
 }
