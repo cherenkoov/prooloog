@@ -82,7 +82,6 @@ html[lang=en]:not(.ready) body{visibility:hidden}
 #prooloog,#more,#how,#contact{scroll-margin-top:calc(26px + var(--top))}
 .nav{position:fixed;z-index:21;left:calc(var(--gut) + var(--bl,0px));top:calc(8px + var(--top));--p:#FFC670}
 .nav button,.nav a{display:flex;flex-direction:column;align-items:flex-start;min-width:44px;min-height:44px;padding:0;border:0;background:none;color:var(--navy);text-decoration:none;cursor:pointer;font:700 12px/1 var(--display);text-transform:uppercase;letter-spacing:.02em;text-align:left}
-.veil svg{position:absolute;left:0;bottom:0}
 .nav a svg,.nav button svg{display:block;height:36px;width:auto;overflow:visible;transition:transform .14s cubic-bezier(.23,1,.32,1)}
 .nav span{padding:5px 7px 4px;margin-top:-3px;background:var(--p);box-shadow:0 0 0 1px var(--navy)}
 .nav .f0{fill:var(--c0)}.nav .f1{fill:var(--c1)}.nav .f2{fill:var(--c2)}
@@ -93,14 +92,16 @@ html[lang=en]:not(.ready) body{visibility:hidden}
 .nav ol{list-style:none;margin:0;padding:0}
 @media (max-width:359px){.nav button{font-size:11px}.nav button span{max-width:68px}}
 @media (max-width:1399px),(max-height:619px){
-  .nav ol{position:absolute;left:0;top:calc(100% + 10px);display:grid;gap:4px;visibility:hidden;opacity:0;transform:translateY(-8px);transition:opacity .16s,transform .16s cubic-bezier(.23,1,.32,1),visibility 0s .16s}
+  .nav ol{position:absolute;left:0;top:calc(100% + 8px);display:grid;gap:1px;background:var(--navy);box-shadow:0 0 0 1px var(--navy);visibility:hidden;opacity:0;transform:translateY(-8px);transition:opacity .16s,transform .16s cubic-bezier(.23,1,.32,1),visibility 0s .16s}
   .nav.open ol{visibility:visible;opacity:1;transform:none;transition-delay:0s}
-  .veil{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--cream);visibility:hidden;opacity:0;transition:opacity .16s,visibility 0s .16s}
-  .nav.open .veil{visibility:visible;opacity:1;transition-delay:0s}
-  .nav ol a{flex-direction:row;align-items:center;gap:12px;min-height:58px;font-size:18px;white-space:nowrap}
-  .nav ol svg{height:46px;width:52px}
-  .nav ol span{margin:0;padding:10px 12px 9px}
-  .nav ol a:not([aria-current]) span{background:var(--cream)}
+  /* nothing to see: it only takes the tap beside the list, so closing the list never presses something on the page */
+  .veil{position:fixed;inset:0;z-index:-1;visibility:hidden}
+  .nav.open .veil{visibility:visible}
+  .nav ol a{flex-direction:row;align-items:center;gap:10px;min-height:56px;padding:0 16px 0 8px;font-size:18px;white-space:nowrap}
+  .nav ol svg{height:42px;width:46px}
+  .nav ol span{margin:0;padding:0;background:none;box-shadow:none}
+  .nav ol a{background:var(--h,var(--cream))}
+  .nav ol a[aria-current]{background:var(--p)}
 }
 @media (min-width:1400px) and (min-height:620px){
   .nav{left:14px;top:50%;transform:translateY(-50%)}
@@ -108,9 +109,9 @@ html[lang=en]:not(.ready) body{visibility:hidden}
   .nav ol{display:grid;gap:14px}
   .nav a{white-space:nowrap}
   .nav a svg{margin-left:6px}
-  .nav a:not([aria-current]) span{background:var(--cream)}
+  .nav a:not([aria-current]) span{background:var(--h,var(--cream))}
 }
-@media (hover:hover) and (pointer:fine){.nav a:hover svg,.nav button:hover svg{transform:translateY(-3px)}.nav ol a:hover span{background:var(--p)}}
+@media (hover:hover) and (pointer:fine){.nav a:hover svg,.nav button:hover svg{transform:translateY(-3px)}.nav ol a:hover{--h:var(--p)}}
 
 /* the canvas lies over the plain colours of the sections and under everything people read */
 /* the sheet is exactly as tall as the content and clips the drawing, so the drawing can never make the page longer */
@@ -360,7 +361,7 @@ body{position:relative}
 </nav>
 
 <nav class="nav" id="nav" aria-label="Разделы">
-  <div class="veil" aria-hidden="true"><svg id="navart"></svg></div>
+  <div class="veil" aria-hidden="true"></div>
   <button type="button" id="navb" aria-expanded="false" aria-controls="navl"><svg aria-hidden="true"></svg><span></span></button>
   <ol id="navl">
     <li><a href="#top"><svg aria-hidden="true"></svg><span>Начало</span></a></li>
@@ -990,7 +991,13 @@ function paint(){
     blocks:[[0,0,0,2,2,5,'orange',1],[2,0,0,2,2,3.6,'pink',2],[0,2,0,2,2,3,'cream',2],[2,2,0,2,2,1.8,'blue',1]],
     steps:[[0,0,0,1,3,4,'green'],[1,0,0,1,3,3,'lime'],[2,0,0,1,3,2,'orange'],[3,0,0,1,3,1,'pink']]
   };
+  /* behind the work the figures are quiet, only the first screen and the footer are in full colour. Each figure is faded as one
+     piece: a single faded layer would be as large as the page */
+  var calm=1;
   function figure(name,o,k,dark){
+    /* page colour first, so a faded figure still hides the one behind it */
+    if(calm<1)FIG[name].forEach(function(b){poly(faces(o,k,b).hull,dark?INK:'#F6F7ED')});
+    out.push('<g opacity="'+calm+'">');
     FIG[name].forEach(function(b){
       var F=faces(o,k,b),t=b[6],h=b[5];
       if(t==='lo'||t==='lb'){
@@ -1007,6 +1014,7 @@ function paint(){
         if(b[7]===2)F.right.niche(.2,.6/h,.6,1.1/h,NICHE[0]);
       }
     });
+    out.push('</g>');
   }
   function bounds(name,o,k){var b=[1e9,1e9,-1e9,-1e9],hs=FIG[name].map(function(x){return faces(o,k,x).hull});hs.forEach(function(h){h.forEach(function(v){b[0]=Math.min(b[0],v[0]);b[1]=Math.min(b[1],v[1]);b[2]=Math.max(b[2],v[0]);b[3]=Math.max(b[3],v[1])})});return{b:b,hs:hs}}
   function seen(b){ /* the share of the figure that is on the page and not under a picture */
@@ -1050,6 +1058,7 @@ function paint(){
     star(W*.17,hv*.24,Math.min(70,W*.04),INK);
   }
   var big=small?[26,20,15,11]:[W/22,W/28,W/36,W/48,W/62,W/80].map(function(v){return Math.min(v,72)});
+  calm=.5;
   fill(pro.y0+30,pro.y1-20,['slabs','loops','blocks','steps','wall'],big,small?420:560,true);
   /* phones: large figures on both sides behind the pinned phone, scrolling under the whole chapter */
   if(small){
@@ -1063,6 +1072,7 @@ function paint(){
   }
   /* more works and how I work: one huge pattern under the content. It bleeds over the sides, never over the top or bottom;
      under the texts a soft cloud of the page colour covers it (see .copy::before) */
+  calm=.34;
   (function(){
     var seq=['blocks','loops','wall','slabs','steps'], y0=more.y0+(small?26:40), y1=how.y1-(small?26:40);
     function column(side,start,first,k,bleed){
@@ -1079,24 +1089,13 @@ function paint(){
     if(small)column('zig',y0,0,W/6.6,.14);
     else{var kb=Math.min(150,W/11.5);column('right',y0,0,kb,.12);column('left',y0+kb*3.2,2,kb,.2)}
   })();
+  calm=1;
   fill(con.y0+20,con.y1-(small?200:300),['loops','slabs'],small?[16,12]:big,400);
   stars(pro.y0,pro.y1,'#DBE64C',small?700:620,small?22:44);
   city({x0:small?12:24,x1:W-(small?12:24),y1:H-(small?14:26)},small?Math.max(20,W/17):Math.min(54,W/27),function(x){return H-(small?170:260)+Math.sin(x*9+1)*(small?26:46)},true);
   art.style.height=H+'px';
   art.setAttribute('viewBox','0 0 '+W+' '+H);
   art.innerHTML='<defs><image id="grain" width="1" height="1" preserveAspectRatio="none" href="'+grain+'"/></defs>'+out.join('');
-  /* the open menu stands on the same figures: a row along the bottom of the screen and, if there is room above it, one more beside the list */
-  (function(){
-    var na=document.getElementById('navart'),V=window.innerHeight,k=Math.max(18,Math.min(W/11,V/15,58)),row=['blocks','wall','loops','slabs','steps'],x=-k*.9,i=0,top=V;
-    out=[];
-    function put(name,x,y){var z=bounds(name,[0,0],k);figure(name,[x-z.b[0],(y<0?V-14-(z.b[3]-z.b[1]):y)-z.b[1]],k)}
-    var list=[];
-    while(x<W-k*3){var z=bounds(row[i%5],[0,0],k),w=z.b[2]-z.b[0];if(W<560&&i===1)x=W-w+k*.9;list.push([row[i%5],x]);top=Math.min(top,V-14-(z.b[3]-z.b[1]));x+=w+k*.5;i++}
-    var s=bounds('steps',[0,0],k),sw=s.b[2]-s.b[0],sh=s.b[3]-s.b[1];
-    if(top-sh>70)put('steps',W-sw+k*.9,Math.max(56,(top-sh)/2+20));
-    list.forEach(function(l){put(l[0],l[1],-1)});
-    na.setAttribute('width',W);na.setAttribute('height',V);na.innerHTML=out.join('');
-  })();
   artKey=W+'x'+H+lang;
 }
 var artTimer;
