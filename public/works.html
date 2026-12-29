@@ -180,12 +180,8 @@ body{position:relative}
   .ch p{font-size:16px}
 }
 
-/* phones: shapes scroll under the pinned chapter. They are never cut: the page colour melts over them where the text and the progress bar are */
 @media (max-width:899px){
   .story .dots{position:relative;z-index:1}.story .fit{z-index:1;grid-area:1/1}.story .texts{position:relative;z-index:2;grid-area:2/1}
-  .story .dots::before{content:"";position:absolute;z-index:-1;left:-100vw;right:-100vw;pointer-events:none}
-  .story .dots::before{top:-140px;bottom:-78px;background:var(--dust-up,none) 0 100%/auto 84px repeat-x,linear-gradient(rgba(0,31,63,.8),rgba(0,31,63,.8)) 0 0/100% calc(100% - 84px) no-repeat}
-  .story .scene::before{content:"";grid-area:2/1;z-index:0;margin:-96px -100vw -40px;pointer-events:none;background:var(--dust-down,none) 0 0/auto 96px repeat-x,linear-gradient(rgba(0,31,63,.88),rgba(0,31,63,.88)) 0 96px/100% calc(100% - 96px) no-repeat}
   .story .stage{overflow-x:clip}
 }
 @media (max-width:899px) and (max-height:620px){.stage{gap:10px;padding-bottom:10px}.ch p{font-size:13px;line-height:1.4}.ch h3{font-size:26px;margin:8px 0}}
@@ -308,8 +304,6 @@ body{position:relative}
 .work .stage-p,.how ol{position:relative;z-index:1}
 .more h2,.how h2{width:fit-content}
 .copy,.more h2,.how h2,.how blockquote{position:relative;isolation:isolate}
-.copy::before,.more h2::before,.how h2::before,.how blockquote::before{content:"";position:absolute;z-index:-1;--e:60px;inset:calc(var(--e)*-1);border:var(--e) solid transparent;border-image:var(--dust,none) 88 fill/var(--e) round;pointer-events:none}
-@media (min-width:900px){.copy::before,.more h2::before,.how h2::before,.how blockquote::before{--e:88px}}
 
 /* 5. how I work */
 .how{padding-top:clamp(50px,8vw,100px);padding-bottom:clamp(50px,8vw,100px)}
@@ -870,12 +864,13 @@ var INK='#001F3F', SHADE='#00101F', PAL={ /* top, left, right */
   orange:['#FFC670','#F7A325','#EA5426'], pink:['#FBD0D3','#F4A3AC','#D8576B'], cream:['#FFFFFF','#FFF6DF','#E3D3C0'],
   lime:['#EFF6A6','#DBE64C','#9DB42C'], green:['#B5E5A9','#74C365','#2E8B57'], blue:['#8DB4F5','#2F6BE0','#1E488F'], navy:['#4A78AE','#17406F','#001F3F']};
 /* the stippled shade: one small tile, dense at the top and gone at the bottom; it is skewed onto faces */
-var grain=(function(){
-  var c=document.createElement('canvas'),w=c.width=96,h=c.height=144,g=c.getContext('2d'),s=7;
+function grains(z){
+  var c=document.createElement('canvas'),w=c.width=96*z,h=c.height=144*z,g=c.getContext('2d'),s=7;
   function rnd(){s=(s*16807)%2147483647;return s/2147483647}
   g.fillStyle=SHADE;for(var y=0;y<h;y++)for(var x=0;x<w;x++)if(rnd()>Math.pow(y/h,.7)*1.06)g.fillRect(x,y,1,1);
   return c.toDataURL();
-})();
+}
+var grain=grains(1), grainFine=grains(5); /* the fine one is for the colossal figures, so the dots stay dots */
 /* the same dots as an edge: page colour that crumbles away over the shapes. One dot is a 2px square */
 function dust(w,h,rgba,density){
   var c=document.createElement('canvas'),g=c.getContext('2d'),s=23;c.width=w*2;c.height=h*2;g.fillStyle=rgba;
@@ -883,13 +878,9 @@ function dust(w,h,rgba,density){
   return c.toDataURL();
 }
 (function(){
-  var css=document.documentElement.style,E=44,M=132,N=E*2+M;
-  function out(v){return v<E?E-v:v>E+M?v-E-M:0}
-  css.setProperty('--dust','url('+dust(N,N,'rgba(246,247,237,.9)',function(x,y){return 1-Math.hypot(out(x),out(y))/E})+')');
+  var css=document.documentElement.style;
   css.setProperty('--shade','url('+dust(192,72,'#001F3F',function(x,y){return y/72*.72})+')');
   css.setProperty('--shade-blue','url('+dust(192,72,'#2F6BE0',function(x,y){return y/72*.72})+')');
-  css.setProperty('--dust-down','url('+dust(192,48,'rgba(0,31,63,.88)',function(x,y){return y/48})+')');
-  css.setProperty('--dust-up','url('+dust(192,42,'rgba(0,31,63,.8)',function(x,y){return 1-y/42})+')');
 })();
 function paint(){
   var W=document.documentElement.clientWidth, small=W<900;
@@ -931,6 +922,7 @@ function paint(){
     }
     return false;
   }
+  var dot='grain', soft=1;
   function f(v){return Math.round(v*10)/10}
   function poly(p,c){out.push('<path fill="'+c+'" stroke="'+c+'" stroke-width=".6" d="M'+p.map(function(v){return f(v[0])+' '+f(v[1])}).join('L')+'Z"/>')}
   /* a face is a corner and two edges; everything on a face is given in its own 0..1 coordinates */
@@ -939,8 +931,8 @@ function paint(){
   Face.prototype.draw=function(c,p){var s=this;poly((p||[[0,0],[1,0],[1,1],[0,1]]).map(function(k){return s.at(k[0],k[1])}),c)};
   /* shade from v0 for the length dv; a negative dv makes it dense at the far end */
   Face.prototype.shade=function(u,v0,dv,du,op){
-    var o=this.at(u,v0),k=du||1;out.push('<use href="#grain" opacity="'+(op||1)+'" transform="matrix('+[this.a[0]*k,this.a[1]*k,this.b[0]*dv,this.b[1]*dv,o[0],o[1]].map(f).join(' ')+')"/>')};
-  Face.prototype.side=function(u0,du,op){var o=this.at(u0,0);out.push('<use href="#grain" opacity="'+(op||1)+'" transform="matrix('+[this.b[0],this.b[1],this.a[0]*du,this.a[1]*du,o[0],o[1]].map(f).join(' ')+')"/>')};
+    var o=this.at(u,v0),k=du||1;out.push('<use href="#'+dot+'" opacity="'+f((op||1)*soft*10)/10+'" transform="matrix('+[this.a[0]*k,this.a[1]*k,this.b[0]*dv,this.b[1]*dv,o[0],o[1]].map(f).join(' ')+')"/>')};
+  Face.prototype.side=function(u0,du,op){var o=this.at(u0,0);out.push('<use href="#'+dot+'" opacity="'+f((op||1)*soft*10)/10+'" transform="matrix('+[this.b[0],this.b[1],this.a[0]*du,this.a[1]*du,o[0],o[1]].map(f).join(' ')+')"/>')};
   Face.prototype.slit=function(u,v,w,h,c,edge){this.draw(c,[[u,v],[u+w,v],[u+w,v+h],[u,v+h]]);this.draw(edge,[[u,v],[u+w*.28,v+h*.06],[u+w*.28,v+h],[u,v+h]])};
   /* a niche in a wall: a lit ceiling, a cheek in two tones, a dark window */
   Face.prototype.niche=function(u,v,w,h,t){
@@ -1017,29 +1009,7 @@ function paint(){
     out.push('</g>');
   }
   function bounds(name,o,k){var b=[1e9,1e9,-1e9,-1e9],hs=FIG[name].map(function(x){return faces(o,k,x).hull});hs.forEach(function(h){h.forEach(function(v){b[0]=Math.min(b[0],v[0]);b[1]=Math.min(b[1],v[1]);b[2]=Math.max(b[2],v[0]);b[3]=Math.max(b[3],v[1])})});return{b:b,hs:hs}}
-  function seen(b){ /* the share of the figure that is on the page and not under a picture */
-    var c=0;for(var i=0;i<6;i++)for(var j=0;j<6;j++){var x=b[0]+(b[2]-b[0])*(i+.5)/6,y=b[1]+(b[3]-b[1])*(j+.5)/6;if(x<0||x>W)continue;if(!hide.some(function(r){return x>r.x0&&x<r.x1&&y>r.y0&&y<r.y1}))c++}return c/36}
   function covered(b){return hide.some(function(r){return b[0]<r.x1+6&&b[2]>r.x0-6&&b[1]<r.y1+6&&b[3]>r.y0-6})}
-  function fill(y0,y1,order,ks,gap,dark){
-    var turn=0,y=y0,edge=small?6:20;
-    while(y<y1){
-      var best=null;
-      for(var m=0;m<order.length&&!best;m++)for(var s=0;s<ks.length&&!best;s++){
-        var name=order[(turn+m)%order.length],k=ks[s],z=bounds(name,[0,0],k),w=z.b[2]-z.b[0],h=z.b[3]-z.b[1];
-        for(var a=0;a<24&&!best;a++){
-          if(w>W-2*edge)break;
-          var free=W-w-2*edge, cx=edge+w/2+(a<14?((turn+a)%2?free-rnd()*free*.06:rnd()*free*.06):rnd()*free), cy=y+rnd()*gap*.8;
-          if(cy+h>y1||cy<y0)continue;
-          var o=[cx-(z.b[0]+z.b[2])/2,cy-z.b[1]],q2=bounds(name,o,k),b=q2.b;
-          if(b[0]<edge||b[2]>W-edge||b[1]<y0||b[3]>y1||seen(b)<1||covered(b)||q2.hs.some(hits))continue;
-          if(placed.some(function(p){return b[0]<p[2]+30&&b[2]>p[0]-30&&b[1]<p[3]+30&&b[3]>p[1]-30}))continue;
-          best={name:name,o:o,k:k,b:b};
-        }
-      }
-      if(best){figure(best.name,best.o,best.k,dark);placed.push(best.b);turn++}
-      y+=best?gap*(3.1+rnd()*.3):gap*.35; /* few and far between */
-    }
-  }
   function stars(y0,y1,c,step,r){for(var y=y0+step*.4;y<y1;y+=step)for(var t=0;t<14;t++){var x=r+rnd()*(W-2*r),v=y+rnd()*step*.6;if(v+r>y1)continue;var b=[x-r,v-r,x+r,v+r];if(covered(b)||hits([[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]])||placed.some(function(p){return b[0]<p[2]+14&&b[2]>p[0]-14&&b[1]<p[3]+14&&b[3]>p[1]-14}))continue;star(x,v,r,c);placed.push(b);break}}
 
   var hero=box(q('.hero')), pro=box(q('.pro')), more=box(q('.more')), how=box(q('.how')), con=box(q('.contact')), fl=box(q('#float')), hv=hero.y1-hero.y0;
@@ -1057,38 +1027,25 @@ function paint(){
     city({x0:24,x1:W-24,y1:hero.y1-pad/2-2},k1,function(x){return hero.y0+hv*(.14+Math.pow(Math.abs(x-.84)*2.1,1.6)*.5)});
     star(W*.17,hv*.24,Math.min(70,W*.04),INK);
   }
-  var big=small?[26,20,15,11]:[W/22,W/28,W/36,W/48,W/62,W/80].map(function(v){return Math.min(v,72)});
-  calm=.5;
-  fill(pro.y0+30,pro.y1-20,['slabs','loops','blocks','steps','wall'],big,small?420:560,true);
-  /* phones: large figures on both sides behind the pinned phone, scrolling under the whole chapter */
-  if(small){
-    var ord=[['steps',0,.2],['blocks',1,.12],['wall',0,.24],['slabs',1,.2],['loops',0,.28],['blocks',1,.12],['steps',0,.2],['wall',1,.24],['loops',0,.2],['slabs',1,.18]],kk=Math.max(24,Math.min(40,W/15)),step=kk*73;
-    for(var t=0,y=st.y0+window.innerHeight*1.2+kk*4.4;;t++,y+=step){
-      if(y<st.y0+20)continue;
-      var g=ord[t%ord.length],z=bounds(g[0],[0,0],kk),zw=z.b[2]-z.b[0];
-      if(y+z.b[3]-z.b[1]>st.y1-30)break;
-      figure(g[0],[(g[1]?W-zw*(1-g[2]):-zw*g[2])-z.b[0],y-z.b[1]],kk,true);
+  /* behind the work: colossal figures, several screens each. They stand one under another, whole from top to bottom of the
+     section and cut only by the sides of the page. Faint enough for the text to be read right over them */
+  function colossal(y0,y1,seq,k,tone,dark){
+    var room=(y1-y0)/seq.length;calm=tone;dot='fine';soft=.5;
+    for(var i=0,y=y0;i<seq.length;i++){
+      var z=bounds(seq[i][0],[0,0],1),h=z.b[3]-z.b[1],w=z.b[2]-z.b[0],kk=Math.min(k,room/h);
+      figure(seq[i][0],[W/2-(z.b[0]+w*seq[i][1])*kk,y+(room-h*kk)/2-z.b[1]*kk],kk,dark);
+      y+=room;
     }
+    calm=1;dot='grain';soft=1;
   }
-  /* more works and how I work: two or three huge figures under the content, one side after the other, each at a gap between
-     two works where it can be seen. They bleed over the sides, never over the top or bottom; under the texts a cloud of the
-     page colour covers them (see .copy::before) */
-  calm=.34;
-  (function(){
-    var seq=['blocks','loops','steps','wall'], y0=more.y0+(small?26:40), y1=how.y1-(small?26:40), k=small?W/6.6:Math.min(150,W/11.5), n=Math.max(2,Math.round((y1-y0)/3000));
-    var works=[].map.call(document.querySelectorAll('.work'),box), gaps=works.slice(1).map(function(b,i){return(b.y0+works[i].y1)/2});
-    for(var i=0;i<n;i++){
-      var z=bounds(seq[i%4],[0,0],k),w=z.b[2]-z.b[0],h=z.b[3]-z.b[1],want=y0+(y1-y0)*(i+.5)/n,
-        c=gaps.reduce(function(a,b){return Math.abs(b-want)<Math.abs(a-want)?b:a}), y=Math.max(y0,Math.min(y1-h,c-h/2)), cut=small?.14:.16;
-      figure(seq[i%4],[(i%2?-w*cut:W-w*(1-cut))-z.b[0],y-z.b[1]],k);
-    }
-  })();
-  calm=1;
+  var cell=small?W*1.1:W*.42;
+  colossal(pro.y0,pro.y1,[['blocks',.42],['loops',.5],['steps',.45]],cell,.24,true);
+  colossal(more.y0,how.y1,[['loops',.45],['blocks',.6],['steps',.5]],cell,.26);
   stars(pro.y0,pro.y1,'#DBE64C',small?700:620,small?22:44);
   city({x0:small?12:24,x1:W-(small?12:24),y1:H-(small?14:26)},small?Math.max(20,W/17):Math.min(54,W/27),function(x){return H-(small?170:260)+Math.sin(x*9+1)*(small?26:46)},true);
   art.style.height=H+'px';
   art.setAttribute('viewBox','0 0 '+W+' '+H);
-  art.innerHTML='<defs><image id="grain" width="1" height="1" preserveAspectRatio="none" href="'+grain+'"/></defs>'+out.join('');
+  art.innerHTML='<defs><image id="grain" width="1" height="1" preserveAspectRatio="none" href="'+grain+'"/><image id="fine" width="1" height="1" preserveAspectRatio="none" href="'+grainFine+'"/></defs>'+out.join('');
   artKey=W+'x'+H+lang;
 }
 var artTimer;
