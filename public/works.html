@@ -82,7 +82,8 @@ html[lang=en]:not(.ready) body{visibility:hidden}
 #prooloog,#more,#how,#contact{scroll-margin-top:calc(26px + var(--top))}
 .nav{position:fixed;z-index:21;left:calc(var(--gut) + var(--bl,0px));top:calc(8px + var(--top));--p:#FFC670}
 .nav button,.nav a{display:flex;flex-direction:column;align-items:flex-start;min-width:44px;min-height:44px;padding:0;border:0;background:none;color:var(--navy);text-decoration:none;cursor:pointer;font:700 12px/1 var(--display);text-transform:uppercase;letter-spacing:.02em;text-align:left}
-.nav svg{display:block;height:36px;width:auto;overflow:visible;transition:transform .14s cubic-bezier(.23,1,.32,1)}
+.veil svg{position:absolute;left:0;bottom:0}
+.nav a svg,.nav button svg{display:block;height:36px;width:auto;overflow:visible;transition:transform .14s cubic-bezier(.23,1,.32,1)}
 .nav span{padding:5px 7px 4px;margin-top:-3px;background:var(--p);box-shadow:0 0 0 1px var(--navy)}
 .nav .f0{fill:var(--c0)}.nav .f1{fill:var(--c1)}.nav .f2{fill:var(--c2)}
 .nav button svg{margin-left:4px}
@@ -94,8 +95,8 @@ html[lang=en]:not(.ready) body{visibility:hidden}
 @media (max-width:1399px),(max-height:619px){
   .nav ol{position:absolute;left:0;top:calc(100% + 10px);display:grid;gap:4px;visibility:hidden;opacity:0;transform:translateY(-8px);transition:opacity .16s,transform .16s cubic-bezier(.23,1,.32,1),visibility 0s .16s}
   .nav.open ol{visibility:visible;opacity:1;transform:none;transition-delay:0s}
-  .nav::before{content:"";position:fixed;inset:0;z-index:-1;background:rgba(246,247,237,.93);visibility:hidden;opacity:0;transition:opacity .16s,visibility 0s .16s}
-  .nav.open::before{visibility:visible;opacity:1;transition-delay:0s}
+  .veil{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--cream);visibility:hidden;opacity:0;transition:opacity .16s,visibility 0s .16s}
+  .nav.open .veil{visibility:visible;opacity:1;transition-delay:0s}
   .nav ol a{flex-direction:row;align-items:center;gap:12px;min-height:58px;font-size:18px;white-space:nowrap}
   .nav ol svg{height:46px;width:52px}
   .nav ol span{margin:0;padding:10px 12px 9px}
@@ -103,7 +104,7 @@ html[lang=en]:not(.ready) body{visibility:hidden}
 }
 @media (min-width:1400px) and (min-height:620px){
   .nav{left:14px;top:50%;transform:translateY(-50%)}
-  .nav button{display:none}
+  .nav button,.veil{display:none}
   .nav ol{display:grid;gap:14px}
   .nav a{white-space:nowrap}
   .nav a svg{margin-left:6px}
@@ -119,9 +120,9 @@ body{position:relative}
 .wrap,.run{position:relative;z-index:1}
 
 /* 1. hero: the name beside a city drawn on the canvas (script, "the canvas") */
-.hero{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;padding-bottom:28px}
+.hero{display:flex;flex-direction:column;padding-bottom:28px}
 .hero .wrap{width:100%}
-.float{flex:1;order:-1;min-height:min(108vw,50svh)}
+.float{flex:none;order:-1;height:clamp(210px,42svh,88vw)}
 @media (min-width:900px){
   .hero{display:block;position:relative;min-height:max(100svh,680px);padding:0}
   .hero .wrap{position:absolute;left:0;bottom:clamp(36px,7svh,80px);max-width:none;padding-left:max(var(--gut),min(10.2vw,calc(50vw - 620px + var(--gut))))}
@@ -339,7 +340,7 @@ body{position:relative}
 
 @media (prefers-reduced-motion:reduce){
   .run div{transform:none}
-  .langs button,.nav *,.nav::before{transition:none!important}
+  .langs button,.nav *{transition:none!important}
   .fill span{opacity:1}
   .view,.ch,.toast{transition:none}
   .win{transform:none;transition:none}
@@ -359,6 +360,7 @@ body{position:relative}
 </nav>
 
 <nav class="nav" id="nav" aria-label="Разделы">
+  <div class="veil" aria-hidden="true"><svg id="navart"></svg></div>
   <button type="button" id="navb" aria-expanded="false" aria-controls="navl"><svg aria-hidden="true"></svg><span></span></button>
   <ol id="navl">
     <li><a href="#top"><svg aria-hidden="true"></svg><span>Начало</span></a></li>
@@ -776,7 +778,7 @@ back.hidden=!fromDoc;
   function open(v){nav.classList.toggle('open',v);btn.setAttribute('aria-expanded',v)}
   var from=0;
   btn.addEventListener('click',function(){from=window.scrollY;open(!nav.classList.contains('open'))});
-  nav.addEventListener('click',function(e){if(e.target===nav)open(false);if(e.target.closest('a'))open(false)});
+  nav.addEventListener('click',function(e){if(e.target.closest('a,.veil'))open(false)});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&nav.classList.contains('open')){open(false);btn.focus()}});
   nav.addEventListener('focusout',function(e){if(e.relatedTarget&&!nav.contains(e.relatedTarget))open(false)});
   window.addEventListener('scroll',function(){see();if(Math.abs(window.scrollY-from)>40)open(false)},{passive:true});
@@ -1034,15 +1036,17 @@ function paint(){
 
   var hero=box(q('.hero')), pro=box(q('.pro')), more=box(q('.more')), how=box(q('.how')), con=box(q('.contact')), fl=box(q('#float')), hv=hero.y1-hero.y0;
   if(small){
-    var fh=fl.y1-fl.y0;sun(W*.2,fl.y0+fh*.3,W*.11,'#EA5426');
+    var fh=fl.y1-fl.y0,sr=Math.min(W*.1,fh*.14),sx=12+W*.04+sr,sy=Math.max(fl.y0+fh*.3,hero.y0+66+sr+(parseFloat(getComputedStyle(q('.bar')).paddingTop)-10)),cell=Math.max(22,W/15);sun(sx,sy,sr,'#EA5426');
+    /* the sun stands free: towers that would touch it start below it, the high ones are on the right */
     /* the city goes on under the name and dissolves into the page colour there, so the text stays readable */
-    city({x0:12,x1:W-12,y1:hero.y1-6},Math.max(22,W/15),function(x){return fl.y0+fh*(.2+Math.pow(Math.abs(x-.66)*1.5,1.5)*.45)},false,true);
+    city({x0:12,x1:W-12,y1:hero.y1-6},cell,function(x){var t=fl.y0+fh*(.2+Math.pow(Math.abs(x-.8)*1.4,1.5)*.45);return 12+x*(W-24)-cell*2<sx+sr+6?Math.max(t,sy+sr+cell*1.2):t},false,true);
     var y2=Math.round(fl.y1-Math.min(110,fh*.34)),y3=y2+2*Math.round((fl.y1+6-y2)/2),mh=y3-y2;
     out.push('<pattern id="melt" patternUnits="userSpaceOnUse" x="0" y="'+y2+'" width="384" height="'+mh+'"><image width="384" height="'+mh+'" preserveAspectRatio="none" href="'+dust(384,mh,'rgba(246,247,237,.88)',function(x,y){return y/mh})+'"/></pattern><g shape-rendering="crispEdges"><path fill="url(#melt)" d="M0 '+y2+'H'+W+'V'+y3+'H0Z"/><path fill="#F6F7ED" fill-opacity=".88" d="M0 '+y3+'H'+W+'V'+f(hero.y1)+'H0Z"/></g>');
   }else{
     var k1=Math.max(34,Math.min(W/27,hv/15));
-    sun(W*.55,hv*.24,Math.min(W,hv*1.5)*.075,'#EA5426');
-    city({x0:24,x1:W-24,y1:hero.y1-pad/2-2},k1,function(x){return hero.y0+hv*(.14+Math.pow(Math.abs(x-.8)*2.1,1.6)*.5)});
+    var sr=Math.min(W,hv*1.5)*.075,sx=W*.55,sy=hero.y0+hv*.24,keep={x0:sx-sr-pad,x1:sx+sr+pad,y0:sy-sr-pad,y1:sy+sr+pad};
+    sun(sx,sy,sr,'#EA5426');no.push(keep);no.sort(function(a,b){return a.y0-b.y0});
+    city({x0:24,x1:W-24,y1:hero.y1-pad/2-2},k1,function(x){return hero.y0+hv*(.14+Math.pow(Math.abs(x-.84)*2.1,1.6)*.5)});
     star(W*.17,hv*.24,Math.min(70,W*.04),INK);
   }
   var big=small?[26,20,15,11]:[W/22,W/28,W/36,W/48,W/62,W/80].map(function(v){return Math.min(v,72)});
@@ -1081,6 +1085,18 @@ function paint(){
   art.style.height=H+'px';
   art.setAttribute('viewBox','0 0 '+W+' '+H);
   art.innerHTML='<defs><image id="grain" width="1" height="1" preserveAspectRatio="none" href="'+grain+'"/></defs>'+out.join('');
+  /* the open menu stands on the same figures: a row along the bottom of the screen and, if there is room above it, one more beside the list */
+  (function(){
+    var na=document.getElementById('navart'),V=window.innerHeight,k=Math.max(18,Math.min(W/11,V/15,58)),row=['blocks','wall','loops','slabs','steps'],x=-k*.9,i=0,top=V;
+    out=[];
+    function put(name,x,y){var z=bounds(name,[0,0],k);figure(name,[x-z.b[0],(y<0?V-14-(z.b[3]-z.b[1]):y)-z.b[1]],k)}
+    var list=[];
+    while(x<W-k*3){var z=bounds(row[i%5],[0,0],k),w=z.b[2]-z.b[0];if(W<560&&i===1)x=W-w+k*.9;list.push([row[i%5],x]);top=Math.min(top,V-14-(z.b[3]-z.b[1]));x+=w+k*.5;i++}
+    var s=bounds('steps',[0,0],k),sw=s.b[2]-s.b[0],sh=s.b[3]-s.b[1];
+    if(top-sh>70)put('steps',W-sw+k*.9,Math.max(56,(top-sh)/2+20));
+    list.forEach(function(l){put(l[0],l[1],-1)});
+    na.setAttribute('width',W);na.setAttribute('height',V);na.innerHTML=out.join('');
+  })();
   artKey=W+'x'+H+lang;
 }
 var artTimer;
