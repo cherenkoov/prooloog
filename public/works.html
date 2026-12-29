@@ -77,6 +77,40 @@ img{display:block;max-width:100%}
 .pill.back b{font-weight:inherit}
 html[lang=en]:not(.ready) body{visibility:hidden}
 
+/* sections: five shapes from the canvas, each standing on its name. A wide window has room for all of them at the left edge,
+   a narrow one shows the current shape and opens the rest */
+#prooloog,#more,#how,#contact{scroll-margin-top:calc(26px + var(--top))}
+.nav{position:fixed;z-index:21;left:calc(var(--gut) + var(--bl,0px));top:calc(8px + var(--top));--p:#FFC670}
+.nav button,.nav a{display:flex;flex-direction:column;align-items:flex-start;min-width:44px;min-height:44px;padding:0;border:0;background:none;color:var(--navy);text-decoration:none;cursor:pointer;font:700 12px/1 var(--display);text-transform:uppercase;letter-spacing:.02em;text-align:left}
+.nav svg{display:block;height:36px;width:auto;overflow:visible;transition:transform .14s cubic-bezier(.23,1,.32,1)}
+.nav span{padding:5px 7px 4px;margin-top:-3px;background:var(--p);box-shadow:0 0 0 1px var(--navy)}
+.nav .f0{fill:var(--c0)}.nav .f1{fill:var(--c1)}.nav .f2{fill:var(--c2)}
+.nav button svg{margin-left:4px}
+.nav a:active svg,.nav button:active svg{transform:translateY(3px)}
+/* opened from a document: the way back stands first, so on a phone the contact button gives its place to the shapes */
+@media (max-width:479px){.from-doc .pill.write{display:none}}
+.nav ol{list-style:none;margin:0;padding:0}
+@media (max-width:359px){.nav button{font-size:11px}.nav button span{max-width:68px}}
+@media (max-width:1399px),(max-height:619px){
+  .nav ol{position:absolute;left:0;top:calc(100% + 10px);display:grid;gap:4px;visibility:hidden;opacity:0;transform:translateY(-8px);transition:opacity .16s,transform .16s cubic-bezier(.23,1,.32,1),visibility 0s .16s}
+  .nav.open ol{visibility:visible;opacity:1;transform:none;transition-delay:0s}
+  .nav::before{content:"";position:fixed;inset:0;z-index:-1;background:rgba(246,247,237,.93);visibility:hidden;opacity:0;transition:opacity .16s,visibility 0s .16s}
+  .nav.open::before{visibility:visible;opacity:1;transition-delay:0s}
+  .nav ol a{flex-direction:row;align-items:center;gap:12px;min-height:58px;font-size:18px;white-space:nowrap}
+  .nav ol svg{height:46px;width:52px}
+  .nav ol span{margin:0;padding:10px 12px 9px}
+  .nav ol a:not([aria-current]) span{background:var(--cream)}
+}
+@media (min-width:1400px) and (min-height:620px){
+  .nav{left:14px;top:50%;transform:translateY(-50%)}
+  .nav button{display:none}
+  .nav ol{display:grid;gap:14px}
+  .nav a{white-space:nowrap}
+  .nav a svg{margin-left:6px}
+  .nav a:not([aria-current]) span{background:var(--cream)}
+}
+@media (hover:hover) and (pointer:fine){.nav a:hover svg,.nav button:hover svg{transform:translateY(-3px)}.nav ol a:hover span{background:var(--p)}}
+
 /* the canvas lies over the plain colours of the sections and under everything people read */
 /* the sheet is exactly as tall as the content and clips the drawing, so the drawing can never make the page longer */
 #sheet{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none}
@@ -305,7 +339,7 @@ body{position:relative}
 
 @media (prefers-reduced-motion:reduce){
   .run div{transform:none}
-  .langs button{transition:none}
+  .langs button,.nav *,.nav::before{transition:none!important}
   .fill span{opacity:1}
   .view,.ch,.toast{transition:none}
   .win{transform:none;transition:none}
@@ -322,6 +356,17 @@ body{position:relative}
     <div class="langs" role="group" aria-label="Язык"><button type="button" data-lang="ru" lang="ru" aria-label="Русский">RU</button><button type="button" data-lang="en" lang="en" aria-label="English">EN</button></div>
     <a class="pill write" href="https://t.me/cherenkov_alex" data-out>Написать</a>
   </div>
+</nav>
+
+<nav class="nav" id="nav" aria-label="Разделы">
+  <button type="button" id="navb" aria-expanded="false" aria-controls="navl"><svg aria-hidden="true"></svg><span></span></button>
+  <ol id="navl">
+    <li><a href="#top"><svg aria-hidden="true"></svg><span>Начало</span></a></li>
+    <li><a href="#prooloog"><svg aria-hidden="true"></svg><span>Prooloog</span></a></li>
+    <li><a href="#more"><svg aria-hidden="true"></svg><span>Ещё работы</span></a></li>
+    <li><a href="#how"><svg aria-hidden="true"></svg><span>Как я работаю</span></a></li>
+    <li><a href="#contact"><svg aria-hidden="true"></svg><span>Контакты</span></a></li>
+  </ol>
 </nav>
 
 <header class="hero" id="top">
@@ -547,7 +592,7 @@ body{position:relative}
   </div>
 </section>
 
-<section class="how wrap" aria-labelledby="how-h">
+<section class="how wrap" id="how" aria-labelledby="how-h">
   <h2 class="dsp" id="how-h" style="font-size:clamp(44px,7vw,90px);margin-bottom:28px">Как я работаю</h2>
   <ol>
     <li><h3>Архитектура</h3><p>Разбираю хаос: что за чем идёт и почему.</p></li>
@@ -558,7 +603,7 @@ body{position:relative}
 </section>
 </main>
 
-<footer class="contact" aria-labelledby="c-h">
+<footer class="contact" id="contact" aria-labelledby="c-h">
   <div class="wrap">
     <p class="lbl">Контакты</p>
     <p class="q" id="c-h">Есть что собрать? Напишите — обсудим.</p>
@@ -584,7 +629,7 @@ var inTg=!!(tg&&tg.initData);
 var EN={
 'Александр Черенков — работы':'Alexander Cherenkov — work',
 'Продуктовый дизайнер. Prooloog — проект в Telegram от анкеты до оплаты, и другие продукты, собранные в одиночку.':'Product designer. Prooloog, a project run in Telegram from the first form to payment, and other products built single-handedly.',
-'Навигация':'Navigation','К документу':'To the document','Написать':'Write to me','Язык':'Language',
+'Навигация':'Navigation','Разделы':'Sections','Начало':'Start','К документу':'To the document','Написать':'Write to me','Язык':'Language',
 'Александр Черенков':'Alexander Cherenkov','Продуктовый дизайнер':'Product designer','Александр':'Alexander','Черенков':'Cherenkov',
 'Собираю продукты целиком в одиночку.':'I build whole products on my own.',
 'Архитектура, интерфейсы, запуск. Код пишет AI — я держу структуру и решения.':'Architecture, interfaces, launch. AI writes the code, I own the structure and the decisions.',
@@ -689,6 +734,58 @@ translate();root.classList.add('ready');
 var fromDoc=/[?&]from=doc\b/.test(location.search), back=document.getElementById('back');
 function goBack(){if(history.length>1)history.back();else location.href='/'}
 back.hidden=!fromDoc;
+
+/* the section switch. A shape is a set of unit cubes seen at the same angle as the canvas */
+(function(){
+  var nav=document.getElementById('nav'),btn=document.getElementById('navb'),as=[].slice.call(nav.querySelectorAll('a'));
+  var kit=[
+    {p:'#FFC670',c:['#FFC670','#F7A325','#EA5426'],v:[[0,0,0],[1,0,0],[0,0,1]],door:1},
+    {p:'#8DB4F5',c:['#8DB4F5','#2F6BE0','#1E488F'],v:[[0,0,0],[0,0,1],[0,0,2],[1,0,0],[1,0,1],[2,0,0]]},
+    {p:'#F5A3AE',c:['#FBD0D3','#F4A3AC','#D8576B'],v:[[0,0,0],[1,0,0],[0,0,1],[1,0,1],[0,0,2],[1,0,2]],win:1},
+    {p:'#DBE64C',c:['#EFF6A6','#DBE64C','#9DB42C'],v:[[0,0,0],[1,0,0],[2,0,0],[0,0,1],[2,0,1],[0,0,2],[1,0,2],[2,0,2]]},
+    {p:'#74C365',c:['#B5E5A9','#74C365','#2E8B57'],v:[[1,0,0],[0,0,1],[1,0,1],[2,0,1],[1,0,2]]}];
+  function at(x,y,z){return[(x-y)*.866,(x+y)*.5-z]}
+  function d(q){return 'M'+q.map(function(a){a=at.apply(0,a);return (a[0]*10).toFixed(1)+' '+(a[1]*10).toFixed(1)}).join('L')+'Z'}
+  function draw(svg,k){
+    var has={},box=[99,99,-99,-99],faces='',marks='',all='';
+    k.v.forEach(function(v){has[v]=1});
+    k.v.slice().sort(function(a,b){return a[0]+a[1]+a[2]-b[0]-b[1]-b[2]}).forEach(function(v){
+      var x=v[0],y=v[1],z=v[2];
+      [[[x,y,z+1],[[x,y,z+1],[x+1,y,z+1],[x+1,y+1,z+1],[x,y+1,z+1]]],
+       [[x,y+1,z],[[x,y+1,z],[x+1,y+1,z],[x+1,y+1,z+1],[x,y+1,z+1]]],
+       [[x+1,y,z],[[x+1,y,z],[x+1,y+1,z],[x+1,y+1,z+1],[x+1,y,z+1]]]].forEach(function(f,i){
+        if(has[f[0]])return;
+        f[1].forEach(function(q){q=at.apply(0,q);box=[Math.min(box[0],q[0]),Math.min(box[1],q[1]),Math.max(box[2],q[0]),Math.max(box[3],q[1])]});
+        all+=d(f[1]);faces+='<path class="f'+i+'" d="'+d(f[1])+'"/>';
+        if(i==1&&(k.win||k.door&&z==0&&x==0)){var a=k.win?.24:.3,b=k.win?.76:.7,lo=k.win?.24:0;faces+='<path fill="#001F3F" d="'+d([[x+a,y+1,z+lo],[x+b,y+1,z+lo],[x+b,y+1,z+.76],[x+a,y+1,z+.76]])+'"/>'}
+      });
+    });
+    svg.setAttribute('viewBox',[box[0]*10-2,box[1]*10-2,(box[2]-box[0])*10+4,(box[3]-box[1])*10+4].map(function(n){return n.toFixed(1)}).join(' '));
+    svg.innerHTML='<g stroke-linejoin="round"><path d="'+all+'" fill="none" stroke="#F6F7ED" stroke-width="5"/><path d="'+all+'" fill="none" stroke="#001F3F" stroke-width="2.6"/></g>'+faces;
+  }
+  as.forEach(function(a,i){draw(a.querySelector('svg'),kit[i]);a.style.setProperty('--p',kit[i].p);kit[i].c.forEach(function(c,n){a.style.setProperty('--c'+n,c);})});
+  var secs=as.map(function(a){return document.querySelector(a.getAttribute('href'))}),cur=-1;
+  function see(){
+    var n=0,end=window.scrollY+window.innerHeight>=document.body.offsetHeight-4;
+    secs.forEach(function(e,i){if(e.getBoundingClientRect().top<=window.innerHeight*.45)n=i});if(end)n=secs.length-1;
+    if(n===cur)return;cur=n;
+    as.forEach(function(a,i){i===n?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current')});
+    draw(btn.querySelector('svg'),kit[n]);btn.style.setProperty('--p',kit[n].p);kit[n].c.forEach(function(c,i){btn.style.setProperty('--c'+i,c)});name();
+  }
+  function name(){btn.querySelector('span').textContent=as[cur].textContent;if(fromDoc)nav.style.setProperty('--bl',back.offsetWidth+20+'px')}
+  function open(v){nav.classList.toggle('open',v);btn.setAttribute('aria-expanded',v)}
+  var from=0;
+  btn.addEventListener('click',function(){from=window.scrollY;open(!nav.classList.contains('open'))});
+  nav.addEventListener('click',function(e){if(e.target===nav)open(false);if(e.target.closest('a'))open(false)});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&nav.classList.contains('open')){open(false);btn.focus()}});
+  nav.addEventListener('focusout',function(e){if(e.relatedTarget&&!nav.contains(e.relatedTarget))open(false)});
+  window.addEventListener('scroll',function(){see();if(Math.abs(window.scrollY-from)>40)open(false)},{passive:true});
+  window.addEventListener('resize',see);
+  new MutationObserver(name).observe(as[0],{subtree:true,characterData:true,childList:true});
+  if(fromDoc)root.classList.add('from-doc');
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(name);
+  see();
+})();
 back.addEventListener('click',goBack);
 if(fromDoc&&inTg&&tg.BackButton){tg.BackButton.show();tg.BackButton.onClick(goBack)}
 /* inside Telegram a link out opens in its browser and the page stays */
@@ -800,7 +897,7 @@ function paint(){
   function box(el){var r=el.getBoundingClientRect();return{x0:r.left,x1:r.right,y0:r.top+oy,y1:r.bottom+oy}}
   function q(s){return document.querySelector(s)}
   /* where nothing may be drawn: every line of text that lies on the bare page */
-  var no=[], pad=small?12:26, solid='.stage-p,.how li,.phone,.pill,.langs,.big,.link,.facts,.story,script,style,svg', range=document.createRange();
+  var no=[], pad=small?12:26, solid='.nav,.stage-p,.how li,.phone,.pill,.langs,.big,.link,.facts,.story,script,style,svg', range=document.createRange();
   var walk=document.createTreeWalker(document.body,4), n;
   while(n=walk.nextNode()){
     if(!n.nodeValue.trim()||n.parentNode.closest(solid))continue;
