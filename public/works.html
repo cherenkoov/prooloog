@@ -54,32 +54,75 @@ img{display:block;max-width:100%}
 /* top bar */
 .bar{position:fixed;inset:0 0 auto 0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(10px + var(--top)) var(--gut) 10px;pointer-events:none}
 .bar>*{pointer-events:auto}
-.pill{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;font:700 13px/1 var(--display);text-transform:uppercase;letter-spacing:.02em;text-decoration:none;border:0;cursor:pointer}
-.pill.back{background:var(--cream);color:var(--navy);box-shadow:inset 0 0 0 1.5px var(--navy)}
-.pill.write{background:var(--lime);color:var(--blue)}
+/* every button is a small block from the canvas: flat front, lit top, stippled side. Pressing pushes it in; the chosen language stays pushed */
+@property --d{syntax:'<length>';inherits:true;initial-value:0px}
+.pill,.big,.copy .link,.langs button{--d:8px;--f:#DBE64C;--t:#F3F9BC;--s:#2E8B57;--dots:var(--shade,none);position:relative;border:0;border-radius:0;background:var(--dots) 0 calc(100% + 44px)/192px 64px repeat-x,var(--f);color:var(--navy);transition:transform .14s cubic-bezier(.23,1,.32,1),--d .14s cubic-bezier(.23,1,.32,1)}
+.pill::before,.big::before,.copy .link::before,.langs button::before,.pill::after,.big::after,.copy .link::after,.langs button::after{content:"";position:absolute;pointer-events:none}
+.pill::before,.big::before,.copy .link::before,.langs button::before{left:0;right:0;bottom:100%;height:calc(var(--d)*.577);background:var(--t);transform-origin:0 100%;transform:skewX(-60deg)}
+.pill::after,.big::after,.copy .link::after,.langs button::after{left:100%;top:0;bottom:0;width:var(--d);background:var(--shade,none) 0 100%/192px 90% repeat-x,var(--s);transform-origin:0 0;transform:skewY(-30deg)}
+.pill:active,.big:active,.copy .link:active,.langs button:active,.langs button[aria-pressed=true]{--d:2px;transform:translate(6px,-3.5px)}
+.pill{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;font:700 13px/1 var(--display);text-transform:uppercase;letter-spacing:.02em;text-decoration:none;cursor:pointer}
+.pill.back{--f:#F5A3AE;--t:#FBD0D3;--s:#D9566B}
 .pill[hidden]{display:none}
-.pill,.big,.copy .link,.contact ul a{transition:transform .14s cubic-bezier(.23,1,.32,1)}
-.pill:active,.big:active,.copy .link:active,.contact ul a:active{transform:scale(.97)}
+.contact ul a{transition:transform .14s cubic-bezier(.23,1,.32,1)}
+.contact ul a:active{transform:scale(.97)}
 .who{display:flex;align-items:center;gap:16px}
 .ava{flex:none;width:58px;height:58px;border-radius:22px;background:var(--navy) url(/works/img/portrait.jpg) 50% 40%/cover;box-shadow:0 0 0 1px rgba(0,31,63,.12)}
 
-.langs{display:flex;padding:0;border-radius:999px;background:var(--cream);box-shadow:inset 0 0 0 1.5px var(--navy)}
-.langs button{min-width:44px;height:44px;padding:0 5px;border:3px solid transparent;border-radius:999px;background:none padding-box;color:var(--navy);font:700 13px/1 var(--display);letter-spacing:.02em;cursor:pointer}
-.langs button[aria-pressed=true]{background-color:var(--navy);color:var(--cream)}
-.right{display:flex;gap:8px;margin-left:auto}
+.langs{display:flex;gap:11px}
+.langs button{min-width:44px;height:44px;padding:0 5px;--f:#FFC670;--t:#FFE3B3;--s:#EE5426;font:700 13px/1 var(--display);letter-spacing:.02em;cursor:pointer}
+.langs button[aria-pressed=true]{--f:var(--navy);--t:#4A78AE;--s:#2F6BE0;--dots:var(--shade-blue,none);color:var(--cream)}
+.right{display:flex;gap:16px;margin-left:auto;padding:5px 8px 0 0}
 @media (max-width:479px){.pill.back b{display:none}.pill.back{padding:0 16px}}
 .pill.back b{font-weight:inherit}
 html[lang=en]:not(.ready) body{visibility:hidden}
 
+/* sections: five shapes from the canvas, each standing on its name. A wide window has room for all of them at the left edge,
+   a narrow one shows the current shape and opens the rest */
+#prooloog,#more,#how,#contact{scroll-margin-top:calc(26px + var(--top))}
+.nav{position:fixed;z-index:21;left:calc(var(--gut) + var(--bl,0px));top:calc(8px + var(--top));--p:#FFC670}
+.nav button,.nav a{display:flex;flex-direction:column;align-items:flex-start;min-width:44px;min-height:44px;padding:0;border:0;background:none;color:var(--navy);text-decoration:none;cursor:pointer;font:700 12px/1 var(--display);text-transform:uppercase;letter-spacing:.02em;text-align:left}
+.veil svg{position:absolute;left:0;bottom:0}
+.nav a svg,.nav button svg{display:block;height:36px;width:auto;overflow:visible;transition:transform .14s cubic-bezier(.23,1,.32,1)}
+.nav span{padding:5px 7px 4px;margin-top:-3px;background:var(--p);box-shadow:0 0 0 1px var(--navy)}
+.nav .f0{fill:var(--c0)}.nav .f1{fill:var(--c1)}.nav .f2{fill:var(--c2)}
+.nav button svg{margin-left:4px}
+.nav a:active svg,.nav button:active svg{transform:translateY(3px)}
+/* opened from a document: the way back stands first, so on a phone the contact button gives its place to the shapes */
+@media (max-width:479px){.from-doc .pill.write{display:none}}
+.nav ol{list-style:none;margin:0;padding:0}
+@media (max-width:359px){.nav button{font-size:11px}.nav button span{max-width:68px}}
+@media (max-width:1399px),(max-height:619px){
+  .nav ol{position:absolute;left:0;top:calc(100% + 10px);display:grid;gap:4px;visibility:hidden;opacity:0;transform:translateY(-8px);transition:opacity .16s,transform .16s cubic-bezier(.23,1,.32,1),visibility 0s .16s}
+  .nav.open ol{visibility:visible;opacity:1;transform:none;transition-delay:0s}
+  .veil{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--cream);visibility:hidden;opacity:0;transition:opacity .16s,visibility 0s .16s}
+  .nav.open .veil{visibility:visible;opacity:1;transition-delay:0s}
+  .nav ol a{flex-direction:row;align-items:center;gap:12px;min-height:58px;font-size:18px;white-space:nowrap}
+  .nav ol svg{height:46px;width:52px}
+  .nav ol span{margin:0;padding:10px 12px 9px}
+  .nav ol a:not([aria-current]) span{background:var(--cream)}
+}
+@media (min-width:1400px) and (min-height:620px){
+  .nav{left:14px;top:50%;transform:translateY(-50%)}
+  .nav button,.veil{display:none}
+  .nav ol{display:grid;gap:14px}
+  .nav a{white-space:nowrap}
+  .nav a svg{margin-left:6px}
+  .nav a:not([aria-current]) span{background:var(--cream)}
+}
+@media (hover:hover) and (pointer:fine){.nav a:hover svg,.nav button:hover svg{transform:translateY(-3px)}.nav ol a:hover span{background:var(--p)}}
+
 /* the canvas lies over the plain colours of the sections and under everything people read */
+/* the sheet is exactly as tall as the content and clips the drawing, so the drawing can never make the page longer */
+#sheet{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none}
 #art{position:absolute;left:0;top:0;width:100%;height:0;z-index:0;pointer-events:none;display:block}
 body{position:relative}
 .wrap,.run{position:relative;z-index:1}
 
 /* 1. hero: the name beside a city drawn on the canvas (script, "the canvas") */
-.hero{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;padding-bottom:28px}
+.hero{display:flex;flex-direction:column;padding-bottom:28px}
 .hero .wrap{width:100%}
-.float{flex:1;order:-1;min-height:min(108vw,50svh)}
+.float{flex:none;order:-1;height:clamp(210px,42svh,88vw)}
 @media (min-width:900px){
   .hero{display:block;position:relative;min-height:max(100svh,680px);padding:0}
   .hero .wrap{position:absolute;left:0;bottom:clamp(36px,7svh,80px);max-width:none;padding-left:max(var(--gut),min(10.2vw,calc(50vw - 620px + var(--gut))))}
@@ -136,9 +179,14 @@ body{position:relative}
   .ch p{font-size:16px}
 }
 
-/* on a phone the canvas shows around the drawn phone, and the chapter text keeps a plain ground */
-#art2{display:none}
-@media (max-width:899px){#art2{display:block;position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}.story .dots,.story .scene,.story .texts{position:relative;z-index:1}}
+/* phones: shapes scroll under the pinned chapter. They are never cut: the page colour melts over them where the text and the progress bar are */
+@media (max-width:899px){
+  .story .dots{position:relative;z-index:1}.story .fit{z-index:1;grid-area:1/1}.story .texts{position:relative;z-index:2;grid-area:2/1}
+  .story .dots::before{content:"";position:absolute;z-index:-1;left:-100vw;right:-100vw;pointer-events:none}
+  .story .dots::before{top:-140px;bottom:-78px;background:var(--dust-up,none) 0 100%/auto 84px repeat-x,linear-gradient(rgba(0,31,63,.8),rgba(0,31,63,.8)) 0 0/100% calc(100% - 84px) no-repeat}
+  .story .scene::before{content:"";grid-area:2/1;z-index:0;margin:-96px -100vw -40px;pointer-events:none;background:var(--dust-down,none) 0 0/auto 96px repeat-x,linear-gradient(rgba(0,31,63,.88),rgba(0,31,63,.88)) 0 96px/100% calc(100% - 96px) no-repeat}
+  .story .stage{overflow-x:clip}
+}
 @media (max-width:899px) and (max-height:620px){.stage{gap:10px;padding-bottom:10px}.ch p{font-size:13px;line-height:1.4}.ch h3{font-size:26px;margin:8px 0}}
 /* the phone: drawn at 300×620 and scaled to the room it has */
 .phone{position:absolute;left:50%;top:50%;width:300px;height:620px;margin:-310px 0 0 -150px;transform:scale(var(--k,1));border-radius:46px;background:#0d1016;padding:10px;box-shadow:0 0 0 2px rgba(246,247,237,.16),0 40px 80px rgba(0,0,0,.45)}
@@ -189,15 +237,15 @@ body{position:relative}
 .parts li{padding:22px 22px 22px 0;border-bottom:1px solid rgba(246,247,237,.18)}
 .parts h4{margin:0 0 8px;font:700 22px/1 var(--display);text-transform:uppercase;color:var(--cream)}
 .parts p{color:rgba(246,247,237,.74);font-size:15px}
-.pro .go{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.big{display:inline-flex;align-items:center;min-height:56px;padding:0 26px;border-radius:999px;background:var(--lime);color:var(--navy);font:700 16px/1 var(--display);text-transform:uppercase;letter-spacing:.02em;text-decoration:none}
-.big.ghost{background:none;color:var(--cream);box-shadow:inset 0 0 0 1.5px rgba(246,247,237,.4)}
+.pro .go{display:flex;flex-wrap:wrap;gap:20px;padding-right:8px;align-items:center}
+.big{display:inline-flex;align-items:center;min-height:56px;padding:0 26px;font:700 16px/1 var(--display);text-transform:uppercase;letter-spacing:.02em;text-decoration:none}
+.big.ghost{--f:#1E488F;--t:#8DB4F5;--s:#2F6BE0;color:var(--cream)}
 
 /* 4. the other products: cards that stack on each other */
 .more{padding:clamp(70px,10vw,130px) 0 clamp(40px,6vw,80px)}
 .more>.wrap>h2{font-size:clamp(54px,9vw,120px);margin-bottom:clamp(36px,5vw,64px)}
 /* each work: a stage with the product running in a device, the story beside it */
-.work{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(22px,3vw,32px);margin-bottom:clamp(124px,10vw,140px)}
+.work{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(22px,3vw,32px);margin-bottom:clamp(170px,14vw,210px)}
 .work:last-of-type{margin-bottom:0}
 .stage-p{position:relative;display:grid;place-items:center;overflow:hidden;border-radius:clamp(24px,3vw,36px);padding:clamp(22px,4vw,56px) clamp(16px,3.4vw,48px);background:var(--bgp);isolation:isolate}
 .stage-p::before{content:"";position:absolute;inset:-30%;z-index:-1;background:radial-gradient(40% 45% at 30% 20%,var(--glow),transparent 70%),radial-gradient(35% 40% at 80% 90%,var(--glow2,transparent),transparent 70%)}
@@ -231,7 +279,7 @@ body{position:relative}
 .phones-t .dots b.on{width:18px;background:var(--navy)}
 .w-show .stage-p,.w-app .stage-p{grid-template-columns:minmax(0,1fr);padding-left:0;padding-right:0}
 /* the story */
-.copy .tag{display:inline-flex;align-items:center;min-height:28px;padding:0 12px;border-radius:999px;background:rgba(0,31,63,.06);color:var(--navy);font:700 12px/1 var(--display);text-transform:uppercase;letter-spacing:.05em}
+.copy .tag{display:inline-flex;align-items:center;min-height:28px;padding:0 12px;background:rgba(0,31,63,.06);color:var(--navy);font:700 12px/1 var(--display);text-transform:uppercase;letter-spacing:.05em}
 .copy h3{font:700 clamp(40px,5vw,68px)/.92 var(--display);text-transform:uppercase;margin:16px 0 10px}
 .copy .sub{font-size:16px;line-height:1.45;margin-bottom:22px;max-width:34ch}
 .copy dl{margin:0;border-top:1px solid var(--line)}
@@ -239,9 +287,9 @@ body{position:relative}
 .copy dt{font:700 13px/1.3 var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
 .copy dd{margin:0;font-size:15px;line-height:1.6}
 .copy .facts{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:0;list-style:none}
-.copy .facts li{padding:8px 12px;border-radius:12px;background:#fff;box-shadow:0 0 0 1px var(--line);font-size:13px}
+.copy .facts li{padding:8px 12px;background:#fff;box-shadow:0 0 0 1px var(--line);font-size:13px}
 .copy .facts b{font:700 15px/1 var(--display);margin-right:6px;color:var(--navy)}
-.copy .link{display:inline-flex;gap:10px;margin-top:22px;min-height:46px;align-items:center;padding:0 20px;border-radius:999px;background:var(--navy);color:var(--cream);font:700 13px/1 var(--display);text-transform:uppercase;letter-spacing:.03em;text-decoration:none}
+.copy .link{display:inline-flex;gap:10px;margin-top:22px;min-height:46px;align-items:center;padding:0 20px;--f:var(--navy);--t:#4A78AE;--s:#2F6BE0;--dots:var(--shade-blue,none);color:var(--cream);font:700 13px/1 var(--display);text-transform:uppercase;letter-spacing:.03em;text-decoration:none}
 .copy .link svg{width:22px;height:10px;transition:transform .2s ease-out}
 .copy .link:focus-visible svg{transform:translateX(5px)}
 @media (hover:hover) and (pointer:fine){.copy .link:hover svg{transform:translateX(5px)}}
@@ -254,12 +302,26 @@ body{position:relative}
   .work.in .win{--tilt:0deg}
 }
 
+/* the big pattern runs under these texts: a cloud of the page colour keeps them readable, its edge crumbles into the same dots as the shade on the shapes (drawn in the script) */
+.more,.how{overflow:clip}
+.work .stage-p,.how ol{position:relative;z-index:1}
+.more h2,.how h2{width:fit-content}
+.copy,.more h2,.how h2,.how blockquote{position:relative;isolation:isolate}
+.copy::before,.more h2::before,.how h2::before,.how blockquote::before{content:"";position:absolute;z-index:-1;--e:60px;inset:calc(var(--e)*-1);border:var(--e) solid transparent;border-image:var(--dust,none) 88 fill/var(--e) round;pointer-events:none}
+@media (min-width:900px){.copy::before,.more h2::before,.how h2::before,.how blockquote::before{--e:88px}}
+
 /* 5. how I work */
 .how{padding-top:clamp(50px,8vw,100px);padding-bottom:clamp(50px,8vw,100px)}
-.how ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
-.how li{background:var(--navy);color:var(--cream);border-radius:24px;padding:26px 22px 28px;display:grid;gap:12px;align-content:start}
-.how h3{font:700 36px/1 var(--display);text-transform:uppercase;color:var(--lime)}
-.how p{font-size:15px;color:rgba(246,247,237,.82)}
+.how ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));--d:22px;gap:calc(var(--d) + 14px);padding:calc(var(--d)*.577) var(--d) 0 0}
+/* a block from the canvas: a flat front, a lit top and a stippled side, all on the same 30-degree grid */
+.how li{--f:#F5A3AE;--t:#FBD0D3;--s:#D9566B;position:relative;background:var(--shade,none) 0 100%/192px 64px repeat-x,var(--f);color:var(--navy);padding:26px 22px 64px;display:grid;gap:12px;align-content:start}
+.how li:nth-child(2){--f:#FFC670;--t:#FFE3B3;--s:#EE5426}
+.how li:nth-child(3){--f:#DBE64C;--t:#EFF7A8;--s:#2E8B57}
+.how li::before,.how li::after{content:"";position:absolute;pointer-events:none}
+.how li::before{left:0;right:0;bottom:100%;height:calc(var(--d)*.577);background:var(--t);transform-origin:0 100%;transform:skewX(-60deg)}
+.how li::after{left:100%;top:0;bottom:0;width:var(--d);background:var(--shade,none) 0 100%/192px 88% repeat-x,var(--s);transform-origin:0 0;transform:skewY(-30deg)}
+.how h3{font:700 36px/1 var(--display);text-transform:uppercase}
+.how p{font-size:15px}
 .how blockquote{margin:clamp(30px,5vw,56px) 0 0;max-width:820px;font:400 clamp(17px,2vw,22px)/1.45 var(--mono);color:var(--mute)}
 
 /* 6. write to me */
@@ -278,7 +340,7 @@ body{position:relative}
 
 @media (prefers-reduced-motion:reduce){
   .run div{transform:none}
-  .langs button{transition:none}
+  .langs button,.nav *{transition:none!important}
   .fill span{opacity:1}
   .view,.ch,.toast{transition:none}
   .win{transform:none;transition:none}
@@ -288,13 +350,25 @@ body{position:relative}
 </style>
 </head>
 <body>
-<svg id="art" aria-hidden="true" preserveAspectRatio="none"></svg>
+<div id="sheet" aria-hidden="true"><svg id="art" preserveAspectRatio="none"></svg></div>
 <nav class="bar" aria-label="Навигация">
   <button class="pill back" id="back" hidden aria-label="К документу">←<b>К документу</b></button>
   <div class="right">
     <div class="langs" role="group" aria-label="Язык"><button type="button" data-lang="ru" lang="ru" aria-label="Русский">RU</button><button type="button" data-lang="en" lang="en" aria-label="English">EN</button></div>
     <a class="pill write" href="https://t.me/cherenkov_alex" data-out>Написать</a>
   </div>
+</nav>
+
+<nav class="nav" id="nav" aria-label="Разделы">
+  <div class="veil" aria-hidden="true"><svg id="navart"></svg></div>
+  <button type="button" id="navb" aria-expanded="false" aria-controls="navl"><svg aria-hidden="true"></svg><span></span></button>
+  <ol id="navl">
+    <li><a href="#top"><svg aria-hidden="true"></svg><span>Начало</span></a></li>
+    <li><a href="#prooloog"><svg aria-hidden="true"></svg><span>Prooloog</span></a></li>
+    <li><a href="#more"><svg aria-hidden="true"></svg><span>Ещё работы</span></a></li>
+    <li><a href="#how"><svg aria-hidden="true"></svg><span>Как я работаю</span></a></li>
+    <li><a href="#contact"><svg aria-hidden="true"></svg><span>Контакты</span></a></li>
+  </ol>
 </nav>
 
 <header class="hero" id="top">
@@ -332,7 +406,6 @@ body{position:relative}
 
   <div class="story" id="story" style="--n:5">
     <div class="stage wrap">
-      <svg id="art2" aria-hidden="true"></svg>
       <div class="dots" id="dots" role="tablist" aria-label="Главы"></div>
       <div class="scene">
         <div class="fit" id="fit">
@@ -521,7 +594,7 @@ body{position:relative}
   </div>
 </section>
 
-<section class="how wrap" aria-labelledby="how-h">
+<section class="how wrap" id="how" aria-labelledby="how-h">
   <h2 class="dsp" id="how-h" style="font-size:clamp(44px,7vw,90px);margin-bottom:28px">Как я работаю</h2>
   <ol>
     <li><h3>Архитектура</h3><p>Разбираю хаос: что за чем идёт и почему.</p></li>
@@ -532,7 +605,7 @@ body{position:relative}
 </section>
 </main>
 
-<footer class="contact" aria-labelledby="c-h">
+<footer class="contact" id="contact" aria-labelledby="c-h">
   <div class="wrap">
     <p class="lbl">Контакты</p>
     <p class="q" id="c-h">Есть что собрать? Напишите — обсудим.</p>
@@ -558,7 +631,7 @@ var inTg=!!(tg&&tg.initData);
 var EN={
 'Александр Черенков — работы':'Alexander Cherenkov — work',
 'Продуктовый дизайнер. Prooloog — проект в Telegram от анкеты до оплаты, и другие продукты, собранные в одиночку.':'Product designer. Prooloog, a project run in Telegram from the first form to payment, and other products built single-handedly.',
-'Навигация':'Navigation','К документу':'To the document','Написать':'Write to me','Язык':'Language',
+'Навигация':'Navigation','Разделы':'Sections','Начало':'Start','К документу':'To the document','Написать':'Write to me','Язык':'Language',
 'Александр Черенков':'Alexander Cherenkov','Продуктовый дизайнер':'Product designer','Александр':'Alexander','Черенков':'Cherenkov',
 'Собираю продукты целиком в одиночку.':'I build whole products on my own.',
 'Архитектура, интерфейсы, запуск. Код пишет AI — я держу структуру и решения.':'Architecture, interfaces, launch. AI writes the code, I own the structure and the decisions.',
@@ -663,6 +736,58 @@ translate();root.classList.add('ready');
 var fromDoc=/[?&]from=doc\b/.test(location.search), back=document.getElementById('back');
 function goBack(){if(history.length>1)history.back();else location.href='/'}
 back.hidden=!fromDoc;
+
+/* the section switch. A shape is a set of unit cubes seen at the same angle as the canvas */
+(function(){
+  var nav=document.getElementById('nav'),btn=document.getElementById('navb'),as=[].slice.call(nav.querySelectorAll('a'));
+  var kit=[
+    {p:'#FFC670',c:['#FFC670','#F7A325','#EA5426'],v:[[0,0,0],[1,0,0],[0,0,1]],door:1},
+    {p:'#8DB4F5',c:['#8DB4F5','#2F6BE0','#1E488F'],v:[[0,0,0],[0,0,1],[0,0,2],[1,0,0],[1,0,1],[2,0,0]]},
+    {p:'#F5A3AE',c:['#FBD0D3','#F4A3AC','#D8576B'],v:[[0,0,0],[1,0,0],[0,0,1],[1,0,1],[0,0,2],[1,0,2]],win:1},
+    {p:'#DBE64C',c:['#EFF6A6','#DBE64C','#9DB42C'],v:[[0,0,0],[1,0,0],[2,0,0],[0,0,1],[2,0,1],[0,0,2],[1,0,2],[2,0,2]]},
+    {p:'#74C365',c:['#B5E5A9','#74C365','#2E8B57'],v:[[1,0,0],[0,0,1],[1,0,1],[2,0,1],[1,0,2]]}];
+  function at(x,y,z){return[(x-y)*.866,(x+y)*.5-z]}
+  function d(q){return 'M'+q.map(function(a){a=at.apply(0,a);return (a[0]*10).toFixed(1)+' '+(a[1]*10).toFixed(1)}).join('L')+'Z'}
+  function draw(svg,k){
+    var has={},box=[99,99,-99,-99],faces='',marks='',all='';
+    k.v.forEach(function(v){has[v]=1});
+    k.v.slice().sort(function(a,b){return a[0]+a[1]+a[2]-b[0]-b[1]-b[2]}).forEach(function(v){
+      var x=v[0],y=v[1],z=v[2];
+      [[[x,y,z+1],[[x,y,z+1],[x+1,y,z+1],[x+1,y+1,z+1],[x,y+1,z+1]]],
+       [[x,y+1,z],[[x,y+1,z],[x+1,y+1,z],[x+1,y+1,z+1],[x,y+1,z+1]]],
+       [[x+1,y,z],[[x+1,y,z],[x+1,y+1,z],[x+1,y+1,z+1],[x+1,y,z+1]]]].forEach(function(f,i){
+        if(has[f[0]])return;
+        f[1].forEach(function(q){q=at.apply(0,q);box=[Math.min(box[0],q[0]),Math.min(box[1],q[1]),Math.max(box[2],q[0]),Math.max(box[3],q[1])]});
+        all+=d(f[1]);faces+='<path class="f'+i+'" d="'+d(f[1])+'"/>';
+        if(i==1&&(k.win||k.door&&z==0&&x==0)){var a=k.win?.24:.3,b=k.win?.76:.7,lo=k.win?.24:0;faces+='<path fill="#001F3F" d="'+d([[x+a,y+1,z+lo],[x+b,y+1,z+lo],[x+b,y+1,z+.76],[x+a,y+1,z+.76]])+'"/>'}
+      });
+    });
+    svg.setAttribute('viewBox',[box[0]*10-2,box[1]*10-2,(box[2]-box[0])*10+4,(box[3]-box[1])*10+4].map(function(n){return n.toFixed(1)}).join(' '));
+    svg.innerHTML='<g stroke-linejoin="round"><path d="'+all+'" fill="none" stroke="#F6F7ED" stroke-width="5"/><path d="'+all+'" fill="none" stroke="#001F3F" stroke-width="2.6"/></g>'+faces;
+  }
+  as.forEach(function(a,i){draw(a.querySelector('svg'),kit[i]);a.style.setProperty('--p',kit[i].p);kit[i].c.forEach(function(c,n){a.style.setProperty('--c'+n,c);})});
+  var secs=as.map(function(a){return document.querySelector(a.getAttribute('href'))}),cur=-1;
+  function see(){
+    var n=0,end=window.scrollY+window.innerHeight>=document.body.offsetHeight-4;
+    secs.forEach(function(e,i){if(e.getBoundingClientRect().top<=window.innerHeight*.45)n=i});if(end)n=secs.length-1;
+    if(n===cur)return;cur=n;
+    as.forEach(function(a,i){i===n?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current')});
+    draw(btn.querySelector('svg'),kit[n]);btn.style.setProperty('--p',kit[n].p);kit[n].c.forEach(function(c,i){btn.style.setProperty('--c'+i,c)});name();
+  }
+  function name(){btn.querySelector('span').textContent=as[cur].textContent;if(fromDoc)nav.style.setProperty('--bl',back.offsetWidth+20+'px')}
+  function open(v){nav.classList.toggle('open',v);btn.setAttribute('aria-expanded',v)}
+  var from=0;
+  btn.addEventListener('click',function(){from=window.scrollY;open(!nav.classList.contains('open'))});
+  nav.addEventListener('click',function(e){if(e.target.closest('a,.veil'))open(false)});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&nav.classList.contains('open')){open(false);btn.focus()}});
+  nav.addEventListener('focusout',function(e){if(e.relatedTarget&&!nav.contains(e.relatedTarget))open(false)});
+  window.addEventListener('scroll',function(){see();if(Math.abs(window.scrollY-from)>40)open(false)},{passive:true});
+  window.addEventListener('resize',see);
+  new MutationObserver(name).observe(as[0],{subtree:true,characterData:true,childList:true});
+  if(fromDoc)root.classList.add('from-doc');
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(name);
+  see();
+})();
 back.addEventListener('click',goBack);
 if(fromDoc&&inTg&&tg.BackButton){tg.BackButton.show();tg.BackButton.onClick(goBack)}
 /* inside Telegram a link out opens in its browser and the page stays */
@@ -750,16 +875,31 @@ var grain=(function(){
   g.fillStyle=SHADE;for(var y=0;y<h;y++)for(var x=0;x<w;x++)if(rnd()>Math.pow(y/h,.7)*1.06)g.fillRect(x,y,1,1);
   return c.toDataURL();
 })();
+/* the same dots as an edge: page colour that crumbles away over the shapes. One dot is a 2px square */
+function dust(w,h,rgba,density){
+  var c=document.createElement('canvas'),g=c.getContext('2d'),s=23;c.width=w*2;c.height=h*2;g.fillStyle=rgba;
+  for(var y=0;y<h;y++)for(var x=0;x<w;x++){s=(s*16807)%2147483647;if(s/2147483647<Math.pow(Math.max(0,density(x+.5,y+.5)),1.25)*1.05)g.fillRect(x*2,y*2,2,2)}
+  return c.toDataURL();
+}
+(function(){
+  var css=document.documentElement.style,E=44,M=132,N=E*2+M;
+  function out(v){return v<E?E-v:v>E+M?v-E-M:0}
+  css.setProperty('--dust','url('+dust(N,N,'rgba(246,247,237,.9)',function(x,y){return 1-Math.hypot(out(x),out(y))/E})+')');
+  css.setProperty('--shade','url('+dust(192,72,'#001F3F',function(x,y){return y/72*.72})+')');
+  css.setProperty('--shade-blue','url('+dust(192,72,'#2F6BE0',function(x,y){return y/72*.72})+')');
+  css.setProperty('--dust-down','url('+dust(192,48,'rgba(0,31,63,.88)',function(x,y){return y/48})+')');
+  css.setProperty('--dust-up','url('+dust(192,42,'rgba(0,31,63,.8)',function(x,y){return 1-y/42})+')');
+})();
 function paint(){
   var W=document.documentElement.clientWidth, small=W<900;
   art.style.height='0';
-  var H=document.documentElement.scrollHeight, oy=window.scrollY, seed=11, out=[], placed=[];
+  var H=document.body.offsetHeight, oy=window.scrollY, seed=11, out=[], placed=[];
   function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
   function pick(a){return a[Math.floor(rnd()*a.length)]}
   function box(el){var r=el.getBoundingClientRect();return{x0:r.left,x1:r.right,y0:r.top+oy,y1:r.bottom+oy}}
   function q(s){return document.querySelector(s)}
   /* where nothing may be drawn: every line of text that lies on the bare page */
-  var no=[], pad=small?12:26, solid='.stage-p,.how li,.phone,.pill,.langs,.big:not(.ghost),.link,.facts,.story,script,style,svg', range=document.createRange();
+  var no=[], pad=small?12:26, solid='.nav,.stage-p,.how li,.phone,.pill,.langs,.big,.link,.facts,.story,script,style,svg', range=document.createRange();
   var walk=document.createTreeWalker(document.body,4), n;
   while(n=walk.nextNode()){
     if(!n.nodeValue.trim()||n.parentNode.closest(solid))continue;
@@ -819,7 +959,7 @@ function paint(){
 
   /* 1. the city: whole towers on one isometric ground, rows from the back to the front. The cell is sized so that
      a whole number of towers fits the width; the front row ends in a zigzag, nothing is cropped */
-  function city(r,k0,sky,dark){
+  function city(r,k0,sky,dark,under){
     var n=Math.max(2,Math.round((r.x1-r.x0)/(k0*3.464))), bw=(r.x1-r.x0)/n, k=bw/3.464, top=1e9,
       names=dark?['blue','cream','lime','navy','orange','pink','navy']:['lime','navy','cream','green','orange','cream','navy','lime','pink','green','blue'], last='';
     for(var s=0;s<=20;s++)top=Math.min(top,sky(s/20));
@@ -828,7 +968,7 @@ function paint(){
       var x=r.x0+(j+.5+odd/2)*bw, base=r.y1-(R-i)*k, t=sky((x-r.x0)/(r.x1-r.x0)), y=t+(r.y1-3.7*k-t)*i/R+(rnd()-.5)*k*1.8, name=pick(names);
       while(name===last)name=pick(names);last=name;
       var w1=rnd(),w2=rnd(),w3=rnd(),F=null,hh=0;
-      for(var q1=0;q1<8;q1++){hh=(base-2*k-y)/k;if(hh<1.1){F=null;if(i<R||q1)break;y=base-3.2*k;hh=1.2}F=faces([x,y],k,[0,0,-hh,2,2,hh]);if(!hits(F.hull))break;F=null;y+=k*.8}
+      for(var q1=0;q1<8;q1++){hh=(base-2*k-y)/k;if(hh<1.1){F=null;if(i<R||q1)break;y=base-3.2*k;hh=1.2}F=faces([x,y],k,[0,0,-hh,2,2,hh]);if(under||!hits(F.hull))break;F=null;y+=k*.8}
       if(!F)continue;
       var c=PAL[name];solidBox(F,c);
       F.left.shade(0,1,-Math.min(1,1.5/hh),1,.5);F.right.shade(0,1,-Math.min(1,2/hh),1,.9);
@@ -896,40 +1036,71 @@ function paint(){
 
   var hero=box(q('.hero')), pro=box(q('.pro')), more=box(q('.more')), how=box(q('.how')), con=box(q('.contact')), fl=box(q('#float')), hv=hero.y1-hero.y0;
   if(small){
-    var fh=fl.y1-fl.y0;sun(W*.2,fl.y0+fh*.3,W*.11,'#EA5426');
-    city({x0:12,x1:W-12,y1:fl.y1},Math.max(22,W/15),function(x){return fl.y0+fh*(.2+Math.pow(Math.abs(x-.66)*1.5,1.5)*.45)});
+    var fh=fl.y1-fl.y0,sr=Math.min(W*.1,fh*.14),sx=12+W*.04+sr,sy=Math.max(fl.y0+fh*.3,hero.y0+66+sr+(parseFloat(getComputedStyle(q('.bar')).paddingTop)-10)),cell=Math.max(22,W/15);sun(sx,sy,sr,'#EA5426');
+    /* the sun stands free: towers that would touch it start below it, the high ones are on the right */
+    /* the city goes on under the name and dissolves into the page colour there, so the text stays readable */
+    city({x0:12,x1:W-12,y1:hero.y1-6},cell,function(x){var t=fl.y0+fh*(.2+Math.pow(Math.abs(x-.8)*1.4,1.5)*.45);return 12+x*(W-24)-cell*2<sx+sr+6?Math.max(t,sy+sr+cell*1.2):t},false,true);
+    var y2=Math.round(fl.y1-Math.min(110,fh*.34)),y3=y2+2*Math.round((fl.y1+6-y2)/2),mh=y3-y2;
+    out.push('<pattern id="melt" patternUnits="userSpaceOnUse" x="0" y="'+y2+'" width="384" height="'+mh+'"><image width="384" height="'+mh+'" preserveAspectRatio="none" href="'+dust(384,mh,'rgba(246,247,237,.88)',function(x,y){return y/mh})+'"/></pattern><g shape-rendering="crispEdges"><path fill="url(#melt)" d="M0 '+y2+'H'+W+'V'+y3+'H0Z"/><path fill="#F6F7ED" fill-opacity=".88" d="M0 '+y3+'H'+W+'V'+f(hero.y1)+'H0Z"/></g>');
   }else{
     var k1=Math.max(34,Math.min(W/27,hv/15));
-    sun(W*.55,hv*.24,Math.min(W,hv*1.5)*.075,'#EA5426');
-    city({x0:24,x1:W-24,y1:hero.y1-pad/2-2},k1,function(x){return hero.y0+hv*(.14+Math.pow(Math.abs(x-.8)*2.1,1.6)*.5)});
+    var sr=Math.min(W,hv*1.5)*.075,sx=W*.55,sy=hero.y0+hv*.24,keep={x0:sx-sr-pad,x1:sx+sr+pad,y0:sy-sr-pad,y1:sy+sr+pad};
+    sun(sx,sy,sr,'#EA5426');no.push(keep);no.sort(function(a,b){return a.y0-b.y0});
+    city({x0:24,x1:W-24,y1:hero.y1-pad/2-2},k1,function(x){return hero.y0+hv*(.14+Math.pow(Math.abs(x-.84)*2.1,1.6)*.5)});
     star(W*.17,hv*.24,Math.min(70,W*.04),INK);
   }
   var big=small?[26,20,15,11]:[W/22,W/28,W/36,W/48,W/62,W/80].map(function(v){return Math.min(v,72)});
   fill(pro.y0+30,pro.y1-20,['slabs','loops','blocks','steps','wall'],big,small?420:560,true);
-  fill(more.y0,more.y1,['loops','wall','slabs','steps','blocks'],small?[22,18,15,12]:big,small?160:300);
-  fill(how.y0,how.y1,['steps','wall','loops'],small?[18,13,10]:big,360);
+  /* phones: large figures on both sides behind the pinned phone, scrolling under the whole chapter */
+  if(small){
+    var ord=[['steps',0,.2],['blocks',1,.12],['wall',0,.24],['slabs',1,.2],['loops',0,.28],['blocks',1,.12],['steps',0,.2],['wall',1,.24],['loops',0,.2],['slabs',1,.18]],kk=Math.max(24,Math.min(40,W/15)),step=kk*10.4;
+    for(var t=0,y=st.y0+window.innerHeight*1.2+kk*4.4-step*3;;t++,y+=step){
+      if(y<st.y0+20)continue;
+      var g=ord[t%ord.length],z=bounds(g[0],[0,0],kk),zw=z.b[2]-z.b[0];
+      if(y+z.b[3]-z.b[1]>st.y1-30)break;
+      figure(g[0],[(g[1]?W-zw*(1-g[2]):-zw*g[2])-z.b[0],y-z.b[1]],kk,true);
+    }
+  }
+  /* more works and how I work: one huge pattern under the content. It bleeds over the sides, never over the top or bottom;
+     under the texts a soft cloud of the page colour covers it (see .copy::before) */
+  (function(){
+    var seq=['blocks','loops','wall','slabs','steps'], y0=more.y0+(small?26:40), y1=how.y1-(small?26:40);
+    function column(side,start,first,k,bleed){
+      for(var y=start,t=first;;t++){
+        var z,h,name,tries=0;
+        do{name=seq[(t+tries)%seq.length];z=bounds(name,[0,0],k);h=z.b[3]-z.b[1]}while(y+h>y1&&++tries<seq.length);
+        if(y+h>y1)break;
+        t+=tries;
+        var w=z.b[2]-z.b[0],right=side==='zig'?t%2===0:side==='right';
+        figure(name,[(right?W-w*(1-bleed):-w*bleed)-z.b[0],y-z.b[1]],k);
+        y+=h+k*(small?.5:.9);
+      }
+    }
+    if(small)column('zig',y0,0,W/6.6,.14);
+    else{var kb=Math.min(150,W/11.5);column('right',y0,0,kb,.12);column('left',y0+kb*3.2,2,kb,.2)}
+  })();
   fill(con.y0+20,con.y1-(small?200:300),['loops','slabs'],small?[16,12]:big,400);
   stars(pro.y0,pro.y1,'#DBE64C',small?700:620,small?22:44);
-  stars(more.y0,how.y1,INK,small?620:560,small?20:42);
   city({x0:small?12:24,x1:W-(small?12:24),y1:H-(small?14:26)},small?Math.max(20,W/17):Math.min(54,W/27),function(x){return H-(small?170:260)+Math.sin(x*9+1)*(small?26:46)},true);
   art.style.height=H+'px';
   art.setAttribute('viewBox','0 0 '+W+' '+H);
   art.innerHTML='<defs><image id="grain" width="1" height="1" preserveAspectRatio="none" href="'+grain+'"/></defs>'+out.join('');
-  /* phones: the story's phone is pinned, so its figures are pinned with it, whole, on both sides */
-  if(small){
-    out=[];var sg=q('.story .stage').getBoundingClientRect(),ph=q('.story .phone').getBoundingClientRect();
-    [['steps',0,.04],['wall',1,.12],['slabs',0,.36],['blocks',1,.5],['loops',0,.7],['steps',1,.8]].forEach(function(t){
-      var z=bounds(t[0],[0,0],1),zw=z.b[2]-z.b[0],zh=z.b[3]-z.b[1],room=ph.left-sg.left-12,k=Math.min(room/zw,ph.height*.26/zh);
-      if(k<4)return;
-      var x=t[1]?sg.width-6-zw*k:6,y=ph.top-sg.top+Math.min(ph.height*t[2],ph.height-zh*k);
-      figure(t[0],[x-z.b[0]*k,y-z.b[1]*k],k,true);
-    });
-    document.getElementById('art2').innerHTML=out.join('');
-  }
-  artKey=W+'x'+document.documentElement.scrollHeight+lang;
+  /* the open menu stands on the same figures: a row along the bottom of the screen and, if there is room above it, one more beside the list */
+  (function(){
+    var na=document.getElementById('navart'),V=window.innerHeight,k=Math.max(18,Math.min(W/11,V/15,58)),row=['blocks','wall','loops','slabs','steps'],x=-k*.9,i=0,top=V;
+    out=[];
+    function put(name,x,y){var z=bounds(name,[0,0],k);figure(name,[x-z.b[0],(y<0?V-14-(z.b[3]-z.b[1]):y)-z.b[1]],k)}
+    var list=[];
+    while(x<W-k*3){var z=bounds(row[i%5],[0,0],k),w=z.b[2]-z.b[0];if(W<560&&i===1)x=W-w+k*.9;list.push([row[i%5],x]);top=Math.min(top,V-14-(z.b[3]-z.b[1]));x+=w+k*.5;i++}
+    var s=bounds('steps',[0,0],k),sw=s.b[2]-s.b[0],sh=s.b[3]-s.b[1];
+    if(top-sh>70)put('steps',W-sw+k*.9,Math.max(56,(top-sh)/2+20));
+    list.forEach(function(l){put(l[0],l[1],-1)});
+    na.setAttribute('width',W);na.setAttribute('height',V);na.innerHTML=out.join('');
+  })();
+  artKey=W+'x'+H+lang;
 }
 var artTimer;
-function repaint(){clearTimeout(artTimer);artTimer=setTimeout(function(){if(artKey!==document.documentElement.clientWidth+'x'+document.documentElement.scrollHeight+lang)paint()},120)}
+function repaint(){clearTimeout(artTimer);artTimer=setTimeout(function(){if(artKey!==document.documentElement.clientWidth+'x'+document.body.offsetHeight+lang)paint()},120)}
 var ticking=false;
 function onScroll(){if(!ticking){ticking=true;requestAnimationFrame(function(){ticking=false;frame()})}}
 [].forEach.call(document.querySelectorAll('[data-lang]'),function(b){b.addEventListener('click',function(){
