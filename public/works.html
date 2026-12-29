@@ -82,7 +82,7 @@ html[lang=en]:not(.ready) body{visibility:hidden}
 #prooloog,#more,#how,#contact{scroll-margin-top:calc(26px + var(--top))}
 .nav{position:fixed;z-index:21;left:calc(var(--gut) + var(--bl,0px));top:calc(8px + var(--top));--p:#FFC670}
 .nav button,.nav a{display:flex;flex-direction:column;align-items:flex-start;min-width:44px;min-height:44px;padding:0;border:0;background:none;color:var(--navy);text-decoration:none;cursor:pointer;font:700 12px/1 var(--display);text-transform:uppercase;letter-spacing:.02em;text-align:left}
-.veil svg{position:absolute;left:0;bottom:0}
+.veil svg{position:absolute;left:0;bottom:0;opacity:.3}
 .nav a svg,.nav button svg{display:block;height:36px;width:auto;overflow:visible;transition:transform .14s cubic-bezier(.23,1,.32,1)}
 .nav span{padding:5px 7px 4px;margin-top:-3px;background:var(--p);box-shadow:0 0 0 1px var(--navy)}
 .nav .f0{fill:var(--c0)}.nav .f1{fill:var(--c1)}.nav .f2{fill:var(--c2)}
@@ -95,7 +95,7 @@ html[lang=en]:not(.ready) body{visibility:hidden}
 @media (max-width:1399px),(max-height:619px){
   .nav ol{position:absolute;left:0;top:calc(100% + 10px);display:grid;gap:4px;visibility:hidden;opacity:0;transform:translateY(-8px);transition:opacity .16s,transform .16s cubic-bezier(.23,1,.32,1),visibility 0s .16s}
   .nav.open ol{visibility:visible;opacity:1;transform:none;transition-delay:0s}
-  .veil{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--cream);visibility:hidden;opacity:0;transition:opacity .16s,visibility 0s .16s}
+  .veil{position:fixed;inset:0;z-index:-1;overflow:hidden;background:rgba(246,247,237,.92);visibility:hidden;opacity:0;transition:opacity .16s,visibility 0s .16s}
   .nav.open .veil{visibility:visible;opacity:1;transition-delay:0s}
   .nav ol a{flex-direction:row;align-items:center;gap:12px;min-height:58px;font-size:18px;white-space:nowrap}
   .nav ol svg{height:46px;width:52px}
