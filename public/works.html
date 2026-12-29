@@ -1037,7 +1037,7 @@ function paint(){
         }
       }
       if(best){figure(best.name,best.o,best.k,dark);placed.push(best.b);turn++}
-      y+=best?gap*(.45+rnd()*.3):gap*.35;
+      y+=best?gap*(3.1+rnd()*.3):gap*.35; /* few and far between */
     }
   }
   function stars(y0,y1,c,step,r){for(var y=y0+step*.4;y<y1;y+=step)for(var t=0;t<14;t++){var x=r+rnd()*(W-2*r),v=y+rnd()*step*.6;if(v+r>y1)continue;var b=[x-r,v-r,x+r,v+r];if(covered(b)||hits([[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]])||placed.some(function(p){return b[0]<p[2]+14&&b[2]>p[0]-14&&b[1]<p[3]+14&&b[3]>p[1]-14}))continue;star(x,v,r,c);placed.push(b);break}}
@@ -1062,35 +1062,28 @@ function paint(){
   fill(pro.y0+30,pro.y1-20,['slabs','loops','blocks','steps','wall'],big,small?420:560,true);
   /* phones: large figures on both sides behind the pinned phone, scrolling under the whole chapter */
   if(small){
-    var ord=[['steps',0,.2],['blocks',1,.12],['wall',0,.24],['slabs',1,.2],['loops',0,.28],['blocks',1,.12],['steps',0,.2],['wall',1,.24],['loops',0,.2],['slabs',1,.18]],kk=Math.max(24,Math.min(40,W/15)),step=kk*10.4;
-    for(var t=0,y=st.y0+window.innerHeight*1.2+kk*4.4-step*3;;t++,y+=step){
+    var ord=[['steps',0,.2],['blocks',1,.12],['wall',0,.24],['slabs',1,.2],['loops',0,.28],['blocks',1,.12],['steps',0,.2],['wall',1,.24],['loops',0,.2],['slabs',1,.18]],kk=Math.max(24,Math.min(40,W/15)),step=kk*73;
+    for(var t=0,y=st.y0+window.innerHeight*1.2+kk*4.4;;t++,y+=step){
       if(y<st.y0+20)continue;
       var g=ord[t%ord.length],z=bounds(g[0],[0,0],kk),zw=z.b[2]-z.b[0];
       if(y+z.b[3]-z.b[1]>st.y1-30)break;
       figure(g[0],[(g[1]?W-zw*(1-g[2]):-zw*g[2])-z.b[0],y-z.b[1]],kk,true);
     }
   }
-  /* more works and how I work: one huge pattern under the content. It bleeds over the sides, never over the top or bottom;
-     under the texts a soft cloud of the page colour covers it (see .copy::before) */
+  /* more works and how I work: two or three huge figures under the content, one side after the other, each at a gap between
+     two works where it can be seen. They bleed over the sides, never over the top or bottom; under the texts a cloud of the
+     page colour covers them (see .copy::before) */
   calm=.34;
   (function(){
-    var seq=['blocks','loops','wall','slabs','steps'], y0=more.y0+(small?26:40), y1=how.y1-(small?26:40);
-    function column(side,start,first,k,bleed){
-      for(var y=start,t=first;;t++){
-        var z,h,name,tries=0;
-        do{name=seq[(t+tries)%seq.length];z=bounds(name,[0,0],k);h=z.b[3]-z.b[1]}while(y+h>y1&&++tries<seq.length);
-        if(y+h>y1)break;
-        t+=tries;
-        var w=z.b[2]-z.b[0],right=side==='zig'?t%2===0:side==='right';
-        figure(name,[(right?W-w*(1-bleed):-w*bleed)-z.b[0],y-z.b[1]],k);
-        y+=h+k*(small?.5:.9);
-      }
+    var seq=['blocks','loops','steps','wall'], y0=more.y0+(small?26:40), y1=how.y1-(small?26:40), k=small?W/6.6:Math.min(150,W/11.5), n=Math.max(2,Math.round((y1-y0)/3000));
+    var works=[].map.call(document.querySelectorAll('.work'),box), gaps=works.slice(1).map(function(b,i){return(b.y0+works[i].y1)/2});
+    for(var i=0;i<n;i++){
+      var z=bounds(seq[i%4],[0,0],k),w=z.b[2]-z.b[0],h=z.b[3]-z.b[1],want=y0+(y1-y0)*(i+.5)/n,
+        c=gaps.reduce(function(a,b){return Math.abs(b-want)<Math.abs(a-want)?b:a}), y=Math.max(y0,Math.min(y1-h,c-h/2)), cut=small?.14:.16;
+      figure(seq[i%4],[(i%2?-w*cut:W-w*(1-cut))-z.b[0],y-z.b[1]],k);
     }
-    if(small)column('zig',y0,0,W/6.6,.14);
-    else{var kb=Math.min(150,W/11.5);column('right',y0,0,kb,.12);column('left',y0+kb*3.2,2,kb,.2)}
   })();
   calm=1;
-  fill(con.y0+20,con.y1-(small?200:300),['loops','slabs'],small?[16,12]:big,400);
   stars(pro.y0,pro.y1,'#DBE64C',small?700:620,small?22:44);
   city({x0:small?12:24,x1:W-(small?12:24),y1:H-(small?14:26)},small?Math.max(20,W/17):Math.min(54,W/27),function(x){return H-(small?170:260)+Math.sin(x*9+1)*(small?26:46)},true);
   art.style.height=H+'px';
