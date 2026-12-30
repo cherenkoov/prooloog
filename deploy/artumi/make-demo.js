@@ -25,6 +25,7 @@ function startDemo(engine) {
   engine.call(guests[4], 'wish', { text: 'Желаю тебе отпуск, о котором захочется рассказывать.' });
   engine.call(guests[2], 'bingoGet');
   [0, 1, 2].forEach(cell => engine.call(guests[2], 'bingoMark', { cell, on: true }));
+  [[0, 3], [2, 5], [4, 1]].forEach(([i, done]) => { engine.dump().missions['g' + i] = { current: null, seen: [], done, at: i }; });
   engine.call(me, 'trackStatus', { status: 'open' });
   [['disco', 'eurodance'], ['eighties'], ['disco', 'party'], ['eurodance', 'disco'], ['modern']].forEach((picks, i) => engine.call(guests[i], 'trackVote', { picks }));
   engine.call(guests[0], 'trackWish', { song: 'ABBA, Dancing Queen' });
