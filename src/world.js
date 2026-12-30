@@ -7,14 +7,19 @@
 // (id = <project>-<tg>: the role chosen, the quests answered, the help offered). A backup carries both.
 //
 // XP is worked out from those facts each time and is not money. The coins shown beside it are the club's (src/join.js).
-// Nobody sees another person's answers or name here: a participant gets their own profile and numbers of the network;
-// the owner and the coordinators also get the list of players, and mark the steps of the map.
+// Nobody sees another person's answers here: a participant gets their own profile and numbers of the network; the owner
+// and the coordinators also get the list of players, and mark the steps of the map.
+//
+// The catalogue shows cards, and a card is only what its person wrote for it and published (`card` of the player). The
+// cards are open to everybody who has filled in the form. The team can hold a card back.
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const express = require('express');
 const cfg = require('./config');
 const db = require('./db');
 const auth = require('./auth');
+const avatar = require('./avatar');
 const join = require('./join');
 
 const PAGE = path.join(__dirname, '..', 'public', 'world.html'), DIR = path.join(__dirname, '..', 'worlds');
@@ -23,12 +28,14 @@ const GROUP_RE = /^https:\/\/t\.me\/[A-Za-z0-9_+/-]{3,80}$/;
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const many = (s, n) => String(s == null ? '' : s).replace(/\u0000/g, '').replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, n);
+const line = (s, n) => many(s, n * 2).replace(/\s+/g, ' ').slice(0, n);
 const pageUrl = (project) => cfg.baseUrl + '/world/' + encodeURIComponent(project);
 const fail = (status, code) => Object.assign(new Error(code), { http: status, code });
 
 /* ---------- the world ---------- */
 const WORLDS = {};
-for (const f of fs.readdirSync(DIR).filter((x) => x.endsWith('.json'))) { const w = JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8')); WORLDS[w.project] = w; }
+for (const f of fs.readdirSync(DIR).filter((x) => x.endsWith('.json') && x !== 'places.json')) { const w = JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8')); WORLDS[w.project] = w; }
+const PLACES = JSON.parse(fs.readFileSync(path.join(DIR, 'places.json'), 'utf8')).places;
 const worldOf = (project) => (Object.prototype.hasOwnProperty.call(WORLDS, project) ? WORLDS[project] : null);
 const serves = (project, form) => { const w = worldOf(project); return !!w && w.form === form; };
 const stepsOf = (w) => w.map.reduce((acc, s) => acc.concat(s.steps), []);
@@ -80,8 +87,8 @@ function questsOf(w, { entry, player, invited, group }) {
   const p = player || {}, done = isObj(p.done) ? p.done : {}, roles = chosen(w, p).map((id) => roleById(w, id)), x = w.xp, out = [];
   out.push({ id: 'form', kind: 'form', title: 'Заполнить анкету', text: 'С неё начинается профиль.', xp: x.form, done: !!entry });
   out.push({ id: 'role', kind: 'role', title: 'Выбрать роль', text: 'Можно несколько. От ролей зависят ваши задания.', xp: x.role, done: roles.length > 0 });
+  out.push({ id: 'card', kind: 'card', title: 'Рассказать о себе в каталоге', text: 'Создайте свою карточку, чтобы вас могли найти.', xp: x.card, done: !!(p.card && p.card.at) });
   if (group) out.push({ id: 'group', kind: 'group', title: 'Войти в группу сети', text: roles.length > 1 ? 'В ней есть темы для ваших ролей.' : 'В ней есть тема для вашей роли.', xp: x.group, done: !!done.group });
-  if (group) out.push({ id: 'hello', kind: 'mark', title: 'Представиться в своей теме', text: 'Шаблон знакомства лежит в закрепе темы.', xp: x.hello, done: !!done.hello });
   for (const r of roles) for (const q of r.quests) out.push({ id: q.id, role: r.id, kind: 'say', title: q.title, text: q.text, xp: q.xp, done: !!done[q.id], answer: done[q.id] ? String(done[q.id].text || '') : '' });
   if (!entry || entry.form === w.form) out.push({ id: 'more', kind: 'more', title: 'Рассказать о себе подробнее', text: 'Вторая часть анкеты: по ней мы точнее подбираем знакомства.', xp: x.more, done: !!(entry && entry.more) });
   out.push({ id: 'invite', kind: 'invite', title: 'Пригласить друга', text: 'Опыт приходит за каждого, кто заполнит анкету по вашей ссылке.', xp: x.invite, done: invited > 0, times: invited });
@@ -112,8 +119,9 @@ async function stateOf(w, user, botName) {
   if (entry && entry.form === w.form && join.clubOf(f)) {
     await join.codeFor(f, user.id);
     const s = join.standing(f, await join.members(f, w.project), user.id, botName);
-    club = { no: s.no, founder: s.founder, coins: s.coins, unit: s.unit, invite: s.invite, invited: s.invited.length, link: s.link };
+    club = { no: s.no, founder: s.founder, coins: s.coins, bonus: s.founder ? s.bonus : 0, first: s.first, gifts: s.gifts.map((g) => ({ n: g.n, title: g.title })), unit: s.unit, invite: s.invite, invited: s.invited.length, link: s.link };
   }
+  const gift = club && w.gift && Date.now() < Date.parse(w.gift.until) && !(entry.gifts && entry.gifts[w.gift.id]) ? { coins: w.gift.coins, title: w.gift.title, text: w.gift.text } : null;
   const invited = club ? club.invited : 0, group = GROUP_RE.test(String(saved.group || '')) ? saved.group : '';
   const q = questsOf(w, { entry, player, invited, group });
   const counts = Object.fromEntries(w.roles.map((r) => [r.id, 0]));
@@ -124,8 +132,9 @@ async function stateOf(w, user, botName) {
     title: w.title, lead: w.lead, manager: user.manager, group,
     roles: w.roles.map((r) => ({ id: r.id, name: r.name, many: r.many, icon: r.icon, color: r.color, sum: r.sum, n: counts[r.id] })),
     people: people.size, helpers: [...players.values()].filter((p) => Array.isArray(p.help) && p.help.length).length,
+    cards: [...players.values()].filter((p) => listed(people, p)).length,
     support: w.support, map: mapOf(w, saved),
-    me: { name: user.name, joined: !!entry, roles: chosen(w, player), hint: entry ? guess(w, entry.answers) : [], level: levelOf(w, q.xp), quests: q.list, club, form: entry ? { steps: join.ownSteps(join.form(entry.form), entry), answers: entry.answers || {} } : null, help: ((player && player.help) || []).map((h) => ({ kind: h.kind, text: h.text, at: h.at })) },
+    me: { name: user.name, joined: !!entry, roles: chosen(w, player), hint: entry ? guess(w, entry.answers) : [], level: levelOf(w, q.xp), quests: q.list, club, gift, form: entry ? { steps: join.ownSteps(join.form(entry.form), entry), answers: entry.answers || {} } : null, card: ownCard(player && player.card), cardHint: entry || user.manager ? cardHint(entry, user) : null, username: user.username, photo: await avatar.urlOf(user.id), help: ((player && player.help) || []).map((h) => ({ kind: h.kind, text: h.text, at: h.at })) },
     form: link ? '/join/' + link.token : '',
   };
   if (user.manager) {
@@ -143,6 +152,52 @@ async function stateOf(w, user, botName) {
   return out;
 }
 
+/* ---------- the catalogue ---------- */
+// A card is in the catalogue while it is published, not held by the team, and its person is still in the project.
+const listed = (people, p) => !!(p.card && p.card.on && !p.card.held && (people.has(p.tg) || p.card.team));
+// Where a card is: the city named first in its words, with the point on the map when we know it. A country alone, or a
+// city we do not know, is still a place to choose by, without a point.
+function placeOf(text) {
+  const t = ' ' + String(text || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-яіїєґ-]+/g, ' ');
+  let best = null;
+  for (const [name, lat, lon, words] of PLACES) for (const k of words) {
+    const at = t.indexOf(' ' + k);
+    if (at >= 0 && (!best || (lat !== null) > (best.lat !== null) || ((lat !== null) === (best.lat !== null) && at < best.at))) best = { name, lat, lon, at };
+  }
+  if (best) return best.lat === null ? { name: best.name } : { name: best.name, lat: best.lat, lon: best.lon };
+  const own = line(String(text || '').split(/[,(/]/)[0], 40);
+  return { name: own ? own[0].toUpperCase() + own.slice(1) : 'Другое место' };
+}
+// The words of a card, one rule for saving and for showing: [field, how long it may be, may it have several lines].
+const WORDS = [['name', 60], ['city', 80], ['does', 80], ['say', 160], ['about', 800, true], ['give', 400, true], ['want', 400, true]];
+const wordsOf = (c) => Object.fromEntries(WORDS.map(([k, n, long]) => [k, long ? many(c[k], n) : line(c[k], n)]));
+const formatsOf = (v) => (Array.isArray(v) ? v : []).filter(isObj).slice(0, 6).map((x) => ({ n: line(x.n, 100), p: line(x.p, 40) })).filter((x) => x.n);
+// What the form of the card starts with. Nothing of it is seen by anybody until the person publishes it.
+function cardHint(entry, user) {
+  const a = (entry && entry.answers) || {}, one = (v) => (typeof v === 'string' ? v : ''), how = Array.isArray(a['m.2']) ? a['m.2'] : [];
+  return Object.assign(wordsOf({ name: one(a['1.1']) || user.name, city: one(a['3.1']), does: one(a['2.2']), about: one(a['4.2']) }), {
+    formats: formatsOf([{ n: a['4.1.m1'] && 'Мастер-класс: ' + one(a['4.1.m1']) }, { n: one(a['4.1.r1']) }]), online: how.includes('Онлайн'), offline: how.some((x) => x !== 'Онлайн'), link: '', tg: !!user.username, photo: true });
+}
+const ownCard = (c) => (c ? Object.assign(wordsOf(c), { on: !!c.on, held: !!c.held, formats: formatsOf(c.formats), online: !!c.online, offline: !!c.offline, link: c.link || '', tg: !!c.tg, photo: !!c.photo }) : null);
+function cleanLink(v) {
+  let s = String(v || '').trim().slice(0, 300);
+  if (!s) return '';
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = 'https://' + s;
+  let u; try { u = new URL(s); } catch (e) { throw fail(400, 'bad_url'); }
+  if (!/^https?:$/.test(u.protocol) || !u.hostname.includes('.') || u.username || u.password) throw fail(400, 'bad_url');
+  return u.href;
+}
+async function catalogue(w, user) {
+  const [people, players] = await Promise.all([entriesOf(w), playersOf(w)]);
+  if (!user.manager && !people.has(user.id)) throw fail(403, 'form_first');
+  const list = [...players.values()].filter((p) => listed(people, p) || (user.manager && p.card && p.card.held)).sort((a, b) => String(b.card.at).localeCompare(String(a.card.at)));
+  return { people: await Promise.all(list.map(async (p) => {
+    const c = p.card, out = Object.assign(wordsOf(c), { id: c.id, place: placeOf(c.city), formats: formatsOf(c.formats), online: !!c.online, offline: !!c.offline, link: c.link || '', username: c.tg ? p.username || '' : '', photo: c.photo ? await avatar.urlOf(p.tg) : '', roles: rolesOf(w, people.get(p.tg), p), me: p.tg === user.id });
+    if (user.manager) out.held = !!c.held;
+    return out;
+  })) };
+}
+
 /* ---------- what a person does ---------- */
 async function change(w, user, b) {
   const now = new Date().toISOString();
@@ -158,6 +213,13 @@ async function change(w, user, b) {
     }
     return;
   }
+  if (b.op === 'hold') {
+    if (!user.manager) throw fail(403, 'forbidden');
+    const p = [...(await playersOf(w)).values()].find((x) => x.card && x.card.id === b.id);
+    if (!p || typeof b.held !== 'boolean') throw fail(400, 'bad_request');
+    await db.mutateDoc('players', pid(w.project, p.tg), (d) => ({ ...d, card: { ...d.card, held: b.held } }));
+    return;
+  }
   // the form comes first; those who run the project may look around without it
   const entry = (await entriesOf(w)).get(user.id) || null;
   if (!entry && !user.manager) throw fail(409, 'form_first');
@@ -171,7 +233,7 @@ async function change(w, user, b) {
     await save(() => ({ roles: ids, role: ids[0] }));
   } else if (b.op === 'quest') {
     const id = String(b.id || '');
-    if (id === 'group' || id === 'hello') await save((d) => ({ done: Object.assign({}, d.done, { [id]: { at: now } }) }));
+    if (id === 'group') await save((d) => ({ done: Object.assign({}, d.done, { [id]: { at: now } }) }));
     else {
       const text = many(b.text, 1500);
       const cur = await db.getDoc('players', pid(w.project, user.id)), mine = chosen(w, cur && cur.data);
@@ -179,6 +241,20 @@ async function change(w, user, b) {
       if (text.length < 10) throw fail(400, 'short');
       await save((d) => ({ done: Object.assign({}, d.done, { [id]: { at: (d.done && d.done[id] && d.done[id].at) || now, text } }) }));
     }
+  } else if (b.op === 'gift') {
+    if (!w.gift || !entry || entry.form !== w.form || Date.now() >= Date.parse(w.gift.until)) throw fail(409, 'no_gift');
+    await join.give(join.form(w.form), user.id, w.gift.id, w.gift);
+  } else if (b.op === 'card') {
+    const c = isObj(b.card) ? b.card : {}, cur = await db.getDoc('players', pid(w.project, user.id));
+    if (!chosen(w, cur && cur.data).length) throw fail(409, 'role_first');
+    const card = Object.assign(wordsOf(c), { formats: formatsOf(c.formats), online: c.online === true, offline: c.offline === true, link: cleanLink(c.link), tg: c.tg === true && !!user.username, photo: c.photo === true });
+    const empty = ['name', 'city', 'does'].filter((k) => card[k].length < 2);
+    if (empty.length) throw Object.assign(fail(400, 'card_empty'), { fields: empty });
+    // the id in the catalogue is its own: a card does not tell the number of a Telegram account
+    await save((d) => ({ card: Object.assign({ id: crypto.randomBytes(8).toString('hex'), at: now }, d.card, card, { on: true, u: now, team: !entry }) }));
+    if (card.photo) avatar.soon(user.id);
+  } else if (b.op === 'card_off') {
+    await save((d) => { if (!d.card) throw fail(400, 'bad_request'); return { card: Object.assign({}, d.card, { on: false }) }; });
   } else if (b.op === 'support') {
     const kind = w.support.find((s) => s.id === b.kind), text = many(b.text, 1000);
     if (!kind) throw fail(400, 'bad_request');
@@ -216,15 +292,16 @@ function routes(app, limiter, bot) {
     return { w, user };
   };
   const json = express.json({ limit: '32kb' });
-  const act = (fn) => async (req, res, next) => {
+  const act = (fn, out) => async (req, res, next) => {
     try {
       const g = await gate(req, res); if (!g) return;
       if (fn) await fn(g, req.body);
       res.setHeader('Cache-Control', 'no-store');
-      res.json(await stateOf(g.w, g.user, bot()));
+      res.json(out ? await out(g.w, g.user) : await stateOf(g.w, g.user, bot()));
     } catch (e) { if (e.http) return res.status(e.http).json({ error: e.code, fields: e.fields }); next(e); }
   };
   app.post('/api/world/:project/state', limiter(120, 60000), json, act());
+  app.post('/api/world/:project/people', limiter(60, 60000), json, act(null, catalogue));
   app.post('/api/world/:project/change', limiter(60, 60000), json, act((g, b) => change(g.w, g.user, b)));
 }
 
@@ -237,4 +314,4 @@ async function buttons(project) {
   return out;
 }
 
-module.exports = { routes, stateOf, worldOf, serves, guess, levelOf, buttons, pageUrl };
+module.exports = { routes, stateOf, worldOf, serves, guess, placeOf, levelOf, buttons, pageUrl };

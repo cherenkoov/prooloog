@@ -59,6 +59,15 @@ a{color:var(--me)}
 .facts{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;font-size:15px}
 .facts b{font-family:var(--display)}
 
+/* the balance and the present */
+.bal{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;padding:14px 16px;border-radius:20px;background:var(--card);box-shadow:0 3px 0 #0a1510}
+.bal .n{display:block;font:800 28px/1.1 var(--display);color:var(--sun)}
+.coin{width:52px;height:52px}
+.gift{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;align-items:center;padding:16px;border-radius:22px;background:color-mix(in srgb,var(--coral) 22%,var(--bed));box-shadow:inset 0 0 0 2px var(--coral)}
+.gift .btn{grid-column:1/-1;--me:var(--sun)}
+.gift svg{width:76px}
+.gift h2{margin-bottom:4px}
+
 /* the project strip on the profile */
 .grow{display:grid;gap:10px;width:100%;padding:16px;border-radius:20px;background:var(--bed);box-shadow:inset 0 0 0 1.5px var(--line)}
 .grow .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
@@ -154,6 +163,51 @@ label{font-weight:600}
 input.in{width:100%;border-radius:16px;border:2px solid var(--line);background:#0a1510;padding:12px 14px;font-size:16px}
 .save{position:sticky;bottom:0;background:var(--bed);padding:10px 0 4px}
 
+/* the catalogue, laid out as in the demo of the product: the map of cities, the switch of roles, the cards */
+.gmap{background:var(--bed);border-radius:22px;padding:14px 14px 8px;display:grid;gap:8px;box-shadow:inset 0 0 0 1.5px var(--line)}
+.seek{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}.seek .btn{width:auto;max-width:132px;padding:6px 14px;font-size:15px}
+.gmap svg{width:100%;max-width:620px;margin:0 auto;height:auto;display:block;overflow:visible}
+.gmap .dot{cursor:pointer}
+.gmap .dot:focus-visible{outline:none}.gmap .dot:focus-visible .in{stroke:var(--ink);stroke-width:4}
+.gmap text{font:600 20px var(--body);fill:var(--ink);paint-order:stroke;stroke:var(--bed);stroke-width:5px;stroke-linejoin:round;pointer-events:none}
+select{font:inherit;color:inherit;background:var(--card);border:0;border-radius:14px;min-height:44px;padding:8px 14px;max-width:100%;width:100%}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px}
+.chips::-webkit-scrollbar{display:none}
+.chip{--c:var(--me);flex:none;min-height:44px;padding:8px 15px;border-radius:14px;background:var(--card);font-weight:600;font-size:15px;white-space:nowrap;color:var(--c)}
+.chip[aria-pressed=true]{background:var(--c);color:var(--dark)}
+.count{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+.folk{display:grid;gap:12px}
+@media (min-width:700px){.folk{grid-template-columns:1fr 1fr}}
+.pc{--c:var(--leaf);display:flex;flex-direction:column;gap:10px;width:100%;padding:14px;border-radius:22px;background:var(--card);box-shadow:0 3px 0 #0a1510}
+button.pc:active{transform:translateY(2px);box-shadow:0 1px 0 #0a1510}
+.pc.held{opacity:.6}
+.pc .hd{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center}
+.face{width:56px;height:56px;border-radius:50%;box-shadow:0 0 0 3px var(--c);background:var(--bg);color:var(--c);display:grid;place-items:center;font:700 21px/1 var(--display);overflow:hidden}
+.face img{width:100%;height:100%;object-fit:cover;display:block}
+.pc b,.pc .ln{display:block;overflow-wrap:anywhere}
+.pc b{font:700 17px/1.2 var(--display)}
+.pc .ds{font-size:15px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tg{display:inline-flex;align-items:center;padding:3px 10px;border-radius:9px;font-size:14px;font-weight:600;background:var(--card2);color:var(--mute)}
+.tg.r{background:color-mix(in srgb,var(--c) 18%,var(--card));color:var(--c)}
+.ft{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-size:15px;margin-top:auto}
+.ft span:first-child{overflow-wrap:anywhere}.ft .pr{font-weight:700;text-align:right;flex:none;max-width:50%;overflow-wrap:anywhere}
+.one{max-width:640px;display:grid;gap:18px}
+.one .hd{display:grid;grid-template-columns:88px minmax(0,1fr);gap:16px;align-items:center}
+.one .face{width:84px;height:84px;font-size:31px}
+.one h1,.one p,.one dd{overflow-wrap:anywhere}
+.quote{font:600 20px/1.35 var(--display);border-left:3px solid var(--sun);padding-left:14px}
+.box{background:var(--card);border-radius:20px;padding:16px;display:grid;gap:4px}
+.box .ft{padding:10px 0;border-top:1.5px solid var(--line)}.box h2+.ft{border-top:0}
+.box dl{margin:0}.box dt{font-size:14px;color:var(--mute);margin-top:8px}.box dd{margin:1px 0 0;white-space:pre-wrap}
+.sw{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:12px;align-items:center;width:100%;min-height:52px}
+.sw i{width:52px;height:30px;border-radius:15px;background:var(--card2);padding:4px;display:block}
+.sw i::after{content:"";display:block;width:22px;height:22px;border-radius:50%;background:var(--mute);transition:transform .15s}
+.sw[aria-checked=true] i{background:var(--me)}.sw[aria-checked=true] i::after{background:var(--dark);transform:translateX(22px)}
+.fld{display:grid;gap:6px}
+.fmt{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) 44px;gap:8px}
+.fmt button{display:grid;place-items:center;color:var(--mute)}
+
 /* the team */
 .pl{padding:14px 0;border-top:1.5px solid var(--line)}
 .pl summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600}
@@ -197,14 +251,14 @@ const project = decodeURIComponent(location.pathname.split('/')[2] || '');
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const plural = (n, a, b, c) => { const x = n % 100, y = n % 10; return x > 10 && x < 20 ? c : y === 1 ? a : y > 1 && y < 5 ? b : c; };
-let S = null, tab = 'me', picked = null, choosing = false, busy = false, kind = '';
+let S = null, tab = 'me', picked = null, choosing = false, busy = false, kind = '', folk = null, find = '', only = '', city = '', how = '', who = '', backTo = 0, card = null;
 const drafts = {}; // what is typed and not sent yet stays while the page is open
 
 if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#0d1a14'); tg.setBackgroundColor('#0d1a14'); } catch (e) { /* an old client */ } }
 const buzz = (t) => { try { tg.HapticFeedback.notificationOccurred(t); } catch (e) { /* no haptics */ } };
 
 /* ---------- server ---------- */
-const ERR = { short: 'Напишите чуть подробнее, пары слов мало.', bad_link: 'Нужна ссылка вида https://t.me/…', enough: 'Вы уже оставили много предложений. Команда ответит на них лично.', bad_answers: 'Проверьте отмеченные вопросы.', form_first: 'Сначала заполните анкету.', rate_limited: 'Слишком часто. Подождите минуту.' };
+const ERR = { bad_url: 'Проверьте ссылку: она должна вести на сайт или страницу.', card_empty: 'Заполните имя, город и направление.', role_first: 'Сначала выберите роль.', no_gift: 'Подарок уже нельзя получить.', short: 'Напишите чуть подробнее, пары слов мало.', bad_link: 'Нужна ссылка вида https://t.me/…', enough: 'Вы уже оставили много предложений. Команда ответит на них лично.', bad_answers: 'Проверьте отмеченные вопросы.', form_first: 'Сначала заполните анкету.', rate_limited: 'Слишком часто. Подождите минуту.' };
 async function api(what, body) {
   const h = { 'content-type': 'application/json' };
   let t = ''; try { t = localStorage.getItem('prooloog.session') || ''; } catch (e) { /* storage is closed */ }
@@ -253,10 +307,11 @@ const ICON = {
   team: P('M9 11.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c.5-3.500 3-5 6.500-5s6 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18.500 15.500c1.700.8 2.700 2.300 3 4.500'),
   form: P('M6 3h9l4 4v14H6zM9.500 11h6M9.500 15h6'), role: P('M12 3c3 3.500 3 7 0 9-3-2-3-5.500 0-9zM12 12c4.500-1 7 1 8 5-4 1-7-.5-8-5zM12 12c-4.500-1-7 1-8 5 4 1 7-.5 8-5z'),
   group: P('M4 5h16v11H11l-5 4v-4H4z'), say: P('M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19z'), invite: P('M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 20.500c.6-3.700 3.300-5.500 7-5.500M18 13v7M14.500 16.500h7'),
+  shield: P('M12 3l7.500 3v5.500c0 4.500-3 8-7.500 9.500-4.500-1.500-7.500-5-7.500-9.500V6zM9 12l2.200 2.200L15.200 10'),
   ok: P('M5 12.500l4.500 4.500L19 7.500'), x: P('M6 6l12 12M18 6L6 18'), ask: P('M9 9a3 3 0 1 1 4.500 2.600c-1 .6-1.500 1.200-1.500 2.400M12 18v.1'),
 };
 const svg = (n) => '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">' + (ICON[n] || '') + '</svg>';
-const QI = { form: 'form', more: 'form', role: 'role', group: 'group', mark: 'group', say: 'say', invite: 'invite', support: 'heart' };
+const QI = { form: 'form', more: 'form', role: 'role', card: 'user', group: 'group', say: 'say', invite: 'invite', support: 'heart' };
 const arc = (r, a, b) => { const p = (t) => (100 + r * Math.sin(t)).toFixed(2) + ' ' + (100 - r * Math.cos(t)).toFixed(2); return 'M' + p(a) + 'A' + r + ' ' + r + ' 0 0 1 ' + p(b); };
 // the emblem: the icon of the role in a ring of as many arcs as there are levels
 // with several roles the closed arcs take their colours in turn, the main one first
@@ -310,14 +365,22 @@ function network() {
     S.roles.map((r, i) => '<path d="' + petal(28 + 45 * Math.sqrt(r.n / max), 24) + '" transform="rotate(' + i * 72 + ')" fill="' + r.color + '"/>').join('') + '</svg><ul>' +
     S.roles.map((r) => '<li><i style="background:' + r.color + '"></i>' + esc(r.many) + '<b class="num">' + r.n + '</b></li>').join('') + '</ul></div><p class="small mute">По анкетам и выбору участников. Один человек может быть в нескольких ролях.</p></section>';
 }
+const COIN = '<svg class="coin" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="#b87a22"/><circle cx="26" cy="24.500" r="22.500" fill="#f2b04a"/><g transform="translate(26 25)" fill="#8a5712">' + [0, 72, 144, 216, 288].map((a) => '<path d="' + petal(16, 6) + '" transform="rotate(' + a + ')"/>').join('') + '</g></svg>';
+const GIFT = '<svg viewBox="0 0 76 76" aria-hidden="true"><rect x="10" y="34" width="56" height="34" rx="6" fill="#ec8a5e"/><rect x="6" y="24" width="64" height="15" rx="5" fill="#f5a37c"/><path d="M33 24h10v44H33z" fill="#f2d9a0"/><path d="M38 24C22 24 16 8 27 7c7 0 11 9 11 17zM38 24C54 24 60 8 49 7c-7 0-11 9-11 17z" fill="none" stroke="#f2d9a0" stroke-width="5" stroke-linejoin="round"/></svg>';
+function giftCard() { const g = S.me.gift; return g ? '<section class="gift">' + GIFT + '<div><h2>' + esc(g.title) + '</h2><p class="small">' + esc(g.text) + '</p></div><button class="btn" data-do="gift">Забрать ' + g.coins + ' ' + esc(S.me.club.unit) + '</button></section>' : ''; }
+function balCard() { const c = S.me.club; return c ? '<button class="bal" data-do="coins">' + COIN + '<span><span class="small mute">Баланс</span><span class="n num">' + c.coins + '</span><span class="small">' + esc(c.unit) + '</span></span><span class="link">История</span></button>' : ''; }
+function coinSheet() {
+  const c = S.me.club, rows = (c.bonus ? [['Вы среди первых ' + c.first + ' участников', c.bonus]] : []).concat(c.invited ? [['Пришли по вашей ссылке: ' + c.invited, c.invited * c.invite]] : [], c.gifts.map((g) => [g.title, g.n]));
+  sheet('<h2>' + c.coins + ' ' + esc(c.unit) + '</h2>' + (rows.length ? '<div>' + rows.map((r) => '<div class="ft offer"><span>' + esc(r[0]) + '</span><span class="pr num" style="color:var(--sun)">+' + r[1] + '</span></div>').join('') + '</div>' : '<p class="mute">Начислений пока нет.</p>') + '<p class="small mute">Это баллы сети за участие, на деньги они не меняются. За каждого друга, который заполнит анкету по вашей ссылке: +' + c.invite + '.</p>' + (c.link ? '<button class="btn alt" data-do="share">Пригласить друга</button>' : ''));
+}
 function meView() {
   const me = S.me, rs = me.roles.map(roleOf), lv = me.level, c = me.club;
   const open = me.quests.filter((q) => !q.done), first = open[0], rest = me.quests.filter((q) => q !== first).sort((a, b) => (a.done && a.kind !== 'invite') - (b.done && b.kind !== 'invite'));
   const pct = lv.to ? ((lv.xp - lv.from) / (lv.to - lv.from)) * 100 : 100;
   return '<div class="wrap col two"><div class="col"><section class="hero"><div class="emblem">' + emblem(rs, lv) + '</div>' + (rs.length > 1 ? '<div class="extra">' + rs.slice(1).map(badge).join('') + '</div>' : '') + '<div><h1>' + esc(me.name || 'Участник') + '</h1><p class="role">' + (rs.length ? rs.map((x) => '<span style="color:' + x.color + '">' + esc(x.name) + '</span>').join('<span class="mute"> · </span>') : 'Роль не выбрана') + '</p></div>' +
     '<div class="xp"><div class="row"><b>Уровень ' + lv.n + ' · ' + esc(lv.name) + '</b><span class="mute num">' + (lv.to ? lv.xp + ' / ' + lv.to : lv.xp + ' опыта') + '</span></div>' + bar(pct, 'Опыт до следующего уровня') + (lv.next ? '<p class="small mute">До уровня «' + esc(lv.next) + '» ещё ' + (lv.to - lv.xp) + ' опыта</p>' : '<p class="small mute">Вы дошли до последнего уровня</p>') + '</div>' +
-    (c ? '<p class="facts"><span><b class="num" style="color:var(--sun)">' + c.coins + '</b> ' + esc(c.unit) + '</span><span>Участник <b class="num">№' + c.no + '</b></span></p>' : '') +
-    '<button class="link" data-do="choose">Изменить роли</button></section>' + growCard() + (me.form ? '<button class="q" data-do="answers"><span class="mark">' + svg('form') + '</span><span><b>Моя анкета</b><span class="t">Посмотреть и изменить свои ответы</span></span><span class="gain">Открыть</span></button>' : '') + '</div>' +
+    (c ? '<p class="small mute">Участник сети №' + c.no + '</p>' : '') +
+    '<button class="link" data-do="choose">Изменить роли</button></section>' + giftCard() + balCard() + growCard() + '<button class="q" data-do="card"><span class="mark">' + svg('user') + '</span><span><b>Моя карточка</b><span class="t">' + (!me.card ? 'Расскажите о себе в каталоге сети' : me.card.held ? 'Скрыта командой' : me.card.on ? 'Видна в каталоге сети' : 'Скрыта из каталога') + '</span></span><span class="gain">' + (me.card ? 'Открыть' : 'Создать') + '</span></button>' + (me.form ? '<button class="q" data-do="answers"><span class="mark">' + svg('form') + '</span><span><b>Моя анкета</b><span class="t">Посмотреть и изменить свои ответы</span></span><span class="gain">Открыть</span></button>' : '') + '</div>' +
     '<div class="col"><section class="sec"><header><h2>Задания</h2><span class="mute num">' + me.quests.filter((q) => q.done).length + ' из ' + me.quests.length + '</span></header><ul class="quests">' + (first ? questRow(first, true) : '') + rest.map((q) => questRow(q)).join('') + '</ul></section>' + network() + '</div></div>';
 }
 // the answers of the form: a step opens in the sheet, together with the steps its answers call for
@@ -327,7 +390,7 @@ const holds = (w, a) => !w || listOf(a[w.q]).some((x) => w.in.includes(x));
 let E = null; const edits = {};
 function answersView() {
   const f = S.me.form, a = f.answers;
-  return '<div class="wrap" style="max-width:680px"><button class="link" data-do="back">Назад в профиль</button><h1 style="margin:6px 0 8px">Моя анкета</h1><p class="mute" style="margin-bottom:16px">Ответы видит команда проекта, другие участники их не видят.</p>' + f.steps.map((s) => {
+  return '<div class="wrap" style="max-width:680px"><button class="link" data-do="back">Назад в профиль</button><h1 style="margin:6px 0 8px">Моя анкета</h1><p class="mute" style="margin-bottom:16px">Ответы видит команда проекта, другие участники их не видят. В каталоге показывается только то, что вы написали в своей карточке.</p>' + f.steps.map((s) => {
     const rows = s.groups.filter((g) => holds(g.when, a)).reduce((r, g) => r.concat(g.qs), []).filter((q) => listOf(a[q.id]).length).map((q) => '<dt>' + esc(q.short) + '</dt><dd>' + esc(listOf(a[q.id]).map((x) => (isOther(x) ? x.replace(/^Другое: /, '') : x)).join(', ')) + '</dd>');
     return '<section class="ans"><header><h2>' + esc(s.title) + '</h2><button class="link" data-edit="' + s.id + '" aria-label="Изменить: ' + esc(s.title) + '">Изменить</button></header>' + (rows.length ? '<dl>' + rows.join('') + '</dl>' : '<p class="small mute">Пока без ответа.</p>') + '</section>';
   }).join('') + '</div>';
@@ -362,6 +425,89 @@ async function saveForm(b) {
   try { if (await act({ op: 'answers', step: id, answers: out })) { delete edits[id]; dlg.close(); toast('Ответы сохранены'); } }
   catch (x) { if (x.code !== 'bad_answers') throw x; editor(x.fields); fault(dlg, x); const w = $('[data-fq="' + x.fields[0] + '"]', dlg); if (w) w.scrollIntoView({ block: 'center' }); }
 }
+// the public profile and the catalogue
+const colorOf = (p) => (roleOf(p.roles[0]) || {}).color || '#5ccd99';
+const face = (p) => '<span class="face" aria-hidden="true">' + (/^\/f\/[\w-]+$/.test(p.photo || '') ? '<img src="' + p.photo + '" alt="" loading="lazy">' : esc(p.name.trim().split(/\s+/).map((x) => (Array.from(x.replace(/[^\p{L}\p{N}]/gu, ''))[0] || '')).join('').slice(0, 2).toUpperCase() || '?')) + '</span>';
+const tagsOf = (p) => '<span class="tags">' + p.roles.map(roleOf).filter(Boolean).map((x) => '<span class="tg r" style="--c:' + x.color + '">' + esc(x.name) + '</span>').join('') + (p.online ? '<span class="tg">Онлайн</span>' : '') + (p.offline ? '<span class="tg">Офлайн</span>' : '') + (p.me ? '<span class="tg">Это вы</span>' : '') + (p.held ? '<span class="tg">Скрыта командой</span>' : '') + '</span>';
+const inner = (p) => { const f = p.formats.find((x) => x.n.trim()); return '<span class="hd">' + face(p) + '<span><b>' + esc(p.name || 'Ваше имя') + '</b><span class="ln small mute">' + esc([p.does || 'Направление', (p.place && p.place.name) || p.city || 'Город'].join(' · ')) + '</span></span></span>' + (p.say || p.about ? '<span class="ds">' + esc(p.say || p.about) + '</span>' : '') + tagsOf(p) + (f ? '<span class="ft"><span class="mute">' + esc(f.n) + '</span><span class="pr">' + esc(f.p) + '</span></span>' : ''); };
+const mine = () => Object.assign({}, card, { roles: S.me.roles, photo: card.photo ? S.me.photo : '' });
+const may = '<span class="mute" style="font-weight:400">(необязательно)</span>';
+const fmtRows = () => card.formats.map((f, i) => '<div class="fmt"><input class="in" data-fmt="' + i + '" data-k="n" maxlength="100" aria-label="Формат" placeholder="Сессия, 60 минут" value="' + esc(f.n) + '"><input class="in" data-fmt="' + i + '" data-k="p" maxlength="40" aria-label="Цена или условия" placeholder="Цена" value="' + esc(f.p) + '"><button data-unfmt="' + i + '" aria-label="Убрать">' + svg('x') + '</button></div>').join('') + (card.formats.length < 6 ? '<button class="link" data-do="addfmt">Добавить формат</button>' : '');
+function cardView() {
+  const me = S.me, c = card, was = me.card;
+  const inp = (k, label, ph, max) => '<div class="fld"><label for="c-' + k + '">' + label + '</label><input class="in" id="c-' + k + '" data-card="' + k + '" maxlength="' + max + '" placeholder="' + ph + '" value="' + esc(c[k]) + '"' + (k === 'link' ? ' inputmode="url" autocapitalize="off"' : '') + '></div>';
+  const area = (k, label, ph, max) => '<div class="fld"><label for="c-' + k + '">' + label + '</label><textarea id="c-' + k + '" data-card="' + k + '" maxlength="' + max + '" placeholder="' + ph + '" style="min-height:92px">' + esc(c[k]) + '</textarea></div>';
+  const sw = (k, t, sum) => '<button class="sw" role="switch" aria-checked="' + !!c[k] + '" data-sw="' + k + '"><span><b style="font-weight:600">' + t + '</b>' + (sum ? '<span class="small mute" style="display:block">' + sum + '</span>' : '') + '</span><i aria-hidden="true"></i></button>';
+  return '<div class="wrap col" style="max-width:600px;gap:20px"><div class="sec"><button class="link" data-do="back">Назад в профиль</button><h1>Моя карточка</h1><p class="mute">' + (was && was.held ? 'Команда скрыла карточку из каталога. Напишите координатору, чтобы её вернули.' : was ? (was.on ? 'Карточка видна в каталоге.' : 'Сейчас карточка скрыта из каталога.') : me.form ? 'Мы начали её по вашей анкете. Проверьте и оставьте только то, что готовы показать.' : 'Расскажите о себе другим участникам.') + '</p></div>' +
+    '<div class="sec"><p class="small mute">Так вас увидят в каталоге</p><div class="pc" id="preview" style="--c:' + colorOf(mine()) + '">' + inner(mine()) + '</div></div>' +
+    inp('name', 'Имя или название', 'Как вас представить', 60) + inp('city', 'Город и страна', 'Тбилиси, Грузия', 80) + inp('does', 'Направление', 'Керамика', 80) + inp('say', 'Одна фраза о вас ' + may, 'Глина честная: руку видно сразу', 160) + area('about', 'О себе ' + may, 'Чем вы живёте, сколько лет в деле, что для вас важно', 800) +
+    '<div>' + sw('online', 'Работаю онлайн') + sw('offline', 'Встречаюсь вживую') + '</div>' +
+    '<div class="fld"><b style="font-weight:600">Форматы и условия ' + may + '</b><div id="fmts" class="fld">' + fmtRows() + '</div></div>' +
+    area('give', 'Что вы даёте сети ' + may, 'Например: провожу мастер-классы для гостей хаба', 400) + area('want', 'Кого или что ищете ' + may, 'Например: площадку на лето и мастера по звуку', 400) +
+    inp('link', 'Сайт или соцсеть ' + may, 'instagram.com/…', 300) +
+    '<div>' + (me.username ? sw('tg', 'Можно написать в Telegram', 'Участники увидят ваш @' + esc(me.username)) : '<p class="small mute">У вас нет имени пользователя в Telegram, поэтому кнопки «Написать» не будет. Укажите ссылку, по которой с вами можно связаться.</p>') + (me.photo ? sw('photo', 'Показать фото', 'Фото из вашего Telegram') : '') + '</div>' +
+    '<div class="sec"><p class="small mute">Карточку увидят команда проекта и участники, заполнившие анкету. Телефон, почта и остальные ответы анкеты в неё не попадают. Скрыть её можно в любой момент.</p><p class="err" id="err" role="alert" hidden></p><button class="btn" data-do="savecard">' + (was && was.on ? 'Сохранить' : 'Показать в каталоге') + '</button>' + (was && was.on ? '<button class="link" data-do="hidecard">Скрыть из каталога</button>' : '') + '</div></div>';
+}
+// the map of the demo: land in dots, longitude 4 to 142, latitude 62 to -22
+const LAND='fe7ffffffffffffff8,6e3ffffffffffffff8,2c7fffffffffffffe0,28ffffffffffffffe0,7ffffffffffffffff0,fffffffffffffffff0,fffffffffffffffff0,ffffffffffffffffe0,f7f87fffffffffffc0,19f03fffffffffff80,24f7fffffffffffe08,00dfffffffffff8408,200fffffffffffe610,e000ffffffffffc4f0,f000ffffffffffc100,feffffffffffffe000,fffffdffffffffe000,fffefe7fffffffc000,fffe7f01ffffff8000,ffff7ff0ffffff0000,ffffbfe07f8ff40000,ffff9fe03f07e80000,ffffdf801e07f02000,ffffde001c01f02000,fffff8001c01f80000,fffff3000c00300800,fffffe000801000800,fffffe000200800800,7ffffc000002c18000,1ffff8000001438000,1ffff0000001cf8000,1fffe0000000c7a080,1fffc0000000672038,0fffc0000000200018,0fffc00000001c0018,07ffc0000000000008,07ffc0000000000000,0fffc20000000001c0,0fffc20000000007c0,0fffce000000001ff8,0fff0e000000001ff8,07ff0c00000000fff8'.split(',');
+const landPath = LAND.map((row, r) => { let d = ''; for (let i = 0; i < row.length; i++) { const v = parseInt(row[i], 16); for (let b = 0; b < 4; b++) if (v & (8 >> b)) { const c = i * 4 + b; if (c < 69) d += 'M' + (c * 8 + 4) + ' ' + (r * 8 + 4) + 'h.01'; } } return d; }).join('');
+function placesOf(l) {
+  const m = new Map();
+  l.forEach((p) => { const x = m.get(p.place.name) || Object.assign({ n: 0 }, p.place); x.n++; m.set(x.name, x); });
+  return [...m.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'ru'));
+}
+function mapSvg(pl) {
+  const pts = pl.filter((p) => p.lat !== undefined && p.lon >= 4 && p.lon <= 142 && p.lat <= 62 && p.lat >= -22).map((p) => ({ p, x: (p.lon - 4) * 4, y: (62 - p.lat) * 4 }));
+  // the name stands where it covers neither a point nor another name; a crowded city keeps its point and its line in the list
+  const taken = pts.map((t) => [t.x - 9, t.y - 9, t.x + 9, t.y + 9]), names = [];
+  const free = (b) => b[0] >= 0 && b[2] <= 552 && b[1] >= -10 && b[3] <= 340 && !taken.some((t) => b[0] < t[2] && t[0] < b[2] && b[1] < t[3] && t[1] < b[3]);
+  pts.slice().sort((a, b) => (b.p.name === city) - (a.p.name === city) || b.p.n - a.p.n).forEach((t) => {
+    const s = t.p.name + ' · ' + t.p.n, w = s.length * 11.5;
+    for (const [x, y, a] of [[t.x + 14, t.y + 7, 'start'], [t.x - 14, t.y + 7, 'end'], [t.x, t.y - 15, 'middle'], [t.x, t.y + 29, 'middle']]) {
+      const l = a === 'start' ? x : a === 'end' ? x - w : x - w / 2, b = [l, y - 14, l + w, y + 3];
+      if (free(b)) { taken.push(b); names.push('<text x="' + x + '" y="' + y + '" text-anchor="' + a + '">' + esc(s) + '</text>'); break; }
+    }
+  });
+  return '<svg viewBox="0 0 552 336" role="group" aria-label="Карта: города сети"><path d="' + landPath + '" stroke="#3b6350" stroke-width="3.4" stroke-linecap="round" fill="none"/>' + pts.map((t) => { const on = t.p.name === city; return '<g class="dot" data-city="' + esc(t.p.name) + '" tabindex="0" role="button" aria-pressed="' + on + '" aria-label="' + esc(t.p.name) + ': ' + t.p.n + '"><circle cx="' + t.x + '" cy="' + t.y + '" r="' + Math.min(30, 13 + t.p.n * 2) + '" fill="' + (on ? 'var(--sun)' : 'var(--leaf)') + '" opacity="' + (on ? .4 : .22) + '"/><circle class="in" cx="' + t.x + '" cy="' + t.y + '" r="7" fill="' + (on ? 'var(--sun)' : 'var(--leaf)') + '" stroke="#14281f" stroke-width="2"/></g>'; }).join('') + names.join('') + '</svg>';
+}
+function folkView() {
+  const c = S.me.card;
+  if (!S.manager && !S.me.joined) return '<div class="center"><svg viewBox="-75 -75 150 150" aria-hidden="true">' + S.roles.map((r, i) => '<path d="' + petal(64, 24) + '" transform="rotate(' + i * 72 + ')" fill="' + r.color + '"/>').join('') + '</svg><h1>Каталог сети</h1><p class="mute">Здесь участники находят друг друга по роли, городу и делу. Каталог открывается после анкеты.</p>' + (S.cards ? '<p>Карточек в каталоге: <b class="num">' + S.cards + '</b></p>' : '') + (S.form ? '<a class="btn" href="' + esc(S.form) + '">Заполнить анкету</a>' : '') + '</div>';
+  if (!folk) return '<div class="center"><p class="mute">Открываем каталог…</p></div>';
+  return '<div class="wrap sec" style="gap:14px"><div id="gmap" class="gmap"></div><div><h1>Каталог сети</h1><p class="mute">Мастера, ремесленники, хабы и организаторы ЭкоЧакры.</p></div><div class="seek"><input class="in" type="search" id="find" aria-label="Поиск" placeholder="Имя, город, занятие" value="' + esc(find) + '"><button class="btn" data-do="card">' + (c && c.on ? 'Моя карточка' : 'Создать карточку') + '</button></div><div id="roles" class="chips" role="group" aria-label="Роль"></div><div class="chips" role="group" aria-label="Формат">' + [['online', 'Онлайн'], ['offline', 'Офлайн']].map((x) => '<button class="chip" data-how="' + x[0] + '" aria-pressed="' + (how === x[0]) + '">' + x[1] + '</button>').join('') + '</div><div id="folk"></div></div>';
+}
+const norm = (s) => String(s).toLowerCase().replace(/ё/g, 'е');
+// the cards that pass the filters, all of them or all but one: the map and the roles count what the other filters leave
+function pass(but) {
+  const w = norm(find).split(/\s+/).filter(Boolean);
+  return folk.filter((p) => (but === 'only' || !only || p.roles.includes(only)) && (but === 'city' || !city || p.place.name === city) && (!how || p[how]) && w.every((x) => norm([p.name, p.city, p.place.name, p.does, p.say, p.about, p.give, p.want].concat(p.formats.map((f) => f.n), p.roles.map((r) => (roleOf(r) || {}).name)).join(' ')).includes(x)));
+}
+function drawFolk() {
+  if (!$('#folk') || !folk) return;
+  const l = pass(), pl = placesOf(pass('city')), by = pass('only'), alone = !folk.some((p) => !p.me);
+  $('#gmap').innerHTML = '<h2 style="font-size:18px">Города сети</h2><select id="city" aria-label="Город"><option value="">Все города</option>' + (city && !pl.some((p) => p.name === city) ? [{ name: city, n: 0 }] : []).concat(pl).map((p) => '<option value="' + esc(p.name) + '"' + (p.name === city ? ' selected' : '') + '>' + esc(p.name) + ' · ' + p.n + '</option>').join('') + '</select>' + mapSvg(pl);
+  const left = $('#roles').scrollLeft;
+  $('#roles').innerHTML = '<button class="chip" data-only="" aria-pressed="' + !only + '">Все ' + by.length + '</button>' + S.roles.map((r) => { const n = by.filter((p) => p.roles.includes(r.id)).length; return '<button class="chip" style="--c:' + r.color + '" data-only="' + r.id + '" aria-pressed="' + (only === r.id) + '">' + esc(r.many) + ' ' + n + '</button>'; }).join('');
+  $('#roles').scrollLeft = left;
+  $('#folk').innerHTML = '<div class="count"><span class="mute num" role="status">Найдено: ' + l.length + '</span>' + (find || only || city || how ? '<button class="link" data-do="clear">Сбросить фильтры</button>' : '') + '</div>' + (l.length ? '<div class="folk">' + l.map((p) => '<button class="pc' + (p.held ? ' held' : '') + '" style="--c:' + colorOf(p) + '" data-who="' + p.id + '">' + inner(p) + '</button>').join('') + '</div>' : folk.length ? '<p class="mute">По этим фильтрам никого нет. Снимите один из них.</p>' : '') +
+    (alone ? '<div class="sec" style="margin-top:22px"><p class="mute">' + (folk.length ? 'Вы здесь первый участник. ' : 'Карточек пока нет. ') + 'Другие появятся, когда расскажут о себе.</p>' + (S.me.club && S.me.club.link ? '<button class="btn alt" data-do="share">Пригласить друга</button>' : '') + '</div>' : '');
+}
+async function loadFolk() {
+  if (!S.manager && !S.me.joined) return;
+  try { folk = (await api('people')).people; } catch (e) { if (tab === 'folk') { if (folk) toast(e.message); else $('#app').innerHTML = '<div class="center"><p>' + esc(e.message) + '</p><button class="btn" data-tab="folk">Попробовать ещё раз</button></div>'; } return; }
+  if (tab === 'folk') { if ($('#find')) drawFolk(); else render(); }
+}
+function whoView() {
+  const p = folk.find((x) => x.id === who), host = p.link ? p.link.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') : '';
+  const net = [['Что даёт сети', p.give], ['Кого или что ищет', p.want]].filter((x) => x[1]);
+  return '<div class="wrap one" style="--c:' + colorOf(p) + '"><button class="link" data-do="tofolk">Назад в каталог</button><div class="hd">' + face(p) + '<div><h1>' + esc(p.name) + '</h1><p class="mute">' + esc(p.does) + ' · ' + esc(p.city) + '</p></div></div>' + tagsOf(p) + (p.say ? '<p class="quote">' + esc(p.say) + '</p>' : '') + (p.about ? '<p style="white-space:pre-wrap">' + esc(p.about) + '</p>' : '') +
+    (p.formats.length ? '<section class="box"><h2>Форматы и условия</h2>' + p.formats.map((f) => '<div class="ft"><span>' + esc(f.n) + '</span><span class="pr">' + esc(f.p) + '</span></div>').join('') + '</section>' : '') + (net.length ? '<section class="box"><h2>Взаимодействие с сетью</h2><dl>' + net.map((x) => '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>').join('') + '</dl></section>' : '') +
+    (p.link ? '<a class="link" style="overflow-wrap:anywhere" href="' + esc(p.link) + '" target="_blank" rel="noopener nofollow">' + esc(host) + '</a>' : '') + (p.me ? '<button class="btn alt" data-do="card">Изменить карточку</button>' : p.username ? '<a class="btn" href="https://t.me/' + encodeURIComponent(p.username) + '" data-tg>Написать в Telegram</a>' : p.link ? '' : '<p class="small mute">Участник не указал, как с ним связаться.</p>') +
+    (S.manager && !p.me ? '<button class="link" data-hold="' + p.id + '">' + (p.held ? 'Вернуть в каталог' : 'Скрыть из каталога') + '</button>' : '') + '</div>';
+}
+function openCard() { if (!S.me.roles.length) { tab = 'me'; return render(true); } card = card || JSON.parse(JSON.stringify(S.me.card || S.me.cardHint)); tab = 'card'; render(true); }
+const preview = () => { $('#preview').innerHTML = inner(mine()); };
+
 function guestView() {
   return '<div class="wrap col two"><div class="col"><section class="hero"><div class="emblem">' + emblem([], S.me.level) + '</div><h1>' + esc(S.title) + '</h1><p class="mute">' + esc(S.lead) + '</p>' +
     (S.form ? '<a class="btn" href="' + esc(S.form) + '">Заполнить анкету и начать</a><p class="small mute">После анкеты откроются профиль, роль и первые 100 опыта.</p>' : '<p>Анкета сейчас закрыта. Напишите тому, кто прислал вам эту ссылку.</p>') + '</section>' + growCard() + '</div>' + network() + '</div>';
@@ -392,7 +538,7 @@ function teamView() {
   const ps = S.players || [], helps = ps.reduce((a, p) => a.concat(p.help.map((h) => ({ p, h }))), []).sort((a, b) => String(b.h.at).localeCompare(String(a.h.at)));
   const who = (p) => esc(p.name) + (p.username ? ' <a href="https://t.me/' + encodeURIComponent(p.username) + '" data-tg>написать</a>' : '');
   return '<div class="wrap col two"><div class="col"><section class="sec"><h1>Команда</h1><p class="mute">Этот раздел видят только владелец и координаторы.</p></section>' +
-    '<section class="sec"><h2>Группа участников</h2><p class="small mute">Со ссылкой появляются два задания: войти в группу и представиться в своей теме.</p><label for="glink">Ссылка на группу</label><input type="url" id="glink" inputmode="url" placeholder="https://t.me/+…" value="' + esc(drafts.group !== undefined ? drafts.group : S.group) + '"><p class="err" id="err" role="alert" hidden></p><button class="btn alt" data-do="group">Сохранить ссылку</button></section>' +
+    '<section class="sec"><h2>Группа участников</h2><p class="small mute">Со ссылкой у участников появляется задание войти в группу.</p><label for="glink">Ссылка на группу</label><input type="url" id="glink" inputmode="url" placeholder="https://t.me/+…" value="' + esc(drafts.group !== undefined ? drafts.group : S.group) + '"><p class="err" id="err" role="alert" hidden></p><button class="btn alt" data-do="group">Сохранить ссылку</button></section>' +
     '<section class="sec"><h2>Шаги карты</h2><p class="small mute">Отмечайте сделанное: участники сразу увидят это на карте.</p>' + S.map.stages.map((s) => '<div><h3 style="margin-top:10px">' + esc(s.name) + '</h3>' + stepList(s, true) + '</div>').join('') + '</section></div>' +
     '<div class="col"><section class="sec"><h2>Предложения помощи</h2>' + (helps.length ? '<ul>' + helps.map((x) => '<li class="offer"><b>' + who(x.p) + '</b>\n' + esc(x.h.kind) + ': ' + esc(x.h.text) + '</li>').join('') + '</ul>' : '<p class="mute">Пока никто не предложил помощь. О новом предложении сообщит бот.</p>') + '</section>' +
     '<section class="sec"><header><h2>Игроки</h2><span class="mute num">' + ps.length + '</span></header>' + (ps.length ? ps.map((p) => '<details class="pl"><summary><span>' + esc(p.name) + '</span><span class="small">' + (p.roles.length ? p.roles.map((x) => '<span style="color:' + roleOf(x).color + '">' + esc(roleOf(x).name) + '</span>').join(', ') : 'без роли') + '</span></summary>' + (p.username ? '<a class="link" href="https://t.me/' + encodeURIComponent(p.username) + '" data-tg>Написать @' + esc(p.username) + '</a>' : '') + (p.answers.length ? '<dl>' + p.answers.map((a) => '<dt>' + esc(a.title) + '</dt><dd>' + esc(a.text) + '</dd>').join('') + '</dl>' : '<p class="small mute">Ответов на задания пока нет.</p>') + '</details>').join('') : '<p class="mute">Здесь появятся те, кто открыл профиль и выбрал роль.</p>') + '</section></div></div>';
@@ -403,10 +549,11 @@ function render(scroll) {
   const me = S.me, r = roleOf(me.roles[0]), mustChoose = (me.joined || S.manager) && (!r || choosing);
   document.documentElement.style.setProperty('--me', (mustChoose && tab === 'me' ? roleOf(picks()[0]) || {} : r || {}).color || '#5ccd99');
   document.title = S.title + ': профиль';
-  $('#app').innerHTML = tab === 'map' ? mapView() : tab === 'help' ? supportView() : tab === 'team' ? teamView() : tab === 'answers' && me.form ? answersView() : mustChoose ? chooseView() : me.joined || S.manager ? meView() : guestView();
-  const tabs = [['me', 'user', 'Профиль'], ['map', 'map', 'Карта'], ['help', 'heart', 'Поддержать']].concat(S.manager ? [['team', 'team', 'Команда']] : []);
+  $('#app').innerHTML = tab === 'map' ? mapView() : tab === 'help' ? supportView() : tab === 'team' ? teamView() : tab === 'folk' ? folkView() : tab === 'who' && folk && folk.some((p) => p.id === who) ? whoView() : tab === 'card' && card ? cardView() : tab === 'answers' && me.form ? answersView() : mustChoose ? chooseView() : me.joined || S.manager ? meView() : guestView();
+  const tabs = [['me', 'user', 'Профиль'], ['folk', 'team', 'Люди'], ['map', 'map', 'Карта'], ['help', 'heart', 'Помочь']].concat(S.manager ? [['team', 'shield', 'Команда']] : []);
   $('#nav').hidden = false;
-  $('#nav>div').innerHTML = tabs.map((t) => '<button data-tab="' + t[0] + '"' + (t[0] === (tab === 'answers' ? 'me' : tab) ? ' aria-current="page"' : '') + '>' + svg(t[1]) + t[2] + '</button>').join('');
+  $('#nav>div').innerHTML = tabs.map((t) => '<button data-tab="' + t[0] + '"' + (t[0] === (tab === 'answers' || tab === 'card' ? 'me' : tab === 'who' ? 'folk' : tab) ? ' aria-current="page"' : '') + '>' + svg(t[1]) + t[2] + '</button>').join('');
+  if (tab === 'folk') drawFolk();
   if (scroll) { window.scrollTo(0, 0); if (tab === 'map') { const el = $('.stage.now'); if (el) el.scrollIntoView({ block: 'center' }); } }
 }
 
@@ -422,20 +569,38 @@ function quest(id) {
   if (!q) return;
   if (q.kind === 'say') return sheet('<h2>' + esc(q.title) + '</h2><label for="say" class="mute" style="font-weight:400">' + esc(q.text) + '</label><textarea id="say" data-draft="' + q.id + '" maxlength="1500">' + esc(drafts[q.id] !== undefined ? drafts[q.id] : q.answer) + '</textarea><p class="small mute">Ответ увидит команда проекта, другие участники его не видят.</p><p class="err" id="err" role="alert" hidden></p><button class="btn" data-say="' + q.id + '">' + (q.done ? 'Сохранить' : 'Отправить и получить +' + q.xp) + '</button>');
   if (q.kind === 'role') { choosing = true; picked = null; return render(true); }
+  if (q.kind === 'card') return openCard();
   if (q.kind === 'form' || q.kind === 'more') { if (q.done && S.me.form) { tab = 'answers'; return render(true); } if (S.form) location.href = S.form; else toast('Анкета сейчас закрыта'); return; }
   if (q.kind === 'group') { openTg(S.group); if (!q.done) act({ op: 'quest', id }).catch((e) => toast(e.message)); return; }
-  if (q.kind === 'mark') return sheet('<h2>' + esc(q.title) + '</h2><p class="mute">Откройте группу, найдите тему своей роли (если ролей несколько, начните с главной) и напишите пару строк о себе по шаблону из закрепа.</p><button class="btn alt" data-do="opengroup">Открыть группу</button>' + (q.done ? '' : '<button class="btn" data-mark="' + q.id + '">Готово, я там</button>'));
   if (q.kind === 'invite') { if (S.me.club && S.me.club.link) return share(); return toast('Ссылка появится после анкеты клуба'); }
   if (q.kind === 'support') { tab = 'help'; render(true); }
 }
 
-document.addEventListener('input', (e) => { const t = e.target; if (t.id === 'help') drafts['help-' + kind] = t.value; else if (t.id === 'glink') drafts.group = t.value; else if (t.dataset.fin) E.vals[t.dataset.fin] = t.value; else if (t.dataset.oth) { const k = t.dataset.oth, v = E.vals[k] !== undefined ? E.vals[k] : S.me.form.answers[k], n = t.value.trim() ? 'Другое: ' + t.value.trim() : 'Другое'; E.vals[k] = Array.isArray(v) ? v.map((x) => (isOther(x) ? n : x)) : n; } else if (t.dataset.draft) drafts[t.dataset.draft] = t.value; });
+document.addEventListener('input', (e) => { const t = e.target; if (t.id === 'help') drafts['help-' + kind] = t.value; else if (t.id === 'glink') drafts.group = t.value; else if (t.id === 'find') { find = t.value; drawFolk(); } else if (t.dataset.card) { card[t.dataset.card] = t.value; preview(); } else if (t.dataset.fmt) { card.formats[t.dataset.fmt][t.dataset.k] = t.value; preview(); } else if (t.dataset.fin) E.vals[t.dataset.fin] = t.value; else if (t.dataset.oth) { const k = t.dataset.oth, v = E.vals[k] !== undefined ? E.vals[k] : S.me.form.answers[k], n = t.value.trim() ? 'Другое: ' + t.value.trim() : 'Другое'; E.vals[k] = Array.isArray(v) ? v.map((x) => (isOther(x) ? n : x)) : n; } else if (t.dataset.draft) drafts[t.dataset.draft] = t.value; });
+document.addEventListener('change', (e) => { if (e.target.id === 'city') { city = e.target.value; drawFolk(); $('#city').focus({ preventScroll: true }); } });
+const pickCity = (v) => { city = city === v ? '' : v; drawFolk(); };
+document.addEventListener('keydown', (e) => { const g = e.target.closest && e.target.closest('g[data-city]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); const v = g.dataset.city; pickCity(v); const n = [...document.querySelectorAll('g[data-city]')].find((x) => x.dataset.city === v); if (n) n.focus({ preventScroll: true }); } });
 document.addEventListener('click', async (e) => {
+  const g = e.target.closest('g[data-city]'); if (g) return pickCity(g.dataset.city);
   const a = e.target.closest('a[data-tg]'); if (a) { e.preventDefault(); return openTg(a.href); }
   const b = e.target.closest('button'); if (!b || !S) return;
   const d = b.dataset;
   try {
-    if (d.tab) { tab = d.tab; return render(true); }
+    if (d.tab) { tab = d.tab; render(true); if (tab === 'folk') loadFolk(); return; }
+    if (d.only !== undefined) { only = d.only; drawFolk(); $('[data-only="' + only + '"]').focus({ preventScroll: true }); return; }
+    if (d.how) { how = how === d.how ? '' : d.how; document.querySelectorAll('[data-how]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.how === how)); return drawFolk(); }
+    if (d.do === 'clear') { find = only = city = how = ''; return render(); }
+    if (d.do === 'tofolk') { tab = 'folk'; render(); window.scrollTo(0, backTo); return; }
+    if (d.unfmt) { card.formats.splice(+d.unfmt, 1); $('#fmts').innerHTML = fmtRows(); return preview(); }
+    if (d.do === 'addfmt') { card.formats.push({ n: '', p: '' }); $('#fmts').innerHTML = fmtRows(); $('[data-fmt="' + (card.formats.length - 1) + '"]').focus(); return; }
+    if (d.who) { who = d.who; tab = 'who'; backTo = window.scrollY; render(); return window.scrollTo(0, 0); }
+    if (d.sw) { card[d.sw] = !card[d.sw]; b.setAttribute('aria-checked', card[d.sw]); return preview(); }
+    if (d.hold) { b.disabled = true; const p = folk.find((x) => x.id === d.hold); if (await act({ op: 'hold', id: p.id, held: !p.held })) { tab = 'folk'; render(true); await loadFolk(); toast(p.held ? 'Карточка снова в каталоге' : 'Карточка скрыта'); } return; }
+    if (d.do === 'coins') return coinSheet();
+    if (d.do === 'gift') { b.disabled = true; const n = S.me.gift.coins; if (await act({ op: 'gift' })) { toast('+' + n + ' ' + S.me.club.unit + '. С наступающим!'); burst(); buzz('success'); } return; }
+    if (d.do === 'card') return openCard();
+    if (d.do === 'savecard') { b.disabled = true; const first = !S.me.card || !S.me.card.on; if (await act({ op: 'card', card })) { card = null; if (first && !S.me.card.held) { tab = 'folk'; render(true); loadFolk(); } else { tab = 'me'; render(true); toast('Карточка сохранена'); } } return; }
+    if (d.do === 'hidecard') { b.disabled = true; if (await act({ op: 'card_off' })) { card = null; folk = null; tab = 'me'; render(true); toast('Карточка скрыта из каталога'); } return; }
     if (d.pick) { const c = picks(); picked = c.includes(d.pick) ? c.filter((x) => x !== d.pick) : c.concat([d.pick]); render(); $('[data-pick="' + d.pick + '"]').focus({ preventScroll: true }); return; }
     if (d.main) { picked = [d.main].concat(picks().filter((x) => x !== d.main)); render(); $('[data-pick="' + d.main + '"]').focus({ preventScroll: true }); return; }
     if (d.kind) { kind = d.kind; render(); const t = $('#help'); if (t) t.focus({ preventScroll: true }); return; }
@@ -443,24 +608,22 @@ document.addEventListener('click', async (e) => {
     if (d.stage) { const s = S.map.stages.find((x) => x.id === d.stage); return sheet('<h2>' + esc(s.name) + '</h2><p class="mute">' + esc(s.sum) + '</p>' + stepList(s) + (s.state === 'done' ? '' : '<button class="btn" data-do="tohelp">Помочь этому вырасти</button>')); }
     if (d.step) { const on = b.getAttribute('aria-checked') === 'true'; await act({ op: 'step', id: d.step, done: !on }); const n = $('[data-step="' + d.step + '"]'); if (n) n.focus({ preventScroll: true }); return; }
     if (d.say) { b.disabled = true; if (await act({ op: 'quest', id: d.say, text: $('#say').value })) { delete drafts[d.say]; dlg.close(); } return; }
-    if (d.mark) { b.disabled = true; if (await act({ op: 'quest', id: d.mark })) dlg.close(); return; }
     if (d.edit) return editStep(d.edit);
     if (d.opt) return pickOpt(b.closest('[data-fq]').dataset.fq, d.opt);
     if (d.do === 'saveform') return await saveForm(b);
     if (d.do === 'answers') { tab = 'answers'; return render(true); }
     if (d.do === 'choose') { choosing = true; picked = null; return render(true); }
-    if (d.do === 'back') { tab = 'me'; choosing = false; picked = null; return render(true); }
+    if (d.do === 'back') { tab = 'me'; choosing = false; picked = null; card = null; return render(true); }
     if (d.do === 'role') { const r = picks(); b.disabled = true; choosing = false; if (await act({ op: 'role', roles: r })) { picked = null; window.scrollTo(0, 0); } return; }
     if (d.do === 'support') { b.disabled = true; const k = kind; kind = ''; try { if (await act({ op: 'support', kind: k, text: $('#help').value })) { delete drafts['help-' + k]; toast('Спасибо! Команда напишет вам лично.'); } else kind = k; } catch (x) { kind = k; throw x; } return; }
     if (d.do === 'group') { b.disabled = true; if (await act({ op: 'group', link: $('#glink').value })) { delete drafts.group; render(); toast('Ссылка сохранена'); } return; }
     if (d.do === 'tohelp') { dlg.close(); tab = 'help'; return render(true); }
-    if (d.do === 'opengroup') return openTg(S.group);
     if (d.do === 'share') return share();
     if (d.do === 'copy') { await navigator.clipboard.writeText(S.me.club.link).then(() => toast('Ссылка скопирована'), () => sheet('<h2>Ваша ссылка</h2><p style="overflow-wrap:anywhere;user-select:all">' + esc(S.me.club.link) + '</p>')); }
   } catch (x) { b.disabled = false; fault(dlg.open ? dlg : document, x); }
 });
 
-api('state').then((s) => { S = s; const t = location.hash.slice(1); if (['map', 'help'].includes(t) || (t === 'team' && s.manager)) tab = t; render(true); }).catch((e) => {
+api('state').then((s) => { S = s; const t = location.hash.slice(1); if (['map', 'help', 'folk'].includes(t) || (t === 'team' && s.manager)) tab = t; render(true); if (tab === 'folk') loadFolk(); }).catch((e) => {
   const login = e.code === 'unauthorized';
   $('#app').innerHTML = '<div class="center"><h1>' + (login ? 'Откройте в Telegram' : 'Страница не открылась') + '</h1><p class="mute">' + esc(login ? 'Профиль личный, поэтому он открывается кнопкой в боте: отправьте боту команду /profile.' : e.message) + '</p>' + (login ? '' : '<button class="btn" onclick="location.reload()">Попробовать ещё раз</button>') + '</div>';
 });

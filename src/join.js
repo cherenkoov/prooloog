@@ -457,6 +457,8 @@ const handle = (s) => { const h = String(s || '').trim().replace(/^https?:\/\//i
 const who = (d) => d.data.name || (d.data.username ? '@' + d.data.username : 'Без имени');
 // the members of the club of one project, in the order they filled in the form
 async function members(f, project) { return (await entries(f)).filter((d) => d.data.core && d.data.project === project).sort((a, b) => String(a.data.at || '').localeCompare(String(b.data.at || ''))); }
+// The coins given as a present (src/world.js), kept in the record of the person: { <id of the present>: { n, title, at } }
+const giftsOf = (d) => (isObj(d.gifts) ? Object.values(d.gifts) : []).filter((g) => g && Number.isInteger(g.n) && g.n > 0);
 // Where one person stands: their place, who came by their link, their coins. tg '' → only the common counter.
 function standing(f, list, tg, botName) {
   const c = clubOf(f), i = tg ? list.findIndex((d) => d.data.tg === String(tg)) : -1, mine = i >= 0 ? list[i] : null;
@@ -464,7 +466,7 @@ function standing(f, list, tg, botName) {
   const host = mine && mine.data.by ? list.find((d) => d.data.tg === mine.data.by) : null;
   return {
     first: c.first, bonus: c.bonus, invite: c.invite, unit: c.unit, total: list.length,
-    no: mine ? no : 0, founder, invited: came.map(who), coins: (founder ? c.bonus : 0) + came.length * c.invite,
+    no: mine ? no : 0, founder, invited: came.map(who), gifts: mine ? giftsOf(mine.data) : [], coins: (founder ? c.bonus : 0) + came.length * c.invite + (mine ? giftsOf(mine.data).reduce((n, g) => n + g.n, 0) : 0),
     link: mine && mine.data.code && botName ? 'https://t.me/' + botName + '?start=jr_' + mine.data.code : '',
     by: host ? who(host) : '',
   };
@@ -478,6 +480,12 @@ async function codeFor(f, tg) {
   let code; do code = require('crypto').randomBytes(4).toString('hex'); while (taken.has(code));
   const d = await db.mutateDoc('joins', id, (x) => (x.code ? x : Object.assign({}, x, { code })));
   return d.data.code;
+}
+// Puts a present into the balance, once: false when it is already there.
+async function give(f, tg, id, gift) {
+  let fresh = false;
+  await db.mutateDoc('joins', docId(f, tg), (x) => { const g = isObj(x.gifts) ? x.gifts : {}; fresh = !g[id]; return fresh ? Object.assign({}, x, { gifts: Object.assign({}, g, { [id]: { n: gift.coins, title: gift.title, at: new Date().toISOString() } }) }) : x; });
+  return fresh;
 }
 // Who invited the person who has just sent the form: their personal link first, then the answer «who invited you».
 // Counted once and never changed; it must be somebody who filled in the form before, and not the person themselves.
@@ -523,7 +531,7 @@ async function clubText(user, botName) {
       const p = await db.getDoc('projects', d.data.project), s = standing(f, await members(f, d.data.project), tg, botName);
       out.push('<b>' + esc(String((p && p.data.name) || f.title)) + ': ' + s.coins + ' ' + esc(s.unit) + '</b>\n' +
         'Участник №' + s.no + (s.founder ? ' из первых ' + s.first + ': +' + s.bonus + '.' : '.') + '\n' +
-        'Вы пригласили: ' + s.invited.length + (s.invite ? ' (+' + s.invite + ' за каждого)' : '') + '.' + (s.link ? '\nВаша ссылка: ' + esc(s.link) : ''));
+        'Вы пригласили: ' + s.invited.length + (s.invite ? ' (+' + s.invite + ' за каждого)' : '') + '.' + s.gifts.map((g) => '\n' + esc(g.title) + ': +' + g.n + '.').join('') + (s.link ? '\nВаша ссылка: ' + esc(s.link) : ''));
     }
   }
   return out.join('\n\n');
@@ -992,4 +1000,4 @@ async function migrateTeam() {
   return n;
 }
 
-module.exports = { ownSteps, editStep, standing, members, codeFor, CHANNELS, channelOf, onReply, askOf, isPath, clubOf, startRef, clubText, tell, preview, loadEdits, editForm, resetForm, formProjects, exportProject, isCard, teamFormOf, cardFormOf, createForm, serves, inviteTexts, qrSvg, qrPng, migrateTeam, router, start, url, linkFor, votesText, csv, form, forms, clean, entries, tally, overview, announce, announceable, announceKb, teamOf };
+module.exports = { ownSteps, editStep, standing, members, codeFor, give, CHANNELS, channelOf, onReply, askOf, isPath, clubOf, startRef, clubText, tell, preview, loadEdits, editForm, resetForm, formProjects, exportProject, isCard, teamFormOf, cardFormOf, createForm, serves, inviteTexts, qrSvg, qrPng, migrateTeam, router, start, url, linkFor, votesText, csv, form, forms, clean, entries, tally, overview, announce, announceable, announceKb, teamOf };

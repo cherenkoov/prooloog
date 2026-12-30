@@ -1621,7 +1621,7 @@ test('the club: the first places, a link of one\'s own, coins for those who came
   const tok = await require('../src/join').linkFor('p-circle', 'ecochakra-club');
   let n;
   // before anybody: the owner sees the common counter, a stranger sees nothing of it before the form
-  assert.deepEqual(await club(OWNER), { first: 100, bonus: 100, invite: 10, unit: 'Эко-Коинов', total: 0, no: 0, founder: false, invited: [], coins: 0, link: '', by: '' });
+  assert.deepEqual(await club(OWNER), { first: 100, bonus: 100, invite: 10, unit: 'Эко-Коинов', total: 0, no: 0, founder: false, invited: [], gifts: [], coins: 0, link: '', by: '' });
   assert.equal(await club(ANN), null);
   // the first one: place №1, 100 coins, a link of her own; the bot says so
   n = tgCalls.length;
@@ -4324,11 +4324,60 @@ test('the world of a project: a profile for a role, quests and levels, the map o
   await ch(OWNER, { op: 'step', id: 'r1', done: true });
   assert.equal((await ch(OWNER, { op: 'step', id: 'zz', done: true })).status, 400);
   assert.equal((await ch(OWNER, { op: 'group', link: 'https://evil.example/+abcdef' })).json.error, 'bad_link');
-  assert.equal((await ch(IRA, { op: 'quest', id: 'hello' })).status, 200);
   r = await ch(OWNER, { op: 'group', link: 'https://t.me/+abcdef' });
   const ira = r.json.players.find((p) => p.username === 'ira_list');
   assert.deepEqual([ira.roles[0], ira.answers.length, ira.answers[0].title, ira.help.map((h) => h.kind)], ['master', 1, 'Опишите свою практику', ['Деньгами', 'Временем']]);
-  assert.deepEqual((await st(IRA)).me.quests.filter((q) => ['group', 'hello'].includes(q.id)).map((q) => q.done), [false, true]);
+  assert.deepEqual((await st(IRA)).me.quests.filter((q) => q.id === 'group').map((q) => q.done), [false]);
+
+  // the present: put into the balance once, while it lasts; the bot counts it too
+  const g0 = (await st(IRA)).me, def2 = world.worldOf(W), until = def2.gift.until;
+  def2.gift.until = new Date(Date.now() + 60000).toISOString();
+  assert.equal((await ch(NEW, { op: 'gift' })).json.error, 'form_first');
+  r = await ch(IRA, { op: 'gift' });
+  assert.deepEqual([r.json.me.club.coins, r.json.me.gift, r.json.me.club.gifts], [g0.club.coins + 108, null, [{ n: 108, title: 'Новогодний подарок' }]]);
+  assert.equal((await ch(IRA, { op: 'gift' })).json.me.club.coins, g0.club.coins + 108, 'once');
+  assert.match(await require('../src/join').clubText(IRA, 'prooloog_bot'), new RegExp(String(g0.club.coins + 108)));
+  def2.gift.until = '2020-01-01T00:00:00Z';
+  assert.equal((await st(OLEG)).me.gift, null); assert.equal((await ch(OLEG, { op: 'gift' })).json.error, 'no_gift');
+  def2.gift.until = until;
+
+  // the catalogue: open to everybody who has filled in the form; it shows what they wrote for it and nothing of the form
+  const folk = (who) => call('POST', '/api/world/' + W + '/people', { json: { initData: initData(who) } });
+  assert.equal((await folk(OLEG)).json.people.length, 0, 'a card of one\'s own is not needed to look');
+  assert.equal((await folk(NEW)).json.error, 'form_first');
+  assert.equal((await ch(NEW, { op: 'card', card: { name: 'Нина', city: 'Батуми', does: 'Йога' } })).json.error, 'form_first');
+  assert.equal((await ch(OLEG, { op: 'card', card: { name: 'Олег', city: 'Батуми', does: 'Дом у моря' } })).json.error, 'role_first');
+  assert.equal((await st(IRA)).me.cardHint.does, 'Йога и телесная терапия');
+  assert.equal((await folk(OWNER)).json.people.length, 0, 'a hint is not a card');
+  r = await ch(IRA, { op: 'card', card: { name: 'Ира', city: ' ', does: 'Йога' } });
+  assert.deepEqual([r.json.error, r.json.fields], ['card_empty', ['city']]);
+  for (const link of ['javascript:alert(1)', 'data:text/html,x', 'https://a@b.com/', 'слово']) assert.equal((await ch(IRA, { op: 'card', card: { name: 'Ира', city: 'Батуми', does: 'Йога', link } })).json.error, 'bad_url');
+  const x0 = (await st(IRA)).me.level.xp;
+  r = await ch(IRA, { op: 'card', card: { name: 'Ира', city: 'Батуми', does: 'Мягкая\nйога', say: 'Дышать', formats: [{ n: 'Час', p: '20 $' }, { n: ' ' }, 'x'], online: true, link: 'ira.example/yoga', tg: true, photo: true, held: false, id: 'mine' } });
+  assert.deepEqual([r.status, xp(r), r.json.cards, r.json.me.card.link], [200, x0 + 70, 1, 'https://ira.example/yoga']);
+  await ch(OLEG, { op: 'role', roles: ['hub'] });
+  assert.equal((await ch(OLEG, { op: 'card', card: { name: 'Олег', city: 'Батуми', does: 'Дом у моря', tg: true } })).json.me.card.tg, false, 'no username, no button to write');
+  r = await folk(OLEG);
+  const c1 = r.json.people.find((p) => p.name === 'Ира');
+  assert.deepEqual([r.json.people.length, c1.does, c1.username, c1.roles, c1.me, c1.held], [2, 'Мягкая йога', 'ira_list', ['master'], false, undefined]);
+  assert.match(c1.id, /^[0-9a-f]{16}$/);
+  assert.deepEqual([c1.say, c1.formats, c1.online, c1.offline, c1.place], ['Дышать', [{ n: 'Час', p: '20 $' }], true, false, { name: 'Батуми', lat: 41.65, lon: 41.64 }]);
+  assert.deepEqual(['Worldwide, now - Dahab, Egypt', 'Убуд, Бали', 'Грузия, Тбилиси', 'Україна', 'мала Ростовка, село', ''].map((x) => world.placeOf(x).name), ['Дахаб', 'Бали', 'Тбилиси', 'Украина', 'Мала Ростовка', 'Другое место']);
+  assert.doesNotMatch(JSON.stringify(r.json), /9008|терапия|евро|полтора часа/, 'neither the account number, nor the form, nor the quests');
+  // without the button to write the username is not told; a card hidden leaves the catalogue, its XP stays
+  await ch(IRA, { op: 'card', card: { name: 'Ира', city: 'Батуми', does: 'Йога', tg: false } });
+  r = await folk(OLEG); assert.equal(r.json.people.find((p) => p.name === 'Ира').id, c1.id); assert.doesNotMatch(JSON.stringify(r.json), /ira_list/);
+  assert.equal(xp(await ch(IRA, { op: 'card_off' })), x0 + 70);
+  assert.equal((await folk(IRA)).json.people.some((p) => p.me), false); assert.equal((await folk(OLEG)).json.people.length, 1);
+  // the team holds a card back: publishing it again does not bring it back, the team does
+  await ch(IRA, { op: 'card', card: { name: 'Ира', city: 'Батуми', does: 'Йога' } });
+  assert.equal((await ch(OLEG, { op: 'hold', id: c1.id, held: true })).status, 403);
+  assert.equal((await ch(OWNER, { op: 'hold', id: c1.id, held: true })).status, 200);
+  await ch(IRA, { op: 'card', card: { name: 'Ира', city: 'Батуми', does: 'Йога' } });
+  assert.equal((await folk(IRA)).json.people.some((p) => p.me), false); assert.equal((await folk(OLEG)).json.people.length, 1);
+  assert.equal((await folk(OWNER)).json.people.find((p) => p.id === c1.id).held, true);
+  await ch(OWNER, { op: 'hold', id: c1.id, held: false });
+  assert.equal((await folk(OLEG)).json.people.length, 2);
 
   // whoever fills in the club form of the project gets the button of the profile with the thanks
   const wtok = await require('../src/join').linkFor(W, 'ecochakra-club'), ZOE = { id: 900804, first_name: 'Zoe' };
