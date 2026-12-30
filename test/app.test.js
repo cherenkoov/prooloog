@@ -4236,6 +4236,129 @@ test('the path of an intern: steps open one by one, the reward stays on the serv
   assert.match(JSON.stringify(sinceMark(n, 'sendMessage').map((c) => c.params.reply_markup)), /\/path\/p-india/);
 });
 
+test('the world of a project: a profile for a role, quests and levels, the map of the product, help offered to the team', async () => {
+  const db = require('../src/db'), world = require('../src/world'), W = 'p-ecochakra';
+  const IRA = { id: 900801, first_name: 'Ира', last_name: 'Лист', username: 'ira_list' }, OLEG = { id: 900802, first_name: 'Олег' }, NEW = { id: 900803, first_name: 'Нина' };
+  const st = async (who, status = 200) => { const r = await call('POST', '/api/world/' + W + '/state', { json: { initData: initData(who) } }); assert.equal(r.status, status); return r.json; };
+  const ch = (who, body) => call('POST', '/api/world/' + W + '/change', { json: Object.assign({ initData: initData(who) }, body) });
+  const xp = (r) => r.json.me.level.xp;
+  await call('PUT', '/api/db/projects/' + W, { token: ownerToken, json: { data: { name: 'ЭкоЧакра', status: 'active', order: 91 } } });
+  const at = new Date().toISOString(), entry = (tg, answers, more) => ({ form: 'ecochakra-club', project: W, tg: String(tg), name: 'Гость', core: true, more: !!more, at, answers });
+  const before = (await st(OWNER)).people;
+  await db.setDoc('joins', 'ecochakra-club-900801', entry(IRA.id, { '0.1': 'Мастер: телесные практики, терапия', '2.1': ['Ремесленник / мастер'], '2.2': 'Йога и телесная терапия' }));
+  await db.setDoc('joins', 'ecochakra-club-900802', entry(OLEG.id, { '0.1': 'Партнёр: пространство, организация, бизнес', '2.1': ['Владелец пространства / хаба'], '3.2': 'Да, действующее пространство / хаб' }, true));
+
+  // the page opens by its project alone; nobody is let in without Telegram or a session
+  assert.equal((await call('GET', '/world/' + W)).status, 200);
+  assert.equal((await call('GET', '/world/p-circle')).status, 404);
+  assert.equal((await call('GET', '/world/constructor')).status, 404);
+  assert.equal((await call('POST', '/api/world/' + W + '/state', { json: {} })).status, 401);
+  assert.equal((await call('POST', '/api/world/p-circle/state', { json: { initData: initData(IRA) } })).status, 404);
+
+  // the role the answers point to
+  const def = world.worldOf(W);
+  assert.equal(world.guess(def, { '2.1': ['Ремесленник / мастер'], '2.2': 'Керамика, гончарный круг' }), 'craft');
+  assert.equal(world.guess(def, { '2.1': ['Организатор ретритов / событий'] }), 'org');
+  assert.equal(world.guess(def, { '2.2': 'Трансфер и экскурсии' }), 'city');
+  assert.equal(world.guess(def, { '2.2': 'Культура' }), '');
+
+  // somebody who has not filled in the form sees the map and the numbers, and can do nothing yet
+  const n0 = await st(NEW);
+  assert.deepEqual([n0.me.joined, n0.me.level.xp, n0.manager, n0.players, n0.people], [false, 0, false, undefined, before + 2]);
+  assert.equal((await ch(NEW, { op: 'role', role: 'hub' })).json.error, 'form_first');
+
+  // Ira: the form has brought XP, the role is suggested, she chooses it
+  const i0 = await st(IRA);
+  assert.deepEqual([i0.me.joined, i0.me.role, i0.me.hint, i0.me.level.xp, i0.me.level.name], [true, '', 'master', 100, 'Росток']);
+  assert.match(i0.me.club.link, /start=jr_[0-9a-f]{8}$/);
+  assert.equal(i0.me.quests.some((q) => q.kind === 'say'), false, 'the quests of a role come with the role');
+  assert.equal((await ch(IRA, { op: 'quest', id: 'm-offer', text: 'Провожу занятия йогой' })).status, 400);
+  assert.equal((await ch(IRA, { op: 'role', role: 'king' })).status, 400);
+  let r = await ch(IRA, { op: 'role', role: 'master' });
+  assert.deepEqual([r.json.me.role, xp(r), r.json.me.quests.filter((q) => q.kind === 'say').length], ['master', 120, 3]);
+  // a quest takes an answer; the same one twice brings its XP once; a quest of another role is refused
+  assert.equal((await ch(IRA, { op: 'quest', id: 'm-offer', text: 'йога' })).json.error, 'short');
+  assert.equal((await ch(IRA, { op: 'quest', id: 'h-place', text: 'Дом в горах на десять человек' })).status, 400);
+  assert.equal(xp(await ch(IRA, { op: 'quest', id: 'm-offer', text: 'Мягкая йога, час, до десяти человек' })), 160);
+  r = await ch(IRA, { op: 'quest', id: 'm-offer', text: 'Мягкая йога, полтора часа, <b>до десяти</b> человек' });
+  assert.equal(xp(r), 160);
+  // another role keeps what was earned
+  assert.equal(xp(await ch(IRA, { op: 'role', role: 'org' })), 160);
+  await ch(IRA, { op: 'role', role: 'master' });
+
+  // help: the team hears it once, with the person and the words escaped; the XP comes for the first offer
+  let n = tgCalls.length;
+  r = await ch(IRA, { op: 'support', kind: 'money', text: '50 <евро> в месяц' });
+  assert.equal(xp(r), 210); assert.equal(r.json.me.help.length, 1); assert.ok(r.json.helpers >= 1);
+  const told = sinceMark(n, 'sendMessage').filter((c) => String(c.params.chat_id) === String(OWNER.id));
+  assert.equal(told.length, 1); assert.match(told[0].params.text, /Ира Лист<\/b> \(@ira_list\)[\s\S]*деньгами[\s\S]*50 &lt;евро&gt; в месяц/);
+  assert.equal(sinceMark(n, 'createInvoiceLink').length, 0, 'nothing is charged');
+  assert.equal(xp(await ch(IRA, { op: 'support', kind: 'time', text: 'Два вечера в неделю' })), 210);
+  assert.equal((await ch(IRA, { op: 'support', kind: 'gold', text: 'Много золота' })).status, 400);
+
+  // a participant marks nothing on the map and sees nobody's answers; Oleg gets a suggestion and the XP of the full form
+  assert.equal((await ch(IRA, { op: 'step', id: 's1', done: true })).status, 403);
+  assert.equal((await ch(IRA, { op: 'group', link: 'https://t.me/+abcdef' })).status, 403);
+  const o0 = await st(OLEG);
+  assert.deepEqual([o0.me.hint, o0.me.level.xp, o0.players], ['hub', 160, undefined]);
+  assert.doesNotMatch(JSON.stringify(o0), /Мягкая йога|евро|ira_list/);
+  assert.ok(o0.roles.find((x) => x.id === 'master').n >= 1 && o0.roles.find((x) => x.id === 'hub').n >= 1);
+
+  // the owner: steps move the progress, the link of the group brings two quests, the players are listed with their answers
+  const m0 = (await st(OWNER)).map;
+  assert.deepEqual([m0.stages[0].state, m0.stages[1].state, m0.stages[2].state, m0.pct], ['done', 'now', 'next', Math.round((m0.done / m0.of) * 100)]);
+  r = await ch(OWNER, { op: 'step', id: 's1', done: true });
+  assert.equal(r.json.map.done, m0.done + 1);
+  assert.equal((await ch(OWNER, { op: 'step', id: 'r1', done: false })).json.map.stages[0].state, 'now');
+  await ch(OWNER, { op: 'step', id: 'r1', done: true });
+  assert.equal((await ch(OWNER, { op: 'step', id: 'zz', done: true })).status, 400);
+  assert.equal((await ch(OWNER, { op: 'group', link: 'https://evil.example/+abcdef' })).json.error, 'bad_link');
+  assert.equal((await ch(IRA, { op: 'quest', id: 'hello' })).status, 200);
+  r = await ch(OWNER, { op: 'group', link: 'https://t.me/+abcdef' });
+  const ira = r.json.players.find((p) => p.username === 'ira_list');
+  assert.deepEqual([ira.role, ira.answers.length, ira.answers[0].title, ira.help.map((h) => h.kind)], ['master', 1, 'Опишите свою практику', ['Деньгами', 'Временем']]);
+  assert.deepEqual((await st(IRA)).me.quests.filter((q) => ['group', 'hello'].includes(q.id)).map((q) => q.done), [false, true]);
+
+  // whoever fills in the club form of the project gets the button of the profile with the thanks
+  const wtok = await require('../src/join').linkFor(W, 'ecochakra-club'), ZOE = { id: 900804, first_name: 'Zoe' };
+  n = tgCalls.length;
+  assert.equal((await call('POST', '/api/join/' + wtok + '/submit', { json: { initData: initData(ZOE), part: 'core', agree: true, answers: {
+    '0.1': 'Участник клуба', '1.1': 'Zoe', '1.2': '+995 555 00 00 02', '1.3': 'guest@example.com', '1.5': ['Telegram'], '2.1': ['Путешественник / участник сети'], '2.2': 'Керамика',
+    '3.1': 'Тбилиси, Грузия', '3.2': 'Нет, но хочу быть участником сети', '4.1': ['Медиа и продвижение'], '9.3': ['Знания и обучение'], '5.1': ['Обучение и передача знаний'], '6.1': ['Участник сети / путешественник'],
+    '7.1': 'До 2', '8.1': ['Обсуждаемо'], '9.1': 'Пока затрудняюсь ответить', '10.5': 'Пока затрудняюсь ответить' } } })).status, 200);
+  const hello = sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(ZOE.id) && c.params.reply_markup);
+  assert.equal(hello.params.reply_markup.inline_keyboard[1][0].web_app.url, 'https://prooloog.test/world/' + W);
+
+  // her own answers: seen by her alone, changed a step at a time; the contact card follows the phone it took from them
+  const z0 = await st(ZOE), card = async () => (await db.getDoc('contacts', 'jn-900804')).data;
+  assert.equal(z0.me.form.answers['1.2'], '+995 555 00 00 02'); assert.equal(z0.me.form.steps.some((s) => s.id === 'cm'), false, 'the step of a master goes with the first one');
+  assert.equal((await st(NEW)).me.form, null);
+  const contacts = { '1.1': 'Zoe Z', '1.2': '+995 555 00 00 03', '1.3': 'guest@example.com', '1.5': ['Telegram'] };
+  r = await ch(ZOE, { op: 'answers', step: 'c1', answers: contacts });
+  assert.equal(r.status, 200); assert.equal(r.json.me.form.answers['1.2'], '+995 555 00 00 03'); assert.equal(r.json.me.form.answers['2.2'], 'Керамика', 'the other steps stay');
+  assert.equal((await card()).phone, '+995 555 00 00 03');
+  await db.updateDoc('contacts', 'jn-900804', { phone: '+1 555' });
+  await ch(ZOE, { op: 'answers', step: 'c1', answers: Object.assign({}, contacts, { '1.2': '+995 555 00 00 04' }) });
+  assert.equal((await card()).phone, '+1 555', 'a phone the team wrote itself stays');
+  r = await ch(ZOE, { op: 'answers', step: 'c1', answers: Object.assign({}, contacts, { '1.3': 'nope' }) });
+  assert.deepEqual([r.status, r.json.error, r.json.fields], [400, 'bad_answers', ['1.3']]);
+  // «Мастер» asks for the practice at once; back to a member, the answers about the practice go
+  const mst = { '0.1': 'Мастер: телесные практики, терапия' };
+  assert.deepEqual((await ch(ZOE, { op: 'answers', step: 'c0', answers: mst })).json.fields, ['m.1', 'm.2', 'm.3', 'm.4']);
+  r = await ch(ZOE, { op: 'answers', step: 'c0', answers: Object.assign({ 'm.1': ['Йога'], 'm.2': ['Онлайн'], 'm.3': 'До года', 'm.4': 'Да, готов(а)' }, mst) });
+  assert.deepEqual(r.json.me.form.answers['m.1'], ['Йога']);
+  r = await ch(ZOE, { op: 'answers', step: 'c0', answers: { '0.1': 'Участник клуба' } });
+  assert.equal(r.json.me.form.answers['m.1'], undefined);
+  for (const [who, step] of [[ZOE, 'm1'], [ZOE, 'zz'], [ZOE, 'c9']]) assert.equal((await ch(who, { op: 'answers', step, answers: {} })).status, 400);
+  assert.equal((await ch(NEW, { op: 'answers', step: 'c1', answers: contacts })).json.error, 'form_first');
+
+  // the bot: /profile and the link of the world give the button to anybody
+  for (const text of ['/profile', '/start w_' + W]) { await update(msg(NEW, { text })); assert.equal(lastSay().params.reply_markup.inline_keyboard[0][0].web_app.url, 'https://prooloog.test/world/' + W); }
+  await update(msg(NEW, { text: '/start w_p-circle' }));
+  assert.match(lastSay().params.text, /ещё не открыта/);
+  assert.ok(cfg().serverOnly.includes('worlds') && cfg().serverOnly.includes('players'));
+});
+
 test('the form of an intern: whoever fills it in becomes a member of the project and the intern of its path', async () => {
   const NEW = { id: 777431, first_name: 'Настя', username: 'nastya_new' }, LATE = { id: 777432, first_name: 'Лена' };
   await call('PUT', '/api/db/projects/p-intern', { token: ownerToken, json: { data: { name: 'Путник', status: 'idea', order: 90 } } });

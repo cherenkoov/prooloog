@@ -1,0 +1,235 @@
+'use strict';
+// The world of a project: a game page for the people who filled in its club form. Each one has a profile for their
+// role (class), a level grown by quests, and sees the product grow: a progress bar, a map of its stages, a way to help.
+//
+// What a world says (roles, quests, levels, stages) is a file, worlds/<name>.json. What happens in it is kept in the
+// server's own collections: `worlds` (id = the project: which steps are done, the link of the group) and `players`
+// (id = <project>-<tg>: the role chosen, the quests answered, the help offered). A backup carries both.
+//
+// XP is worked out from those facts each time and is not money. The coins shown beside it are the club's (src/join.js).
+// Nobody sees another person's answers or name here: a participant gets their own profile and numbers of the network;
+// the owner and the coordinators also get the list of players, and mark the steps of the map.
+const fs = require('fs');
+const path = require('path');
+const express = require('express');
+const cfg = require('./config');
+const db = require('./db');
+const auth = require('./auth');
+const join = require('./join');
+
+const PAGE = path.join(__dirname, '..', 'public', 'world.html'), DIR = path.join(__dirname, '..', 'worlds');
+const ID_RE = /^[A-Za-z0-9_-]{1,60}$/, MAX_HELP = 20;
+const GROUP_RE = /^https:\/\/t\.me\/[A-Za-z0-9_+/-]{3,80}$/;
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const many = (s, n) => String(s == null ? '' : s).replace(/\u0000/g, '').replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, n);
+const pageUrl = (project) => cfg.baseUrl + '/world/' + encodeURIComponent(project);
+const fail = (status, code) => Object.assign(new Error(code), { http: status, code });
+
+/* ---------- the world ---------- */
+const WORLDS = {};
+for (const f of fs.readdirSync(DIR).filter((x) => x.endsWith('.json'))) { const w = JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8')); WORLDS[w.project] = w; }
+const worldOf = (project) => (Object.prototype.hasOwnProperty.call(WORLDS, project) ? WORLDS[project] : null);
+const serves = (project, form) => { const w = worldOf(project); return !!w && w.form === form; };
+const stepsOf = (w) => w.map.reduce((acc, s) => acc.concat(s.steps), []);
+const roleById = (w, id) => w.roles.find((r) => r.id === id) || null;
+
+// The role the answers of the form point to: every rule that holds adds its weight. '' when nothing does.
+function guess(w, answers) {
+  const a = isObj(answers) ? answers : {}, list = (v) => (Array.isArray(v) ? v : v ? [v] : []).map(String);
+  let best = '', top = 0;
+  for (const r of w.roles) {
+    let n = 0;
+    for (const m of r.match) {
+      const v = list(a[m.q]);
+      // a word counts from its beginning, so that «тур» is not found in «культура»
+      if (m.in ? v.some((x) => m.in.includes(x)) : v.some((x) => x.toLowerCase().split(/[^a-zа-яё]+/).some((t) => m.words.some((k) => t.startsWith(k))))) n += m.w;
+    }
+    if (n > top) { top = n; best = r.id; }
+  }
+  return best;
+}
+function levelOf(w, xp) {
+  let i = 0;
+  while (i + 1 < w.levels.length && xp >= w.levels[i + 1].xp) i++;
+  const cur = w.levels[i], next = w.levels[i + 1] || null;
+  return { n: i + 1, of: w.levels.length, name: cur.name, xp, from: cur.xp, to: next ? next.xp : null, next: next ? next.name : '' };
+}
+
+/* ---------- the people ---------- */
+const pid = (project, tg) => project + '-' + tg;
+// Everybody who filled in a form of the world, one record a person: the club form first, the team form after it.
+async function entriesOf(w) {
+  const out = new Map();
+  for (const id of [w.form].concat(w.also || [])) {
+    const f = join.form(id);
+    if (!f) continue;
+    for (const d of await join.entries(f)) if (d.data.core && d.data.project === w.project && !out.has(d.data.tg)) out.set(d.data.tg, d.data);
+  }
+  return out;
+}
+const playersOf = async (w) => new Map((await db.listDocs('players')).filter((d) => d.data.project === w.project).map((d) => [d.data.tg, d.data]));
+const roleIdOf = (w, entry, player) => (player && roleById(w, player.role) ? player.role : entry ? guess(w, entry.answers) : '');
+
+// Everything a person has done and can do, with the XP of each: the state is worked out here and nowhere else.
+function questsOf(w, { entry, player, invited, group }) {
+  const p = player || {}, done = isObj(p.done) ? p.done : {}, role = roleById(w, p.role), x = w.xp, out = [];
+  out.push({ id: 'form', kind: 'form', title: 'Заполнить анкету', text: 'С неё начинается профиль.', xp: x.form, done: !!entry });
+  out.push({ id: 'role', kind: 'role', title: 'Выбрать роль', text: 'От роли зависят ваши задания.', xp: x.role, done: !!role });
+  if (group) out.push({ id: 'group', kind: 'group', title: 'Войти в группу сети', text: 'В ней есть тема для вашей роли.', xp: x.group, done: !!done.group });
+  if (group) out.push({ id: 'hello', kind: 'mark', title: 'Представиться в своей теме', text: 'Шаблон знакомства лежит в закрепе темы.', xp: x.hello, done: !!done.hello });
+  for (const q of role ? role.quests : []) out.push({ id: q.id, kind: 'say', title: q.title, text: q.text, xp: q.xp, done: !!done[q.id], answer: done[q.id] ? String(done[q.id].text || '') : '' });
+  if (!entry || entry.form === w.form) out.push({ id: 'more', kind: 'more', title: 'Рассказать о себе подробнее', text: 'Вторая часть анкеты: по ней мы точнее подбираем знакомства.', xp: x.more, done: !!(entry && entry.more) });
+  out.push({ id: 'invite', kind: 'invite', title: 'Пригласить друга', text: 'Опыт приходит за каждого, кто заполнит анкету по вашей ссылке.', xp: x.invite, done: invited > 0, times: invited });
+  out.push({ id: 'support', kind: 'support', title: 'Поддержать проект', text: 'Навыком, временем, местом, знакомством или деньгами.', xp: x.support, done: Array.isArray(p.help) && p.help.length > 0 });
+  // a role changed later does not take away what was earned in the one before
+  const shown = new Set(out.map((q) => q.id));
+  const past = w.roles.reduce((acc, r) => acc.concat(r.quests), []).filter((q) => done[q.id] && !shown.has(q.id)).reduce((n, q) => n + q.xp, 0);
+  return { list: out, xp: past + out.reduce((n, q) => n + (q.times ? q.times * q.xp : q.done ? q.xp : 0), 0) };
+}
+function mapOf(w, saved) {
+  const marks = isObj(saved.steps) ? saved.steps : {}, isDone = (s) => (typeof marks[s.id] === 'boolean' ? marks[s.id] : !!s.done);
+  let open = false;
+  const stages = w.map.map((s) => {
+    const steps = s.steps.map((t) => ({ id: t.id, text: t.text, done: isDone(t) })), n = steps.filter((t) => t.done).length, full = n === steps.length;
+    // the first stage that is not finished is the one the project is on now
+    const state = full ? 'done' : open ? 'next' : 'now';
+    if (!full) open = true;
+    return { id: s.id, name: s.name, sum: s.sum, state, n, of: steps.length, steps };
+  });
+  const n = stages.reduce((k, s) => k + s.n, 0), of = stepsOf(w).length;
+  return { stages, done: n, of, pct: Math.round((n / of) * 100) };
+}
+
+async function stateOf(w, user, botName) {
+  const [people, players, savedDoc] = await Promise.all([entriesOf(w), playersOf(w), db.getDoc('worlds', w.project)]);
+  const saved = savedDoc ? savedDoc.data : {}, entry = people.get(user.id) || null, player = players.get(user.id) || null, f = join.form(w.form);
+  let club = null;
+  if (entry && entry.form === w.form && join.clubOf(f)) {
+    await join.codeFor(f, user.id);
+    const s = join.standing(f, await join.members(f, w.project), user.id, botName);
+    club = { no: s.no, founder: s.founder, coins: s.coins, unit: s.unit, invite: s.invite, invited: s.invited.length, link: s.link };
+  }
+  const invited = club ? club.invited : 0, group = GROUP_RE.test(String(saved.group || '')) ? saved.group : '';
+  const q = questsOf(w, { entry, player, invited, group });
+  const counts = Object.fromEntries(w.roles.map((r) => [r.id, 0]));
+  for (const [tg, e] of people) { const r = roleIdOf(w, e, players.get(tg)); if (r) counts[r]++; }
+  // a link the owner has switched off stays off: opening the page makes no new one
+  const link = (await db.listJoinLinks()).find((l) => l.project === w.project && l.form === w.form);
+  const out = {
+    title: w.title, lead: w.lead, manager: user.manager, group,
+    roles: w.roles.map((r) => ({ id: r.id, name: r.name, many: r.many, icon: r.icon, color: r.color, sum: r.sum, n: counts[r.id] })),
+    people: people.size, helpers: [...players.values()].filter((p) => Array.isArray(p.help) && p.help.length).length,
+    support: w.support, map: mapOf(w, saved),
+    me: { name: user.name, joined: !!entry, role: player && roleById(w, player.role) ? player.role : '', hint: entry ? guess(w, entry.answers) : '', level: levelOf(w, q.xp), quests: q.list, club, form: entry ? { steps: join.ownSteps(join.form(entry.form), entry), answers: entry.answers || {} } : null, help: ((player && player.help) || []).map((h) => ({ kind: h.kind, text: h.text, at: h.at })) },
+    form: link ? '/join/' + link.token : '',
+  };
+  if (user.manager) {
+    const title = {};
+    w.roles.forEach((r) => r.quests.forEach((x) => { title[x.id] = x.title; }));
+    out.players = [...players.values()].map((p) => {
+      const e = people.get(p.tg) || null;
+      return {
+        name: p.name || (e && e.name) || 'Без имени', username: p.username || '', role: roleIdOf(w, e, p), at: p.u || '',
+        answers: Object.entries(isObj(p.done) ? p.done : {}).filter(([id, v]) => title[id] && v.text).map(([id, v]) => ({ title: title[id], text: v.text })),
+        help: (p.help || []).map((h) => ({ kind: (w.support.find((s) => s.id === h.kind) || {}).name || '', text: h.text, at: h.at })),
+      };
+    }).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  }
+  return out;
+}
+
+/* ---------- what a person does ---------- */
+async function change(w, user, b) {
+  const now = new Date().toISOString();
+  if (b.op === 'step' || b.op === 'group') {
+    if (!user.manager) throw fail(403, 'forbidden');
+    if (b.op === 'step') {
+      if (!stepsOf(w).some((s) => s.id === b.id) || typeof b.done !== 'boolean') throw fail(400, 'bad_request');
+      await db.mutateDoc('worlds', w.project, (d) => Object.assign({}, d, { steps: Object.assign({}, d.steps, { [b.id]: b.done }), u: now, by: user.id }));
+    } else {
+      const link = String(b.link || '').trim();
+      if (link && !GROUP_RE.test(link)) throw fail(400, 'bad_link');
+      await db.mutateDoc('worlds', w.project, (d) => Object.assign({}, d, { group: link, u: now, by: user.id }));
+    }
+    return;
+  }
+  // the form comes first; those who run the project may look around without it
+  const entry = (await entriesOf(w)).get(user.id) || null;
+  if (!entry && !user.manager) throw fail(409, 'form_first');
+  const save = (fn) => db.mutateDoc('players', pid(w.project, user.id), (d) => Object.assign({ project: w.project, tg: user.id, at: now }, d, { name: user.name || d.name || '', username: user.username || d.username || '', u: now }, fn(d)));
+  if (b.op === 'answers') {
+    if (!entry) throw fail(409, 'form_first');
+    await join.editStep(join.form(entry.form), { id: user.id, username: user.username, first_name: user.name }, String(b.step || ''), b.answers);
+  } else if (b.op === 'role') {
+    if (!roleById(w, b.role)) throw fail(400, 'bad_request');
+    await save(() => ({ role: b.role }));
+  } else if (b.op === 'quest') {
+    const id = String(b.id || '');
+    if (id === 'group' || id === 'hello') await save((d) => ({ done: Object.assign({}, d.done, { [id]: { at: now } }) }));
+    else {
+      const text = many(b.text, 1500);
+      const cur = await db.getDoc('players', pid(w.project, user.id)), role = cur && roleById(w, cur.data.role);
+      if (!role || !role.quests.some((q) => q.id === id)) throw fail(400, 'bad_request');
+      if (text.length < 10) throw fail(400, 'short');
+      await save((d) => ({ done: Object.assign({}, d.done, { [id]: { at: (d.done && d.done[id] && d.done[id].at) || now, text } }) }));
+    }
+  } else if (b.op === 'support') {
+    const kind = w.support.find((s) => s.id === b.kind), text = many(b.text, 1000);
+    if (!kind) throw fail(400, 'bad_request');
+    if (text.length < 3) throw fail(400, 'short');
+    await save((d) => {
+      const help = Array.isArray(d.help) ? d.help : [];
+      if (help.length >= MAX_HELP) throw fail(409, 'enough');
+      return { help: help.concat([{ kind: kind.id, text, at: now }]) };
+    });
+    // the team answers in person: with money nothing is charged here, the person only says what they are ready for
+    await join.tell(w.project, user.id, '<b>' + esc(user.name || 'Участник') + '</b>' + (user.username ? ' (@' + esc(user.username) + ')' : '') + ' хочет поддержать «' + esc(w.title) + '»: <b>' + esc(kind.name.toLowerCase()) + '</b>\n\n' + esc(text) + '\n\nОтветьте лично: в профиле человек видит, что команда ему напишет.')
+      .catch((e) => console.error('[world] the team was not told:', e.message));
+  } else throw fail(400, 'bad_request');
+}
+
+/* ---------- routes ---------- */
+function routes(app, limiter, bot) {
+  app.get('/world/:project', (req, res, next) => {
+    if (!worldOf(req.params.project)) return next();
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Robots-Tag', 'noindex');
+    res.sendFile(PAGE);
+  });
+  // Inside Telegram the person is known by initData, whether they are in the dashboard or not; in a browser only a
+  // member of the dashboard is, by its session.
+  const gate = async (req, res) => {
+    const id = String(req.params.project || ''), w = ID_RE.test(id) ? worldOf(id) : null, body = isObj(req.body) ? req.body : {};
+    if (!w || !(await db.getDoc('projects', id))) { res.status(404).json({ error: 'no_project' }); return null; }
+    const u = auth.checkInitData(body.initData || ''), h = String(req.headers.authorization || '');
+    const uid = u ? String(u.id) : h.startsWith('Bearer ') ? auth.verifySession(h.slice(7).trim()) || '' : '';
+    if (!uid) { res.status(401).json({ error: 'unauthorized' }); return null; }
+    const role = await auth.roleOf(u || { id: uid }), who = u || (role ? await auth.profileOf(uid, role) : {});
+    const user = { id: uid, role, projects: role && role !== 'owner' ? await auth.scopeOf(uid) : null, name: u ? auth.fullName(u) : who.name || '', username: who.username || '' };
+    user.manager = !!role && auth.manages(user, id);
+    return { w, user };
+  };
+  const json = express.json({ limit: '32kb' });
+  const act = (fn) => async (req, res, next) => {
+    try {
+      const g = await gate(req, res); if (!g) return;
+      if (fn) await fn(g, req.body);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(await stateOf(g.w, g.user, bot()));
+    } catch (e) { if (e.http) return res.status(e.http).json({ error: e.code, fields: e.fields }); next(e); }
+  };
+  app.post('/api/world/:project/state', limiter(120, 60000), json, act());
+  app.post('/api/world/:project/change', limiter(60, 60000), json, act((g, b) => change(g.w, g.user, b)));
+}
+
+/* ---------- the bot ---------- */
+// «/profile» and the link t.me/<bot>?start=w_<project>: a button that opens the world. Without a project, every world
+// there is a project for on this server.
+async function buttons(project) {
+  const out = [];
+  for (const w of project ? [worldOf(project)].filter(Boolean) : Object.values(WORLDS)) if (await db.getDoc('projects', w.project)) out.push({ text: 'Мой профиль · ' + w.title, web_app: { url: pageUrl(w.project) } });
+  return out;
+}
+
+module.exports = { routes, stateOf, worldOf, serves, guess, levelOf, buttons, pageUrl };

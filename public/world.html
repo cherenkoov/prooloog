@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Профиль участника</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@600;700;800&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+/* A night garden, always dark, like the emblem of the network: five petals, one colour a role.
+   A stage of the map is a flower whose petals are its steps; a level is a ring that closes. */
+:root{color-scheme:dark;
+  --bg:#0d1a14;--bed:#14281f;--card:#1a3227;--card2:#21402f;--line:#2f5140;--ink:#f1f6ee;--mute:#a9c0b0;
+  --sun:#f2b04a;--coral:#ec8a5e;--leaf:#5ccd99;--sky:#7cc4e8;--lime:#cfe07a;--dark:#10201a;--bad:#ff9d8a;
+  --me:var(--leaf);
+  --display:"Geologica","Onest",system-ui,sans-serif;--body:"Onest",system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{background:var(--bg);scroll-padding:120px 0}
+body{margin:0;color:var(--ink);font:16px/1.5 var(--body);background:radial-gradient(120% 420px at 50% 0,#1e3a2c,transparent) no-repeat var(--bg);min-height:100vh;padding-bottom:calc(96px + env(safe-area-inset-bottom));overflow-x:clip}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}
+ul,ol{list-style:none}
+h1,h2,h3{font-family:var(--display);line-height:1.12;text-wrap:balance}
+h1{font-size:clamp(26px,7vw,34px);font-weight:800}
+h2{font-size:21px;font-weight:700}
+h3{font-size:17px;font-weight:700}
+button,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit}
+a{color:var(--me)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px;border-radius:14px}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px}
+.col{display:grid;gap:28px}
+@media (min-width:860px){.two{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px;align-items:start}}
+.sec{display:grid;gap:12px}
+.sec>header{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+
+/* chunky buttons: a face and an edge, the edge goes when pressed */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:10px 20px;border-radius:16px;background:var(--me);color:var(--dark);font:700 16px/1.2 var(--display);text-align:center;text-decoration:none;box-shadow:0 4px 0 color-mix(in srgb,var(--me) 62%,#000);transition:transform .08s,box-shadow .08s;margin-bottom:4px;width:100%}
+.btn:active{transform:translateY(4px);box-shadow:0 0 0 transparent}
+.btn.alt{background:var(--card2);color:var(--ink);box-shadow:0 4px 0 #0a1510}
+.btn[disabled]{opacity:.5;cursor:default}
+.link{color:var(--me);font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center}
+
+/* the hero: the emblem with the ring of levels */
+.hero{display:grid;justify-items:center;text-align:center;gap:14px}
+.emblem{width:min(56vw,216px);aspect-ratio:1;position:relative}
+.emblem svg{width:100%;height:100%;display:block}
+.role{color:var(--me);font:700 17px/1.2 var(--display);margin-top:4px}
+.xp{width:100%;max-width:380px;display:grid;gap:6px}
+.xp .row{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.bar{height:16px;border-radius:9px;background:#0a1510;padding:3px;overflow:hidden}
+.bar i{display:block;height:100%;min-width:10px;border-radius:6px;background:var(--me);transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.facts{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;font-size:15px}
+.facts b{font-family:var(--display)}
+
+/* the project strip on the profile */
+.grow{display:grid;gap:10px;width:100%;padding:16px;border-radius:20px;background:var(--bed);box-shadow:inset 0 0 0 1.5px var(--line)}
+.grow .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.grow b.pct{font:800 24px/1 var(--display);color:var(--sun)}
+.grow .bar i,.top .bar i{background:linear-gradient(90deg,var(--leaf),var(--lime),var(--sun))}
+
+/* quests */
+.q{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:12px;border-radius:18px;background:var(--card);box-shadow:0 3px 0 #0a1510;min-height:68px}
+.quests{display:grid;gap:12px}
+.q:active{transform:translateY(2px);box-shadow:0 1px 0 #0a1510}
+.q b{display:block;font-weight:600;line-height:1.3}
+.q .t{display:block;font-size:14px;line-height:1.35;color:var(--mute);margin-top:2px}
+.q .gain{font:700 14px/1 var(--display);color:var(--sun);white-space:nowrap}
+.q .mark{width:44px;height:44px;border-radius:14px;background:var(--card2);display:grid;place-items:center;color:var(--me)}
+.q.done{background:none;box-shadow:inset 0 0 0 1.5px var(--line)}
+.q.done .mark{background:var(--me);color:var(--dark)}
+.q.done .gain{color:var(--mute)}
+.q.first{background:color-mix(in srgb,var(--me) 20%,var(--card));box-shadow:0 3px 0 #0a1510,inset 0 0 0 2px var(--me)}
+
+/* choosing a role */
+.classes{display:grid;gap:12px}
+@media (min-width:700px){.classes{grid-template-columns:1fr 1fr}}
+.cls{--c:var(--leaf);display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;align-items:center;width:100%;padding:14px;border-radius:22px;background:var(--card);box-shadow:0 4px 0 #0a1510,inset 0 0 0 2px transparent}
+.cls svg{width:72px;height:72px}
+.cls h3{color:var(--c);font-size:19px}
+.cls[aria-pressed=true]{box-shadow:0 4px 0 #0a1510,inset 0 0 0 2.5px var(--c);background:color-mix(in srgb,var(--c) 14%,var(--card))}
+.cls .small{display:block;line-height:1.4;margin-top:3px}
+.pick{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));z-index:3;background:linear-gradient(transparent,var(--bg) 24%);padding:22px 0 14px}
+.cls .hint{display:inline-block;margin-top:6px;font-weight:600;font-size:14px;color:var(--c)}
+
+/* the network: petals as long as a role is numerous */
+.net{display:grid;grid-template-columns:minmax(0,150px) minmax(152px,1fr);gap:18px;align-items:center}
+.net svg{width:100%;overflow:visible}
+.net li{display:flex;align-items:center;gap:9px;padding:3px 0;font-size:15px}
+.net li i{width:12px;height:12px;border-radius:50% 0;flex:none}
+.net li b{margin-left:auto;font-family:var(--display)}
+
+/* the map */
+.top{position:sticky;top:0;z-index:4;background:var(--bg);padding:14px 16px 12px;border-bottom:1.5px solid var(--line)}
+.top>div{max-width:560px;margin:0 auto;display:grid;gap:8px}
+.top .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.top b.pct{font:800 26px/1 var(--display);color:var(--sun)}
+.world{max-width:560px;margin:0 auto;position:relative;padding:22px 12px 0}
+.world>svg.stem{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.stage{position:relative;display:grid;grid-template-columns:42% 58%;align-items:center;width:100%;height:198px}
+.stage.r{grid-template-columns:58% 42%}
+.stage.r .fl{order:2}.stage.r .tx{text-align:right;padding:0 6px 0 0}
+.stage .fl{display:grid;place-items:center}
+.stage .fl svg{width:min(138px,100%);height:auto;overflow:visible}
+.stage .tx{padding:0 0 0 6px}
+.stage .tx h2{font-size:22px}
+.stage .tx p{font-size:14.5px;line-height:1.38;color:var(--mute);margin-top:4px}
+.stage .tx .st{font:700 14px/1.2 var(--display);margin-bottom:4px;display:block;color:var(--mute)}
+.stage.done .st{color:var(--leaf)}.stage.now .st{color:var(--sun)}
+.stage.next h2{color:var(--mute)}
+.stage:active .fl svg{transform:scale(.95)}
+.stage.now .halo{animation:pulse 2.6s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes pulse{50%{transform:scale(1.13);opacity:.25}}
+.soil{height:56px;max-width:560px;margin:0 auto;padding:0 16px;display:grid;place-items:center;text-align:center;font-size:14px;color:var(--mute)}
+
+/* support */
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kind:last-child:nth-child(odd){grid-column:1/-1}
+.kind{min-height:54px;padding:8px 14px;border-radius:16px;background:var(--card);font:700 16px/1.2 var(--display);box-shadow:0 3px 0 #0a1510;text-align:center}
+.kind[aria-pressed=true]{background:var(--me);color:var(--dark)}
+textarea,input[type=url]{width:100%;border-radius:16px;border:2px solid var(--line);background:#0a1510;padding:12px 14px;font-size:16px;line-height:1.45}
+textarea{min-height:118px;resize:vertical}
+textarea:focus,input:focus{outline:0;border-color:var(--me)}
+textarea::placeholder,input::placeholder{color:#8ba394}
+label{font-weight:600}
+.err{color:var(--bad);font-size:15px}
+.offer{padding:12px 0;border-top:1.5px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+.offer:first-child{border-top:0}
+
+/* my answers */
+.ans{padding:14px 0;border-top:1.5px solid var(--line)}
+.ans header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ans dl{margin:0}.ans dt{font-size:14px;color:var(--mute);margin-top:8px}.ans dd{margin:1px 0 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.fq{display:grid;gap:8px;padding:8px 0}
+.fq>b{font-weight:600}
+.opt{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:center;width:100%;min-height:48px;padding:9px 14px;border-radius:14px;background:var(--card)}
+.opt i{width:22px;height:22px;border-radius:50% 0;border:2px solid var(--mute)}
+.opt[aria-checked=true]{background:color-mix(in srgb,var(--me) 20%,var(--card));box-shadow:inset 0 0 0 2px var(--me)}
+.opt[aria-checked=true] i{background:var(--me);border-color:var(--me)}
+input.in{width:100%;border-radius:16px;border:2px solid var(--line);background:#0a1510;padding:12px 14px;font-size:16px}
+.save{position:sticky;bottom:0;background:var(--bed);padding:10px 0 4px}
+
+/* the team */
+.pl{padding:14px 0;border-top:1.5px solid var(--line)}
+.pl summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600}
+.pl dl{margin:6px 0 0}.pl dt{font-size:14px;color:var(--mute)}.pl dd{margin:2px 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* tabs, sheet, toast */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#0a1510;border-top:1.5px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+nav>div{max-width:520px;margin:0 auto;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+nav button{display:grid;justify-items:center;gap:3px;padding:7px 2px;border-radius:14px;font-size:13px;font-weight:600;color:var(--mute);text-align:center;min-height:54px}
+nav button[aria-current=page]{color:var(--me);background:var(--bed)}
+nav svg{width:24px;height:24px}
+dialog{border:0;padding:0;color:var(--ink);background:var(--bed);width:100%;max-width:560px;margin:auto auto 0;border-radius:26px 26px 0 0;max-height:88vh;overflow:auto}
+@media (min-width:640px){dialog{margin:auto;border-radius:26px}}
+dialog::backdrop{background:rgba(4,10,7,.72)}
+dialog[open]{animation:up .24s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet{padding:22px 18px calc(20px + env(safe-area-inset-bottom));display:grid;gap:14px}
+.sheet .x{position:absolute;right:10px;top:10px;width:44px;height:44px;display:grid;place-items:center;color:var(--mute)}
+.sheet h2{padding-right:40px}
+.steps li:not(.can),.steps button{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:10px 0;align-items:start;width:100%}
+.steps i{width:24px;height:24px;border-radius:50% 0;border:2px solid var(--line)}
+.steps li.ok i{background:var(--leaf);border-color:var(--leaf)}
+#toast{position:fixed;left:50%;top:14px;width:max-content;transform:translateX(-50%);z-index:20;background:var(--ink);color:var(--dark);font:700 16px/1.3 var(--display);padding:12px 20px;border-radius:16px;max-width:calc(100vw - 32px);text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.leafs{position:fixed;inset:0;z-index:19;pointer-events:none;overflow:hidden}
+.leafs i{position:absolute;left:50%;top:38%;width:20px;height:20px;border-radius:50% 0;animation:fly 1.3s cubic-bezier(.1,.7,.3,1) forwards}
+@keyframes fly{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+.center{min-height:80vh;display:grid;place-content:center;gap:14px;text-align:center;max-width:420px;margin:0 auto;padding:20px}
+.center svg{width:130px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.leafs{display:none}}
+</style>
+</head>
+<body>
+<main id="app" aria-live="off"><div class="center"><p class="mute">Открываем сад…</p></div></main>
+<nav id="nav" aria-label="Разделы" hidden><div></div></nav>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+'use strict';
+const tg = window.Telegram && window.Telegram.WebApp, inTg = !!(tg && tg.initData);
+const project = decodeURIComponent(location.pathname.split('/')[2] || '');
+const $ = (s, r) => (r || document).querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const plural = (n, a, b, c) => { const x = n % 100, y = n % 10; return x > 10 && x < 20 ? c : y === 1 ? a : y > 1 && y < 5 ? b : c; };
+let S = null, tab = 'me', picked = '', choosing = false, busy = false, kind = '';
+const drafts = {}; // what is typed and not sent yet stays while the page is open
+
+if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#0d1a14'); tg.setBackgroundColor('#0d1a14'); } catch (e) { /* an old client */ } }
+const buzz = (t) => { try { tg.HapticFeedback.notificationOccurred(t); } catch (e) { /* no haptics */ } };
+
+/* ---------- server ---------- */
+const ERR = { short: 'Напишите чуть подробнее, пары слов мало.', bad_link: 'Нужна ссылка вида https://t.me/…', enough: 'Вы уже оставили много предложений. Команда ответит на них лично.', bad_answers: 'Проверьте отмеченные вопросы.', form_first: 'Сначала заполните анкету.', rate_limited: 'Слишком часто. Подождите минуту.' };
+async function api(what, body) {
+  const h = { 'content-type': 'application/json' };
+  let t = ''; try { t = localStorage.getItem('prooloog.session') || ''; } catch (e) { /* storage is closed */ }
+  if (!inTg && t) h.authorization = 'Bearer ' + t;
+  let r;
+  try { r = await fetch('/api/world/' + encodeURIComponent(project) + '/' + what, { method: 'POST', headers: h, body: JSON.stringify(Object.assign({ initData: inTg ? tg.initData : '' }, body)) }); }
+  catch (e) { throw new Error('Нет связи. Проверьте интернет и попробуйте ещё раз.'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(ERR[j.error] || 'Не получилось. Попробуйте ещё раз.'), { code: j.error, fields: j.fields || [] });
+  return j;
+}
+// Sends a change and shows what it brought: the XP gained, a new level.
+async function act(body) {
+  if (busy) return false;
+  busy = true;
+  try {
+    const was = S.me.level;
+    S = await api('change', body);
+    const up = S.me.level.n > was.n, plus = S.me.level.xp - was.xp;
+    if (up) { toast('Новый уровень: ' + S.me.level.name); burst(); } else if (plus > 0) toast('+' + plus + ' опыта');
+    if (plus > 0) buzz('success');
+    render();
+    return true;
+  } finally { busy = false; }
+}
+let tt;
+function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => { e.hidden = true; }, 2600); }
+function burst() {
+  const b = document.createElement('div'), c = ['#f2b04a', '#ec8a5e', '#5ccd99', '#7cc4e8', '#cfe07a'];
+  b.className = 'leafs';
+  for (let i = 0; i < 26; i++) { const a = (i / 26) * 6.283, d = 130 + (i % 4) * 55; b.insertAdjacentHTML('beforeend', '<i style="background:' + c[i % 5] + ';--x:' + Math.cos(a) * d + 'px;--y:' + (Math.sin(a) * d + 60) + 'px;--r:' + i * 47 + 'deg"></i>'); }
+  document.body.append(b); setTimeout(() => b.remove(), 1400);
+}
+
+/* ---------- drawing ---------- */
+const P = (d) => '<path d="' + d + '" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+const ICON = {
+  sun: P('M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100'),
+  hammer: P('M15 12l-8.400 8.400a2.100 2.100 0 0 1-3-3L12 9M17.600 15l4-4M20.900 11.700l-1.300-1.300c-.4-.4-.6-.9-.6-1.400v-.9c0-.5-.2-1-.6-1.400l-1.700-1.600A6 6 0 0 0 12.500 3.300H9l.9.8A6.200 6.200 0 0 1 12 8.800v1.600l2 2h1.600c.5 0 1 .2 1.400.6l1.200 1.100'),
+  house: P('M4 10l8-6.500L20 10v10h-5.500v-6h-5v6H4z'),
+  calendar: P('M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8 3v4M16 3v4M3 10.500h18M9 15.500l2 2 4-4'),
+  pin: P('M12 21.500S5 15 5 9.800a7 7 0 0 1 14 0C19 15 12 21.500 12 21.500zM12 12.200a2.400 2.400 0 1 0 0-4.800 2.400 2.400 0 0 0 0 4.800z'),
+  user: P('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20.500c.8-3.700 3.700-5.500 7.500-5.500s6.700 1.800 7.500 5.500'),
+  map: P('M12 21V10M12 14c-4 0-6-2-6-5 3.500 0 6 1.500 6 5zM12 11c0-4 2.500-6.500 6.500-6.500C18.500 8.500 16 11 12 11zM7 21h10'),
+  heart: P('M12 20S4 15 4 9.300A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.300C20 15 12 20 12 20z'),
+  team: P('M9 11.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c.5-3.500 3-5 6.500-5s6 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18.500 15.500c1.700.8 2.700 2.300 3 4.500'),
+  form: P('M6 3h9l4 4v14H6zM9.500 11h6M9.500 15h6'), role: P('M12 3c3 3.500 3 7 0 9-3-2-3-5.500 0-9zM12 12c4.500-1 7 1 8 5-4 1-7-.5-8-5zM12 12c-4.500-1-7 1-8 5 4 1 7-.5 8-5z'),
+  group: P('M4 5h16v11H11l-5 4v-4H4z'), say: P('M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19z'), invite: P('M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 20.500c.6-3.700 3.300-5.500 7-5.500M18 13v7M14.500 16.500h7'),
+  ok: P('M5 12.500l4.500 4.500L19 7.500'), x: P('M6 6l12 12M18 6L6 18'), ask: P('M9 9a3 3 0 1 1 4.500 2.600c-1 .6-1.500 1.200-1.500 2.400M12 18v.1'),
+};
+const svg = (n) => '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">' + (ICON[n] || '') + '</svg>';
+const QI = { form: 'form', more: 'form', role: 'role', group: 'group', mark: 'group', say: 'say', invite: 'invite', support: 'heart' };
+const arc = (r, a, b) => { const p = (t) => (100 + r * Math.sin(t)).toFixed(2) + ' ' + (100 - r * Math.cos(t)).toFixed(2); return 'M' + p(a) + 'A' + r + ' ' + r + ' 0 0 1 ' + p(b); };
+// the emblem: the icon of the role in a ring of as many arcs as there are levels
+function emblem(role, lv) {
+  const c = role ? role.color : '#a9c0b0', k = lv.of, gap = .2, part = 6.2832 / k;
+  let o = '<circle cx="100" cy="100" r="74" fill="#14281f"/>';
+  for (let i = 0; i < k; i++) {
+    const a = i * part + gap / 2, b = (i + 1) * part - gap / 2;
+    o += '<path d="' + arc(90, a, b) + '" stroke="#2f5140" stroke-width="13" stroke-linecap="round" fill="none"/>';
+    const share = i < lv.n - 1 ? 1 : i === lv.n - 1 ? (lv.to ? (lv.xp - lv.from) / (lv.to - lv.from) : 1) : 0;
+    if (share > 0) o += '<path d="' + arc(90, a, a + (b - a) * Math.max(share, .04)) + '" stroke="' + c + '" stroke-width="13" stroke-linecap="round" fill="none"/>';
+  }
+  return '<svg viewBox="0 0 200 200" aria-hidden="true">' + o + '<g style="color:' + c + '" transform="translate(52 52) scale(4)">' + (ICON[role ? role.icon : 'ask'] || '') + '</g></svg>';
+}
+const badge = (r) => '<svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="33" fill="#0d1a14" stroke="' + r.color + '" stroke-width="5"/><g style="color:' + r.color + '" transform="translate(18 18) scale(1.500)">' + ICON[r.icon] + '</g></svg>';
+const petal = (len, w) => 'M0 -8C' + w + ' ' + -len * .35 + ' ' + w + ' ' + -len * .7 + ' 0 ' + -len + 'C' + -w + ' ' + -len * .7 + ' ' + -w + ' ' + -len * .35 + ' 0 -8z';
+const PC = ['#f2b04a', '#ec8a5e', '#5ccd99', '#7cc4e8', '#cfe07a'];
+// a stage as a flower: a petal for each of its steps, coloured when the step is done
+function flower(s) {
+  let o = s.state === 'now' ? '<circle class="halo" r="60" fill="#f2b04a" opacity=".13"/>' : '';
+  o += '<circle r="64" fill="#0d1a14" opacity=".75"/>';
+  const w = Math.min(26, 84 / s.of);
+  s.steps.forEach((t, i) => { o += '<path d="' + petal(58, w) + '" transform="rotate(' + (i * 360) / s.of + ')" fill="' + (t.done ? PC[i % 5] : '#1a3227') + '" stroke="' + (t.done ? 'none' : s.state === 'now' ? '#7a9a86' : '#3b6350') + '" stroke-width="2.500"' + (t.done ? '' : ' stroke-dasharray="5 5"') + '/>'; });
+  o += '<circle r="9" fill="' + (s.state === 'next' ? '#3b6350' : '#f1f6ee') + '"/>';
+  return '<svg viewBox="-70 -70 140 140" aria-hidden="true">' + o + '</svg>';
+}
+const bar = (pct, label) => '<div class="bar" role="progressbar" aria-label="' + esc(label) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pct) + '"><i style="width:' + Math.max(0, Math.min(100, pct)) + '%"></i></div>';
+const roleOf = (id) => S.roles.find((r) => r.id === id) || null;
+
+/* ---------- screens ---------- */
+function chooseView() {
+  const cur = picked || S.me.role || S.me.hint, r = roleOf(cur);
+  return '<div class="wrap col" style="max-width:760px"><div class="sec"><h1>Кто вы в этой сети?</h1><p class="mute">Роль определяет ваши задания и тему в группе. Её можно сменить в любой момент, заработанный опыт останется.</p></div>' +
+    '<div class="classes">' + S.roles.map((x) => '<button class="cls" style="--c:' + x.color + '" data-pick="' + x.id + '" aria-pressed="' + (x.id === cur) + '">' + badge(x) + '<span><h3>' + esc(x.name) + '</h3><span class="small mute">' + esc(x.sum) + '</span>' + (x.id === S.me.hint ? '<span class="hint">Похоже на вас по анкете</span>' : '') + '</span></button>').join('') + '</div>' +
+    '<div class="pick"><button class="btn" data-do="role"' + (r ? '' : ' disabled') + '>' + (r ? 'Играть за роль «' + esc(r.name) + '»' : 'Выберите роль') + '</button>' + (S.me.role ? '<button class="link" data-do="back">Оставить как было</button>' : '') + '</div></div>';
+}
+function questRow(q, first) {
+  const gain = q.times ? '+' + q.times * q.xp : '+' + q.xp;
+  return '<li><button class="q' + (q.done && q.kind !== 'invite' && q.kind !== 'support' ? ' done' : '') + (first ? ' first' : '') + '" data-quest="' + q.id + '"><span class="mark">' + svg(q.done ? 'ok' : QI[q.kind]) + '</span><span><b>' + esc(q.title) + '</b><span class="t">' + esc(q.times ? 'Пришли по вашей ссылке: ' + q.times : q.done && q.answer ? 'Ответ у команды, его можно изменить' : q.text) + '</span></span><span class="gain num">' + gain + '</span></button></li>';
+}
+function growCard() {
+  const m = S.map, now = m.stages.find((s) => s.state === 'now');
+  return '<button class="grow" data-tab="map"><span class="row"><h2>Развитие проекта</h2><b class="pct num">' + m.pct + '%</b></span>' + bar(m.pct, 'Развитие проекта') + '<span class="small mute">' + (now ? 'Сейчас этап «' + esc(now.name) + '»: сделано ' + now.n + ' из ' + now.of + '' : 'Все этапы пройдены') + '</span><span class="small" style="color:var(--me);font-weight:600">Открыть карту</span></button>';
+}
+function network() {
+  const max = Math.max(1, ...S.roles.map((r) => r.n));
+  return '<section class="sec"><header><h2>Сеть сейчас</h2><span class="mute num">' + S.people + ' ' + plural(S.people, 'участник', 'участника', 'участников') + '</span></header><div class="net"><svg viewBox="-75 -75 150 150" aria-hidden="true">' +
+    S.roles.map((r, i) => '<path d="' + petal(28 + 45 * Math.sqrt(r.n / max), 24) + '" transform="rotate(' + i * 72 + ')" fill="' + r.color + '"/>').join('') + '</svg><ul>' +
+    S.roles.map((r) => '<li><i style="background:' + r.color + '"></i>' + esc(r.many) + '<b class="num">' + r.n + '</b></li>').join('') + '</ul></div><p class="small mute">По ответам в анкетах и выбору самих участников.</p></section>';
+}
+function meView() {
+  const me = S.me, r = roleOf(me.role), lv = me.level, c = me.club;
+  const open = me.quests.filter((q) => !q.done), first = open[0], rest = me.quests.filter((q) => q !== first).sort((a, b) => (a.done && a.kind !== 'invite') - (b.done && b.kind !== 'invite'));
+  const pct = lv.to ? ((lv.xp - lv.from) / (lv.to - lv.from)) * 100 : 100;
+  return '<div class="wrap col two"><div class="col"><section class="hero"><div class="emblem">' + emblem(r, lv) + '</div><div><h1>' + esc(me.name || 'Участник') + '</h1><p class="role">' + esc(r ? r.name : 'Роль не выбрана') + '</p></div>' +
+    '<div class="xp"><div class="row"><b>Уровень ' + lv.n + ' · ' + esc(lv.name) + '</b><span class="mute num">' + (lv.to ? lv.xp + ' / ' + lv.to : lv.xp + ' опыта') + '</span></div>' + bar(pct, 'Опыт до следующего уровня') + (lv.next ? '<p class="small mute">До уровня «' + esc(lv.next) + '» ещё ' + (lv.to - lv.xp) + ' опыта</p>' : '<p class="small mute">Вы дошли до последнего уровня</p>') + '</div>' +
+    (c ? '<p class="facts"><span><b class="num" style="color:var(--sun)">' + c.coins + '</b> ' + esc(c.unit) + '</span><span>Участник <b class="num">№' + c.no + '</b></span></p>' : '') +
+    '<button class="link" data-do="choose">Сменить роль</button></section>' + growCard() + (me.form ? '<button class="q" data-do="answers"><span class="mark">' + svg('form') + '</span><span><b>Моя анкета</b><span class="t">Посмотреть и изменить свои ответы</span></span><span class="gain">Открыть</span></button>' : '') + '</div>' +
+    '<div class="col"><section class="sec"><header><h2>Задания</h2><span class="mute num">' + me.quests.filter((q) => q.done).length + ' из ' + me.quests.length + '</span></header><ul class="quests">' + (first ? questRow(first, true) : '') + rest.map((q) => questRow(q)).join('') + '</ul></section>' + network() + '</div></div>';
+}
+// the answers of the form: a step opens in the sheet, together with the steps its answers call for
+const isOther = (v) => typeof v === 'string' && v.startsWith('Другое');
+const listOf = (v) => (Array.isArray(v) ? v : v ? [v] : []);
+const holds = (w, a) => !w || listOf(a[w.q]).some((x) => w.in.includes(x));
+let E = null; const edits = {};
+function answersView() {
+  const f = S.me.form, a = f.answers;
+  return '<div class="wrap" style="max-width:680px"><button class="link" data-do="back">Назад в профиль</button><h1 style="margin:6px 0 8px">Моя анкета</h1><p class="mute" style="margin-bottom:16px">Ответы видит команда проекта, другие участники их не видят.</p>' + f.steps.map((s) => {
+    const rows = s.groups.filter((g) => holds(g.when, a)).reduce((r, g) => r.concat(g.qs), []).filter((q) => listOf(a[q.id]).length).map((q) => '<dt>' + esc(q.short) + '</dt><dd>' + esc(listOf(a[q.id]).map((x) => (isOther(x) ? x.replace(/^Другое: /, '') : x)).join(', ')) + '</dd>');
+    return '<section class="ans"><header><h2>' + esc(s.title) + '</h2><button class="link" data-edit="' + s.id + '" aria-label="Изменить: ' + esc(s.title) + '">Изменить</button></header>' + (rows.length ? '<dl>' + rows.join('') + '</dl>' : '<p class="small mute">Пока без ответа.</p>') + '</section>';
+  }).join('') + '</div>';
+}
+function editor(bad) {
+  const all = Object.assign({}, S.me.form.answers, E.vals), wrong = bad || [];
+  const field = (q) => {
+    const v = all[q.id], l = listOf(v), oth = l.find(isOther);
+    let h = '<div class="fq" data-fq="' + q.id + '"' + (q.opts ? ' role="group" aria-label="' + esc(q.label) + '"' : '') + '>' + (q.opts ? '<b>' + esc(q.label) + (q.req ? ' *' : '') + '</b>' : '<label for="f-' + q.id + '">' + esc(q.label) + (q.req ? ' *' : '') + '</label>') + (q.hint ? '<span class="small mute">' + esc(q.hint) + '</span>' : '');
+    if (q.opts) h += q.opts.concat(q.other ? ['Другое'] : []).map((o) => '<button class="opt" role="' + (q.t === 'one' ? 'radio' : 'checkbox') + '" aria-checked="' + (o === 'Другое' ? !!oth : l.includes(o)) + '" data-opt="' + esc(o) + '"><i aria-hidden="true"></i><span>' + esc(o) + '</span></button>').join('') + (oth ? '<input class="in" data-oth="' + q.id + '" maxlength="200" aria-label="Свой вариант" placeholder="Напишите свой вариант" value="' + esc(oth.replace(/^Другое(: )?/, '')) + '">' : '');
+    else h += q.t === 'area' ? '<textarea id="f-' + q.id + '" data-fin="' + q.id + '" maxlength="2000" placeholder="' + esc(q.ph) + '">' + esc(v || '') + '</textarea>' : '<input class="in" id="f-' + q.id + '" data-fin="' + q.id + '" type="' + q.t + '" maxlength="200" placeholder="' + esc(q.ph) + '" value="' + esc(v || '') + '">';
+    return h + (wrong.includes(q.id) ? '<p class="err" role="alert">' + (l.length ? 'Проверьте ответ' : 'Нужен ответ') + '</p>' : '') + '</div>';
+  };
+  const top = dlg.open ? dlg.scrollTop : 0;
+  sheet('<h2>' + esc(E.step.title) + '</h2>' + E.step.groups.filter((g) => holds(g.when, all)).map((g, i) => (i ? '<h3>' + esc(g.title) + '</h3>' : '') + g.qs.filter((q) => holds(q.when, all)).map(field).join('')).join('') + '<div class="save"><p class="err" id="err" role="alert" hidden></p><button class="btn" data-do="saveform">Сохранить</button></div>');
+  dlg.scrollTop = top;
+}
+function editStep(id) { const step = S.me.form.steps.find((s) => s.id === id); E = { step, vals: edits[id] || (edits[id] = {}) }; editor(); dlg.scrollTop = 0; }
+function pickOpt(qid, o) {
+  const q = E.step.groups.reduce((r, g) => r.concat(g.qs), []).find((x) => x.id === qid), cur = listOf(E.vals[qid] !== undefined ? E.vals[qid] : S.me.form.answers[qid]), same = (x) => (o === 'Другое' ? isOther(x) : x === o);
+  if (q.t === 'one') E.vals[qid] = cur.find(same) || o;
+  else if (cur.some(same)) E.vals[qid] = cur.filter((x) => !same(x));
+  else if (q.max && cur.length >= q.max) return toast('Можно выбрать не больше ' + q.max);
+  else E.vals[qid] = cur.concat([o]);
+  editor();
+  const box = $('[data-fq="' + qid + '"]', dlg), b = [...box.querySelectorAll('.opt')].find((x) => x.dataset.opt === o); if (b) b.focus({ preventScroll: true });
+}
+async function saveForm(b) {
+  b.disabled = true;
+  const all = Object.assign({}, S.me.form.answers, E.vals), out = {}, id = E.step.id;
+  E.step.groups.forEach((g) => g.qs.forEach((q) => { if (all[q.id] !== undefined) out[q.id] = all[q.id]; }));
+  try { if (await act({ op: 'answers', step: id, answers: out })) { delete edits[id]; dlg.close(); toast('Ответы сохранены'); } }
+  catch (x) { if (x.code !== 'bad_answers') throw x; editor(x.fields); fault(dlg, x); const w = $('[data-fq="' + x.fields[0] + '"]', dlg); if (w) w.scrollIntoView({ block: 'center' }); }
+}
+function guestView() {
+  return '<div class="wrap col two"><div class="col"><section class="hero"><div class="emblem">' + emblem(null, S.me.level) + '</div><h1>' + esc(S.title) + '</h1><p class="mute">' + esc(S.lead) + '</p>' +
+    (S.form ? '<a class="btn" href="' + esc(S.form) + '">Заполнить анкету и начать</a><p class="small mute">После анкеты откроются профиль, роль и первые 100 опыта.</p>' : '<p>Анкета сейчас закрыта. Напишите тому, кто прислал вам эту ссылку.</p>') + '</section>' + growCard() + '</div>' + network() + '</div>';
+}
+function mapView() {
+  const st = S.map.stages, n = st.length, H = 198, top = 22;
+  // the plant grows upwards: the first stage is at the bottom, the stem is lit up to where the project is now
+  const at = (i) => [i % 2 ? 78.500 : 21.500, top + (n - 1 - i) * H + H / 2], pt = st.map((_, i) => at(i)), h = top + n * H;
+  let d = 'M50 ' + h, lit = d;
+  pt.forEach(([x, y], i) => { const [px, py] = i ? pt[i - 1] : [50, h], seg = 'C' + px + ' ' + (py - (py - y) * .55) + ' ' + x + ' ' + (y + (py - y) * .55) + ' ' + x + ' ' + y; d += seg; if (st[i].state !== 'next') lit += seg; });
+  return '<div class="top"><div><div class="row"><h1 style="font-size:22px">Карта развития</h1><b class="pct num">' + S.map.pct + '%</b></div>' + bar(S.map.pct, 'Развитие проекта') + '<span class="small mute">Пройдено ' + S.map.done + ' из ' + S.map.of + ' шагов</span></div></div>' +
+    '<div class="world"><svg class="stem" viewBox="0 0 100 ' + h + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '" fill="none" stroke="#2f5140" stroke-width="12" stroke-dasharray="2 18" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="' + lit + '" fill="none" stroke="#5ccd99" stroke-width="11" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>' +
+    st.map((s, i) => '<button class="stage ' + s.state + (i % 2 ? ' r' : '') + '" data-stage="' + s.id + '"><span class="fl">' + flower(s) + '</span><span class="tx"><span class="st num">' + (s.state === 'done' ? 'Пройдено' : s.state === 'now' ? 'Сейчас, ' + s.n + ' из ' + s.of : s.n ? s.n + ' из ' + s.of : 'Впереди') + '</span><h2>' + esc(s.name) + '</h2><p>' + esc(s.sum) + '</p></span></button>').reverse().join('') +
+    '</div><div class="soil">Каждый лепесток на карте: один шаг. Нажмите на цветок, чтобы увидеть шаги.</div>';
+}
+function supportView() {
+  const me = S.me, k = S.support.find((x) => x.id === kind), c = me.club;
+  const can = me.joined || S.manager;
+  return '<div class="wrap col two"><section class="sec"><h1>Поддержать развитие</h1><p class="mute">Проект растёт тем, что в него вкладывают люди. Выберите, чем вы готовы помочь, и команда напишет вам лично.</p>' +
+    (S.helpers ? '<p>Помощь уже предложили: <b class="num">' + S.helpers + '</b></p>' : '') +
+    (can ? '<div class="kinds" role="group" aria-label="Чем помочь">' + S.support.map((x) => '<button class="kind" data-kind="' + x.id + '" aria-pressed="' + (x.id === kind) + '">' + esc(x.name) + '</button>').join('') + '</div>' +
+      (k ? '<label for="help">Расскажите подробнее</label><textarea id="help" maxlength="1000" placeholder="' + esc(k.hint) + '">' + esc(drafts['help-' + kind] || '') + '</textarea>' + (kind === 'money' ? '<p class="small mute">Сейчас ничего не списывается. Команда ответит, как перевести и на что пойдут деньги.</p>' : '') + '<p class="err" id="err" role="alert" hidden></p><button class="btn" data-do="support">Предложить помощь</button>' : '') +
+      (me.help.length ? '<h2 style="margin-top:14px">Вы предложили</h2><ul>' + me.help.slice().reverse().map((h) => '<li class="offer"><b>' + esc((S.support.find((x) => x.id === h.kind) || {}).name || '') + '.</b> ' + esc(h.text) + '</li>').join('') + '</ul><p class="small mute">Команда видит это и напишет вам в Telegram.</p>' : '')
+      : S.form ? '<a class="btn" href="' + esc(S.form) + '">Сначала заполнить анкету</a>' : '') + '</section>' +
+    '<div class="col">' + (c && c.link ? '<section class="sec"><h2>Приведите друга</h2><p class="mute">Самая простая поддержка. За каждого, кто заполнит анкету по вашей ссылке, вам +' + c.invite + ' ' + esc(c.unit) + ' и +' + me.quests.find((q) => q.id === 'invite').xp + ' опыта.</p><button class="btn alt" data-do="share">Отправить приглашение</button><button class="link" data-do="copy">Скопировать ссылку</button></section>' : '') + growCard() + '</div></div>';
+}
+function teamView() {
+  const ps = S.players || [], helps = ps.reduce((a, p) => a.concat(p.help.map((h) => ({ p, h }))), []).sort((a, b) => String(b.h.at).localeCompare(String(a.h.at)));
+  const who = (p) => esc(p.name) + (p.username ? ' <a href="https://t.me/' + encodeURIComponent(p.username) + '" data-tg>написать</a>' : '');
+  return '<div class="wrap col two"><div class="col"><section class="sec"><h1>Команда</h1><p class="mute">Этот раздел видят только владелец и координаторы.</p></section>' +
+    '<section class="sec"><h2>Группа участников</h2><p class="small mute">Со ссылкой появляются два задания: войти в группу и представиться в своей теме.</p><label for="glink">Ссылка на группу</label><input type="url" id="glink" inputmode="url" placeholder="https://t.me/+…" value="' + esc(drafts.group !== undefined ? drafts.group : S.group) + '"><p class="err" id="err" role="alert" hidden></p><button class="btn alt" data-do="group">Сохранить ссылку</button></section>' +
+    '<section class="sec"><h2>Шаги карты</h2><p class="small mute">Отмечайте сделанное: участники сразу увидят это на карте.</p>' + S.map.stages.map((s) => '<div><h3 style="margin-top:10px">' + esc(s.name) + '</h3>' + stepList(s, true) + '</div>').join('') + '</section></div>' +
+    '<div class="col"><section class="sec"><h2>Предложения помощи</h2>' + (helps.length ? '<ul>' + helps.map((x) => '<li class="offer"><b>' + who(x.p) + '</b>\n' + esc(x.h.kind) + ': ' + esc(x.h.text) + '</li>').join('') + '</ul>' : '<p class="mute">Пока никто не предложил помощь. О новом предложении сообщит бот.</p>') + '</section>' +
+    '<section class="sec"><header><h2>Игроки</h2><span class="mute num">' + ps.length + '</span></header>' + (ps.length ? ps.map((p) => '<details class="pl"><summary><span>' + esc(p.name) + '</span><span class="small" style="color:' + ((roleOf(p.role) || {}).color || 'inherit') + '">' + esc((roleOf(p.role) || {}).name || 'без роли') + '</span></summary>' + (p.username ? '<a class="link" href="https://t.me/' + encodeURIComponent(p.username) + '" data-tg>Написать @' + esc(p.username) + '</a>' : '') + (p.answers.length ? '<dl>' + p.answers.map((a) => '<dt>' + esc(a.title) + '</dt><dd>' + esc(a.text) + '</dd>').join('') + '</dl>' : '<p class="small mute">Ответов на задания пока нет.</p>') + '</details>').join('') : '<p class="mute">Здесь появятся те, кто открыл профиль и выбрал роль.</p>') + '</section></div></div>';
+}
+const stepList = (s, can) => '<ul class="steps">' + s.steps.map((t) => '<li class="' + (t.done ? 'ok' : '') + (can ? ' can' : '') + '">' + (can ? '<button role="checkbox" aria-checked="' + t.done + '" data-step="' + t.id + '">' : '') + '<i aria-hidden="true"></i><span>' + esc(t.text) + '</span>' + (can ? '</button>' : '') + '</li>').join('') + '</ul>';
+
+function render(scroll) {
+  const me = S.me, r = roleOf(me.role), mustChoose = (me.joined || S.manager) && (!r || choosing);
+  document.documentElement.style.setProperty('--me', (mustChoose && tab === 'me' ? roleOf(picked || me.role || me.hint) || {} : r || {}).color || '#5ccd99');
+  document.title = S.title + ': профиль';
+  $('#app').innerHTML = tab === 'map' ? mapView() : tab === 'help' ? supportView() : tab === 'team' ? teamView() : tab === 'answers' && me.form ? answersView() : mustChoose ? chooseView() : me.joined || S.manager ? meView() : guestView();
+  const tabs = [['me', 'user', 'Профиль'], ['map', 'map', 'Карта'], ['help', 'heart', 'Поддержать']].concat(S.manager ? [['team', 'team', 'Команда']] : []);
+  $('#nav').hidden = false;
+  $('#nav>div').innerHTML = tabs.map((t) => '<button data-tab="' + t[0] + '"' + (t[0] === (tab === 'answers' ? 'me' : tab) ? ' aria-current="page"' : '') + '>' + svg(t[1]) + t[2] + '</button>').join('');
+  if (scroll) { window.scrollTo(0, 0); if (tab === 'map') { const el = $('.stage.now'); if (el) el.scrollIntoView({ block: 'center' }); } }
+}
+
+/* ---------- the sheet ---------- */
+const dlg = $('#dlg');
+function sheet(html) { dlg.innerHTML = '<div class="sheet"><button class="x" data-close aria-label="Закрыть">' + svg('x') + '</button>' + html + '</div>'; if (!dlg.open) dlg.showModal(); }
+dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('[data-close]')) dlg.close(); });
+const fault = (root, e) => { const p = $('#err', root); if (p) { p.textContent = e.message; p.hidden = false; } else toast(e.message); buzz('error'); };
+function openTg(url) { if (inTg && tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank', 'noopener'); }
+function share() { openTg('https://t.me/share/url?url=' + encodeURIComponent(S.me.club.link) + '&text=' + encodeURIComponent('Приглашаю в «' + S.title + '»: сеть людей, мест и мастеров. Анкета занимает около 4 минут.')); }
+function quest(id) {
+  const q = S.me.quests.find((x) => x.id === id);
+  if (!q) return;
+  if (q.kind === 'say') return sheet('<h2>' + esc(q.title) + '</h2><label for="say" class="mute" style="font-weight:400">' + esc(q.text) + '</label><textarea id="say" data-draft="' + q.id + '" maxlength="1500">' + esc(drafts[q.id] !== undefined ? drafts[q.id] : q.answer) + '</textarea><p class="small mute">Ответ увидит команда проекта, другие участники его не видят.</p><p class="err" id="err" role="alert" hidden></p><button class="btn" data-say="' + q.id + '">' + (q.done ? 'Сохранить' : 'Отправить и получить +' + q.xp) + '</button>');
+  if (q.kind === 'role') { choosing = true; picked = ''; return render(true); }
+  if (q.kind === 'form' || q.kind === 'more') { if (q.done && S.me.form) { tab = 'answers'; return render(true); } if (S.form) location.href = S.form; else toast('Анкета сейчас закрыта'); return; }
+  if (q.kind === 'group') { openTg(S.group); if (!q.done) act({ op: 'quest', id }).catch((e) => toast(e.message)); return; }
+  if (q.kind === 'mark') return sheet('<h2>' + esc(q.title) + '</h2><p class="mute">Откройте группу, найдите тему своей роли и напишите пару строк о себе по шаблону из закрепа.</p><button class="btn alt" data-do="opengroup">Открыть группу</button>' + (q.done ? '' : '<button class="btn" data-mark="' + q.id + '">Готово, я там</button>'));
+  if (q.kind === 'invite') { if (S.me.club && S.me.club.link) return share(); return toast('Ссылка появится после анкеты клуба'); }
+  if (q.kind === 'support') { tab = 'help'; render(true); }
+}
+
+document.addEventListener('input', (e) => { const t = e.target; if (t.id === 'help') drafts['help-' + kind] = t.value; else if (t.id === 'glink') drafts.group = t.value; else if (t.dataset.fin) E.vals[t.dataset.fin] = t.value; else if (t.dataset.oth) { const k = t.dataset.oth, v = E.vals[k] !== undefined ? E.vals[k] : S.me.form.answers[k], n = t.value.trim() ? 'Другое: ' + t.value.trim() : 'Другое'; E.vals[k] = Array.isArray(v) ? v.map((x) => (isOther(x) ? n : x)) : n; } else if (t.dataset.draft) drafts[t.dataset.draft] = t.value; });
+document.addEventListener('click', async (e) => {
+  const a = e.target.closest('a[data-tg]'); if (a) { e.preventDefault(); return openTg(a.href); }
+  const b = e.target.closest('button'); if (!b || !S) return;
+  const d = b.dataset;
+  try {
+    if (d.tab) { tab = d.tab; return render(true); }
+    if (d.pick) { picked = d.pick; return render(); }
+    if (d.kind) { kind = d.kind; render(); const t = $('#help'); if (t) t.focus({ preventScroll: true }); return; }
+    if (d.quest) return quest(d.quest);
+    if (d.stage) { const s = S.map.stages.find((x) => x.id === d.stage); return sheet('<h2>' + esc(s.name) + '</h2><p class="mute">' + esc(s.sum) + '</p>' + stepList(s) + (s.state === 'done' ? '' : '<button class="btn" data-do="tohelp">Помочь этому вырасти</button>')); }
+    if (d.step) { const on = b.getAttribute('aria-checked') === 'true'; await act({ op: 'step', id: d.step, done: !on }); const n = $('[data-step="' + d.step + '"]'); if (n) n.focus({ preventScroll: true }); return; }
+    if (d.say) { b.disabled = true; if (await act({ op: 'quest', id: d.say, text: $('#say').value })) { delete drafts[d.say]; dlg.close(); } return; }
+    if (d.mark) { b.disabled = true; if (await act({ op: 'quest', id: d.mark })) dlg.close(); return; }
+    if (d.edit) return editStep(d.edit);
+    if (d.opt) return pickOpt(b.closest('[data-fq]').dataset.fq, d.opt);
+    if (d.do === 'saveform') return await saveForm(b);
+    if (d.do === 'answers') { tab = 'answers'; return render(true); }
+    if (d.do === 'choose') { choosing = true; picked = ''; return render(true); }
+    if (d.do === 'back') { tab = 'me'; choosing = false; picked = ''; return render(true); }
+    if (d.do === 'role') { const r = picked || S.me.role || S.me.hint; b.disabled = true; choosing = false; if (await act({ op: 'role', role: r })) { picked = ''; window.scrollTo(0, 0); } return; }
+    if (d.do === 'support') { b.disabled = true; const k = kind; kind = ''; try { if (await act({ op: 'support', kind: k, text: $('#help').value })) { delete drafts['help-' + k]; toast('Спасибо! Команда напишет вам лично.'); } else kind = k; } catch (x) { kind = k; throw x; } return; }
+    if (d.do === 'group') { b.disabled = true; if (await act({ op: 'group', link: $('#glink').value })) { delete drafts.group; render(); toast('Ссылка сохранена'); } return; }
+    if (d.do === 'tohelp') { dlg.close(); tab = 'help'; return render(true); }
+    if (d.do === 'opengroup') return openTg(S.group);
+    if (d.do === 'share') return share();
+    if (d.do === 'copy') { await navigator.clipboard.writeText(S.me.club.link).then(() => toast('Ссылка скопирована'), () => sheet('<h2>Ваша ссылка</h2><p style="overflow-wrap:anywhere;user-select:all">' + esc(S.me.club.link) + '</p>')); }
+  } catch (x) { b.disabled = false; fault(dlg.open ? dlg : document, x); }
+});
+
+api('state').then((s) => { S = s; const t = location.hash.slice(1); if (['map', 'help'].includes(t) || (t === 'team' && s.manager)) tab = t; render(true); }).catch((e) => {
+  const login = e.code === 'unauthorized';
+  $('#app').innerHTML = '<div class="center"><h1>' + (login ? 'Откройте в Telegram' : 'Страница не открылась') + '</h1><p class="mute">' + esc(login ? 'Профиль личный, поэтому он открывается кнопкой в боте: отправьте боту команду /profile.' : e.message) + '</p>' + (login ? '' : '<button class="btn" onclick="location.reload()">Попробовать ещё раз</button>') + '</div>';
+});
+</script>
+</body>
+</html>
