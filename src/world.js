@@ -21,6 +21,7 @@ const db = require('./db');
 const auth = require('./auth');
 const avatar = require('./avatar');
 const join = require('./join');
+const T = require('./telegram');
 
 const PAGE = path.join(__dirname, '..', 'public', 'world.html'), DIR = path.join(__dirname, '..', 'worlds');
 const ID_RE = /^[A-Za-z0-9_-]{1,60}$/, MAX_HELP = 20;
@@ -137,6 +138,7 @@ async function stateOf(w, user, botName) {
     me: { name: user.name, joined: !!entry, roles: chosen(w, player), hint: entry ? guess(w, entry.answers) : [], level: levelOf(w, q.xp), quests: q.list, club, gift, form: entry ? { steps: join.ownSteps(join.form(entry.form), entry), answers: entry.answers || {} } : null, card: ownCard(player && player.card), cardHint: entry || user.manager ? cardHint(entry, user) : null, username: user.username, photo: await avatar.urlOf(user.id), help: ((player && player.help) || []).map((h) => ({ kind: h.kind, text: h.text, at: h.at })) },
     form: link ? '/join/' + link.token : '',
   };
+  if (user.role === 'owner' && w.cast) out.cast = await castState(w, saved);
   if (user.manager) {
     const title = {};
     w.roles.forEach((r) => r.quests.forEach((x) => { title[x.id] = x.title; }));
@@ -270,6 +272,59 @@ async function change(w, user, b) {
   } else throw fail(400, 'bad_request');
 }
 
+/* ---------- a word from the bot ---------- */
+// The owner sends the news of the world (`cast` of its file) from the page: a try to themselves, to a chat of the project,
+// to the participants. Who has got it is written down one by one, so that pressing again, or a restart in the middle,
+// sends it only to those who have not. The team is told in its chat and is left out of the participants' list.
+const sending = new Set();
+async function audience(w) {
+  const team = new Set((await auth.managersOf(w.project)).concat(String(await auth.ownerId())));
+  return [...(await entriesOf(w)).values()].filter((d) => !team.has(String(d.tg))).map((d) => ({ tg: String(d.tg), name: d.name || (d.username ? '@' + d.username : 'Без имени') }));
+}
+const chatsOf = async (w) => (await db.listDocs('chats')).filter((c) => c.data.on !== false && c.data.project === w.project && c.data.tg).map((c) => ({ id: c.id, tg: String(c.data.tg), title: String(c.data.title || 'Чат') }));
+const castOf = (w, saved) => { const c = isObj(saved.casts) ? saved.casts[w.cast.id] : null; return { sent: {}, failed: {}, chats: {}, ...(c || {}) }; };
+async function castState(w, saved) {
+  const c = castOf(w, saved), list = await audience(w);
+  return { team: w.cast.team, people: w.cast.people, busy: sending.has(w.project), chats: (await chatsOf(w)).map((x) => ({ id: x.id, title: x.title, at: c.chats[x.id] || '' })),
+    total: list.length, sent: list.filter((p) => c.sent[p.tg]).length, failed: list.filter((p) => !c.sent[p.tg] && c.failed[p.tg]).map((p) => p.name) };
+}
+async function cast(w, user, b, botName) {
+  if (user.role !== 'owner') throw fail(403, 'forbidden');
+  const text = many(b.text, 3500), saved = ((await db.getDoc('worlds', w.project)) || { data: {} }).data;
+  if (!w.cast || !['test', 'chat', 'people'].includes(b.to)) throw fail(400, 'bad_request');
+  if (text.length < 10) throw fail(400, 'short');
+  const mark = (fn) => db.mutateDoc('worlds', w.project, (d) => { const c = castOf(w, d); fn(c); return { ...d, casts: { ...d.casts, [w.cast.id]: c } }; });
+  const group = GROUP_RE.test(String(saved.group || '')) ? [[{ text: 'Войти в группу', url: saved.group }]] : [];
+  const own = { inline_keyboard: [[{ text: 'Забрать подарок', web_app: { url: pageUrl(w.project) } }], [{ text: 'Каталог сети', web_app: { url: pageUrl(w.project) + '?tab=folk' } }]].concat(group) };
+  // a group takes no web_app button: there it is a link that opens the profile through the bot
+  const common = { inline_keyboard: (botName ? [[{ text: 'Открыть профиль', url: 'https://t.me/' + botName + '?start=w_' + w.project }]] : []).concat(group) };
+  const send = (to, kb) => T.tg('sendMessage', { chat_id: to, text: esc(text), parse_mode: 'HTML', link_preview_options: { is_disabled: true }, reply_markup: kb });
+  if (b.to === 'test') { await send(user.id, b.kind === 'team' ? common : own).catch(() => { throw fail(409, 'not_sent'); }); return; }
+  if (sending.has(w.project)) throw fail(409, 'sending');
+  sending.add(w.project);
+  try {
+    if (b.to === 'chat') {
+      const chat = (await chatsOf(w)).find((c) => c.id === b.chat);
+      if (!chat) throw fail(400, 'bad_request');
+      if (castOf(w, saved).chats[chat.id]) throw fail(409, 'already');
+      await send(chat.tg, common).catch((e) => { console.error('[world] chat:', e.message); throw fail(409, 'not_sent'); });
+      await mark((c) => { c.chats = { ...c.chats, [chat.id]: new Date().toISOString() }; });
+      return;
+    }
+    const was = castOf(w, saved), list = (await audience(w)).filter((p) => !was.sent[p.tg]);
+    // the answer does not wait for the whole list: the page asks how it goes
+    (async () => {
+      for (const p of list) {
+        let err = '';
+        try { await send(p.tg, own); } catch (e) { err = e.message; }
+        await mark((c) => { if (err) c.failed = { ...c.failed, [p.tg]: err.slice(0, 200) }; else { c.sent = { ...c.sent, [p.tg]: new Date().toISOString() }; c.failed = { ...c.failed }; delete c.failed[p.tg]; } });
+        await new Promise((ok) => setTimeout(ok, 60));
+      }
+    })().catch((e) => console.error('[world] cast:', e.message)).finally(() => sending.delete(w.project));
+    b.kept = true;
+  } finally { if (!b.kept) sending.delete(w.project); }
+}
+
 /* ---------- routes ---------- */
 function routes(app, limiter, bot) {
   app.get('/world/:project', (req, res, next) => {
@@ -302,6 +357,7 @@ function routes(app, limiter, bot) {
   };
   app.post('/api/world/:project/state', limiter(120, 60000), json, act());
   app.post('/api/world/:project/people', limiter(60, 60000), json, act(null, catalogue));
+  app.post('/api/world/:project/cast', limiter(20, 60000), json, act((g, b) => cast(g.w, g.user, b, bot())));
   app.post('/api/world/:project/change', limiter(60, 60000), json, act((g, b) => change(g.w, g.user, b)));
 }
 

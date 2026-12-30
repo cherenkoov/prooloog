@@ -4379,6 +4379,32 @@ test('the world of a project: a profile for a role, quests and levels, the map o
   await ch(OWNER, { op: 'hold', id: c1.id, held: false });
   assert.equal((await folk(OLEG)).json.people.length, 2);
 
+  // a word from the bot: the owner alone; a try, a chat of the project once, the participants once each
+  const cast = (who, body) => call('POST', '/api/world/' + W + '/cast', { json: Object.assign({ initData: initData(who), text: 'С Новым <годом>, друзья' }, body) });
+  assert.equal((await cast(IRA, { to: 'people' })).status, 403); assert.equal((await st(IRA)).cast, undefined);
+  await db.setDoc('chats', 'g77001', { tg: '-10077001', title: 'Команда', on: true, project: W });
+  await db.setDoc('chats', 'g77002', { tg: '-10077002', title: 'Чужой', on: true, project: 'p-other' });
+  n = tgCalls.length;
+  assert.equal((await cast(OWNER, { to: 'test' })).status, 200);
+  assert.deepEqual(sinceMark(n, 'sendMessage').map((c) => String(c.params.chat_id)), [String(OWNER.id)]);
+  assert.equal((await cast(OWNER, { to: 'chat', chat: 'g77002' })).status, 400);
+  n = tgCalls.length;
+  r = await cast(OWNER, { to: 'chat', chat: 'g77001' });
+  assert.ok(r.json.cast.chats.find((c) => c.id === 'g77001').at);
+  const inChat = sinceMark(n, 'sendMessage')[0].params;
+  assert.deepEqual([inChat.chat_id, inChat.text, inChat.reply_markup.inline_keyboard[0][0].url], ['-10077001', 'С Новым &lt;годом&gt;, друзья', 'https://t.me/prooloog_test_bot?start=w_' + W]);
+  assert.equal((await cast(OWNER, { to: 'chat', chat: 'g77001' })).json.error, 'already');
+  n = tgCalls.length;
+  r = await cast(OWNER, { to: 'people' });
+  const total = r.json.cast.total;
+  assert.equal((await cast(OWNER, { to: 'people' })).json.error, 'sending');
+  let done; for (let k = 0; k < 100; k++) { done = (await st(OWNER)).cast; if (!done.busy) break; await new Promise((ok) => setTimeout(ok, 50)); }
+  const got = sinceMark(n, 'sendMessage').map((c) => String(c.params.chat_id));
+  assert.ok(total >= 2); assert.deepEqual([done.sent, got.length, new Set(got).size, got.includes(String(OWNER.id)), got.includes(String(IRA.id))], [total, total, total, false, true]);
+  n = tgCalls.length; await cast(OWNER, { to: 'people' }); await new Promise((ok) => setTimeout(ok, 100));
+  assert.equal(sinceMark(n, 'sendMessage').length, 0, 'nobody gets it twice');
+  await db.deleteDoc('chats', 'g77001'); await db.deleteDoc('chats', 'g77002');
+
   // whoever fills in the club form of the project gets the button of the profile with the thanks
   const wtok = await require('../src/join').linkFor(W, 'ecochakra-club'), ZOE = { id: 900804, first_name: 'Zoe' };
   n = tgCalls.length;
