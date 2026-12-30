@@ -34,10 +34,12 @@ const serves = (project, form) => { const w = worldOf(project); return !!w && w.
 const stepsOf = (w) => w.map.reduce((acc, s) => acc.concat(s.steps), []);
 const roleById = (w, id) => w.roles.find((r) => r.id === id) || null;
 
-// The role the answers of the form point to: every rule that holds adds its weight. '' when nothing does.
+// The roles the answers of the form point to, the likeliest first: every rule that holds adds its weight. The first
+// one is always named, another only when it has a strong sign of its own.
+const STRONG = 3;
 function guess(w, answers) {
   const a = isObj(answers) ? answers : {}, list = (v) => (Array.isArray(v) ? v : v ? [v] : []).map(String);
-  let best = '', top = 0;
+  const got = [];
   for (const r of w.roles) {
     let n = 0;
     for (const m of r.match) {
@@ -45,9 +47,9 @@ function guess(w, answers) {
       // a word counts from its beginning, so that «тур» is not found in «культура»
       if (m.in ? v.some((x) => m.in.includes(x)) : v.some((x) => x.toLowerCase().split(/[^a-zа-яё]+/).some((t) => m.words.some((k) => t.startsWith(k))))) n += m.w;
     }
-    if (n > top) { top = n; best = r.id; }
+    if (n) got.push({ id: r.id, n });
   }
-  return best;
+  return got.sort((x, y) => y.n - x.n).filter((x, i) => !i || x.n >= STRONG).map((x) => x.id);
 }
 function levelOf(w, xp) {
   let i = 0;
@@ -69,20 +71,22 @@ async function entriesOf(w) {
   return out;
 }
 const playersOf = async (w) => new Map((await db.listDocs('players')).filter((d) => d.data.project === w.project).map((d) => [d.data.tg, d.data]));
-const roleIdOf = (w, entry, player) => (player && roleById(w, player.role) ? player.role : entry ? guess(w, entry.answers) : '');
+// The roles a person has chosen, the main one first. The first players chose a single `role`, which is still kept.
+const chosen = (w, p) => (!p ? [] : Array.isArray(p.roles) ? p.roles : [p.role]).filter((id) => roleById(w, id));
+const rolesOf = (w, entry, player) => { const c = chosen(w, player); return c.length ? c : entry ? guess(w, entry.answers) : []; };
 
 // Everything a person has done and can do, with the XP of each: the state is worked out here and nowhere else.
 function questsOf(w, { entry, player, invited, group }) {
-  const p = player || {}, done = isObj(p.done) ? p.done : {}, role = roleById(w, p.role), x = w.xp, out = [];
+  const p = player || {}, done = isObj(p.done) ? p.done : {}, roles = chosen(w, p).map((id) => roleById(w, id)), x = w.xp, out = [];
   out.push({ id: 'form', kind: 'form', title: 'Заполнить анкету', text: 'С неё начинается профиль.', xp: x.form, done: !!entry });
-  out.push({ id: 'role', kind: 'role', title: 'Выбрать роль', text: 'От роли зависят ваши задания.', xp: x.role, done: !!role });
-  if (group) out.push({ id: 'group', kind: 'group', title: 'Войти в группу сети', text: 'В ней есть тема для вашей роли.', xp: x.group, done: !!done.group });
+  out.push({ id: 'role', kind: 'role', title: 'Выбрать роль', text: 'Можно несколько. От ролей зависят ваши задания.', xp: x.role, done: roles.length > 0 });
+  if (group) out.push({ id: 'group', kind: 'group', title: 'Войти в группу сети', text: roles.length > 1 ? 'В ней есть темы для ваших ролей.' : 'В ней есть тема для вашей роли.', xp: x.group, done: !!done.group });
   if (group) out.push({ id: 'hello', kind: 'mark', title: 'Представиться в своей теме', text: 'Шаблон знакомства лежит в закрепе темы.', xp: x.hello, done: !!done.hello });
-  for (const q of role ? role.quests : []) out.push({ id: q.id, kind: 'say', title: q.title, text: q.text, xp: q.xp, done: !!done[q.id], answer: done[q.id] ? String(done[q.id].text || '') : '' });
+  for (const r of roles) for (const q of r.quests) out.push({ id: q.id, role: r.id, kind: 'say', title: q.title, text: q.text, xp: q.xp, done: !!done[q.id], answer: done[q.id] ? String(done[q.id].text || '') : '' });
   if (!entry || entry.form === w.form) out.push({ id: 'more', kind: 'more', title: 'Рассказать о себе подробнее', text: 'Вторая часть анкеты: по ней мы точнее подбираем знакомства.', xp: x.more, done: !!(entry && entry.more) });
   out.push({ id: 'invite', kind: 'invite', title: 'Пригласить друга', text: 'Опыт приходит за каждого, кто заполнит анкету по вашей ссылке.', xp: x.invite, done: invited > 0, times: invited });
   out.push({ id: 'support', kind: 'support', title: 'Поддержать проект', text: 'Навыком, временем, местом, знакомством или деньгами.', xp: x.support, done: Array.isArray(p.help) && p.help.length > 0 });
-  // a role changed later does not take away what was earned in the one before
+  // a role left later does not take away what was earned in the one before
   const shown = new Set(out.map((q) => q.id));
   const past = w.roles.reduce((acc, r) => acc.concat(r.quests), []).filter((q) => done[q.id] && !shown.has(q.id)).reduce((n, q) => n + q.xp, 0);
   return { list: out, xp: past + out.reduce((n, q) => n + (q.times ? q.times * q.xp : q.done ? q.xp : 0), 0) };
@@ -113,7 +117,7 @@ async function stateOf(w, user, botName) {
   const invited = club ? club.invited : 0, group = GROUP_RE.test(String(saved.group || '')) ? saved.group : '';
   const q = questsOf(w, { entry, player, invited, group });
   const counts = Object.fromEntries(w.roles.map((r) => [r.id, 0]));
-  for (const [tg, e] of people) { const r = roleIdOf(w, e, players.get(tg)); if (r) counts[r]++; }
+  for (const [tg, e] of people) rolesOf(w, e, players.get(tg)).forEach((r) => { counts[r]++; });
   // a link the owner has switched off stays off: opening the page makes no new one
   const link = (await db.listJoinLinks()).find((l) => l.project === w.project && l.form === w.form);
   const out = {
@@ -121,7 +125,7 @@ async function stateOf(w, user, botName) {
     roles: w.roles.map((r) => ({ id: r.id, name: r.name, many: r.many, icon: r.icon, color: r.color, sum: r.sum, n: counts[r.id] })),
     people: people.size, helpers: [...players.values()].filter((p) => Array.isArray(p.help) && p.help.length).length,
     support: w.support, map: mapOf(w, saved),
-    me: { name: user.name, joined: !!entry, role: player && roleById(w, player.role) ? player.role : '', hint: entry ? guess(w, entry.answers) : '', level: levelOf(w, q.xp), quests: q.list, club, form: entry ? { steps: join.ownSteps(join.form(entry.form), entry), answers: entry.answers || {} } : null, help: ((player && player.help) || []).map((h) => ({ kind: h.kind, text: h.text, at: h.at })) },
+    me: { name: user.name, joined: !!entry, roles: chosen(w, player), hint: entry ? guess(w, entry.answers) : [], level: levelOf(w, q.xp), quests: q.list, club, form: entry ? { steps: join.ownSteps(join.form(entry.form), entry), answers: entry.answers || {} } : null, help: ((player && player.help) || []).map((h) => ({ kind: h.kind, text: h.text, at: h.at })) },
     form: link ? '/join/' + link.token : '',
   };
   if (user.manager) {
@@ -130,7 +134,7 @@ async function stateOf(w, user, botName) {
     out.players = [...players.values()].map((p) => {
       const e = people.get(p.tg) || null;
       return {
-        name: p.name || (e && e.name) || 'Без имени', username: p.username || '', role: roleIdOf(w, e, p), at: p.u || '',
+        name: p.name || (e && e.name) || 'Без имени', username: p.username || '', roles: rolesOf(w, e, p), at: p.u || '',
         answers: Object.entries(isObj(p.done) ? p.done : {}).filter(([id, v]) => title[id] && v.text).map(([id, v]) => ({ title: title[id], text: v.text })),
         help: (p.help || []).map((h) => ({ kind: (w.support.find((s) => s.id === h.kind) || {}).name || '', text: h.text, at: h.at })),
       };
@@ -162,15 +166,16 @@ async function change(w, user, b) {
     if (!entry) throw fail(409, 'form_first');
     await join.editStep(join.form(entry.form), { id: user.id, username: user.username, first_name: user.name }, String(b.step || ''), b.answers);
   } else if (b.op === 'role') {
-    if (!roleById(w, b.role)) throw fail(400, 'bad_request');
-    await save(() => ({ role: b.role }));
+    const ids = Array.isArray(b.roles) ? [...new Set(b.roles)] : [b.role];
+    if (!ids.length || !ids.every((id) => roleById(w, id))) throw fail(400, 'bad_request');
+    await save(() => ({ roles: ids, role: ids[0] }));
   } else if (b.op === 'quest') {
     const id = String(b.id || '');
     if (id === 'group' || id === 'hello') await save((d) => ({ done: Object.assign({}, d.done, { [id]: { at: now } }) }));
     else {
       const text = many(b.text, 1500);
-      const cur = await db.getDoc('players', pid(w.project, user.id)), role = cur && roleById(w, cur.data.role);
-      if (!role || !role.quests.some((q) => q.id === id)) throw fail(400, 'bad_request');
+      const cur = await db.getDoc('players', pid(w.project, user.id)), mine = chosen(w, cur && cur.data);
+      if (!mine.some((r) => roleById(w, r).quests.some((q) => q.id === id))) throw fail(400, 'bad_request');
       if (text.length < 10) throw fail(400, 'short');
       await save((d) => ({ done: Object.assign({}, d.done, { [id]: { at: (d.done && d.done[id] && d.done[id].at) || now, text } }) }));
     }
