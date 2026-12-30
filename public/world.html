@@ -84,7 +84,15 @@ a{color:var(--me)}
 .cls{--c:var(--leaf);display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;align-items:center;width:100%;padding:14px;border-radius:22px;background:var(--card);box-shadow:0 4px 0 #0a1510,inset 0 0 0 2px transparent}
 .cls svg{width:72px;height:72px}
 .cls h3{color:var(--c);font-size:19px}
-.cls[aria-pressed=true]{box-shadow:0 4px 0 #0a1510,inset 0 0 0 2.5px var(--c);background:color-mix(in srgb,var(--c) 14%,var(--card))}
+.cls{position:relative}
+.cls .hit{position:absolute;inset:0;border-radius:22px}
+.cls.on{box-shadow:0 4px 0 #0a1510,inset 0 0 0 2.5px var(--c);background:color-mix(in srgb,var(--c) 14%,var(--card))}
+.cls .tag{display:inline-flex;align-items:center;min-height:32px;margin-top:8px;padding:3px 12px;border-radius:10px;font:700 14px/1.2 var(--display)}
+.cls .tag.main{background:var(--c);color:var(--dark)}
+.cls button.tag{position:relative;z-index:1;min-height:40px;box-shadow:inset 0 0 0 1.5px var(--c);color:var(--c)}
+.extra{display:flex;justify-content:center;margin-top:-30px;position:relative}
+.extra svg{width:50px;height:50px;margin:0 -4px}
+.q .of{color:var(--me);font-weight:600}
 .cls .small{display:block;line-height:1.4;margin-top:3px}
 .pick{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));z-index:3;background:linear-gradient(transparent,var(--bg) 24%);padding:22px 0 14px}
 .cls .hint{display:inline-block;margin-top:6px;font-weight:600;font-size:14px;color:var(--c)}
@@ -189,7 +197,7 @@ const project = decodeURIComponent(location.pathname.split('/')[2] || '');
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const plural = (n, a, b, c) => { const x = n % 100, y = n % 10; return x > 10 && x < 20 ? c : y === 1 ? a : y > 1 && y < 5 ? b : c; };
-let S = null, tab = 'me', picked = '', choosing = false, busy = false, kind = '';
+let S = null, tab = 'me', picked = null, choosing = false, busy = false, kind = '';
 const drafts = {}; // what is typed and not sent yet stays while the page is open
 
 if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#0d1a14'); tg.setBackgroundColor('#0d1a14'); } catch (e) { /* an old client */ } }
@@ -251,14 +259,15 @@ const svg = (n) => '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden=
 const QI = { form: 'form', more: 'form', role: 'role', group: 'group', mark: 'group', say: 'say', invite: 'invite', support: 'heart' };
 const arc = (r, a, b) => { const p = (t) => (100 + r * Math.sin(t)).toFixed(2) + ' ' + (100 - r * Math.cos(t)).toFixed(2); return 'M' + p(a) + 'A' + r + ' ' + r + ' 0 0 1 ' + p(b); };
 // the emblem: the icon of the role in a ring of as many arcs as there are levels
-function emblem(role, lv) {
-  const c = role ? role.color : '#a9c0b0', k = lv.of, gap = .2, part = 6.2832 / k;
+// with several roles the closed arcs take their colours in turn, the main one first
+function emblem(roles, lv) {
+  const role = roles[0], c = role ? role.color : '#a9c0b0', k = lv.of, gap = .2, part = 6.2832 / k;
   let o = '<circle cx="100" cy="100" r="74" fill="#14281f"/>';
   for (let i = 0; i < k; i++) {
     const a = i * part + gap / 2, b = (i + 1) * part - gap / 2;
     o += '<path d="' + arc(90, a, b) + '" stroke="#2f5140" stroke-width="13" stroke-linecap="round" fill="none"/>';
     const share = i < lv.n - 1 ? 1 : i === lv.n - 1 ? (lv.to ? (lv.xp - lv.from) / (lv.to - lv.from) : 1) : 0;
-    if (share > 0) o += '<path d="' + arc(90, a, a + (b - a) * Math.max(share, .04)) + '" stroke="' + c + '" stroke-width="13" stroke-linecap="round" fill="none"/>';
+    if (share > 0) o += '<path d="' + arc(90, a, a + (b - a) * Math.max(share, .04)) + '" stroke="' + (role ? roles[i % roles.length].color : c) + '" stroke-width="13" stroke-linecap="round" fill="none"/>';
   }
   return '<svg viewBox="0 0 200 200" aria-hidden="true">' + o + '<g style="color:' + c + '" transform="translate(52 52) scale(4)">' + (ICON[role ? role.icon : 'ask'] || '') + '</g></svg>';
 }
@@ -278,15 +287,18 @@ const bar = (pct, label) => '<div class="bar" role="progressbar" aria-label="' +
 const roleOf = (id) => S.roles.find((r) => r.id === id) || null;
 
 /* ---------- screens ---------- */
+// what is marked on the screen of roles: the choice being made, the roles one has, or what the form suggests
+const picks = () => picked || (S.me.roles.length ? S.me.roles : S.me.hint);
 function chooseView() {
-  const cur = picked || S.me.role || S.me.hint, r = roleOf(cur);
-  return '<div class="wrap col" style="max-width:760px"><div class="sec"><h1>Кто вы в этой сети?</h1><p class="mute">Роль определяет ваши задания и тему в группе. Её можно сменить в любой момент, заработанный опыт останется.</p></div>' +
-    '<div class="classes">' + S.roles.map((x) => '<button class="cls" style="--c:' + x.color + '" data-pick="' + x.id + '" aria-pressed="' + (x.id === cur) + '">' + badge(x) + '<span><h3>' + esc(x.name) + '</h3><span class="small mute">' + esc(x.sum) + '</span>' + (x.id === S.me.hint ? '<span class="hint">Похоже на вас по анкете</span>' : '') + '</span></button>').join('') + '</div>' +
-    '<div class="pick"><button class="btn" data-do="role"' + (r ? '' : ' disabled') + '>' + (r ? 'Играть за роль «' + esc(r.name) + '»' : 'Выберите роль') + '</button>' + (S.me.role ? '<button class="link" data-do="back">Оставить как было</button>' : '') + '</div></div>';
+  const cur = picks();
+  return '<div class="wrap col" style="max-width:760px"><div class="sec"><h1>Кто вы в этой сети?</h1><p class="mute">Отметьте всё, что про вас. Главная роль задаёт ваш цвет и знак, остальные добавляют задания. Состав можно менять в любой момент, опыт останется.</p></div>' +
+    '<div class="classes" role="group" aria-label="Роли">' + S.roles.map((x) => { const on = cur.includes(x.id), main = cur[0] === x.id; return '<div class="cls' + (on ? ' on' : '') + '" style="--c:' + x.color + '"><button class="hit" data-pick="' + x.id + '" aria-pressed="' + on + '" aria-label="' + esc(x.name) + '"></button>' + badge(x) + '<div><h3>' + esc(x.name) + '</h3><span class="small mute">' + esc(x.sum) + '</span>' + (main ? '<span class="tag main">Главная</span>' : on ? '<button class="tag" data-main="' + x.id + '">Сделать главной</button>' : S.me.hint.includes(x.id) ? '<span class="hint">Похоже на вас по анкете</span>' : '') + '</div></div>'; }).join('') + '</div>' +
+    '<div class="pick"><button class="btn" data-do="role"' + (cur.length ? '' : ' disabled') + '>' + (!cur.length ? 'Отметьте хотя бы одну роль' : cur.length === 1 ? 'Играть за роль «' + esc(roleOf(cur[0]).name) + '»' : 'Играть: ' + cur.length + ' ' + plural(cur.length, 'роль', 'роли', 'ролей')) + '</button>' + (S.me.roles.length ? '<button class="link" data-do="back">Оставить как было</button>' : '') + '</div></div>';
 }
 function questRow(q, first) {
   const gain = q.times ? '+' + q.times * q.xp : '+' + q.xp;
-  return '<li><button class="q' + (q.done && q.kind !== 'invite' && q.kind !== 'support' ? ' done' : '') + (first ? ' first' : '') + '" data-quest="' + q.id + '"><span class="mark">' + svg(q.done ? 'ok' : QI[q.kind]) + '</span><span><b>' + esc(q.title) + '</b><span class="t">' + esc(q.times ? 'Пришли по вашей ссылке: ' + q.times : q.done && q.answer ? 'Ответ у команды, его можно изменить' : q.text) + '</span></span><span class="gain num">' + gain + '</span></button></li>';
+  const r = S.me.roles.length > 1 && q.role ? roleOf(q.role) : null;
+  return '<li' + (r ? ' style="--me:' + r.color + '"' : '') + '><button class="q' + (q.done && q.kind !== 'invite' && q.kind !== 'support' ? ' done' : '') + (first ? ' first' : '') + '" data-quest="' + q.id + '"><span class="mark">' + svg(q.done ? 'ok' : QI[q.kind]) + '</span><span><b>' + esc(q.title) + '</b><span class="t">' + (r ? '<span class="of">' + esc(r.name) + '.</span> ' : '') + esc(q.times ? 'Пришли по вашей ссылке: ' + q.times : q.done && q.answer ? 'Ответ у команды, его можно изменить' : q.text) + '</span></span><span class="gain num">' + gain + '</span></button></li>';
 }
 function growCard() {
   const m = S.map, now = m.stages.find((s) => s.state === 'now');
@@ -296,16 +308,16 @@ function network() {
   const max = Math.max(1, ...S.roles.map((r) => r.n));
   return '<section class="sec"><header><h2>Сеть сейчас</h2><span class="mute num">' + S.people + ' ' + plural(S.people, 'участник', 'участника', 'участников') + '</span></header><div class="net"><svg viewBox="-75 -75 150 150" aria-hidden="true">' +
     S.roles.map((r, i) => '<path d="' + petal(28 + 45 * Math.sqrt(r.n / max), 24) + '" transform="rotate(' + i * 72 + ')" fill="' + r.color + '"/>').join('') + '</svg><ul>' +
-    S.roles.map((r) => '<li><i style="background:' + r.color + '"></i>' + esc(r.many) + '<b class="num">' + r.n + '</b></li>').join('') + '</ul></div><p class="small mute">По ответам в анкетах и выбору самих участников.</p></section>';
+    S.roles.map((r) => '<li><i style="background:' + r.color + '"></i>' + esc(r.many) + '<b class="num">' + r.n + '</b></li>').join('') + '</ul></div><p class="small mute">По анкетам и выбору участников. Один человек может быть в нескольких ролях.</p></section>';
 }
 function meView() {
-  const me = S.me, r = roleOf(me.role), lv = me.level, c = me.club;
+  const me = S.me, rs = me.roles.map(roleOf), lv = me.level, c = me.club;
   const open = me.quests.filter((q) => !q.done), first = open[0], rest = me.quests.filter((q) => q !== first).sort((a, b) => (a.done && a.kind !== 'invite') - (b.done && b.kind !== 'invite'));
   const pct = lv.to ? ((lv.xp - lv.from) / (lv.to - lv.from)) * 100 : 100;
-  return '<div class="wrap col two"><div class="col"><section class="hero"><div class="emblem">' + emblem(r, lv) + '</div><div><h1>' + esc(me.name || 'Участник') + '</h1><p class="role">' + esc(r ? r.name : 'Роль не выбрана') + '</p></div>' +
+  return '<div class="wrap col two"><div class="col"><section class="hero"><div class="emblem">' + emblem(rs, lv) + '</div>' + (rs.length > 1 ? '<div class="extra">' + rs.slice(1).map(badge).join('') + '</div>' : '') + '<div><h1>' + esc(me.name || 'Участник') + '</h1><p class="role">' + (rs.length ? rs.map((x) => '<span style="color:' + x.color + '">' + esc(x.name) + '</span>').join('<span class="mute"> · </span>') : 'Роль не выбрана') + '</p></div>' +
     '<div class="xp"><div class="row"><b>Уровень ' + lv.n + ' · ' + esc(lv.name) + '</b><span class="mute num">' + (lv.to ? lv.xp + ' / ' + lv.to : lv.xp + ' опыта') + '</span></div>' + bar(pct, 'Опыт до следующего уровня') + (lv.next ? '<p class="small mute">До уровня «' + esc(lv.next) + '» ещё ' + (lv.to - lv.xp) + ' опыта</p>' : '<p class="small mute">Вы дошли до последнего уровня</p>') + '</div>' +
     (c ? '<p class="facts"><span><b class="num" style="color:var(--sun)">' + c.coins + '</b> ' + esc(c.unit) + '</span><span>Участник <b class="num">№' + c.no + '</b></span></p>' : '') +
-    '<button class="link" data-do="choose">Сменить роль</button></section>' + growCard() + (me.form ? '<button class="q" data-do="answers"><span class="mark">' + svg('form') + '</span><span><b>Моя анкета</b><span class="t">Посмотреть и изменить свои ответы</span></span><span class="gain">Открыть</span></button>' : '') + '</div>' +
+    '<button class="link" data-do="choose">Изменить роли</button></section>' + growCard() + (me.form ? '<button class="q" data-do="answers"><span class="mark">' + svg('form') + '</span><span><b>Моя анкета</b><span class="t">Посмотреть и изменить свои ответы</span></span><span class="gain">Открыть</span></button>' : '') + '</div>' +
     '<div class="col"><section class="sec"><header><h2>Задания</h2><span class="mute num">' + me.quests.filter((q) => q.done).length + ' из ' + me.quests.length + '</span></header><ul class="quests">' + (first ? questRow(first, true) : '') + rest.map((q) => questRow(q)).join('') + '</ul></section>' + network() + '</div></div>';
 }
 // the answers of the form: a step opens in the sheet, together with the steps its answers call for
@@ -351,7 +363,7 @@ async function saveForm(b) {
   catch (x) { if (x.code !== 'bad_answers') throw x; editor(x.fields); fault(dlg, x); const w = $('[data-fq="' + x.fields[0] + '"]', dlg); if (w) w.scrollIntoView({ block: 'center' }); }
 }
 function guestView() {
-  return '<div class="wrap col two"><div class="col"><section class="hero"><div class="emblem">' + emblem(null, S.me.level) + '</div><h1>' + esc(S.title) + '</h1><p class="mute">' + esc(S.lead) + '</p>' +
+  return '<div class="wrap col two"><div class="col"><section class="hero"><div class="emblem">' + emblem([], S.me.level) + '</div><h1>' + esc(S.title) + '</h1><p class="mute">' + esc(S.lead) + '</p>' +
     (S.form ? '<a class="btn" href="' + esc(S.form) + '">Заполнить анкету и начать</a><p class="small mute">После анкеты откроются профиль, роль и первые 100 опыта.</p>' : '<p>Анкета сейчас закрыта. Напишите тому, кто прислал вам эту ссылку.</p>') + '</section>' + growCard() + '</div>' + network() + '</div>';
 }
 function mapView() {
@@ -383,13 +395,13 @@ function teamView() {
     '<section class="sec"><h2>Группа участников</h2><p class="small mute">Со ссылкой появляются два задания: войти в группу и представиться в своей теме.</p><label for="glink">Ссылка на группу</label><input type="url" id="glink" inputmode="url" placeholder="https://t.me/+…" value="' + esc(drafts.group !== undefined ? drafts.group : S.group) + '"><p class="err" id="err" role="alert" hidden></p><button class="btn alt" data-do="group">Сохранить ссылку</button></section>' +
     '<section class="sec"><h2>Шаги карты</h2><p class="small mute">Отмечайте сделанное: участники сразу увидят это на карте.</p>' + S.map.stages.map((s) => '<div><h3 style="margin-top:10px">' + esc(s.name) + '</h3>' + stepList(s, true) + '</div>').join('') + '</section></div>' +
     '<div class="col"><section class="sec"><h2>Предложения помощи</h2>' + (helps.length ? '<ul>' + helps.map((x) => '<li class="offer"><b>' + who(x.p) + '</b>\n' + esc(x.h.kind) + ': ' + esc(x.h.text) + '</li>').join('') + '</ul>' : '<p class="mute">Пока никто не предложил помощь. О новом предложении сообщит бот.</p>') + '</section>' +
-    '<section class="sec"><header><h2>Игроки</h2><span class="mute num">' + ps.length + '</span></header>' + (ps.length ? ps.map((p) => '<details class="pl"><summary><span>' + esc(p.name) + '</span><span class="small" style="color:' + ((roleOf(p.role) || {}).color || 'inherit') + '">' + esc((roleOf(p.role) || {}).name || 'без роли') + '</span></summary>' + (p.username ? '<a class="link" href="https://t.me/' + encodeURIComponent(p.username) + '" data-tg>Написать @' + esc(p.username) + '</a>' : '') + (p.answers.length ? '<dl>' + p.answers.map((a) => '<dt>' + esc(a.title) + '</dt><dd>' + esc(a.text) + '</dd>').join('') + '</dl>' : '<p class="small mute">Ответов на задания пока нет.</p>') + '</details>').join('') : '<p class="mute">Здесь появятся те, кто открыл профиль и выбрал роль.</p>') + '</section></div></div>';
+    '<section class="sec"><header><h2>Игроки</h2><span class="mute num">' + ps.length + '</span></header>' + (ps.length ? ps.map((p) => '<details class="pl"><summary><span>' + esc(p.name) + '</span><span class="small">' + (p.roles.length ? p.roles.map((x) => '<span style="color:' + roleOf(x).color + '">' + esc(roleOf(x).name) + '</span>').join(', ') : 'без роли') + '</span></summary>' + (p.username ? '<a class="link" href="https://t.me/' + encodeURIComponent(p.username) + '" data-tg>Написать @' + esc(p.username) + '</a>' : '') + (p.answers.length ? '<dl>' + p.answers.map((a) => '<dt>' + esc(a.title) + '</dt><dd>' + esc(a.text) + '</dd>').join('') + '</dl>' : '<p class="small mute">Ответов на задания пока нет.</p>') + '</details>').join('') : '<p class="mute">Здесь появятся те, кто открыл профиль и выбрал роль.</p>') + '</section></div></div>';
 }
 const stepList = (s, can) => '<ul class="steps">' + s.steps.map((t) => '<li class="' + (t.done ? 'ok' : '') + (can ? ' can' : '') + '">' + (can ? '<button role="checkbox" aria-checked="' + t.done + '" data-step="' + t.id + '">' : '') + '<i aria-hidden="true"></i><span>' + esc(t.text) + '</span>' + (can ? '</button>' : '') + '</li>').join('') + '</ul>';
 
 function render(scroll) {
-  const me = S.me, r = roleOf(me.role), mustChoose = (me.joined || S.manager) && (!r || choosing);
-  document.documentElement.style.setProperty('--me', (mustChoose && tab === 'me' ? roleOf(picked || me.role || me.hint) || {} : r || {}).color || '#5ccd99');
+  const me = S.me, r = roleOf(me.roles[0]), mustChoose = (me.joined || S.manager) && (!r || choosing);
+  document.documentElement.style.setProperty('--me', (mustChoose && tab === 'me' ? roleOf(picks()[0]) || {} : r || {}).color || '#5ccd99');
   document.title = S.title + ': профиль';
   $('#app').innerHTML = tab === 'map' ? mapView() : tab === 'help' ? supportView() : tab === 'team' ? teamView() : tab === 'answers' && me.form ? answersView() : mustChoose ? chooseView() : me.joined || S.manager ? meView() : guestView();
   const tabs = [['me', 'user', 'Профиль'], ['map', 'map', 'Карта'], ['help', 'heart', 'Поддержать']].concat(S.manager ? [['team', 'team', 'Команда']] : []);
@@ -409,10 +421,10 @@ function quest(id) {
   const q = S.me.quests.find((x) => x.id === id);
   if (!q) return;
   if (q.kind === 'say') return sheet('<h2>' + esc(q.title) + '</h2><label for="say" class="mute" style="font-weight:400">' + esc(q.text) + '</label><textarea id="say" data-draft="' + q.id + '" maxlength="1500">' + esc(drafts[q.id] !== undefined ? drafts[q.id] : q.answer) + '</textarea><p class="small mute">Ответ увидит команда проекта, другие участники его не видят.</p><p class="err" id="err" role="alert" hidden></p><button class="btn" data-say="' + q.id + '">' + (q.done ? 'Сохранить' : 'Отправить и получить +' + q.xp) + '</button>');
-  if (q.kind === 'role') { choosing = true; picked = ''; return render(true); }
+  if (q.kind === 'role') { choosing = true; picked = null; return render(true); }
   if (q.kind === 'form' || q.kind === 'more') { if (q.done && S.me.form) { tab = 'answers'; return render(true); } if (S.form) location.href = S.form; else toast('Анкета сейчас закрыта'); return; }
   if (q.kind === 'group') { openTg(S.group); if (!q.done) act({ op: 'quest', id }).catch((e) => toast(e.message)); return; }
-  if (q.kind === 'mark') return sheet('<h2>' + esc(q.title) + '</h2><p class="mute">Откройте группу, найдите тему своей роли и напишите пару строк о себе по шаблону из закрепа.</p><button class="btn alt" data-do="opengroup">Открыть группу</button>' + (q.done ? '' : '<button class="btn" data-mark="' + q.id + '">Готово, я там</button>'));
+  if (q.kind === 'mark') return sheet('<h2>' + esc(q.title) + '</h2><p class="mute">Откройте группу, найдите тему своей роли (если ролей несколько, начните с главной) и напишите пару строк о себе по шаблону из закрепа.</p><button class="btn alt" data-do="opengroup">Открыть группу</button>' + (q.done ? '' : '<button class="btn" data-mark="' + q.id + '">Готово, я там</button>'));
   if (q.kind === 'invite') { if (S.me.club && S.me.club.link) return share(); return toast('Ссылка появится после анкеты клуба'); }
   if (q.kind === 'support') { tab = 'help'; render(true); }
 }
@@ -424,7 +436,8 @@ document.addEventListener('click', async (e) => {
   const d = b.dataset;
   try {
     if (d.tab) { tab = d.tab; return render(true); }
-    if (d.pick) { picked = d.pick; return render(); }
+    if (d.pick) { const c = picks(); picked = c.includes(d.pick) ? c.filter((x) => x !== d.pick) : c.concat([d.pick]); render(); $('[data-pick="' + d.pick + '"]').focus({ preventScroll: true }); return; }
+    if (d.main) { picked = [d.main].concat(picks().filter((x) => x !== d.main)); render(); $('[data-pick="' + d.main + '"]').focus({ preventScroll: true }); return; }
     if (d.kind) { kind = d.kind; render(); const t = $('#help'); if (t) t.focus({ preventScroll: true }); return; }
     if (d.quest) return quest(d.quest);
     if (d.stage) { const s = S.map.stages.find((x) => x.id === d.stage); return sheet('<h2>' + esc(s.name) + '</h2><p class="mute">' + esc(s.sum) + '</p>' + stepList(s) + (s.state === 'done' ? '' : '<button class="btn" data-do="tohelp">Помочь этому вырасти</button>')); }
@@ -435,9 +448,9 @@ document.addEventListener('click', async (e) => {
     if (d.opt) return pickOpt(b.closest('[data-fq]').dataset.fq, d.opt);
     if (d.do === 'saveform') return await saveForm(b);
     if (d.do === 'answers') { tab = 'answers'; return render(true); }
-    if (d.do === 'choose') { choosing = true; picked = ''; return render(true); }
-    if (d.do === 'back') { tab = 'me'; choosing = false; picked = ''; return render(true); }
-    if (d.do === 'role') { const r = picked || S.me.role || S.me.hint; b.disabled = true; choosing = false; if (await act({ op: 'role', role: r })) { picked = ''; window.scrollTo(0, 0); } return; }
+    if (d.do === 'choose') { choosing = true; picked = null; return render(true); }
+    if (d.do === 'back') { tab = 'me'; choosing = false; picked = null; return render(true); }
+    if (d.do === 'role') { const r = picks(); b.disabled = true; choosing = false; if (await act({ op: 'role', roles: r })) { picked = null; window.scrollTo(0, 0); } return; }
     if (d.do === 'support') { b.disabled = true; const k = kind; kind = ''; try { if (await act({ op: 'support', kind: k, text: $('#help').value })) { delete drafts['help-' + k]; toast('Спасибо! Команда напишет вам лично.'); } else kind = k; } catch (x) { kind = k; throw x; } return; }
     if (d.do === 'group') { b.disabled = true; if (await act({ op: 'group', link: $('#glink').value })) { delete drafts.group; render(); toast('Ссылка сохранена'); } return; }
     if (d.do === 'tohelp') { dlg.close(); tab = 'help'; return render(true); }

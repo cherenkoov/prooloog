@@ -4257,10 +4257,10 @@ test('the world of a project: a profile for a role, quests and levels, the map o
 
   // the role the answers point to
   const def = world.worldOf(W);
-  assert.equal(world.guess(def, { '2.1': ['Ремесленник / мастер'], '2.2': 'Керамика, гончарный круг' }), 'craft');
-  assert.equal(world.guess(def, { '2.1': ['Организатор ретритов / событий'] }), 'org');
-  assert.equal(world.guess(def, { '2.2': 'Трансфер и экскурсии' }), 'city');
-  assert.equal(world.guess(def, { '2.2': 'Культура' }), '');
+  assert.equal(world.guess(def, { '2.1': ['Ремесленник / мастер'], '2.2': 'Керамика, гончарный круг' })[0], 'craft');
+  assert.equal(world.guess(def, { '2.1': ['Организатор ретритов / событий'] })[0], 'org');
+  assert.equal(world.guess(def, { '2.2': 'Трансфер и экскурсии' })[0], 'city');
+  assert.equal(world.guess(def, { '2.2': 'Культура' }).length, 0);
 
   // somebody who has not filled in the form sees the map and the numbers, and can do nothing yet
   const n0 = await st(NEW);
@@ -4269,13 +4269,13 @@ test('the world of a project: a profile for a role, quests and levels, the map o
 
   // Ira: the form has brought XP, the role is suggested, she chooses it
   const i0 = await st(IRA);
-  assert.deepEqual([i0.me.joined, i0.me.role, i0.me.hint, i0.me.level.xp, i0.me.level.name], [true, '', 'master', 100, 'Росток']);
+  assert.deepEqual([i0.me.joined, i0.me.roles.length, i0.me.hint[0], i0.me.level.xp, i0.me.level.name], [true, 0, 'master', 100, 'Росток']);
   assert.match(i0.me.club.link, /start=jr_[0-9a-f]{8}$/);
   assert.equal(i0.me.quests.some((q) => q.kind === 'say'), false, 'the quests of a role come with the role');
   assert.equal((await ch(IRA, { op: 'quest', id: 'm-offer', text: 'Провожу занятия йогой' })).status, 400);
   assert.equal((await ch(IRA, { op: 'role', role: 'king' })).status, 400);
   let r = await ch(IRA, { op: 'role', role: 'master' });
-  assert.deepEqual([r.json.me.role, xp(r), r.json.me.quests.filter((q) => q.kind === 'say').length], ['master', 120, 3]);
+  assert.deepEqual([r.json.me.roles[0], xp(r), r.json.me.quests.filter((q) => q.kind === 'say').length], ['master', 120, 3]);
   // a quest takes an answer; the same one twice brings its XP once; a quest of another role is refused
   assert.equal((await ch(IRA, { op: 'quest', id: 'm-offer', text: 'йога' })).json.error, 'short');
   assert.equal((await ch(IRA, { op: 'quest', id: 'h-place', text: 'Дом в горах на десять человек' })).status, 400);
@@ -4285,6 +4285,17 @@ test('the world of a project: a profile for a role, quests and levels, the map o
   // another role keeps what was earned
   assert.equal(xp(await ch(IRA, { op: 'role', role: 'org' })), 160);
   await ch(IRA, { op: 'role', role: 'master' });
+
+  // several roles: the first is the main one, each brings its quests and is counted; none, an unknown one are refused
+  const m1 = (await st(IRA)).roles.find((x) => x.id === 'hub').n;
+  r = await ch(IRA, { op: 'role', roles: ['hub', 'master', 'hub'] });
+  assert.deepEqual([r.json.me.roles, xp(r), r.json.me.quests.filter((q) => q.kind === 'say').map((q) => q.role)], [['hub', 'master'], 160, ['hub', 'hub', 'hub', 'master', 'master', 'master']]);
+  assert.equal(r.json.roles.find((x) => x.id === 'hub').n, m1 + 1);
+  for (const roles of [[], ['hub', 'king']]) assert.equal((await ch(IRA, { op: 'role', roles })).status, 400);
+  assert.deepEqual(world.guess(def, { '2.1': ['Владелец пространства / хаба', 'Организатор ретритов / событий'], '3.2': 'Да, действующее пространство / хаб', '2.2': 'Йога' }), ['hub', 'org']);
+  // a player saved with a single role, as the first ones were
+  await db.mutateDoc('players', W + '-' + IRA.id, (d) => { delete d.roles; d.role = 'master'; return d; });
+  assert.deepEqual((await st(IRA)).me.roles, ['master']);
 
   // help: the team hears it once, with the person and the words escaped; the XP comes for the first offer
   let n = tgCalls.length;
@@ -4300,7 +4311,7 @@ test('the world of a project: a profile for a role, quests and levels, the map o
   assert.equal((await ch(IRA, { op: 'step', id: 's1', done: true })).status, 403);
   assert.equal((await ch(IRA, { op: 'group', link: 'https://t.me/+abcdef' })).status, 403);
   const o0 = await st(OLEG);
-  assert.deepEqual([o0.me.hint, o0.me.level.xp, o0.players], ['hub', 160, undefined]);
+  assert.deepEqual([o0.me.hint[0], o0.me.level.xp, o0.players], ['hub', 160, undefined]);
   assert.doesNotMatch(JSON.stringify(o0), /Мягкая йога|евро|ira_list/);
   assert.ok(o0.roles.find((x) => x.id === 'master').n >= 1 && o0.roles.find((x) => x.id === 'hub').n >= 1);
 
@@ -4316,7 +4327,7 @@ test('the world of a project: a profile for a role, quests and levels, the map o
   assert.equal((await ch(IRA, { op: 'quest', id: 'hello' })).status, 200);
   r = await ch(OWNER, { op: 'group', link: 'https://t.me/+abcdef' });
   const ira = r.json.players.find((p) => p.username === 'ira_list');
-  assert.deepEqual([ira.role, ira.answers.length, ira.answers[0].title, ira.help.map((h) => h.kind)], ['master', 1, 'Опишите свою практику', ['Деньгами', 'Временем']]);
+  assert.deepEqual([ira.roles[0], ira.answers.length, ira.answers[0].title, ira.help.map((h) => h.kind)], ['master', 1, 'Опишите свою практику', ['Деньгами', 'Временем']]);
   assert.deepEqual((await st(IRA)).me.quests.filter((q) => ['group', 'hello'].includes(q.id)).map((q) => q.done), [false, true]);
 
   // whoever fills in the club form of the project gets the button of the profile with the thanks
