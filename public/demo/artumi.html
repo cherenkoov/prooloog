@@ -94,6 +94,12 @@ textarea{display:block;width:100%;min-height:112px;resize:vertical;border:1.5px 
 textarea::placeholder{color:#93b4d2}
 .list{display:grid}.list>*{padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .list>button{display:flex;justify-content:space-between;gap:12px;align-items:center;width:100%;min-height:52px}
+.pick{display:flex;gap:6px;align-items:center}.list>.pick{padding:0}.pick>button:first-child{flex:1;display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:52px;padding:14px 0}
+.pen{flex:none;width:44px;height:44px;margin-right:-8px;display:grid;place-items:center;border-radius:22px;color:var(--soft)}.pen svg{width:24px;height:24px}
+.edit label{display:grid;gap:6px}
+.edit textarea{--glow:#5f97ff;--core:#123a68;min-height:0;resize:none;overflow:hidden;border:0;background:var(--grain),var(--core);background-blend-mode:soft-light,normal;box-shadow:inset 0 0 0 1.5px var(--glow),inset 0 0 18px 1px var(--glow);font-weight:500;font-size:18px;line-height:1.35}
+.edit .one{border-radius:31px;padding:18px 22px}
+.edit .card{--glow:#ff66a3;--core:#1f3263;border-radius:30px;padding:24px 22px;font-size:20px;text-align:center}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--deep);border-radius:27px;padding:4px}
 .seg button{min-height:46px;border-radius:23px;text-align:center;font-weight:500;font-size:16px;color:var(--soft)}
 .seg [aria-pressed=true]{color:var(--ink);font-weight:600}
@@ -125,12 +131,13 @@ textarea::placeholder{color:#93b4d2}
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
 {
-function createEngine(content, saved, opts) {
+function createEngine(base, saved, opts) {
+  let content = base; // исходные тексты вместе с правками ведущих
   const now = (opts && opts.now) || Date.now;
   const random = (opts && opts.random) || Math.random;
   const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
   const FEATURES = ['bingo', 'missions', 'rounds', 'music', 'wishes', 'compass', 'majority'];
-  const T = content.texts;
+  const T = base.texts;
 
   const blank = () => ({
     status: 'draft', seq: 0,
@@ -142,6 +149,33 @@ function createEngine(content, saved, opts) {
   let S = saved || blank();
   // Состояние могли сохранить до появления этой игры.
   if (!S.majority) { S.majority = blank().majority; S.features.majority = true; }
+
+  // Правки ведущих: S.edits[раздел][id][поле] = текст. Исходный CONTENT не меняется, к нему всегда можно вернуться.
+  if (!S.edits) S.edits = {};
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const copy = x => JSON.parse(JSON.stringify(x));
+  const sections = c => [
+    ['majority', c.majority.texts.title, c.majority.questions], ['poll', 'Голосование', c.polls], ['quiz', 'Квиз', c.quiz],
+    ...Object.keys(c.host_decks).map(k => [k, c.host_decks[k].name, c.host_decks[k].cards]),
+    ['bingo', 'Социальное бинго', c.bingo.cells.filter(x => c.bingo.recommended_bingo_ids.includes(x.id))],
+    ['mission', 'Тайные миссии', c.missions], ['wish', 'Готовые пожелания', c.wishes.presets],
+    ['compass', 'Новогодний компас', c.compass.before_midnight.concat(c.compass.after_midnight)]
+  ];
+  const LIMITS = { question: 140, option: 60, explanation: 250, text: 160, bingo: 50 };
+  // Поля карточки по порядку: [имя, текст, наибольшая длина].
+  const fields = (kind, c) => ['text', 'question'].filter(k => k in c).map(k => [k, c[k], LIMITS[kind] || LIMITS[k]])
+    .concat((c.options || []).map(o => ['option:' + o.id, o.text, LIMITS.option]), 'explanation' in c ? [['explanation', c.explanation, LIMITS.explanation]] : []);
+  const baseCard = (kind, id) => { const f = sections(base).find(x => x[0] === kind); return f && f[2].find(x => x.id === id); };
+  function applyEdits() {
+    content = copy(base);
+    sections(content).forEach(([kind, , cards]) => cards.forEach(c => {
+      const e = S.edits[kind] && S.edits[kind][c.id];
+      if (!e) return;
+      ['text', 'question', 'explanation'].forEach(k => { if (own(e, k)) c[k] = e[k]; });
+      (c.options || []).forEach(o => { if (own(e, 'option:' + o.id)) o.text = e['option:' + o.id]; });
+    }));
+  }
+  applyEdits();
 
   const byId = (list, id) => list.find(x => x.id === id);
   const nextId = p => p + (++S.seq);
@@ -156,10 +190,11 @@ function createEngine(content, saved, opts) {
   };
   const fail = msg => { const e = new Error(msg); e.user = true; throw e; };
   const openRound = () => S.rounds.find(r => r.status === 'open') || null;
-  const question = r => byId(r.type === 'quiz' ? content.quiz : content.polls, r.content_id);
+  // Раунд помнит вопрос таким, каким его задали: правка карточки не меняет уже собранные ответы.
+  const question = r => r.asked || byId(r.type === 'quiz' ? content.quiz : content.polls, r.content_id);
   // «Угадай большинство»: open → closed (видит только ведущий) → published либо cancelled.
   const guessRound = () => S.majority.rounds.find(r => r.status === 'open' || r.status === 'closed') || null;
-  const guessQuestion = r => byId(content.majority.questions, r.question_id);
+  const guessQuestion = r => r.asked || byId(content.majority.questions, r.question_id);
   const guessShut = r => {
     if (r.status !== 'open') return;
     r.status = Object.keys(r.answers).length ? 'closed' : 'cancelled';
@@ -290,7 +325,7 @@ function createEngine(content, saved, opts) {
       if (!q) fail(T.stale_button);
       const ids = q.options.map(o => o.id);
       S.rounds.push({
-        id: nextId('r'), type, content_id: q.id, status: 'open',
+        id: nextId('r'), type, content_id: q.id, asked: copy(q), status: 'open',
         // В квизе варианты перемешиваются, иначе верный слишком часто стоит первым.
         order: type === 'quiz' ? shuffle(ids) : ids,
         votes: {}, opened_at: now(), closed_at: null
@@ -306,10 +341,11 @@ function createEngine(content, saved, opts) {
       if (!S.features.majority) fail('Игра скрыта от гостей. Включите её в настройках.');
       if (openRound()) fail('Идёт голосование или квиз. Сначала закройте его.');
       guessBusy();
-      if (!byId(content.majority.questions, p.question)) fail(T.stale_button);
+      const q = byId(content.majority.questions, p.question);
+      if (!q) fail(T.stale_button);
       const G = S.majority;
       if (G.finished) { G.session++; G.finished = false; }
-      G.rounds.push({ id: nextId('g'), session: G.session, question_id: p.question, status: 'open',
+      G.rounds.push({ id: nextId('g'), session: G.session, question_id: q.id, asked: copy(q), status: 'open',
         answers: {}, guesses: {}, opened_at: now(), closed_at: null });
     },
     guessClose(u, p) {
@@ -360,7 +396,30 @@ function createEngine(content, saved, opts) {
     },
     reset() {
       if (S.status === 'open') fail('Сначала закройте мероприятие.');
-      S = blank();
+      S = Object.assign(blank(), { edits: S.edits, rev: S.rev }); // исправленные тексты остаются
+    },
+    cardSave(u, p) {
+      const c = baseCard(p.kind, p.id);
+      if (!c) fail(T.stale_button);
+      const v = p.values && typeof p.values === 'object' ? p.values : {}, edit = {}, options = [];
+      fields(p.kind, c).forEach(([key, was, max]) => {
+        const text = own(v, key) ? String(v[key] == null ? '' : v[key]).replace(/\s+/g, ' ').trim() : was;
+        if (!text) fail('Заполните все поля.');
+        if (text.length > max) fail('Слишком длинно. Максимум ' + max + ' символов.');
+        if (key.startsWith('option:')) options.push(text.toLowerCase());
+        if (text !== was) edit[key] = text;
+      });
+      if (new Set(options).size < options.length) fail('Варианты ответа не должны повторяться.');
+      const all = S.edits[p.kind] || (S.edits[p.kind] = {});
+      if (Object.keys(edit).length) all[p.id] = edit; else delete all[p.id];
+      S.rev = (S.rev || 0) + 1;
+      applyEdits();
+    },
+    cardReset(u, p) {
+      if (!baseCard(p.kind, p.id)) fail(T.stale_button);
+      if (S.edits[p.kind]) delete S.edits[p.kind][p.id];
+      S.rev = (S.rev || 0) + 1;
+      applyEdits();
     }
   };
 
@@ -431,7 +490,7 @@ function createEngine(content, saved, opts) {
     const m = S.missions[u.id];
     const name = uid => (S.players[uid] ? S.players[uid].name : 'Гость');
     const v = {
-      now: now(), me: { id: u.id, name: u.name, host: !!u.host }, status: S.status, features: S.features,
+      now: now(), rev: S.rev || 0, me: { id: u.id, name: u.name, host: !!u.host }, status: S.status, features: S.features,
       bingo: b ? { cells: b.cards.map(id => byId(content.bingo.cells, id).text), marked: b.marked,
         won: [...new Set(wins(b.marked).flat())] } : null,
       mission: m && m.current ? { id: m.current.id, text: byId(content.missions, m.current.mission_id).text } : null,
@@ -448,6 +507,7 @@ function createEngine(content, saved, opts) {
       const used = {};
       S.rounds.forEach(x => { used[x.content_id] = true; });
       v.host = {
+        deckIds: Object.fromEntries(Object.keys(content.host_decks).map(k => [k, S.decks[k] && S.decks[k].current[u.id] || null])),
         players: Object.keys(S.players).length, used,
         answered: r ? Object.keys(r.votes).length : 0,
         correct: r && r.type === 'quiz' ? question(r).correct_id : null,
@@ -465,14 +525,16 @@ function createEngine(content, saved, opts) {
 
   // Статичные тексты. Правильные ответы сюда не попадают.
   function statics(u) {
-    const s = { texts: T, presets: content.wishes.presets.map(w => w.text), compass: content.compass,
+    const s = { rev: S.rev || 0, texts: T, presets: content.wishes.presets.map(w => w.text), compass: content.compass,
       musicMax: content.music_requests.max_chars, musicHint: content.music_requests.pre_event_prompt,
       wishMax: content.wishes.max_chars, guess: content.majority.texts };
     if (u.host) {
       const short = q => ({ id: q.id, question: q.question });
       s.host = { poll: content.polls.map(short), quiz: content.quiz.map(short), guess: content.majority.recommended.map(id => byId(content.majority.questions, id))
           .concat(content.majority.questions.filter(q => !content.majority.recommended.includes(q.id))).map(q => ({ id: q.id, question: q.question, category: q.category })),
-        decks: Object.entries(content.host_decks).map(([id, d]) => ({ id, name: d.name, how: d.how })) };
+        decks: Object.entries(content.host_decks).map(([id, d]) => ({ id, name: d.name, how: d.how })),
+        cards: sections(content).map(([kind, name, cards]) => ({ kind, name, cards: cards.map(c => ({
+          id: c.id, fields: fields(kind, c), right: c.correct_id || null, edited: !!(S.edits[kind] && S.edits[kind][c.id]) })) })) };
     }
     return s;
   }
@@ -486,7 +548,6 @@ function createEngine(content, saved, opts) {
         changed = true;
       }
       if (action !== 'state') {
-        const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
         if (own(host, action)) {
           if (!u.host) fail('Это доступно только ведущим.');
           host[action](u, p);
@@ -502,7 +563,7 @@ function createEngine(content, saved, opts) {
       error = e.message;
     }
     const out = { ok: !error, error, state: view(u) };
-    if (p.first) out.content = statics(u);
+    if (p.first || !error && (action === 'cardSave' || action === 'cardReset')) out.content = statics(u);
     return { out, changed };
   }
 
@@ -556,7 +617,7 @@ const query = new URLSearchParams(location.search);
 // Подпись Telegram читаем из адреса сами: вход работает, даже если их скрипт не загрузился.
 const initData = new URLSearchParams(location.hash.slice(1)).get('tgWebAppData') || '';
 let S = null, C = null, tg = null, busy = false, seq = 0, lastKey = '';
-let screen = 'home', tab = 'play', panel = 'round', bank = 'poll', deck = '', year = '', compassAt = 0, choice = '';
+let screen = 'home', tab = 'play', panel = 'round', bank = 'poll', deck = '', year = '', compassAt = 0, choice = '', edit = null, textsOf = '';
 let justDone = false, sure = false, offline = false, fatal = '';
 const draft = { music: '', wish: '' };
 try { Object.assign(draft, JSON.parse(sessionStorage.getItem('artumi-draft') || '{}')); } catch (e) {}
@@ -795,6 +856,7 @@ async function act(action, payload, after) {
     const r = await send(action, payload || {});
     offline = false;
     if (r.state && my === seq) S = r.state;
+    if (r.content) C = r.content;
     if (r.ok) { if (after) after(); } else { buzz('error'); toast(r.error); }
   } catch (e) { toast('Нет связи. Проверь интернет и нажми ещё раз.'); }
   busy = false; draw(true);
@@ -803,10 +865,10 @@ async function refresh() {
   if (busy || document.hidden) return;
   const my = seq;
   try {
-    const r = await send('state', { first: !C });
+    const r = await send('state', { first: !C || S && C.rev !== S.rev });
     if (my !== seq) return;
     if (!r.state) { fatal = r.error || 'Не удалось открыть игры.'; return draw(true); }
-    if (r.content) C = r.content;
+    if (r.content) { C = r.content; lastKey = ''; }
     const fresh = (was, is) => is && (!was || was.id !== is.id), G = r.state.guess;
     const isNew = S && (fresh(S.round, r.state.round) || fresh(S.guess.round, G.round)), isResult = S && G.last && !G.last.cancelled && fresh(S.guess.last, G.last);
     S = r.state; fatal = '';
@@ -945,6 +1007,44 @@ function field(name, label, max) {
   return el;
 }
 
+// Правка карточки: набранное живёт здесь, пока ведущий не сохранит или не выйдет.
+const cardOf = (kind, id) => C.host.cards.find(x => x.kind === kind).cards.find(c => c.id === id);
+function openEdit(kind, id) {
+  const c = cardOf(kind, id);
+  edit = { kind, id, was: Object.fromEntries(c.fields.map(f => [f[0], f[1]])), values: Object.fromEntries(c.fields.map(f => [f[0], f[1]])), from: scrollY };
+  sure = false; draw(true); scrollTo(0, 0);
+}
+function closeEdit() { const y = edit.from; edit = null; sure = false; draw(true); scrollTo(0, y); }
+const editDirty = () => Object.keys(edit.values).some(k => edit.values[k] !== edit.was[k]);
+const pen = (kind, id) => h('button', { class: 'pen', 'aria-label': 'Исправить', on: () => openEdit(kind, id) }, svg('0 0 24 24', '<path d="M5 19l1-4.500L16.500 4l3.500 3.500L9.500 18zM14 6.500l3.500 3.500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'));
+const pickRow = (kind, id, row) => h('div', { class: 'pick' }, row, pen(kind, id));
+function editor() {
+  const c = cardOf(edit.kind, edit.id), hasOptions = c.fields.some(f => f[0].startsWith('option:'));
+  let n = 0;
+  const label = key => key === 'question' ? 'Вопрос' : key === 'explanation' ? 'Пояснение после ответа' : key === 'text' ? 'Текст карточки'
+    : 'Вариант ' + ++n + (key === 'option:' + c.right ? ', верный' : '');
+  return h('div', { class: 'stack wide' },
+    h('div', {}, backBtn(sure === 'leave' ? 'Выйти без сохранения' : 'Назад', () => {
+      if (editDirty() && sure !== 'leave') { sure = 'leave'; toast('Правка не сохранена. Нажмите ещё раз, чтобы выйти без неё.'); return draw(true); }
+      closeEdit();
+    }), h('div', { class: 'stack' }, h('h2', {}, 'Исправить карточку'), h('p', { class: 'soft' }, C.host.cards.find(x => x.kind === edit.kind).name + (c.edited ? '. Текст уже исправлен.' : '')))),
+    h('div', { class: 'stack edit' }, c.fields.map(([key, , max]) => {
+      const el = h('textarea', { id: 'e-' + key, maxlength: max, rows: 1, class: key.startsWith('option:') ? 'one' : 'card' });
+      el.value = edit.values[key];
+      const grow = () => { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; };
+      el.addEventListener('input', () => { edit.values[key] = el.value; grow(); });
+      requestAnimationFrame(grow);
+      return h('label', {}, h('span', { class: 'soft small' }, label(key)), el);
+    })),
+    h('div', { class: 'stack' },
+      btn('Сохранить', () => act('cardSave', { kind: edit.kind, id: edit.id, values: edit.values }, () => { closeEdit(); buzz('success'); toast('Карточка исправлена.'); }), 'main'),
+      c.edited && btn(sure === 'reset' ? 'Точно вернуть исходный текст' : 'Вернуть исходный текст', () => {
+        if (sure !== 'reset') { sure = 'reset'; return draw(true); }
+        act('cardReset', { kind: edit.kind, id: edit.id }, () => { closeEdit(); toast('Вернули исходный текст.'); });
+      }, 'line'),
+      hasOptions && h('p', { class: 'soft small' }, 'Если вопрос уже идёт, правка появится при следующем запуске.')));
+}
+
 const DECK_ORDER = ['charades', 'sounds', 'telephone', 'questions', 'neighbor'];
 const PANELS = {
   round() {
@@ -962,7 +1062,7 @@ const PANELS = {
       h('div', { class: 'stack' }, seg([['poll', 'Голосование'], ['quiz', 'Квиз']], bank, v => { bank = v; }),
         next && btn('Запустить следующий вопрос', () => start(bank, next.id), 'main', { disabled: S.status !== 'open' }),
         next && h('p', { class: 'soft small' }, 'Следующий: ' + next.question)),
-      h('div', {}, h('h2', {}, 'Или выберите сами'), h('div', { class: 'list' }, list.map(q => h('button', { disabled: S.status !== 'open', on: () => start(bank, q.id) }, h('span', {}, q.question), h('span', { class: 'tag' }, used[q.id] ? 'Был' : 'Начать'))))));
+      h('div', {}, h('h2', {}, 'Или выберите сами'), h('div', { class: 'list' }, list.map(q => pickRow(bank, q.id, h('button', { disabled: S.status !== 'open', on: () => start(bank, q.id) }, h('span', {}, q.question), h('span', { class: 'tag' }, used[q.id] ? 'Был' : 'Начать')))))));
   },
   guess() {
     const G = S.guess, H = G.host, r = G.round, list = C.host.guess, open = S.status === 'open', T = C.guess;
@@ -991,7 +1091,7 @@ const PANELS = {
         next && h('p', { class: 'soft small' }, (G.last ? 'Следующий: ' : 'Первый вопрос: ') + next.question),
         G.rounds > 0 && !G.finished && ask('Завершить игру', 'Точно завершить игру', () => act('guessFinish', {}, () => scrollTo(0, 0)))),
       H.table.length > 0 && h('div', {}, h('h2', {}, 'Баллы, раундов: ' + G.rounds), h('div', { class: 'list' }, H.table.map(x => h('p', {}, x.place + '. ' + x.name + ': ' + x.points)))),
-      h('div', {}, h('h2', {}, 'Или выберите сами'), h('div', { class: 'list' }, list.map(q => h('button', { disabled: !open, on: () => start(q.id) }, h('span', {}, q.question, h('br'), h('span', { class: 'soft small' }, q.category)), h('span', { class: 'tag' }, H.used[q.id] ? 'Был' : 'Начать'))))));
+      h('div', {}, h('h2', {}, 'Или выберите сами'), h('div', { class: 'list' }, list.map(q => pickRow('majority', q.id, h('button', { disabled: !open, on: () => start(q.id) }, h('span', {}, q.question, h('br'), h('span', { class: 'soft small' }, q.category)), h('span', { class: 'tag' }, H.used[q.id] ? 'Был' : 'Начать')))))));
   },
   decks() {
     const cur = C.host.decks.find(d => d.id === deck);
@@ -999,7 +1099,8 @@ const PANELS = {
     const text = S.host.decks[deck];
     return h('div', { class: 'stack wide' }, h('div', {}, backBtn('Все категории', () => { deck = ''; draw(true); }), h('div', { class: 'stack' }, h('h2', {}, cur.name), h('p', { class: 'soft' }, cur.how))),
       text && hang(h('div', { class: 'toy mission peach' }, h('p', {}, text))),
-      btn(text ? 'Следующая карточка' : 'Показать карточку', () => act('deckNext', { deck }), 'main'));
+      h('div', { class: 'stack' }, btn(text ? 'Следующая карточка' : 'Показать карточку', () => act('deckNext', { deck }), 'main'),
+        text && btn('Исправить карточку', () => openEdit(deck, S.host.deckIds[deck]), 'line')));
   },
   music() {
     const names = { new: 'Новая', reviewed: 'Просмотрена', played: 'Сыграна' }, rank = { new: 0, reviewed: 1, played: 2 };
@@ -1021,6 +1122,13 @@ const PANELS = {
           (navigator.clipboard ? navigator.clipboard.writeText(all) : Promise.reject()).then(() => toast('Скопировано: одобренные и готовые пожелания.'), () => toast('Не удалось скопировать на этом телефоне.'));
         }, 'line')));
   },
+  texts() {
+    const s = C.host.cards.find(x => x.kind === textsOf);
+    if (!s) return h('div', { class: 'stack' }, h('p', { class: 'soft' }, 'Здесь можно исправить текст любой карточки. Гости увидят правку сразу.'),
+      h('div', { class: 'list' }, C.host.cards.map(x => { const n = x.cards.filter(c => c.edited).length; return h('button', { on: () => { textsOf = x.kind; draw(true); scrollTo(0, 0); } }, h('span', {}, x.name), h('span', { class: 'tag' }, n ? 'Исправлено: ' + n : String(x.cards.length))); })));
+    return h('div', { class: 'stack wide' }, h('div', {}, backBtn('Все разделы', () => { textsOf = ''; draw(true); }), h('h2', {}, s.name)),
+      h('div', { class: 'list' }, s.cards.map(c => pickRow(s.kind, c.id, h('button', { on: () => openEdit(s.kind, c.id) }, h('span', {}, c.fields[0][1]), c.edited && h('span', { class: 'tag' }, 'Исправлено'))))));
+  },
   setup() {
     const N = { bingo: 'Социальное бинго', missions: 'Тайные миссии', rounds: 'Голосования и квиз', music: 'Заявки на песни', wishes: 'Пожелания', compass: 'Компас', majority: C.guess.title };
     const open = S.status === 'open', W = S.host.winners;
@@ -1030,7 +1138,7 @@ const PANELS = {
         btn(open ? C.texts.host_buttons.close_event : C.texts.host_buttons.open_event, () => act('status', { status: open ? 'closed' : 'open' }), open ? 'line' : 'main')),
       h('div', {}, h('h2', {}, 'Собрали бинго: ' + W.length), W.length > 0 && h('div', { class: 'list' }, W.map(w => h('p', {}, w.name)))),
       h('div', {}, h('h2', {}, 'Что видят гости'), Object.keys(N).map(k => h('button', { class: 'switch', role: 'switch', 'aria-checked': String(S.features[k]), on: () => act('feature', { name: k, on: !S.features[k] }) }, N[k]))),
-      !open && h('div', { class: 'stack' }, h('h2', {}, 'Удалить все данные'), h('p', { class: 'soft' }, 'После репетиции и после праздника. Удалит карточки, голоса, заявки и пожелания без возврата.'),
+      !open && h('div', { class: 'stack' }, h('h2', {}, 'Удалить все данные'), h('p', { class: 'soft' }, 'После репетиции и после праздника. Удалит карточки, голоса, заявки и пожелания без возврата. Исправленные тексты карточек останутся.'),
         btn(sure ? 'Точно удалить всё' : 'Удалить все данные', () => { if (!sure) { sure = true; return draw(true); } act('reset', {}, () => { sure = false; toast('Данные удалены.'); }); }, sure ? 'main' : 'line')));
   }
 };
@@ -1051,10 +1159,10 @@ function draw(force) {
       h('button', { 'aria-pressed': String(tab === id), on: () => { tab = id; sure = false; draw(true); scrollTo(0, 0); } }, svg('0 0 40 40', stroke(ICON[id]).replace(/stroke="[^"]*"/, 'stroke="currentColor"')), name)))));
     if (host && tab === 'desk') {
       const waitM = S.host.music.filter(m => m.status === 'new').length, waitW = S.host.wishes.filter(w => w.status === 'new').length;
-      const items = [['round', 'Вопрос'], ['guess', 'Большинство'], ['decks', 'Карточки'], ['music', 'Песни' + (waitM ? ' ' + waitM : '')], ['wishes', 'Пожелания' + (waitW ? ' ' + waitW : '')], ['setup', 'Настройки']];
-      out = [h('div', { class: 'stack wide' }, h('h1', {}, 'Пульт ведущих'),
+      const items = [['round', 'Вопрос'], ['guess', 'Большинство'], ['decks', 'Карточки'], ['music', 'Песни' + (waitM ? ' ' + waitM : '')], ['wishes', 'Пожелания' + (waitW ? ' ' + waitW : '')], ['texts', 'Тексты'], ['setup', 'Настройки']];
+      out = edit ? [editor()] : [h('div', { class: 'stack wide' }, h('h1', {}, 'Пульт ведущих'),
         h('div', { class: 'chips' }, items.map(([id, name]) => h('button', { 'aria-pressed': String(panel === id), on: () => { panel = id; sure = false; draw(true); } }, name))),
-        S.status !== 'open' && panel !== 'setup' && h('div', { class: 'note stack' }, h('p', {}, 'Мероприятие закрыто для гостей.'), btn(C.texts.host_buttons.open_event, () => act('status', { status: 'open' }), 'main')),
+        S.status !== 'open' && !['setup', 'texts'].includes(panel) && h('div', { class: 'note stack' }, h('p', {}, 'Мероприятие закрыто для гостей.'), btn(C.texts.host_buttons.open_event, () => act('status', { status: 'open' }), 'main')),
         PANELS[panel]())];
     } else if (S.status !== 'open') {
       out = [hero(), h('div', { class: 'stack' }, h('h1', {}, 'Новогодняя ночь в ARTUMI'),
