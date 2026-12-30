@@ -310,6 +310,9 @@ function createEngine(base, saved, opts) {
     }
   };
   // Ссылка из буфера часто приходит вместе с текстом: берём из него только адрес Spotify или YouTube.
+  const YOUTUBE = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})(?![\w-])/;
+  // Примеры песен: свои у ведущих (S.edits.songs) или исходные.
+  const songsOf = o => (S.edits.songs && S.edits.songs[o.id]) || o.songs;
   const MUSIC_LINK = /(?:https?:\/\/)?(?:[a-z]+\.)?(?:spotify\.com|spotify\.link|spotify\.app\.link|youtube\.com|youtu\.be)\/[^\s"'<>]+/i;
   const musicLink = t => { const m = MUSIC_LINK.exec(t); return m && (m.index === 0 || /\s/.test(t[m.index - 1])) ? 'https://' + m[0].replace(/^https?:\/\//i, '') : ''; };
   // Работают и до открытия мероприятия.
@@ -454,6 +457,26 @@ function createEngine(base, saved, opts) {
       S.track.status = p.status;
     },
     trackReport() { if (!Object.keys(S.track.votes).length) fail('Пока никто не проголосовал.'); },
+    songsSave(u, p) {
+      const o = byId(TR.options, p.id);
+      if (!o || !Array.isArray(p.songs)) fail(T.stale_button);
+      const songs = p.songs.slice(0, 20).map(x => [String(x && x.link || '').trim(), String(x && x.name || '').replace(/\s+/g, ' ').trim()]).filter(x => x[0] || x[1]).map(([link, name], i) => {
+        const id = YOUTUBE.exec(link);
+        if (!name) fail('Песня ' + (i + 1) + ': напишите исполнителя и название.');
+        if (name.length > 100) fail('Песня ' + (i + 1) + ': слишком длинное название.');
+        if (!id) fail('Песня ' + (i + 1) + ': нужна ссылка на ролик YouTube.');
+        return [id[1], name];
+      });
+      if (!songs.length) fail('Оставьте хотя бы одну песню.');
+      if (songs.length > 5) fail('Можно не больше пяти песен.');
+      const all = S.edits.songs || (S.edits.songs = {});
+      if (JSON.stringify(songs) === JSON.stringify(o.songs)) delete all[o.id]; else all[o.id] = songs;
+      S.rev = (S.rev || 0) + 1;
+    },
+    songsReset(u, p) {
+      if (S.edits.songs) delete S.edits.songs[p.id];
+      S.rev = (S.rev || 0) + 1;
+    },
     trackClear() {
       if (S.track.status === 'open') fail('Сначала завершите голосование.');
       S.track = { status: 'draft', votes: {} };
@@ -589,7 +612,8 @@ function createEngine(base, saved, opts) {
   function statics(u) {
     const s = { rev: S.rev || 0, texts: T, presets: content.wishes.presets.map(w => w.text), compass: content.compass,
       musicMax: content.music_requests.max_chars, musicHint: content.music_requests.pre_event_prompt,
-      wishMax: content.wishes.max_chars, guess: content.majority.texts, track: TR };
+      wishMax: content.wishes.max_chars, guess: content.majority.texts,
+      track: Object.assign({}, TR, { options: TR.options.map(o => Object.assign({}, o, { songs: songsOf(o), edited: !!(u.host && S.edits.songs && S.edits.songs[o.id]) })) }) };
     if (u.host) {
       const short = q => ({ id: q.id, question: q.question });
       s.host = { quiz: content.quiz.map(short), guess: content.majority.recommended.map(id => byId(content.majority.questions, id))
@@ -626,7 +650,7 @@ function createEngine(base, saved, opts) {
       error = e.message;
     }
     const out = { ok: !error, error, state: view(u) };
-    if (p.first || !error && (action === 'cardSave' || action === 'cardReset')) out.content = statics(u);
+    if (p.first || !error && ['cardSave', 'cardReset', 'songsSave', 'songsReset'].includes(action)) out.content = statics(u);
     if (!error && action === 'trackReport') out.report = trackReport();
     return { out, changed };
   }
@@ -1008,6 +1032,7 @@ const link = (url, text) => h('a', { href: url, target: '_blank', rel: 'noopener
 const early = () => S.status !== 'open';
 const step = to => { trackStep = to; trackNode = null; scrollTo(0, 0); draw(true); };
 const named = l => l.map(id => C.track.options.find(o => o.id === id).text).join(' и ');
+const youtube = (video, name) => h('iframe', { src: 'https://www.youtube-nocookie.com/embed/' + video + '?autoplay=1&playsinline=1&rel=0', title: name, allow: 'autoplay; encrypted-media; fullscreen; picture-in-picture', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin' });
 // Этот экран строится один раз и дальше меняет себя сам: иначе каждая перерисовка обрывала бы песню.
 function trackPick() {
   if (trackNode) return trackNode;
@@ -1017,7 +1042,7 @@ function trackPick() {
   const play = () => {
     const songs = C.track.options.find(o => o.id === on.id).songs, [video, name] = songs[on.at % songs.length];
     on.box.replaceChildren(h('div', { class: 'player' },
-      h('iframe', { src: 'https://www.youtube-nocookie.com/embed/' + video + '?autoplay=1&playsinline=1&rel=0', title: name, allow: 'autoplay; encrypted-media; fullscreen; picture-in-picture', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin' }),
+      youtube(video, name),
       h('p', {}, h('b', {}, name)),
       h('div', { class: 'row' }, btn('Следующая', () => { on.at++; play(); }, 'slim'), btn('Открыть в YouTube', () => openLink('https://youtu.be/' + video), 'slim line'))));
   };
@@ -1165,9 +1190,41 @@ function openEdit(kind, id) {
   sure = false; draw(true); scrollTo(0, 0);
 }
 function closeEdit() { const y = edit.from; edit = null; sure = false; draw(true); scrollTo(0, y); }
-const editDirty = () => Object.keys(edit.values).some(k => edit.values[k] !== edit.was[k]);
+const editDirty = () => edit.songs ? JSON.stringify(edit.songs) !== edit.was : Object.keys(edit.values).some(k => edit.values[k] !== edit.was[k]);
 const pen = (kind, id) => h('button', { class: 'pen', 'aria-label': 'Исправить', on: () => openEdit(kind, id) }, svg('0 0 24 24', '<path d="M5 19l1-4.500L16.500 4l3.500 3.500L9.500 18zM14 6.500l3.500 3.500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'));
 const pickRow = (kind, id, row) => h('div', { class: 'pick' }, row, pen(kind, id));
+function openSongs(o) {
+  const songs = o.songs.map(([video, name]) => ({ name, link: 'https://youtu.be/' + video }));
+  edit = { id: o.id, songs, was: JSON.stringify(songs), from: scrollY };
+  sure = false; draw(true); scrollTo(0, 0);
+}
+function songsEditor() {
+  const o = C.track.options.find(x => x.id === edit.id), done = text => () => { closeEdit(); buzz('success'); toast(text); };
+  let playing = null;
+  const input = (song, key, label, max) => { const el = h('textarea', { rows: 1, class: 'one', maxlength: max }); el.value = song[key]; const grow = () => { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }; requestAnimationFrame(grow); el.addEventListener('input', () => { song[key] = el.value; grow(); }); return h('label', {}, h('span', { class: 'soft small' }, label), el); };
+  return h('div', { class: 'stack wide' },
+    h('div', {}, backBtn(sure === 'leave' ? 'Выйти без сохранения' : 'Назад', () => {
+      if (editDirty() && sure !== 'leave') { sure = 'leave'; toast('Правка не сохранена. Нажмите ещё раз, чтобы выйти без неё.'); return draw(true); }
+      closeEdit();
+    }), h('div', { class: 'stack' }, h('h2', {}, 'Песни: ' + o.text), h('p', { class: 'soft' }, 'Гости слушают их по порядку. Нужны название и ссылка на ролик YouTube.'))),
+    edit.songs.map((song, i) => {
+      const box = h('div', {});
+      return h('div', { class: 'stack edit' }, input(song, 'name', 'Песня ' + (i + 1) + ', исполнитель и название', 100), input(song, 'link', 'Ссылка на YouTube', 300),
+        h('div', { class: 'row' }, btn('Послушать', () => {
+          const id = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})(?![\w-])/.exec(song.link);
+          if (!id) return toast('Нужна ссылка на ролик YouTube.');
+          if (playing) playing.replaceChildren();
+          playing = playing === box ? null : box;
+          if (playing) box.replaceChildren(h('div', { class: 'player' }, youtube(id[1], song.name)));
+        }, 'slim'), edit.songs.length > 1 && btn('Убрать', () => { edit.songs.splice(i, 1); draw(true); }, 'slim line')), box);
+    }),
+    h('div', { class: 'stack' }, edit.songs.length < 5 && btn('Добавить песню', () => { edit.songs.push({ name: '', link: '' }); draw(true); }, 'line'),
+      btn('Сохранить', () => act('songsSave', { id: edit.id, songs: edit.songs }, done('Песни сохранены.')), 'main'),
+      o.edited && btn(sure === 'reset' ? 'Точно вернуть исходные песни' : 'Вернуть исходные песни', () => {
+        if (sure !== 'reset') { sure = 'reset'; return draw(true); }
+        act('songsReset', { id: edit.id }, done('Вернули исходные песни.'));
+      }, 'line')));
+}
 function editor() {
   const c = cardOf(edit.kind, edit.id), hasOptions = c.fields.some(f => f[0].startsWith('option:'));
   let n = 0;
@@ -1212,6 +1269,8 @@ const PANELS = {
         toast(r.sent ? 'Отчёт и таблица CSV отправлены тебе в Telegram.' : r.bot ? 'Бот не может тебе написать. Открой @' + r.bot + ', нажми Start и повтори.' : 'Отчёт готов, его можно скопировать ниже.');
       }), 'main'), h('p', { class: 'soft small' }, 'Отчёт и таблица CSV придут в чат с ботом Prooloog.'),
         report && h('div', { class: 'note wrap', style: 'white-space:pre-line' }, report), report && btn('Скопировать отчёт', () => (navigator.clipboard ? navigator.clipboard.writeText(report) : Promise.reject()).then(() => toast('Отчёт скопирован.'), () => toast('Не удалось скопировать на этом телефоне.')), 'line')),
+      h('div', {}, h('h2', {}, 'Песни в плеере'), h('div', { class: 'list' }, C.track.options.map(o => h('button', { on: () => openSongs(o) },
+        h('span', {}, o.text, h('span', { class: 'soft small', style: 'display:block' }, o.songs.map(x => x[1]).join('; '))), h('span', { class: 'tag' }, 'Изменить'))))),
       !open && t.voters > 0 && btn(sure === 'track' ? 'Точно удалить голоса и песни' : 'Удалить голоса и песни', () => { if (sure !== 'track') { sure = 'track'; return draw(true); } act('trackClear', {}, () => { sure = false; report = ''; toast('Голоса удалены.'); }); }, 'line'));
   },
   round() {
@@ -1303,14 +1362,14 @@ const PANELS = {
         btn(open ? C.texts.host_buttons.close_event : C.texts.host_buttons.open_event, () => act('status', { status: open ? 'closed' : 'open' }), open ? 'line' : 'main')),
       h('div', {}, h('h2', {}, 'Собрали бинго: ' + W.length), W.length > 0 && h('div', { class: 'list' }, W.map(w => h('p', {}, w.name)))),
       h('div', {}, h('h2', {}, 'Что видят гости'), Object.keys(N).map(k => h('button', { class: 'switch', role: 'switch', 'aria-checked': String(S.features[k]), on: () => act('feature', { name: k, on: !S.features[k] }) }, N[k]))),
-      !open && h('div', { class: 'stack' }, h('h2', {}, 'Удалить все данные'), h('p', { class: 'soft' }, 'После репетиции и после праздника. Удалит карточки, голоса, заявки и пожелания без возврата. Исправленные тексты карточек и голосование за саундтрек останутся.'),
+      !open && h('div', { class: 'stack' }, h('h2', {}, 'Удалить все данные'), h('p', { class: 'soft' }, 'После репетиции и после праздника. Удалит карточки, голоса, заявки и пожелания без возврата. Исправленные тексты карточек, песни в плеере и голосование за саундтрек останутся.'),
         btn(sure ? 'Точно удалить всё' : 'Удалить все данные', () => { if (!sure) { sure = true; return draw(true); } act('reset', {}, () => { sure = false; toast('Данные удалены.'); }); }, sure ? 'main' : 'line')));
   }
 };
 
 function draw(force) {
   const typing = document.activeElement && document.activeElement.tagName === 'TEXTAREA' && app.contains(document.activeElement);
-  if (!force && typing) return;
+  if (!force && (typing || edit && edit.songs && tab === 'desk')) return; // в правке песен играет плеер
   const key = S && JSON.stringify(Object.assign({}, S, { now: Math.floor(S.now / 60000) }));
   if (!force && key === lastKey) return;
   lastKey = key;
@@ -1325,7 +1384,7 @@ function draw(force) {
     if (host && tab === 'desk') {
       const waitM = S.host.music.filter(m => m.status === 'new').length, waitW = S.host.wishes.filter(w => w.status === 'new').length;
       const items = [['track', 'Саундтрек'], ['guess', 'Большинство'], ['round', 'Квиз'], ['decks', 'Карточки'], ['music', 'Песни' + (waitM ? ' ' + waitM : '')], ['wishes', 'Пожелания' + (waitW ? ' ' + waitW : '')], ['texts', 'Тексты'], ['setup', 'Настройки']];
-      out = edit ? [editor()] : [h('div', { class: 'stack wide' }, h('h1', {}, 'Пульт ведущих'),
+      out = edit ? [edit.songs ? songsEditor() : editor()] : [h('div', { class: 'stack wide' }, h('h1', {}, 'Пульт ведущих'),
         h('div', { class: 'chips' }, items.map(([id, name]) => h('button', { 'aria-pressed': String(panel === id), on: () => { panel = id; sure = false; draw(true); } }, name))),
         S.status !== 'open' && !['setup', 'texts', 'track'].includes(panel) && h('div', { class: 'note stack' }, h('p', {}, 'Мероприятие закрыто для гостей.'), btn(C.texts.host_buttons.open_event, () => act('status', { status: 'open' }), 'main')),
         PANELS[panel]())];
