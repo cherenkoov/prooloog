@@ -260,14 +260,14 @@ test('правка карточек: каждая сохраняется без 
   assert.ok(Object.values(engine.dump().edits).every(x => !Object.keys(x).length));
 });
 
-test('саундтрек: до двух вариантов, голос можно менять, работает до открытия мероприятия', () => {
+test('саундтрек: до трёх вариантов, голос можно менять, работает до открытия мероприятия', () => {
   const engine = createEngine(CONTENT), call = (u, a, p) => engine.call(u, a, p).out;
   const vote = (i, ...picks) => call(guest(i), 'trackVote', { picks }).ok;
   assert.equal(vote(1, 'disco'), false); // ещё не открыто
   assert.equal(call(guest(1), 'trackStatus', { status: 'open' }).ok, false);
   call(host, 'trackStatus', { status: 'open' });
-  assert.deepEqual([vote(1), vote(1, 'nope'), vote(1, 'disco', 'party', 'modern')], [false, false, false]);
-  assert.deepEqual([vote(1, 'disco', 'party'), vote(1, 'disco', 'disco'), vote(2, 'disco', 'eurodance'), vote(3, 'modern')], [true, true, true, true]);
+  assert.deepEqual([vote(1), vote(1, 'nope'), vote(1, 'disco', 'party', 'modern', 'soviet')], [false, false, false]);
+  assert.deepEqual([vote(1, 'disco', 'party'), vote(1, 'soviet', 'russian', 'party'), vote(1, 'disco', 'disco'), vote(2, 'disco', 'eurodance'), vote(3, 'modern')], [true, true, true, true, true]);
   const t = call(host, 'state').state.track;
   assert.equal(t.voters, 3);
   assert.deepEqual(t.rows.slice(0, 3).map(r => [r.id, r.count, r.percent]), [['disco', 2, 67], ['eurodance', 1, 33], ['modern', 1, 33]]);
@@ -298,7 +298,7 @@ test('саундтрек: ссылки только на Spotify и YouTube, о�
   const { text, csv } = call(host, 'trackReport').report;
   assert.match(text, /Проголосовали: 1\n\n1\. Disco & Funk \(70–80-е\): 1, 100%/);
   assert.match(text, /=Нина: ABBA; "Dancing Queen"\nhttps:\/\/music/);
-  assert.ok(csv.includes('"\'=Нина";"Disco & Funk";"";"ABBA; ""Dancing Queen""";"https://music.youtube.com/watch?v=1&list=2";""'));
+  assert.ok(csv.includes('"\'=Нина";"Disco & Funk";"";"";"ABBA; ""Dancing Queen""";"https://music.youtube.com/watch?v=1&list=2";""'));
 });
 
 test('саундтрек: ведущий меняет песни в плеере', () => {
