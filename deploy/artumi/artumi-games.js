@@ -1487,7 +1487,7 @@ async function refresh() {
     if (r.content) { C = r.content; lastKey = ''; }
     const fresh = (was, is) => is && (!was || was.id !== is.id), G = r.state.guess;
     const isNew = S && (fresh(S.round, r.state.round) || fresh(S.guess.round, G.round)), isResult = S && G.last && !G.last.cancelled && fresh(S.guess.last, G.last);
-    if (!S && r.state.me.host && r.state.status !== 'open') panel = 'track';
+    if (!S && r.state.me.host && r.state.status !== 'open') { panel = 'track'; if (query.get('go') === 'track' && r.state.track.status === 'draft') tab = 'desk'; }
     S = r.state; fatal = '';
     if (offline) { offline = false; toast('Связь вернулась.'); }
     if (isNew && !S.me.host) { buzz('success'); if (['round', 'guess'].includes(screen)) scrollTo(0, 0); }
@@ -1902,7 +1902,7 @@ function draw(force) {
     } else if (S.status !== 'open' && S.track.status === 'open') out = trackPage();
     else if (S.status !== 'open') {
       out = [hero(), h('div', { class: 'stack' }, h('h1', {}, 'Новогодняя ночь в ARTUMI'),
-        S.status === 'closed' ? talk(C.texts.event_closed, 'joy') : talk('Скоро начнём! Игры откроются, когда мы дадим старт.', 'calm', 'wink'), S.status === 'draft' && S.track.status === 'closed' && h('p', {}, h('b', {}, C.track.title + '. '), C.track.closed, S.track.vote && ' Твой выбор: ' + named(S.track.vote.picks) + '.'), S.status === 'draft' && h('p', { class: 'soft' }, clock()), S.status === 'draft' && h('p', { class: 'soft small' }, 'Твой Telegram ID: ' + S.me.id))];
+        S.status === 'closed' ? talk(C.texts.event_closed, 'joy') : talk(query.get('go') === 'track' && S.track.status === 'draft' ? 'Голосование за музыку скоро начнётся. Загляни чуть позже!' : 'Скоро начнём! Игры откроются, когда мы дадим старт.', 'calm', 'wink'), S.status === 'draft' && S.track.status === 'closed' && h('p', {}, h('b', {}, C.track.title + '. '), C.track.closed, S.track.vote && ' Твой выбор: ' + named(S.track.vote.picks) + '.'), S.status === 'draft' && h('p', { class: 'soft' }, clock()), S.status === 'draft' && h('p', { class: 'soft small' }, 'Твой Telegram ID: ' + S.me.id))];
     } else {
       const need = { mission: 'missions', round: 'rounds', wish: 'wishes', guess: 'majority' }[screen] || screen;
       if (screen === 'track' ? S.track.status !== 'open' : screen !== 'home' && !S.features[need]) screen = 'home';
