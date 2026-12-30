@@ -17,11 +17,11 @@ async function tg(method, params) {
 }
 
 // Sends a file from memory (used for data backups).
-async function sendDocument(chatId, filename, buf, caption) {
+async function sendDocument(chatId, filename, buf, caption, type) {
   const fd = new FormData();
   fd.append('chat_id', String(chatId));
   if (caption) fd.append('caption', caption);
-  fd.append('document', new Blob([buf], { type: 'application/json' }), filename);
+  fd.append('document', new Blob([buf], { type: type || 'application/json' }), filename);
   const res = await fetch(`${cfg.tgApiRoot}/bot${cfg.botToken}/sendDocument`, { method: 'POST', body: fd, signal: AbortSignal.timeout(60000) });
   const j = await res.json().catch(() => null);
   if (!j || !j.ok) throw Object.assign(new Error(`telegram sendDocument: ${(j && j.description) || 'HTTP ' + res.status}`), { code: 'tg_error' });

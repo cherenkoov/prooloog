@@ -7,9 +7,10 @@ const express = require('express');
 const cfg = require('./config');
 const db = require('./db');
 const auth = require('./auth');
+const T = require('./telegram');
 const { createEngine, checkInitData, checkSignature, CONTENT, PAGE } = require('../deploy/artumi/artumi-games.js');
 
-const PATH = '/ny2027', START = 'ny2027';
+const PATH = '/ny2027', START = 'ny2027', MUSIC = 'music2027';
 const STATE = 'artumi_state', SETUP = 'artumi_setup'; // SETUP: { bot: '123', hosts: ['1', '2'] }
 
 let engine = null, setup = null;
@@ -42,7 +43,25 @@ async function play(req, res) {
     if (r.changed) { try { await db.kvSet(STATE, engine.dump()); } catch (e) { engine = null; throw e; } }
     return r.out;
   });
+  if (out.report) await sendReport(user.id, out);
   res.json(out);
+}
+// The results of the music vote go to the host who asked for them. A bot cannot write first: whoever has not
+// started this one gets its name, and the text of the report stays on the page.
+async function sendReport(to, out) {
+  try {
+    const lines = out.report.text.split('\n');
+    for (let part = ''; lines.length;) {
+      part += lines.shift() + '\n';
+      if (!lines.length || part.length + lines[0].length > 3900) { await T.tg('sendMessage', { chat_id: to, text: part, link_preview_options: { is_disabled: true } }); part = ''; }
+    }
+    await T.sendDocument(to, 'artumi-soundtrack.csv', Buffer.from(out.report.csv), 'Голоса и песни таблицей', 'text/csv');
+    out.sent = true;
+  } catch (e) {
+    console.error('[artumi] report:', e.message);
+    out.sent = false;
+    out.bot = await T.tg('getMe').then((b) => b.username, () => '');
+  }
 }
 
 function routes(app, limiter) {
@@ -68,6 +87,7 @@ async function command(arg, botName) {
   }
   return '<b>Игры ARTUMI</b>' + (m ? ': сохранено' : '') + '\n\n' +
     '• Открыть через этого бота: ' + (botName ? 'https://t.me/' + botName + '?start=' + START : '/start ' + START) + '\n' +
+    '• Сразу к голосованию за музыку: ' + (botName ? 'https://t.me/' + botName + '?start=' + MUSIC : '/start ' + MUSIC) + '\n' +
     '• Адрес для кнопки в боте кафе: ' + cfg.baseUrl + PATH + '\n' +
     '• Бот кафе: ' + (setup.bot ? '<code>' + setup.bot + '</code>' : 'не задан, гости оттуда войти не смогут') + '\n' +
     '• Ведущие: ты' + setup.hosts.map((x) => ', <code>' + x + '</code>').join('') + '\n\n' +
@@ -75,4 +95,4 @@ async function command(arg, botName) {
     '<code>/artumi bot ID</code> — бот кафе: число до двоеточия в его токене. Сам токен не нужен.';
 }
 
-module.exports = { routes, command, PATH, START };
+module.exports = { routes, command, PATH, START, MUSIC };

@@ -259,3 +259,42 @@ test('правка карточек: каждая сохраняется без 
   for (const s of cards) for (const c of s.cards) assert.equal(call(host, 'cardSave', { kind: s.kind, id: c.id, values: Object.fromEntries(c.fields) }).ok, true, s.kind + ' ' + c.id);
   assert.ok(Object.values(engine.dump().edits).every(x => !Object.keys(x).length));
 });
+
+test('саундтрек: до двух вариантов, голос можно менять, работает до открытия мероприятия', () => {
+  const engine = createEngine(CONTENT), call = (u, a, p) => engine.call(u, a, p).out;
+  const vote = (i, ...picks) => call(guest(i), 'trackVote', { picks }).ok;
+  assert.equal(vote(1, 'disco'), false); // ещё не открыто
+  assert.equal(call(guest(1), 'trackStatus', { status: 'open' }).ok, false);
+  call(host, 'trackStatus', { status: 'open' });
+  assert.deepEqual([vote(1), vote(1, 'nope'), vote(1, 'disco', 'party', 'modern')], [false, false, false]);
+  assert.deepEqual([vote(1, 'disco', 'party'), vote(1, 'disco', 'disco'), vote(2, 'disco', 'eurodance'), vote(3, 'modern')], [true, true, true, true]);
+  const t = call(host, 'state').state.track;
+  assert.equal(t.voters, 3);
+  assert.deepEqual(t.rows.slice(0, 3).map(r => [r.id, r.count, r.percent]), [['disco', 2, 67], ['eurodance', 1, 33], ['modern', 1, 33]]);
+  assert.deepEqual(Object.keys(call(guest(1), 'state').state.track).sort(), ['status', 'vote']); // гость видит только свой голос
+  assert.equal(call(guest(1), 'trackReport').report, undefined);
+  call(host, 'reset'); // удаление данных репетиции голоса не трогает
+  assert.equal(call(host, 'state').state.track.voters, 3);
+  call(host, 'trackStatus', { status: 'closed' });
+  assert.equal(vote(4, 'disco'), false);
+  assert.equal(createEngine(CONTENT, JSON.parse(JSON.stringify(engine.dump()))).call(host, 'state').out.state.track.voters, 3);
+  call(host, 'trackClear');
+  assert.equal(call(host, 'state').state.track.voters, 0);
+});
+
+test('саундтрек: ссылки только на Spotify и YouTube, отчёт и CSV', () => {
+  const engine = createEngine(CONTENT), call = (u, a, p) => engine.call(u, a, p).out;
+  call(host, 'trackStatus', { status: 'open' });
+  const g = { id: 'g1', name: '=Нина' }, wish = p => { const o = call(g, 'trackWish', p); return o.ok && [o.state.track.vote.song, o.state.track.vote.link]; };
+  assert.equal(wish({ song: 'ABBA' }), false); // сначала голос
+  call(g, 'trackVote', { picks: ['disco'] });
+  for (const bad of ['https://evil.com/youtube.com/x', 'javascript:alert(1)', 'https://notyoutube.com/x', 'https://youtube.com.evil.com/x', 'просто текст']) assert.equal(wish({ link: bad }), false, bad);
+  assert.deepEqual(wish({ link: 'youtu.be/abc' }), ['', 'https://youtu.be/abc']);
+  assert.deepEqual(wish({ song: 'Послушай https://open.spotify.com/track/1?si=2' }), ['Послушай', 'https://open.spotify.com/track/1?si=2']);
+  assert.deepEqual(wish({ song: 'ABBA; "Dancing Queen"', link: 'https://music.youtube.com/watch?v=1&list=2' }), ['ABBA; "Dancing Queen"', 'https://music.youtube.com/watch?v=1&list=2']);
+  const { text, csv } = call(host, 'trackReport').report;
+  assert.match(text, /Проголосовали: 1\n\n1\. Disco & Funk \(70–80-е\): 1, 100%/);
+  assert.match(text, /=Нина: ABBA; "Dancing Queen"\nhttps:\/\/music/);
+  assert.ok(csv.includes('"\'=Нина";"Disco & Funk";"";"ABBA; ""Dancing Queen""";"https://music.youtube.com/watch?v=1&list=2"'));
+  assert.deepEqual(wish({ song: '', link: '' }), ['', '']);
+});

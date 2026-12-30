@@ -453,6 +453,27 @@ const CONTENT = {
       "how": "Гости в парах угадывают выбор соседа, потом он отвечает сам."
     }
   },
+  "track": {
+    "title": "Саундтрек нашей ночи",
+    "question": "Под какую музыку тебе хотелось бы танцевать?",
+    "hint": "Выбери один или два варианта. До конца голосования ответ можно изменить.",
+    "wish": "Есть песня, которую обязательно хочется услышать {when}?",
+    "done": "Принято! Теперь и ты немного диджей нашего новогоднего вечера 🪩",
+    "closed": "Голосование завершено. Спасибо!",
+    "max": 2,
+    "options": [
+      { "id": "disco", "text": "Disco & Funk", "years": "70–80-е",
+        "songs": [["Gs069dndIYk", "Earth, Wind & Fire, September"], ["XEjLoHdbVeE", "ABBA, Gimme! Gimme! Gimme!"], ["fNFzfwLM72c", "Bee Gees, Stayin' Alive"]] },
+      { "id": "eighties", "text": "Хиты 80-х", "years": "",
+        "songs": [["djV11Xbc914", "a-ha, Take On Me"], ["eNvUS-6PTbs", "Modern Talking, Cheri Cheri Lady"], ["eH3giaIzONA", "Whitney Houston, I Wanna Dance With Somebody"]] },
+      { "id": "eurodance", "text": "Eurodance", "years": "90-е",
+        "songs": [["HEXWRTEbj1I", "Haddaway, What Is Love"], ["JYIaWeVL1JM", "SNAP!, Rhythm Is A Dancer"], ["p3l7fgvrEKM", "GALA, Freed From Desire"]] },
+      { "id": "party", "text": "Party Hits", "years": "2000-е",
+        "songs": [["ViwtNLUqkMY", "Beyoncé, Crazy In Love"], ["yd8jh9QYfEs", "Rihanna, Don't Stop The Music"], ["uSD4vsh1zDA", "The Black Eyed Peas, I Gotta Feeling"]] },
+      { "id": "modern", "text": "Современная танцевальная музыка", "years": "",
+        "songs": [["oygrmJFKYZY", "Dua Lipa, Don't Start Now"], ["4NRXx6U8ABQ", "The Weeknd, Blinding Lights"], ["ekr2nIex040", "ROSÉ и Bruno Mars, APT."]] }
+    ]
+  },
   "majority": {
     "recommended": ["majority_01", "majority_03", "majority_06", "majority_08", "majority_11", "majority_18"],
     "texts": {
@@ -538,6 +559,7 @@ function createEngine(base, saved, opts) {
   const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
   const FEATURES = ['bingo', 'missions', 'rounds', 'music', 'wishes', 'compass', 'majority'];
   const T = base.texts;
+  const TR = base.track;
 
   const blank = () => ({
     status: 'draft', seq: 0,
@@ -549,6 +571,7 @@ function createEngine(base, saved, opts) {
   let S = saved || blank();
   // Состояние могли сохранить до появления этой игры.
   if (!S.majority) { S.majority = blank().majority; S.features.majority = true; }
+  if (!S.track) S.track = { status: 'draft', votes: {} }; // саундтрек собираем до праздника, независимо от S.status
   // Простое голосование убрано: его вопросы теперь в «Угадай большинство».
   S.rounds = S.rounds.filter(r => r.type === 'quiz');
 
@@ -702,6 +725,48 @@ function createEngine(base, saved, opts) {
       S.draws[u.id] = pick(fresh.length ? fresh : content.wishes.presets).text;
     }
   };
+  // Ссылка из буфера часто приходит вместе с текстом: берём из него только адрес Spotify или YouTube.
+  const MUSIC_LINK = /(?:https?:\/\/)?(?:[a-z]+\.)?(?:spotify\.com|spotify\.link|spotify\.app\.link|youtube\.com|youtu\.be)\/[^\s"'<>]+/i;
+  const musicLink = t => { const m = MUSIC_LINK.exec(t); return m && (m.index === 0 || /\s/.test(t[m.index - 1])) ? 'https://' + m[0].replace(/^https?:\/\//i, '') : ''; };
+  // Работают и до открытия мероприятия.
+  const early = {
+    trackVote(u, p) {
+      if (S.track.status !== 'open') fail(TR.closed);
+      const picks = TR.options.map(o => o.id).filter(id => Array.isArray(p.picks) && p.picks.includes(id));
+      if (!picks.length) fail('Выбери хотя бы один вариант.');
+      if (picks.length > TR.max) fail('Можно выбрать не больше двух вариантов.');
+      const was = S.track.votes[u.id] || { song: '', link: '' };
+      S.track.votes[u.id] = Object.assign(was, { name: u.name, picks, at: now() });
+    },
+    trackWish(u, p) {
+      if (S.track.status !== 'open') fail(TR.closed);
+      const v = S.track.votes[u.id];
+      if (!v) fail('Сначала выбери музыку.');
+      const clean = x => String(x == null ? '' : x).replace(/\s+/g, ' ').trim();
+      let song = clean(p.song), link = clean(p.link);
+      if (link) { link = musicLink(link); if (!link) fail('Нужна ссылка на Spotify или YouTube.'); }
+      else if (musicLink(song)) { link = musicLink(song); song = clean(song.replace(MUSIC_LINK, '')); }
+      if (song.length > 150 || link.length > 300) fail('Слишком длинно. Напиши короче.');
+      Object.assign(v, { song, link, name: u.name });
+    }
+  };
+  function trackResults() {
+    const votes = Object.values(S.track.votes), voters = votes.length;
+    const rows = TR.options.map(o => { const count = votes.filter(v => v.picks.includes(o.id)).length; return { id: o.id, text: o.text, years: o.years, count, percent: voters ? Math.round(count / voters * 100) : 0 }; })
+      .sort((a, b) => b.count - a.count);
+    return { voters, rows, wishes: votes.filter(v => v.song || v.link).sort((a, b) => a.at - b.at).map(v => ({ name: v.name, song: v.song, link: v.link })) };
+  }
+  function trackReport() {
+    const r = trackResults();
+    const text = ['ARTUMI. ' + TR.title, 'Проголосовали: ' + r.voters, ''].concat(r.rows.map((o, i) => (i + 1) + '. ' + o.text + (o.years ? ' (' + o.years + ')' : '') + ': ' + o.count + ', ' + o.percent + '%'),
+      '', 'Песни от гостей: ' + r.wishes.length, r.wishes.map((w, i) => (i + 1) + '. ' + w.name + ': ' + [w.song, w.link].filter(Boolean).join('\n'))).join('\n').trim();
+    // Имя вроде «=1+1» таблица не должна считать формулой.
+    const cell = t => '"' + String(t).replace(/^[=+\-@\t]/, "'$&").replace(/"/g, '""') + '"';
+    const names = id => byId(TR.options, id).text;
+    const csv = '\uFEFF' + [['Имя', 'Музыка 1', 'Музыка 2', 'Песня', 'Ссылка']].concat(Object.values(S.track.votes).map(v => [v.name, names(v.picks[0]), v.picks[1] ? names(v.picks[1]) : '', v.song, v.link]))
+      .map(row => row.map(cell).join(';')).join('\r\n');
+    return { text, csv };
+  }
   const FEATURE_OF = {
     bingoGet: 'bingo', bingoMark: 'bingo', missionGet: 'missions', missionDone: 'missions',
     missionReplace: 'missions', vote: 'rounds', guessAnswer: 'majority', guessPredict: 'majority', music: 'music', wish: 'wishes', wishDraw: 'wishes'
@@ -797,7 +862,16 @@ function createEngine(base, saved, opts) {
     },
     reset() {
       if (S.status === 'open') fail('Сначала закройте мероприятие.');
-      S = Object.assign(blank(), { edits: S.edits, rev: S.rev }); // исправленные тексты остаются
+      S = Object.assign(blank(), { edits: S.edits, rev: S.rev, track: S.track }); // исправленные тексты и саундтрек остаются
+    },
+    trackStatus(u, p) {
+      if (!['open', 'closed'].includes(p.status)) fail(T.error);
+      S.track.status = p.status;
+    },
+    trackReport() { if (!Object.keys(S.track.votes).length) fail('Пока никто не проголосовал.'); },
+    trackClear() {
+      if (S.track.status === 'open') fail('Сначала завершите голосование.');
+      S.track = { status: 'draft', votes: {} };
     },
     cardSave(u, p) {
       const c = baseCard(p.kind, p.id);
@@ -902,8 +976,10 @@ function createEngine(base, saved, opts) {
       music: S.music.filter(x => x.uid === u.id).map(x => x.text),
       wishSent: S.wishes.filter(x => x.uid === u.id).length,
       wishesOpen: S.wishesOpen, wishDrawn: S.draws[u.id] || null,
-      guess: guessView(u, name)
+      guess: guessView(u, name),
+      track: { status: S.track.status, vote: S.track.votes[u.id] ? { picks: S.track.votes[u.id].picks, song: S.track.votes[u.id].song, link: S.track.votes[u.id].link } : null }
     };
+    if (u.host) Object.assign(v.track, trackResults());
     if (u.host) {
       const used = {};
       S.rounds.forEach(x => { used[x.content_id] = true; });
@@ -928,7 +1004,7 @@ function createEngine(base, saved, opts) {
   function statics(u) {
     const s = { rev: S.rev || 0, texts: T, presets: content.wishes.presets.map(w => w.text), compass: content.compass,
       musicMax: content.music_requests.max_chars, musicHint: content.music_requests.pre_event_prompt,
-      wishMax: content.wishes.max_chars, guess: content.majority.texts };
+      wishMax: content.wishes.max_chars, guess: content.majority.texts, track: TR };
     if (u.host) {
       const short = q => ({ id: q.id, question: q.question });
       s.host = { quiz: content.quiz.map(short), guess: content.majority.recommended.map(id => byId(content.majority.questions, id))
@@ -952,7 +1028,8 @@ function createEngine(base, saved, opts) {
         if (own(host, action)) {
           if (!u.host) fail('Это доступно только ведущим.');
           host[action](u, p);
-        } else if (own(guest, action)) {
+        } else if (own(early, action)) early[action](u, p);
+        else if (own(guest, action)) {
           if (S.status !== 'open') fail(S.status === 'closed' ? T.event_closed : T.not_available);
           if (!S.features[FEATURE_OF[action]]) fail(T.not_available);
           guest[action](u, p);
@@ -965,6 +1042,7 @@ function createEngine(base, saved, opts) {
     }
     const out = { ok: !error, error, state: view(u) };
     if (p.first || !error && (action === 'cardSave' || action === 'cardReset')) out.content = statics(u);
+    if (!error && action === 'trackReport') out.report = trackReport();
     return { out, changed };
   }
 
@@ -1076,6 +1154,11 @@ textarea::placeholder{color:#93b4d2}
 .edit textarea{--glow:#5f97ff;--core:#123a68;min-height:0;resize:none;overflow:hidden;border:0;background:var(--grain),var(--core);background-blend-mode:soft-light,normal;box-shadow:inset 0 0 0 1.5px var(--glow),inset 0 0 18px 1px var(--glow);font-weight:500;font-size:18px;line-height:1.35}
 .edit .one{border-radius:31px;padding:18px 22px}
 .edit .card{--glow:#ff66a3;--core:#1f3263;border-radius:30px;padding:24px 22px;font-size:20px;text-align:center}
+.listen{flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:var(--peel);background:var(--grain),#0a2c52;background-blend-mode:soft-light,normal;box-shadow:inset 0 0 0 1.5px #ff8e2e,inset 0 0 14px 1px #ff8e2e80}.listen svg{width:26px;height:26px}
+.row>.opt{flex:1;width:auto}.opt b{display:block;font-weight:600;line-height:1.25}.opt small{display:block;font-size:15px;font-weight:400;opacity:.85}
+.player{display:grid;gap:12px;padding:12px;border-radius:26px;background:var(--grain),#0a2c52;background-blend-mode:soft-light,normal;box-shadow:inset 0 0 0 1.5px #3f6da6}
+.player iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:16px;background:#04172f}.player p{padding:0 6px}
+.wrap{overflow-wrap:anywhere}a{color:var(--peel)}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--deep);border-radius:27px;padding:4px}
 .seg button{min-height:46px;border-radius:23px;text-align:center;font-weight:500;font-size:16px;color:var(--soft)}
 .seg [aria-pressed=true]{color:var(--ink);font-weight:600}
@@ -1113,8 +1196,10 @@ const query = new URLSearchParams(location.search);
 const initData = new URLSearchParams(location.hash.slice(1)).get('tgWebAppData') || '';
 let S = null, C = null, tg = null, busy = false, seq = 0, lastKey = '';
 let screen = 'home', tab = 'play', panel = 'guess', deck = '', year = '', compassAt = 0, choice = '', edit = null, textsOf = '';
+let trackStep = '', trackNode = null, picks = null, report = '';
+if (query.get('go') === 'track') screen = 'track';
 let justDone = false, sure = false, offline = false, fatal = '';
-const draft = { music: '', wish: '' };
+const draft = { music: '', wish: '', song: '', link: '' };
 try { Object.assign(draft, JSON.parse(sessionStorage.getItem('artumi-draft') || '{}')); } catch (e) {}
 const keepDraft = () => { try { sessionStorage.setItem('artumi-draft', JSON.stringify(draft)); } catch (e) {} };
 
@@ -1155,6 +1240,7 @@ const ICON = {
   mission: '<rect x="5" y="10" width="30" height="21" rx="4"/><path d="M6 13l14 10 14-10"/>',
   round: '<path d="M7 33V21h7v12M16.500 33V8h7v25M26 33V15h7v18M4 33h32"/>',
   guess: '<circle cx="18" cy="22" r="13"/><circle cx="18" cy="22" r="6"/><path d="M18 22L33 7M27.500 7.500V13H33"/>',
+  track: '<circle cx="20" cy="23" r="12.500"/><path d="M20 4v6.500M7.500 23h25M20 10.500c-7 6-7 19 0 25M20 10.500c7 6 7 19 0 25M10 16.500h20M10 29.500h20"/>',
   music: '<circle cx="12" cy="29" r="5"/><circle cx="29" cy="26" r="5"/><path d="M17 29V10l17-4v20"/>',
   wish: '<path d="M20 33S6 25 6 15.500C6 7 16.500 5.500 20 13c3.500-7.500 14-6 14 2.500C34 25 20 33 20 33z"/>',
   compass: '<circle cx="20" cy="20" r="14.500"/><path d="M26 14l-3.500 8.500L14 26l3.500-8.500z"/>'
@@ -1315,6 +1401,16 @@ const ART = {
     '<circle cx="195" cy="100" r="74" fill="url(#t-gold)"/><circle cx="195" cy="100" r="67" fill="url(#t-pink-w)"/><g fill="none" stroke="#ffd9e6" stroke-width="7"><circle cx="195" cy="100" r="47"/><circle cx="195" cy="100" r="28"/></g><circle cx="195" cy="100" r="13" fill="#ff9c3c"/>' + cap(195, 24, 1.3) +
     '<g stroke-linecap="round" stroke-linejoin="round"><path d="M196 99L274 40" stroke="#a86a12" stroke-width="9"/><path d="M196 99L274 40" stroke="#f4d58a" stroke-width="5"/><path d="M262 49L266 26L286 12L284 32L304 38L286 52z" fill="url(#t-green)" stroke="#86c787" stroke-width="3"/></g>' +
     toy('star', 'blue', 72, 58, .84).replace(/ 0V/, '-400V') + toy('ball', 'peach', 334, 72, .7).replace(/ 0V/, '-400V'),
+  track: () => { // зеркальный шар
+    let tiles = '';
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+      const y0 = -72 + r * 16, at = (q, y) => (Math.sin((q / 9 - .5) * Math.PI) * Math.sqrt(Math.max(0, 72 * 72 - y * y))).toFixed(1);
+      tiles += '<path d="M' + at(c, y0) + ' ' + y0 + 'L' + at(c + 1, y0) + ' ' + y0 + 'L' + at(c + 1, y0 + 16) + ' ' + (y0 + 16) + 'L' + at(c, y0 + 16) + ' ' + (y0 + 16) + 'z" fill="' + ['#5f97ff', '#17406f', '#ff66a3', '#2a6199', '#f6b3ab', '#4f84e2', '#fff0a0', '#123a68'][(r * 5 + c * 3 + r * c) % 8] + '"/>';
+    }
+    return bits([30, 60, .9], [116, 24, .8], [276, 158, .9], [366, 52, .8], [100, 158, .7], [290, 30, .7]) +
+      '<g transform="translate(195 102)"><circle r="74" fill="#0b2f57"/><g stroke="#0b2f57" stroke-width="2" stroke-linejoin="round">' + tiles + '</g><circle r="74" fill="none" stroke="url(#t-gold)" stroke-width="4"/></g><g fill="#fff8ea">' + spark(168, 66, 1.3) + spark(226, 122, .8) + '</g>' + cap(195, 26, 1.3) +
+      '<path d="M54 58L100 47Q106 46 106 53V112A15 12 0 1 1 94 101V73L66 79V124A15 12 0 1 1 54 113V63Z" fill="url(#t-pink)"/>' + cap(80, 50) + toy('drop', 'green', 322, 52, .7).replace(/ 0V/, '-400V');
+  },
   compass: () => bits([26, 34, .8], [122, 150, .8], [268, 24, .8], [368, 130, .8]) +
     '<circle cx="195" cy="98" r="72" fill="url(#t-gold)"/><circle cx="195" cy="98" r="64" fill="url(#t-blue-w)"/><g stroke="#fff0a0" stroke-width="3" stroke-linecap="round"><path d="M195 42v10M195 144v10M139 98h10M241 98h10"/></g><g stroke="#8fb8ff" stroke-width="2" stroke-linecap="round" opacity=".7"><path d="M155 58l5 5M235 58l-5 5M155 138l5-5M235 138l-5-5"/></g>' +
     '<g transform="rotate(32 195 98)"><path d="M195 50L207 98H183z" fill="#ff8e2e"/><path d="M195 146L207 98H183z" fill="#fff8ea"/><circle cx="195" cy="98" r="6" fill="url(#t-gold)"/></g>' + cap(195, 24, 1.3) +
@@ -1352,7 +1448,7 @@ async function act(action, payload, after) {
     offline = false;
     if (r.state && my === seq) S = r.state;
     if (r.content) C = r.content;
-    if (r.ok) { if (after) after(); } else { buzz('error'); toast(r.error); }
+    if (r.ok) { if (after) after(r); } else { buzz('error'); toast(r.error); }
   } catch (e) { toast('Нет связи. Проверь интернет и нажми ещё раз.'); }
   busy = false; draw(true);
 }
@@ -1366,6 +1462,7 @@ async function refresh() {
     if (r.content) { C = r.content; lastKey = ''; }
     const fresh = (was, is) => is && (!was || was.id !== is.id), G = r.state.guess;
     const isNew = S && (fresh(S.round, r.state.round) || fresh(S.guess.round, G.round)), isResult = S && G.last && !G.last.cancelled && fresh(S.guess.last, G.last);
+    if (!S && r.state.me.host && r.state.status !== 'open') panel = 'track';
     S = r.state; fatal = '';
     if (offline) { offline = false; toast('Связь вернулась.'); }
     if (isNew && !S.me.host) { buzz('success'); if (['round', 'guess'].includes(screen)) scrollTo(0, 0); }
@@ -1414,7 +1511,74 @@ function clock() {
   return 'До Нового\u00a0года ' + (d ? d + ' ' + plural(d, 'день', 'дня', 'дней') + ' ' : '') + (hrs ? hrs + ' ч ' : '') + (d ? '' : min + ' мин');
 }
 
+// Саундтрек: выбор музыки с плеером, песня, спасибо. Живёт и до открытия мероприятия, тогда вместо главного экрана.
+const PLAY = '<path d="M8 5.500v13l11-6.500z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>', STOP = '<path d="M7 7h10v10H7z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>';
+const openLink = url => { if (tg && tg.openLink) tg.openLink(url); else window.open(url, '_blank', 'noopener'); };
+const link = (url, text) => h('a', { href: url, target: '_blank', rel: 'noopener', on: e => { e.preventDefault(); openLink(url); } }, text);
+const early = () => S.status !== 'open';
+const step = to => { trackStep = to; trackNode = null; scrollTo(0, 0); draw(true); };
+const named = l => l.map(id => C.track.options.find(o => o.id === id).text).join(' и ');
+// Этот экран строится один раз и дальше меняет себя сам: иначе каждая перерисовка обрывала бы песню.
+function trackPick() {
+  if (trackNode) return trackNode;
+  picks = picks || (S.track.vote ? S.track.vote.picks.slice() : []);
+  let on = null; // { id, at, box, button }
+  const stop = () => { if (!on) return; on.box.replaceChildren(); on.button.replaceChildren(svg('0 0 24 24', PLAY)); on.button.setAttribute('aria-label', 'Послушать'); on = null; };
+  const play = () => {
+    const songs = C.track.options.find(o => o.id === on.id).songs, [video, name] = songs[on.at % songs.length];
+    on.box.replaceChildren(h('div', { class: 'player' },
+      h('iframe', { src: 'https://www.youtube-nocookie.com/embed/' + video + '?autoplay=1&playsinline=1&rel=0', title: name, allow: 'autoplay; encrypted-media; fullscreen; picture-in-picture', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin' }),
+      h('p', {}, h('b', {}, name)),
+      h('div', { class: 'row' }, btn('Следующая', () => { on.at++; play(); }, 'slim'), btn('Открыть в YouTube', () => openLink('https://youtu.be/' + video), 'slim line'))));
+  };
+  const send = btn(S.track.vote ? 'Сохранить выбор' : 'Подтвердить выбор', () => act('trackVote', { picks }, () => { picks = null; buzz('success'); step(S.track.vote.song || S.track.vote.link ? 'done' : 'wish'); }), 'main', { disabled: !picks.length });
+  const rows = C.track.options.map(o => {
+    const box = h('div', {});
+    const paint = b => { const yes = picks.includes(o.id); b.setAttribute('aria-pressed', String(yes)); b.replaceChildren(h('span', {}, h('b', {}, o.text), o.years && h('small', {}, o.years)), ...(yes ? [check()] : [])); };
+    const pick = h('button', { class: 'opt', on: () => {
+      if (picks.includes(o.id)) picks = picks.filter(x => x !== o.id);
+      else if (picks.length >= C.track.max) return toast('Можно выбрать до двух вариантов. Сначала сними одну отметку.');
+      else picks.push(o.id);
+      paint(pick); send.disabled = !picks.length;
+    } });
+    paint(pick);
+    const button = h('button', { class: 'listen', 'aria-label': 'Послушать', on: () => {
+      const same = on && on.id === o.id; stop();
+      if (same) return;
+      on = { id: o.id, at: 0, box, button }; button.replaceChildren(svg('0 0 24 24', STOP)); button.setAttribute('aria-label', 'Остановить'); play();
+    } }, svg('0 0 24 24', PLAY));
+    return h('div', { class: 'stack' }, h('div', { class: 'row' }, button, pick), box);
+  });
+  return trackNode = h('div', { class: 'stack wide' },
+    h('div', {}, S.track.vote ? backBtn('Назад', () => { picks = null; step('done'); }) : !early() && backBtn('Назад', back), picture('track'),
+      h('div', { class: 'stack' }, h('p', { class: 'soft' }, C.track.title), h('h1', {}, C.track.question), h('p', { class: 'soft' }, C.track.hint + ' Кнопкой слева можно послушать примеры.'))),
+    h('div', { class: 'stack' }, rows), send);
+}
+function trackWish() {
+  const when = S.now >= Date.parse('2026-12-31T05:00:00+04:00') ? 'сегодня' : 'завтра', v = S.track.vote;
+  const one = (name, label, hint, max) => { const el = field(name, label, max); el.className = 'one'; el.rows = 1; el.placeholder = hint; return h('label', {}, h('span', { class: 'soft small' }, label), el); };
+  const wipe = () => { draft.song = draft.link = ''; keepDraft(); };
+  return [h('div', { class: 'stack wide' }, h('div', {}, backBtn('Назад', () => step('pick')), picture('music'), h('h1', {}, C.track.wish.replace('{when}', when))),
+    h('div', { class: 'stack edit' }, one('song', 'Исполнитель и название', 'ABBA, Dancing Queen', 150), one('link', 'Или ссылка на Spotify или YouTube', 'https://', 300)),
+    h('div', { class: 'stack' }, btn('Отправить', () => {
+      if (!draft.song.trim() && !draft.link.trim() && !v.song && !v.link) return toast('Напиши песню или нажми «Пропустить».');
+      act('trackWish', { song: draft.song, link: draft.link }, () => { wipe(); buzz('success'); step('done'); });
+    }, 'main'), btn(v.song || v.link ? 'Оставить как есть' : 'Пропустить', () => { wipe(); step('done'); }, 'line')))];
+}
+function trackPage() {
+  const v = S.track.vote;
+  if (!v) trackStep = 'pick';
+  if (!trackStep) trackStep = 'done';
+  if (trackStep === 'pick') return [trackPick()];
+  if (trackStep === 'wish') return trackWish();
+  return [h('div', { class: 'stack wide' }, h('div', {}, !early() && backBtn('Назад', back), picture('track'), h('h1', {}, C.track.title)), talk(C.track.done, 'joy'),
+    h('div', { class: 'stack' }, h('p', {}, h('b', {}, 'Твой выбор: '), named(v.picks) + '.'), (v.song || v.link) && h('p', { class: 'wrap' }, h('b', {}, 'Твоя песня: '), v.song, v.song && v.link && h('br'), v.link && link(v.link, v.link))),
+    h('div', { class: 'stack' }, btn('Изменить выбор', () => step('pick')), btn(v.song || v.link ? 'Изменить песню' : 'Добавить песню', () => { draft.song = v.song; draft.link = v.link; keepDraft(); step('wish'); }, 'line')),
+    early() && h('div', { class: 'stack' }, h('p', { class: 'soft' }, clock().trim() + '. Игры откроются здесь же, когда мы дадим старт.'), h('p', { class: 'soft small' }, 'Твой Telegram ID: ' + S.me.id)))];
+}
+
 const SCREENS = {
+  track: trackPage,
   home() {
     const f = S.features, item = (to, name, text, tag) => h('button', { on: () => go(to) }, icon(to), h('span', {}, h('b', {}, name), h('small', {}, text)), tag && h('span', { class: 'tag' }, tag));
     const marked = S.bingo ? S.bingo.marked.filter(Boolean).length : 0, r = f.rounds && S.round, g = guessWaits(), G = S.guess;
@@ -1422,6 +1586,7 @@ const SCREENS = {
       g && hang(h('button', { class: 'call toy pink', on: () => go('guess') }, h('span', {}, C.guess.title), h('b', {}, g.question), h('i', {}, g.my ? 'Сделать прогноз' : 'Ответить'))),
       r && hang(h('button', { class: 'call toy pink', on: () => go('round') }, h('span', {}, 'Идёт квиз'), h('b', {}, r.question), h('i', {}, r.my ? 'Изменить ответ' : 'Ответить'))),
       h('div', { class: 'menu' },
+        S.track.status === 'open' && item('track', C.track.title, 'Выбери музыку для танцев', S.track.vote ? 'Голос принят' : null),
         f.bingo && item('bingo', 'Социальное бинго', 'Найди гостей, которым подходят фразы', S.bingo && (S.bingo.won.length ? 'Бинго!' : marked + ' из 9')),
         f.missions && item('mission', 'Моя тайная миссия', 'Маленькое задание на вечер', S.mission ? 'В деле' : S.missionsDone ? 'Готово: ' + S.missionsDone : null),
         f.rounds && !r && item('round', 'Новогодний квиз', S.last ? 'Ответ на последний вопрос' : 'Общий вопрос от ведущих'),
@@ -1542,6 +1707,23 @@ function editor() {
 
 const DECK_ORDER = ['charades', 'sounds', 'telephone', 'questions', 'neighbor'];
 const PANELS = {
+  track() {
+    const t = S.track, open = t.status === 'open';
+    return h('div', { class: 'stack wide' },
+      h('div', { class: 'stack' }, h('h2', {}, open ? 'Голосование открыто' : t.status === 'closed' ? 'Голосование завершено' : C.track.title),
+        h('p', { class: 'soft' }, open ? 'Гости видят его сразу, как открывают игры. Мероприятие открывать не нужно.' : t.status === 'closed' ? 'Новые голоса не принимаются.' : 'Гости выберут музыку и предложат песни до праздника. Мероприятие открывать не нужно.'),
+        btn(open ? 'Завершить голосование' : t.status === 'closed' ? 'Открыть снова' : 'Начать голосование', () => act('trackStatus', { status: open ? 'closed' : 'open' }), open ? 'line' : 'main')),
+      h('div', { class: 'row' }, h('div', { class: 'big count' }, String(t.voters)), h('p', {}, plural(t.voters, 'гость проголосовал', 'гостя проголосовали', 'гостей проголосовало'))),
+      t.voters > 0 && h('div', { class: 'stack' }, t.rows.map(o => h('div', { class: 'bar' + (o.count && o.count === t.rows[0].count ? ' top' : '') }, h('div', {}, h('span', {}, o.text + (o.years ? ', ' + o.years : '')), h('em', {}, o.count + ' (' + o.percent + '%)')), h('i', { w: o.percent }))),
+        h('p', { class: 'soft small' }, 'Процент гостей, которые выбрали эту музыку. Можно выбрать два варианта, поэтому в сумме бывает больше 100%.')),
+      h('div', {}, h('h2', {}, 'Песни от гостей: ' + t.wishes.length), t.wishes.length > 0 && h('div', { class: 'list' }, t.wishes.map(w => h('div', {}, h('p', {}, w.song || 'Песня по ссылке'), w.link && h('p', { class: 'small wrap' }, link(w.link, w.link)), h('p', { class: 'soft small' }, w.name))))),
+      t.voters > 0 && h('div', { class: 'stack' }, btn('Получить результаты', () => act('trackReport', {}, r => {
+        report = r.sent ? '' : r.report.text;
+        toast(r.sent ? 'Отчёт и таблица CSV отправлены тебе в Telegram.' : r.bot ? 'Бот не может тебе написать. Открой @' + r.bot + ', нажми Start и повтори.' : 'Отчёт готов, его можно скопировать ниже.');
+      }), 'main'), h('p', { class: 'soft small' }, 'Отчёт и таблица CSV придут в чат с ботом Prooloog.'),
+        report && h('div', { class: 'note wrap', style: 'white-space:pre-line' }, report), report && btn('Скопировать отчёт', () => (navigator.clipboard ? navigator.clipboard.writeText(report) : Promise.reject()).then(() => toast('Отчёт скопирован.'), () => toast('Не удалось скопировать на этом телефоне.')), 'line')),
+      !open && t.voters > 0 && btn(sure === 'track' ? 'Точно удалить голоса и песни' : 'Удалить голоса и песни', () => { if (sure !== 'track') { sure = 'track'; return draw(true); } act('trackClear', {}, () => { sure = false; report = ''; toast('Голоса удалены.'); }); }, 'line'));
+  },
   round() {
     const r = S.round, H = S.host, used = H.used;
     const list = C.host.quiz, start = id => act('roundStart', { content: id }, () => scrollTo(0, 0));
@@ -1631,7 +1813,7 @@ const PANELS = {
         btn(open ? C.texts.host_buttons.close_event : C.texts.host_buttons.open_event, () => act('status', { status: open ? 'closed' : 'open' }), open ? 'line' : 'main')),
       h('div', {}, h('h2', {}, 'Собрали бинго: ' + W.length), W.length > 0 && h('div', { class: 'list' }, W.map(w => h('p', {}, w.name)))),
       h('div', {}, h('h2', {}, 'Что видят гости'), Object.keys(N).map(k => h('button', { class: 'switch', role: 'switch', 'aria-checked': String(S.features[k]), on: () => act('feature', { name: k, on: !S.features[k] }) }, N[k]))),
-      !open && h('div', { class: 'stack' }, h('h2', {}, 'Удалить все данные'), h('p', { class: 'soft' }, 'После репетиции и после праздника. Удалит карточки, голоса, заявки и пожелания без возврата. Исправленные тексты карточек останутся.'),
+      !open && h('div', { class: 'stack' }, h('h2', {}, 'Удалить все данные'), h('p', { class: 'soft' }, 'После репетиции и после праздника. Удалит карточки, голоса, заявки и пожелания без возврата. Исправленные тексты карточек и голосование за саундтрек останутся.'),
         btn(sure ? 'Точно удалить всё' : 'Удалить все данные', () => { if (!sure) { sure = true; return draw(true); } act('reset', {}, () => { sure = false; toast('Данные удалены.'); }); }, sure ? 'main' : 'line')));
   }
 };
@@ -1652,17 +1834,18 @@ function draw(force) {
       h('button', { 'aria-pressed': String(tab === id), on: () => { tab = id; sure = false; draw(true); scrollTo(0, 0); } }, svg('0 0 40 40', stroke(ICON[id]).replace(/stroke="[^"]*"/, 'stroke="currentColor"')), name)))));
     if (host && tab === 'desk') {
       const waitM = S.host.music.filter(m => m.status === 'new').length, waitW = S.host.wishes.filter(w => w.status === 'new').length;
-      const items = [['guess', 'Большинство'], ['round', 'Квиз'], ['decks', 'Карточки'], ['music', 'Песни' + (waitM ? ' ' + waitM : '')], ['wishes', 'Пожелания' + (waitW ? ' ' + waitW : '')], ['texts', 'Тексты'], ['setup', 'Настройки']];
+      const items = [['track', 'Саундтрек'], ['guess', 'Большинство'], ['round', 'Квиз'], ['decks', 'Карточки'], ['music', 'Песни' + (waitM ? ' ' + waitM : '')], ['wishes', 'Пожелания' + (waitW ? ' ' + waitW : '')], ['texts', 'Тексты'], ['setup', 'Настройки']];
       out = edit ? [editor()] : [h('div', { class: 'stack wide' }, h('h1', {}, 'Пульт ведущих'),
         h('div', { class: 'chips' }, items.map(([id, name]) => h('button', { 'aria-pressed': String(panel === id), on: () => { panel = id; sure = false; draw(true); } }, name))),
-        S.status !== 'open' && !['setup', 'texts'].includes(panel) && h('div', { class: 'note stack' }, h('p', {}, 'Мероприятие закрыто для гостей.'), btn(C.texts.host_buttons.open_event, () => act('status', { status: 'open' }), 'main')),
+        S.status !== 'open' && !['setup', 'texts', 'track'].includes(panel) && h('div', { class: 'note stack' }, h('p', {}, 'Мероприятие закрыто для гостей.'), btn(C.texts.host_buttons.open_event, () => act('status', { status: 'open' }), 'main')),
         PANELS[panel]())];
-    } else if (S.status !== 'open') {
+    } else if (S.status !== 'open' && S.track.status === 'open') out = trackPage();
+    else if (S.status !== 'open') {
       out = [hero(), h('div', { class: 'stack' }, h('h1', {}, 'Новогодняя ночь в ARTUMI'),
-        S.status === 'closed' ? talk(C.texts.event_closed, 'joy') : talk('Скоро начнём! Игры откроются, когда мы дадим старт.', 'calm', 'wink'), S.status === 'draft' && h('p', { class: 'soft' }, clock()), S.status === 'draft' && h('p', { class: 'soft small' }, 'Твой Telegram ID: ' + S.me.id))];
+        S.status === 'closed' ? talk(C.texts.event_closed, 'joy') : talk('Скоро начнём! Игры откроются, когда мы дадим старт.', 'calm', 'wink'), S.status === 'draft' && S.track.status === 'closed' && h('p', {}, h('b', {}, C.track.title + '. '), C.track.closed, S.track.vote && ' Твой выбор: ' + named(S.track.vote.picks) + '.'), S.status === 'draft' && h('p', { class: 'soft' }, clock()), S.status === 'draft' && h('p', { class: 'soft small' }, 'Твой Telegram ID: ' + S.me.id))];
     } else {
       const need = { mission: 'missions', round: 'rounds', wish: 'wishes', guess: 'majority' }[screen] || screen;
-      if (screen !== 'home' && !S.features[need]) screen = 'home';
+      if (screen === 'track' ? S.track.status !== 'open' : screen !== 'home' && !S.features[need]) screen = 'home';
       out = SCREENS[screen]();
       if (S.features.rounds && S.round && !S.round.my && !['home', 'round'].includes(screen)) bottom.push(btn('Ведущие задали вопрос. Ответить', () => go('round'), 'main ping'));
       else if (guessWaits() && !['home', 'guess'].includes(screen)) bottom.push(btn('Угадай большинство: ответить', () => go('guess'), 'main ping'));
@@ -1671,7 +1854,8 @@ function draw(force) {
     if (tg && tg.BackButton) tg.BackButton[screen !== 'home' && !(host && tab === 'desk') && S.status === 'open' ? 'show' : 'hide']();
   }
   const chips = app.querySelector('.chips'), left = chips ? chips.scrollLeft : 0;
-  app.replaceChildren(...out.flat(3).filter(Boolean));
+  if (out[0] !== trackNode) trackNode = null;
+  if (!trackNode || app.firstChild !== trackNode) app.replaceChildren(...out.flat(3).filter(Boolean));
   nav.replaceChildren(...bottom);
   if (app.querySelector('.chips')) app.querySelector('.chips').scrollLeft = left;
   if (active) { const el = app.querySelector('[data-k="' + active + '"]'); if (el) el.focus({ preventScroll: true }); }

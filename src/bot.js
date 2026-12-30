@@ -814,6 +814,10 @@ async function onMessage(m) {
     const b = openBtn('Новогодняя ночь', artumi.PATH);
     return say(m.chat.id, b ? 'Добро пожаловать в ARTUMI! Игры открываются кнопкой ниже.' : 'У сервера пока нет публичного адреса, игры открыть не могу.', b ? kb([b]) : undefined);
   }
+  if (cmd && cmd[1].toLowerCase() === 'start' && (cmd[2] || '').trim() === artumi.MUSIC) {
+    const b = openBtn('Выбрать музыку', artumi.PATH + '?go=track');
+    return say(m.chat.id, b ? 'Саундтрек нашей ночи: выбери, под что будем танцевать в ARTUMI.' : 'У сервера пока нет публичного адреса, голосование открыть не могу.', b ? kb([b]) : undefined);
+  }
   // a kit handed to somebody outside the team: the page opens here, and what they write next goes to its project (src/kit.js)
   const kt = cmd && cmd[1].toLowerCase() === 'start' ? /^kit_([a-z0-9-]{1,60})$/.exec((cmd[2] || '').trim()) : null;
   if (kt) return kit.start(m, kt[1]);

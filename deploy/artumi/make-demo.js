@@ -25,6 +25,10 @@ function startDemo(engine) {
   engine.call(guests[4], 'wish', { text: 'Желаю тебе отпуск, о котором захочется рассказывать.' });
   engine.call(guests[2], 'bingoGet');
   [0, 1, 2].forEach(cell => engine.call(guests[2], 'bingoMark', { cell, on: true }));
+  engine.call(me, 'trackStatus', { status: 'open' });
+  [['disco', 'eurodance'], ['eighties'], ['disco', 'party'], ['eurodance', 'disco'], ['modern']].forEach((picks, i) => engine.call(guests[i], 'trackVote', { picks }));
+  engine.call(guests[0], 'trackWish', { song: 'ABBA, Dancing Queen' });
+  engine.call(guests[3], 'trackWish', { link: 'https://youtu.be/HEXWRTEbj1I' });
   engine.call(me, 'roundStart', { content: 'Q01' });
   crowdVotes(4);
   const crowdGuess = count => {
