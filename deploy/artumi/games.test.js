@@ -300,3 +300,21 @@ test('саундтрек: ссылки только на Spotify и YouTube, о�
   assert.match(text, /=Нина: ABBA; "Dancing Queen"\nhttps:\/\/music/);
   assert.ok(csv.includes('"\'=Нина";"Disco & Funk";"";"ABBA; ""Dancing Queen""";"https://music.youtube.com/watch?v=1&list=2"'));
 });
+
+test('саундтрек: ведущий меняет песни в плеере', () => {
+  const engine = createEngine(CONTENT), call = (u, a, p) => engine.call(u, a, p).out;
+  const songs = (e = engine) => e.call(guest(1), 'state', { first: true }).out.content.track.options[0].songs;
+  const save = (...list) => call(host, 'songsSave', { id: 'disco', songs: list.map(([name, link]) => ({ name, link })) }).ok;
+  const was = songs(), id = 'xFrGuyw1V8s';
+  assert.equal(call(guest(1), 'songsSave', { id: 'disco', songs: [{ name: 'X', link: 'https://youtu.be/' + id }] }).ok, false);
+  assert.deepEqual([save(), save(['', '']), save(['ABBA', 'https://open.spotify.com/track/1']), save(['', 'https://youtu.be/' + id]), save(['ABBA', 'https://youtu.be/short']), save(...Array(6).fill(['A', 'https://youtu.be/' + id]))], [false, false, false, false, false, false]);
+  assert.deepEqual(songs(), was);
+  for (const link of ['https://youtu.be/' + id + '?si=1', 'https://www.youtube.com/watch?v=' + id + '&list=1', 'https://m.youtube.com/watch?app=desktop&v=' + id, 'https://music.youtube.com/watch?v=' + id, 'https://youtube.com/shorts/' + id]) {
+    assert.equal(save(['ABBA, Dancing Queen', link], ['', '']), true, link);
+    assert.deepEqual(songs(), [[id, 'ABBA, Dancing Queen']]);
+  }
+  call(host, 'reset'); // песни остаются и после удаления данных, и после перезапуска
+  assert.deepEqual(songs(createEngine(CONTENT, JSON.parse(JSON.stringify(engine.dump())))), [[id, 'ABBA, Dancing Queen']]);
+  assert.equal(call(host, 'songsReset', { id: 'disco' }).ok, true);
+  assert.deepEqual(songs(), was);
+});
