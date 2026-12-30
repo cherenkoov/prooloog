@@ -151,7 +151,8 @@ function createEngine(base, saved, opts) {
     features: Object.fromEntries(FEATURES.map(f => [f, true])),
     players: {}, bingo: {}, missions: {}, rounds: [], winners: [],
     music: [], wishes: [], wishesOpen: false, draws: {}, decks: {},
-    majority: { session: 1, finished: false, rounds: [] }
+    majority: { session: 1, finished: false, rounds: [] },
+    champion: null // объявленный победитель по тайным миссиям
   });
   let S = saved || blank();
   // Состояние могли сохранить до появления этой игры.
@@ -220,6 +221,11 @@ function createEngine(base, saved, opts) {
     return t;
   };
 
+  const MISSION_MIN = 2 * 60000;
+  // Ведущие в споре за награду не участвуют. При равном счёте выше тот, кто пришёл к нему раньше.
+  const missionTable = () => Object.keys(S.missions).filter(uid => S.missions[uid].done && !S.missions[uid].host)
+    .map(uid => ({ uid, done: S.missions[uid].done, at: S.missions[uid].at || 0 }))
+    .sort((a, b) => b.done - a.done || a.at - b.at);
   function newMission(uid) {
     const m = S.missions[uid] || (S.missions[uid] = { current: null, seen: [], done: 0 });
     let pool = content.missions.filter(x => !m.seen.includes(x.id));
@@ -230,7 +236,7 @@ function createEngine(base, saved, opts) {
     }
     const card = pick(pool);
     m.seen.push(card.id);
-    m.current = { id: nextId('a'), mission_id: card.id };
+    m.current = { id: nextId('a'), mission_id: card.id, at: now() };
   }
 
   const guest = {
@@ -255,7 +261,9 @@ function createEngine(base, saved, opts) {
     missionDone(u, p) {
       const m = S.missions[u.id];
       if (!m || !m.current || m.current.id !== p.id) return; // повторное нажатие
-      m.done++; m.current = null;
+      // За миссии дают награду: набрать счёт одними нажатиями нельзя.
+      if (now() - (m.current.at || 0) < MISSION_MIN) fail('Так быстро? Сначала поговори с гостями, а через пару минут отметь миссию.');
+      m.done++; m.at = now(); m.host = !!u.host; m.current = null;
     },
     missionReplace(u, p) {
       const m = S.missions[u.id];
@@ -467,6 +475,19 @@ function createEngine(base, saved, opts) {
       if (S.status === 'open') fail('Сначала закройте мероприятие.');
       S = Object.assign(blank(), { edits: S.edits, rev: S.rev, track: S.track }); // исправленные тексты и саундтрек остаются
     },
+    // Название награды хранится с правками текстов и переживает «Удалить все данные». Пусто: гостям о награде не говорим.
+    prizeSave(u, p) {
+      const text = String(p.text == null ? '' : p.text).replace(/\s+/g, ' ').trim();
+      if (text.length > 120) fail('Слишком длинно. Максимум 120 символов.');
+      if (text) S.edits.prize = text; else delete S.edits.prize;
+    },
+    championShow() {
+      if (S.champion) return; // второй ведущий нажал следом
+      const top = missionTable()[0];
+      if (!top) fail('Пока никто не выполнил ни одной миссии.');
+      S.champion = { uid: top.uid, done: top.done, at: now() };
+    },
+    championHide() { S.champion = null; },
     trackStatus(u, p) {
       if (!['open', 'closed'].includes(p.status)) fail(T.error);
       S.track.status = p.status;
@@ -587,12 +608,16 @@ function createEngine(base, saved, opts) {
     const b = S.bingo[u.id];
     const m = S.missions[u.id];
     const name = uid => (S.players[uid] ? S.players[uid].name : 'Гость');
+    const race = missionTable(), place = race.findIndex(x => x.uid === u.id) + 1, prize = S.edits.prize || '';
     const v = {
       now: now(), rev: S.rev || 0, me: { id: u.id, name: u.name, host: !!u.host }, status: S.status, features: S.features,
       bingo: b ? { cells: b.cards.map(id => byId(content.bingo.cells, id).text), marked: b.marked,
         won: [...new Set(wins(b.marked).flat())] } : null,
       mission: m && m.current ? { id: m.current.id, text: byId(content.missions, m.current.mission_id).text } : null,
       missionsDone: m ? m.done : 0,
+      // Имён соперников гость не видит, только своё место и счёт лидера.
+      prize, race: prize && !u.host ? { place, total: race.length, best: race.length ? race[0].done : 0 } : null,
+      champion: S.champion ? { name: name(S.champion.uid), done: S.champion.done, mine: S.champion.uid === u.id } : null,
       round: r ? { id: r.id, type: r.type, question: question(r).question,
         options: r.order.map(id => ({ id, text: byId(question(r).options, id).text })), my: r.votes[u.id] || null } : null,
       last: last ? Object.assign(results(last), { my: last.votes[u.id] || null }) : null,
@@ -611,6 +636,7 @@ function createEngine(base, saved, opts) {
         players: Object.keys(S.players).length, used,
         answered: r ? Object.keys(r.votes).length : 0,
         correct: r && r.type === 'quiz' ? question(r).correct_id : null,
+        missions: race.map(x => ({ name: name(x.uid), done: x.done })),
         winners: S.winners.map(w => ({ name: name(w.uid), at: w.at })),
         music: S.music.map(x => ({ id: x.id, text: x.text, status: x.status, name: name(x.uid) })),
         wishes: S.wishes.map(x => ({ id: x.id, text: x.text, status: x.status, given: !!x.to })),
@@ -691,6 +717,7 @@ function startDemo(engine) {
   engine.call(guests[4], 'wish', { text: 'Желаю тебе отпуск, о котором захочется рассказывать.' });
   engine.call(guests[2], 'bingoGet');
   [0, 1, 2].forEach(cell => engine.call(guests[2], 'bingoMark', { cell, on: true }));
+  [[0, 3], [2, 5], [4, 1]].forEach(([i, done]) => { engine.dump().missions['g' + i] = { current: null, seen: [], done, at: i }; });
   engine.call(me, 'trackStatus', { status: 'open' });
   [['disco', 'eurodance'], ['eighties'], ['disco', 'party'], ['eurodance', 'disco'], ['modern']].forEach((picks, i) => engine.call(guests[i], 'trackVote', { picks }));
   engine.call(guests[0], 'trackWish', { song: 'ABBA, Dancing Queen' });
@@ -1114,6 +1141,7 @@ function trackPage() {
     early() && h('div', { class: 'stack' }, h('p', { class: 'soft' }, clock().trim() + '. Игры откроются здесь же, когда мы дадим старт.'), h('p', { class: 'soft small' }, 'Твой Telegram ID: ' + S.me.id)))];
 }
 
+const missionsText = n => n + ' ' + plural(n, 'миссия', 'миссии', 'миссий');
 const SCREENS = {
   track: trackPage,
   home() {
@@ -1122,10 +1150,11 @@ const SCREENS = {
     return [hero(), h('div', { class: 'stack' }, h('h1', {}, 'Новогодняя ночь в ARTUMI'), talk(clock(), g || r && !r.my ? 'wink' : 'calm')),
       g && hang(h('button', { class: 'call toy pink', on: () => go('guess') }, h('span', {}, C.guess.title), h('b', {}, g.question), h('i', {}, g.my ? 'Сделать прогноз' : 'Ответить'))),
       r && hang(h('button', { class: 'call toy pink', on: () => go('round') }, h('span', {}, 'Идёт квиз'), h('b', {}, r.question), h('i', {}, r.my ? 'Изменить ответ' : 'Ответить'))),
+      S.champion && hang(h('button', { class: 'call toy pink', on: () => go('mission') }, h('span', {}, 'Больше всех тайных миссий'), h('b', {}, S.champion.name), h('i', {}, S.champion.mine ? 'Это ты!' : missionsText(S.champion.done)))),
       h('div', { class: 'menu' },
         S.track.status === 'open' && item('track', C.track.title, 'Выбери музыку для танцев', S.track.vote ? 'Голос принят' : null),
         f.bingo && item('bingo', 'Социальное бинго', 'Найди гостей, которым подходят фразы', S.bingo && (S.bingo.won.length ? 'Бинго!' : marked + ' из 9')),
-        f.missions && item('mission', 'Моя тайная миссия', 'Маленькое задание на вечер', S.mission ? 'В деле' : S.missionsDone ? 'Готово: ' + S.missionsDone : null),
+        f.missions && item('mission', 'Моя тайная миссия', S.prize && !S.champion ? 'Кто выполнит больше всех, получит награду' : 'Маленькое задание на вечер', S.mission ? 'В деле' : S.missionsDone ? 'Готово: ' + S.missionsDone : null),
         f.rounds && !r && item('round', 'Новогодний квиз', S.last ? 'Ответ на последний вопрос' : 'Общий вопрос от ведущих'),
         f.majority && !g && item('guess', C.guess.title, G.round ? (G.round.open ? 'Ждём остальных участников' : 'Скоро результат') : G.last ? 'Результат последнего раунда' : 'Почувствуй, что выберет компания', G.rounds ? points(G.points) : null),
         f.music && item('music', 'Заказать песню', 'Передадим ведущим', S.music.length ? 'Заявок: ' + S.music.length : null),
@@ -1145,14 +1174,18 @@ const SCREENS = {
       b.won.length ? talk(C.texts.bingo_win.replace(' 🎉', '!'), 'joy') : h('p', { class: 'soft' }, C.texts.bingo_progress.replace('{marked_count}', n)))];
   },
   mission() {
-    const m = S.mission, B = C.texts.mission_buttons;
+    const m = S.mission, B = C.texts.mission_buttons, W = S.champion, R = S.race;
+    const award = W ? h('div', { class: 'note stack' }, h('p', {}, h('b', {}, W.mine ? 'Победа твоя!' : 'Больше всех миссий: ' + W.name + '.'), ' ' + missionsText(W.done) + ' за вечер.'),
+        W.mine ? h('p', {}, S.prize ? 'Твоя награда: ' + S.prize + '. Подойди за ней к ведущим.' : 'Подойди к ведущим.') : S.prize && h('p', { class: 'soft' }, 'Награда: ' + S.prize))
+      : S.prize && h('div', { class: 'note stack' }, h('p', {}, h('b', {}, 'Награда вечера: '), S.prize), h('p', { class: 'soft' }, 'Её получит тот, кто выполнит больше всех миссий. При равном счёте побеждает тот, кто успел раньше.'),
+        R && R.place > 0 && h('p', {}, 'Выполнено: ' + S.missionsDone + '. ' + (R.place === 1 ? 'Ты впереди всех!' : 'Твоё место: ' + R.place + ' из ' + R.total + ', у лидера ' + R.best + '.')));
     return [h('div', { class: 'stack wide' }, h('div', {}, head('Тайная миссия', m ? 'Никому не говори, что это задание.' : 'Выдадим маленькое задание, чтобы легче начать разговор.', 'mission')),
       m ? [hang(h('div', { class: 'toy mission green' }, h('p', {}, m.text))),
         h('div', { class: 'stack' }, btn('Выполнено', () => act('missionDone', { id: m.id }, () => { justDone = true; buzz('success'); }), 'main'),
           h('div', { class: 'row' }, btn(B.replace, () => act('missionReplace', { id: m.id })), btn(B.skip, back, 'line')))]
         : [justDone && talk(C.texts.mission_done, 'joy'),
           btn(S.missionsDone ? B.next : B.get, () => act('missionGet', {}, () => { justDone = false; }), 'main'),
-          S.missionsDone > 0 && h('p', { class: 'soft' }, 'Выполнено за вечер: ' + S.missionsDone)])];
+          S.missionsDone > 0 && !(S.race && !S.champion) && h('p', { class: 'soft' }, 'Выполнено за вечер: ' + S.missionsDone)], award)];
   },
   round() {
     const r = S.round;
@@ -1275,7 +1308,24 @@ function editor() {
 }
 
 const DECK_ORDER = ['charades', 'sounds', 'telephone', 'questions', 'neighbor'];
+let prizeText = null; // набранное название награды, пока его не сохранили
 const PANELS = {
+  missions() {
+    const W = S.champion, list = S.host.missions;
+    const el = h('textarea', { rows: 1, class: 'one', maxlength: 120, placeholder: 'Например, ужин на двоих', 'aria-label': 'Награда' });
+    el.value = prizeText == null ? S.prize : prizeText;
+    el.addEventListener('input', () => { prizeText = el.value; });
+    return h('div', { class: 'stack wide' },
+      W ? h('div', { class: 'stack' }, h('p', { class: 'soft' }, 'Победитель объявлен, гости видят имя'), h('h2', {}, W.name), h('p', {}, missionsText(W.done) + ' за вечер.' + (S.prize ? ' Награда: ' + S.prize + '.' : '')),
+          btn(sure === 'champion' ? 'Точно убрать объявление' : 'Убрать объявление', () => { if (sure !== 'champion') { sure = 'champion'; return draw(true); } act('championHide', {}, () => { sure = false; }); }, 'line'))
+        : h('div', { class: 'stack' }, h('h2', {}, 'Награда за тайные миссии'), h('p', { class: 'soft' }, 'Её получит гость, который выполнит больше всех миссий за вечер. Ведущие в счёт не идут.'),
+          list.length > 0 && btn(sure === 'champion' ? 'Точно объявить: ' + list[0].name : 'Объявить победителя', () => { if (sure !== 'champion') { sure = 'champion'; return draw(true); } act('championShow', {}, () => { sure = false; buzz('success'); scrollTo(0, 0); }); }, 'main')),
+      h('div', { class: 'stack edit' }, h('label', {}, h('span', { class: 'soft small' }, 'Что получит победитель'), el),
+        btn('Сохранить награду', () => act('prizeSave', { text: el.value }, () => { prizeText = null; toast(S.prize ? 'Награда сохранена, гости её видят.' : 'Награда убрана, гости о ней не узнают.'); })),
+        h('p', { class: 'soft small' }, S.prize ? 'Гости видят награду на странице миссий. Чтобы скрыть её, сотрите текст и сохраните.' : 'Пока награда не вписана, гости о ней не знают. Счёт идёт всё равно.')),
+      h('div', {}, h('h2', {}, 'Кто сколько выполнил'), list.length ? h('div', { class: 'list' }, list.map((x, i) => h('p', {}, (i + 1) + '. ' + x.name + ': ' + x.done))) : h('p', { class: 'soft' }, 'Пока никто не выполнил ни одной миссии.'),
+        list.length > 1 && h('p', { class: 'soft small' }, 'При равном счёте выше тот, кто успел раньше.')));
+  },
   track() {
     const t = S.track, open = t.status === 'open';
     return h('div', { class: 'stack wide' },
@@ -1384,7 +1434,7 @@ const PANELS = {
         btn(open ? C.texts.host_buttons.close_event : C.texts.host_buttons.open_event, () => act('status', { status: open ? 'closed' : 'open' }), open ? 'line' : 'main')),
       h('div', {}, h('h2', {}, 'Собрали бинго: ' + W.length), W.length > 0 && h('div', { class: 'list' }, W.map(w => h('p', {}, w.name)))),
       h('div', {}, h('h2', {}, 'Что видят гости'), Object.keys(N).map(k => h('button', { class: 'switch', role: 'switch', 'aria-checked': String(S.features[k]), on: () => act('feature', { name: k, on: !S.features[k] }) }, N[k]))),
-      !open && h('div', { class: 'stack' }, h('h2', {}, 'Удалить все данные'), h('p', { class: 'soft' }, 'После репетиции и после праздника. Удалит карточки, голоса, заявки и пожелания без возврата. Исправленные тексты карточек, песни в плеере и голосование за саундтрек останутся.'),
+      !open && h('div', { class: 'stack' }, h('h2', {}, 'Удалить все данные'), h('p', { class: 'soft' }, 'После репетиции и после праздника. Удалит карточки, голоса, заявки и пожелания без возврата. Исправленные тексты карточек, песни в плеере, название награды и голосование за саундтрек останутся.'),
         btn(sure ? 'Точно удалить всё' : 'Удалить все данные', () => { if (!sure) { sure = true; return draw(true); } act('reset', {}, () => { sure = false; toast('Данные удалены.'); }); }, sure ? 'main' : 'line')));
   }
 };
@@ -1405,10 +1455,10 @@ function draw(force) {
       h('button', { 'aria-pressed': String(tab === id), on: () => { tab = id; sure = false; draw(true); scrollTo(0, 0); } }, svg('0 0 40 40', stroke(ICON[id]).replace(/stroke="[^"]*"/, 'stroke="currentColor"')), name)))));
     if (host && tab === 'desk') {
       const waitM = S.host.music.filter(m => m.status === 'new').length, waitW = S.host.wishes.filter(w => w.status === 'new').length;
-      const items = [['track', 'Саундтрек'], ['guess', 'Большинство'], ['round', 'Квиз'], ['decks', 'Карточки'], ['music', 'Песни' + (waitM ? ' ' + waitM : '')], ['wishes', 'Пожелания' + (waitW ? ' ' + waitW : '')], ['texts', 'Тексты'], ['setup', 'Настройки']];
+      const items = [['track', 'Саундтрек'], ['guess', 'Большинство'], ['missions', 'Миссии'], ['round', 'Квиз'], ['decks', 'Карточки'], ['music', 'Песни' + (waitM ? ' ' + waitM : '')], ['wishes', 'Пожелания' + (waitW ? ' ' + waitW : '')], ['texts', 'Тексты'], ['setup', 'Настройки']];
       out = edit ? [edit.songs ? songsEditor() : editor()] : [h('div', { class: 'stack wide' }, h('h1', {}, 'Пульт ведущих'),
         h('div', { class: 'chips' }, items.map(([id, name]) => h('button', { 'aria-pressed': String(panel === id), on: () => { panel = id; sure = false; draw(true); } }, name))),
-        S.status !== 'open' && !['setup', 'texts', 'track'].includes(panel) && h('div', { class: 'note stack' }, h('p', {}, 'Мероприятие закрыто для гостей.'), btn(C.texts.host_buttons.open_event, () => act('status', { status: 'open' }), 'main')),
+        S.status !== 'open' && !['setup', 'texts', 'track', 'missions'].includes(panel) && h('div', { class: 'note stack' }, h('p', {}, 'Мероприятие закрыто для гостей.'), btn(C.texts.host_buttons.open_event, () => act('status', { status: 'open' }), 'main')),
         PANELS[panel]())];
     } else if (S.status !== 'open' && S.track.status === 'open') out = trackPage();
     else if (S.status !== 'open') {

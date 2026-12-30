@@ -64,8 +64,64 @@ test('бинго: девять разных фраз, все восемь лин
   }
 });
 
+// Вечер со своими часами: wait(минуты) двигает время.
+function evening(saved) {
+  let t = 1e12;
+  const engine = createEngine(CONTENT, saved, { now: () => t });
+  const call = (u, action, payload) => engine.call(u, action, payload).out;
+  const wait = min => { t += min * 60000; };
+  call(host, 'status', { status: 'open' });
+  const complete = (u, n) => { for (let i = 0; i < n; i++) { const m = call(u, 'missionGet').state.mission; wait(3); call(u, 'missionDone', { id: m.id }); } };
+  return { engine, call, wait, complete };
+}
+
+test('награда за миссии: побеждает больший счёт, при равном тот, кто раньше, ведущие не участвуют', () => {
+  const { call, complete } = evening();
+  assert.equal(call(host, 'championShow').ok, false, 'объявлять некого');
+  complete(guest(1), 1); complete(guest(2), 2); complete(guest(1), 1); complete(host2, 4);
+  assert.deepEqual(call(host, 'state').state.host.missions, [{ name: 'Гость 2', done: 2 }, { name: 'Гость 1', done: 2 }]);
+
+  // Пока награда не вписана, гость о ней не знает.
+  let g = call(guest(1), 'state').state;
+  assert.equal(g.prize, ''); assert.equal(g.race, null);
+  assert.equal(call(guest(1), 'prizeSave', { text: 'Ужин' }).ok, false);
+  assert.equal(call(host, 'prizeSave', { text: 'я'.repeat(121) }).ok, false);
+  call(host, 'prizeSave', { text: '  Ужин  на двоих ' });
+  g = call(guest(1), 'state').state;
+  assert.equal(g.prize, 'Ужин на двоих');
+  assert.deepEqual(g.race, { place: 2, total: 2, best: 2 });
+  assert.equal(JSON.stringify(g).includes('Гость 2'), false, 'имя лидера до объявления не видно');
+
+  // Объявленный победитель не меняется, даже если его потом обогнали.
+  for (const a of ['championShow', 'championHide']) assert.equal(call(guest(1), a).ok, false, a);
+  call(host, 'championShow');
+  complete(guest(1), 1);
+  call(host2, 'championShow');
+  assert.deepEqual(call(guest(1), 'state').state.champion, { name: 'Гость 2', done: 2, mine: false });
+  assert.equal(call(guest(2), 'state').state.champion.mine, true);
+  call(host, 'championHide');
+  assert.equal(call(guest(2), 'state').state.champion, null);
+
+  // Репетицию стирают, название награды остаётся.
+  call(host, 'championShow');
+  call(host, 'status', { status: 'closed' });
+  const clean = call(host, 'reset').state;
+  assert.equal(clean.champion, null); assert.deepEqual(clean.host.missions, []); assert.equal(clean.prize, 'Ужин на двоих');
+});
+
+test('награда за миссии: счёт, сохранённый прошлой версией, не теряется', () => {
+  const { engine } = party();
+  const saved = JSON.parse(JSON.stringify(engine.dump()));
+  delete saved.champion;
+  saved.players.g1 = { name: 'Гость 1' };
+  saved.missions.g1 = { current: { id: 'a1', mission_id: 'M01' }, seen: ['M01'], done: 2 };
+  const { call } = evening(saved);
+  assert.equal(call(guest(1), 'missionDone', { id: 'a1' }).state.missionsDone, 3);
+  assert.deepEqual(call(host, 'state').state.host.missions, [{ name: 'Гость 1', done: 3 }]);
+});
+
 test('миссии: без повторов до конца банка, двойное «Выполнено» считается один раз', () => {
-  const { call } = party();
+  const { call, wait } = evening();
   let m = call(guest(1), 'missionGet').state.mission;
   const seen = new Set([m.text]);
   for (let i = 1; i < CONTENT.missions.length; i++) {
@@ -73,6 +129,8 @@ test('миссии: без повторов до конца банка, двой
     seen.add(m.text);
   }
   assert.equal(seen.size, CONTENT.missions.length);
+  assert.equal(call(guest(1), 'missionDone', { id: m.id }).ok, false, 'сразу после выдачи не засчитываем');
+  wait(3);
   call(guest(1), 'missionDone', { id: m.id });
   assert.equal(call(guest(1), 'missionDone', { id: m.id }).state.missionsDone, 1);
 });
