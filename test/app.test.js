@@ -4334,9 +4334,9 @@ test('the world of a project: a profile for a role, quests and levels, the map o
   def2.gift.until = new Date(Date.now() + 60000).toISOString();
   assert.equal((await ch(NEW, { op: 'gift' })).json.error, 'form_first');
   r = await ch(IRA, { op: 'gift' });
-  assert.deepEqual([r.json.me.club.coins, r.json.me.gift, r.json.me.club.gifts], [g0.club.coins + 50, null, [{ n: 50, title: 'Новогодний подарок' }]]);
-  assert.equal((await ch(IRA, { op: 'gift' })).json.me.club.coins, g0.club.coins + 50, 'once');
-  assert.match(await require('../src/join').clubText(IRA, 'prooloog_bot'), new RegExp(String(g0.club.coins + 50)));
+  assert.deepEqual([r.json.me.club.coins, r.json.me.gift, r.json.me.club.gifts], [g0.club.coins + 108, null, [{ n: 108, title: 'Новогодний подарок' }]]);
+  assert.equal((await ch(IRA, { op: 'gift' })).json.me.club.coins, g0.club.coins + 108, 'once');
+  assert.match(await require('../src/join').clubText(IRA, 'prooloog_bot'), new RegExp(String(g0.club.coins + 108)));
   def2.gift.until = '2020-01-01T00:00:00Z';
   assert.equal((await st(OLEG)).me.gift, null); assert.equal((await ch(OLEG, { op: 'gift' })).json.error, 'no_gift');
   def2.gift.until = until;
