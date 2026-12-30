@@ -4621,7 +4621,7 @@ test('the New Year games: open to guests by the bot link, two hosts, the state s
   assert.match(lastSay().params.text, new RegExp(String(BOB.id)));
   await update(msg(OWNER, { text: '/artumi bot 4242' }));
   assert.match(lastSay().params.text, /4242/);
-  const round = (await play(BOB, 'roundStart', { type: 'poll', content: 'P01' })).json.state.round;
+  const round = (await play(BOB, 'roundStart', { content: 'Q01' })).json.state.round;
   // both guests answer at once
   await Promise.all([EVE, { id: 777009, first_name: 'Нина' }].map((u) => play(u, 'vote', { round: round.id, option: round.options[0].id })));
   const kept = await require('../src/db').kvGet('artumi_state');
