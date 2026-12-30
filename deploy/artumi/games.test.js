@@ -288,13 +288,15 @@ test('саундтрек: ссылки только на Spotify и YouTube, о�
   const g = { id: 'g1', name: '=Нина' }, wish = p => { const o = call(g, 'trackWish', p); return o.ok && [o.state.track.vote.song, o.state.track.vote.link]; };
   assert.equal(wish({ song: 'ABBA' }), false); // сначала голос
   call(g, 'trackVote', { picks: ['disco'] });
-  for (const bad of ['https://evil.com/youtube.com/x', 'javascript:alert(1)', 'https://notyoutube.com/x', 'https://youtube.com.evil.com/x', 'просто текст']) assert.equal(wish({ link: bad }), false, bad);
-  assert.deepEqual(wish({ link: 'youtu.be/abc' }), ['', 'https://youtu.be/abc']);
+  for (const bad of ['https://evil.com/youtube.com/x', 'javascript:alert(1)', 'https://notyoutube.com/x', 'https://youtube.com.evil.com/x', 'просто текст']) assert.equal(wish({ song: 'ABBA', link: bad }), false, bad);
+  // исполнитель и название обязательны, ссылка нет
+  for (const p of [{}, { song: '  ' }, { link: 'https://youtu.be/abc' }, { song: 'https://youtu.be/abc' }]) assert.equal(wish(p), false);
+  assert.deepEqual(wish({ song: 'ABBA' }), ['ABBA', '']);
+  assert.deepEqual(wish({ song: 'ABBA', link: 'youtu.be/abc' }), ['ABBA', 'https://youtu.be/abc']);
   assert.deepEqual(wish({ song: 'Послушай https://open.spotify.com/track/1?si=2' }), ['Послушай', 'https://open.spotify.com/track/1?si=2']);
   assert.deepEqual(wish({ song: 'ABBA; "Dancing Queen"', link: 'https://music.youtube.com/watch?v=1&list=2' }), ['ABBA; "Dancing Queen"', 'https://music.youtube.com/watch?v=1&list=2']);
   const { text, csv } = call(host, 'trackReport').report;
   assert.match(text, /Проголосовали: 1\n\n1\. Disco & Funk \(70–80-е\): 1, 100%/);
   assert.match(text, /=Нина: ABBA; "Dancing Queen"\nhttps:\/\/music/);
   assert.ok(csv.includes('"\'=Нина";"Disco & Funk";"";"ABBA; ""Dancing Queen""";"https://music.youtube.com/watch?v=1&list=2"'));
-  assert.deepEqual(wish({ song: '', link: '' }), ['', '']);
 });

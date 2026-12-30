@@ -746,6 +746,7 @@ function createEngine(base, saved, opts) {
       let song = clean(p.song), link = clean(p.link);
       if (link) { link = musicLink(link); if (!link) fail('Нужна ссылка на Spotify или YouTube.'); }
       else if (musicLink(song)) { link = musicLink(song); song = clean(song.replace(MUSIC_LINK, '')); }
+      if (!song) fail('Напиши исполнителя и название песни.');
       if (song.length > 150 || link.length > 300) fail('Слишком длинно. Напиши короче.');
       Object.assign(v, { song, link, name: u.name });
     }
@@ -754,7 +755,7 @@ function createEngine(base, saved, opts) {
     const votes = Object.values(S.track.votes), voters = votes.length;
     const rows = TR.options.map(o => { const count = votes.filter(v => v.picks.includes(o.id)).length; return { id: o.id, text: o.text, years: o.years, count, percent: voters ? Math.round(count / voters * 100) : 0 }; })
       .sort((a, b) => b.count - a.count);
-    return { voters, rows, wishes: votes.filter(v => v.song || v.link).sort((a, b) => a.at - b.at).map(v => ({ name: v.name, song: v.song, link: v.link })) };
+    return { voters, rows, wishes: votes.filter(v => v.song).sort((a, b) => a.at - b.at).map(v => ({ name: v.name, song: v.song, link: v.link })) };
   }
   function trackReport() {
     const r = trackResults();
@@ -1531,7 +1532,7 @@ function trackPick() {
       h('p', {}, h('b', {}, name)),
       h('div', { class: 'row' }, btn('Следующая', () => { on.at++; play(); }, 'slim'), btn('Открыть в YouTube', () => openLink('https://youtu.be/' + video), 'slim line'))));
   };
-  const send = btn(S.track.vote ? 'Сохранить выбор' : 'Подтвердить выбор', () => act('trackVote', { picks }, () => { picks = null; buzz('success'); step(S.track.vote.song || S.track.vote.link ? 'done' : 'wish'); }), 'main', { disabled: !picks.length });
+  const send = btn(S.track.vote ? 'Сохранить выбор' : 'Подтвердить выбор', () => act('trackVote', { picks }, () => { picks = null; buzz('success'); step(S.track.vote.song ? 'done' : 'wish'); }), 'main', { disabled: !picks.length });
   const rows = C.track.options.map(o => {
     const box = h('div', {});
     const paint = b => { const yes = picks.includes(o.id); b.setAttribute('aria-pressed', String(yes)); b.replaceChildren(h('span', {}, h('b', {}, o.text), o.years && h('small', {}, o.years)), ...(yes ? [check()] : [])); };
@@ -1559,11 +1560,11 @@ function trackWish() {
   const one = (name, label, hint, max) => { const el = field(name, label, max); el.className = 'one'; el.rows = 1; el.placeholder = hint; return h('label', {}, h('span', { class: 'soft small' }, label), el); };
   const wipe = () => { draft.song = draft.link = ''; keepDraft(); };
   return [h('div', { class: 'stack wide' }, h('div', {}, backBtn('Назад', () => step('pick')), picture('music'), h('h1', {}, C.track.wish.replace('{when}', when))),
-    h('div', { class: 'stack edit' }, one('song', 'Исполнитель и название', 'ABBA, Dancing Queen', 150), one('link', 'Или ссылка на Spotify или YouTube', 'https://', 300)),
+    h('div', { class: 'stack edit' }, one('song', 'Исполнитель и название', 'ABBA, Dancing Queen', 150), one('link', 'Ссылка на Spotify или YouTube, если есть', 'https://', 300)),
     h('div', { class: 'stack' }, btn('Отправить', () => {
-      if (!draft.song.trim() && !draft.link.trim() && !v.song && !v.link) return toast('Напиши песню или нажми «Пропустить».');
+      if (!draft.song.trim()) return toast(v.song ? 'Напиши исполнителя и название песни.' : 'Напиши исполнителя и название или нажми «Пропустить».');
       act('trackWish', { song: draft.song, link: draft.link }, () => { wipe(); buzz('success'); step('done'); });
-    }, 'main'), btn(v.song || v.link ? 'Оставить как есть' : 'Пропустить', () => { wipe(); step('done'); }, 'line')))];
+    }, 'main'), btn(v.song ? 'Оставить как есть' : 'Пропустить', () => { wipe(); step('done'); }, 'line')))];
 }
 function trackPage() {
   const v = S.track.vote;
@@ -1572,8 +1573,8 @@ function trackPage() {
   if (trackStep === 'pick') return [trackPick()];
   if (trackStep === 'wish') return trackWish();
   return [h('div', { class: 'stack wide' }, h('div', {}, !early() && backBtn('Назад', back), picture('track'), h('h1', {}, C.track.title)), talk(C.track.done, 'joy'),
-    h('div', { class: 'stack' }, h('p', {}, h('b', {}, 'Твой выбор: '), named(v.picks) + '.'), (v.song || v.link) && h('p', { class: 'wrap' }, h('b', {}, 'Твоя песня: '), v.song, v.song && v.link && h('br'), v.link && link(v.link, v.link))),
-    h('div', { class: 'stack' }, btn('Изменить выбор', () => step('pick')), btn(v.song || v.link ? 'Изменить песню' : 'Добавить песню', () => { draft.song = v.song; draft.link = v.link; keepDraft(); step('wish'); }, 'line')),
+    h('div', { class: 'stack' }, h('p', {}, h('b', {}, 'Твой выбор: '), named(v.picks) + '.'), v.song && h('p', { class: 'wrap' }, h('b', {}, 'Твоя песня: '), v.song, v.link && h('br'), v.link && link(v.link, v.link))),
+    h('div', { class: 'stack' }, btn('Изменить выбор', () => step('pick')), btn(v.song ? 'Изменить песню' : 'Добавить песню', () => { draft.song = v.song; draft.link = v.link; keepDraft(); step('wish'); }, 'line')),
     early() && h('div', { class: 'stack' }, h('p', { class: 'soft' }, clock().trim() + '. Игры откроются здесь же, когда мы дадим старт.'), h('p', { class: 'soft small' }, 'Твой Telegram ID: ' + S.me.id)))];
 }
 
@@ -1716,7 +1717,7 @@ const PANELS = {
       h('div', { class: 'row' }, h('div', { class: 'big count' }, String(t.voters)), h('p', {}, plural(t.voters, 'гость проголосовал', 'гостя проголосовали', 'гостей проголосовало'))),
       t.voters > 0 && h('div', { class: 'stack' }, t.rows.map(o => h('div', { class: 'bar' + (o.count && o.count === t.rows[0].count ? ' top' : '') }, h('div', {}, h('span', {}, o.text + (o.years ? ', ' + o.years : '')), h('em', {}, o.count + ' (' + o.percent + '%)')), h('i', { w: o.percent }))),
         h('p', { class: 'soft small' }, 'Процент гостей, которые выбрали эту музыку. Можно выбрать два варианта, поэтому в сумме бывает больше 100%.')),
-      h('div', {}, h('h2', {}, 'Песни от гостей: ' + t.wishes.length), t.wishes.length > 0 && h('div', { class: 'list' }, t.wishes.map(w => h('div', {}, h('p', {}, w.song || 'Песня по ссылке'), w.link && h('p', { class: 'small wrap' }, link(w.link, w.link)), h('p', { class: 'soft small' }, w.name))))),
+      h('div', {}, h('h2', {}, 'Песни от гостей: ' + t.wishes.length), t.wishes.length > 0 && h('div', { class: 'list' }, t.wishes.map(w => h('div', {}, h('p', {}, w.song), w.link && h('p', { class: 'small wrap' }, link(w.link, w.link)), h('p', { class: 'soft small' }, w.name))))),
       t.voters > 0 && h('div', { class: 'stack' }, btn('Получить результаты', () => act('trackReport', {}, r => {
         report = r.sent ? '' : r.report.text;
         toast(r.sent ? 'Отчёт и таблица CSV отправлены тебе в Telegram.' : r.bot ? 'Бот не может тебе написать. Открой @' + r.bot + ', нажми Start и повтори.' : 'Отчёт готов, его можно скопировать ниже.');

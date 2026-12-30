@@ -28,7 +28,7 @@ function startDemo(engine) {
   engine.call(me, 'trackStatus', { status: 'open' });
   [['disco', 'eurodance'], ['eighties'], ['disco', 'party'], ['eurodance', 'disco'], ['modern']].forEach((picks, i) => engine.call(guests[i], 'trackVote', { picks }));
   engine.call(guests[0], 'trackWish', { song: 'ABBA, Dancing Queen' });
-  engine.call(guests[3], 'trackWish', { link: 'https://youtu.be/HEXWRTEbj1I' });
+  engine.call(guests[3], 'trackWish', { song: 'Haddaway, What Is Love', link: 'https://youtu.be/HEXWRTEbj1I' });
   engine.call(me, 'roundStart', { content: 'Q01' });
   crowdVotes(4);
   const crowdGuess = count => {
