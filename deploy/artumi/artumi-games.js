@@ -473,9 +473,9 @@ const CONTENT = {
       { "id": "modern", "text": "Современная танцевальная музыка", "years": "",
         "songs": [["oygrmJFKYZY", "Dua Lipa, Don't Start Now"], ["4NRXx6U8ABQ", "The Weeknd, Blinding Lights"], ["ekr2nIex040", "ROSÉ и Bruno Mars, APT."]] },
       { "id": "soviet", "text": "Советские хиты", "years": "",
-        "songs": [["GjOvzWJbFdA", "Мираж, Музыка нас связала"], ["WuiCOPve18I", "Ласковый май, Белые розы"], ["C4Pajis7OOU", "Земляне, Трава у дома"]] },
+        "songs": [["BsmMIvsqEp8", "Кино, Группа крови"], ["AaAvxqfhdiI", "Альянс, На заре"], ["GjOvzWJbFdA", "Мираж, Музыка нас связала"], ["WuiCOPve18I", "Ласковый май, Белые розы"], ["C4Pajis7OOU", "Земляне, Трава у дома"]] },
       { "id": "russian", "text": "Русские хиты", "years": "",
-        "songs": [["xviBEvbxgZ0", "Дискотека Авария, Новогодняя"], ["Hxab_Sr132o", "Руки Вверх!, 18 мне уже"], ["X5Z9-4JV99c", "Иванушки International, Тучи"]] }
+        "songs": [["nj5nuYYrZvg", "Мумий Тролль, Владивосток 2000"], ["0bshk2Ithlk", "Технология, Нажми на кнопку"], ["xviBEvbxgZ0", "Дискотека Авария, Новогодняя"], ["Hxab_Sr132o", "Руки Вверх!, 18 мне уже"], ["X5Z9-4JV99c", "Иванушки International, Тучи"]] }
     ]
   },
   "majority": {
