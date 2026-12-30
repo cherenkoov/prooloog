@@ -258,7 +258,7 @@ if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#0d1a14'); tg.setBac
 const buzz = (t) => { try { tg.HapticFeedback.notificationOccurred(t); } catch (e) { /* no haptics */ } };
 
 /* ---------- server ---------- */
-const ERR = { bad_url: 'Проверьте ссылку: она должна вести на сайт или страницу.', card_empty: 'Заполните имя, город и направление.', role_first: 'Сначала выберите роль.', no_gift: 'Подарок уже нельзя получить.', short: 'Напишите чуть подробнее, пары слов мало.', bad_link: 'Нужна ссылка вида https://t.me/…', enough: 'Вы уже оставили много предложений. Команда ответит на них лично.', bad_answers: 'Проверьте отмеченные вопросы.', form_first: 'Сначала заполните анкету.', rate_limited: 'Слишком часто. Подождите минуту.' };
+const ERR = { not_sent: 'Telegram не принял сообщение. Попробуйте ещё раз.', already: 'В этот чат сообщение уже отправлено.', sending: 'Отправка уже идёт.', bad_url: 'Проверьте ссылку: она должна вести на сайт или страницу.', card_empty: 'Заполните имя, город и направление.', role_first: 'Сначала выберите роль.', no_gift: 'Подарок уже нельзя получить.', short: 'Напишите чуть подробнее, пары слов мало.', bad_link: 'Нужна ссылка вида https://t.me/…', enough: 'Вы уже оставили много предложений. Команда ответит на них лично.', bad_answers: 'Проверьте отмеченные вопросы.', form_first: 'Сначала заполните анкету.', rate_limited: 'Слишком часто. Подождите минуту.' };
 async function api(what, body) {
   const h = { 'content-type': 'application/json' };
   let t = ''; try { t = localStorage.getItem('prooloog.session') || ''; } catch (e) { /* storage is closed */ }
@@ -534,11 +534,28 @@ function supportView() {
       : S.form ? '<a class="btn" href="' + esc(S.form) + '">Сначала заполнить анкету</a>' : '') + '</section>' +
     '<div class="col">' + (c && c.link ? '<section class="sec"><h2>Приведите друга</h2><p class="mute">Самая простая поддержка. За каждого, кто заполнит анкету по вашей ссылке, вам +' + c.invite + ' ' + esc(c.unit) + ' и +' + me.quests.find((q) => q.id === 'invite').xp + ' опыта.</p><button class="btn alt" data-do="share">Отправить приглашение</button><button class="link" data-do="copy">Скопировать ссылку</button></section>' : '') + growCard() + '</div></div>';
 }
+function castBox() {
+  const c = S.cast; if (!c) return '';
+  const val = (k) => (drafts['cast-' + k] !== undefined ? drafts['cast-' + k] : c[k]), left = c.total - c.sent;
+  const area = (k, t) => '<label for="cast-' + k + '">' + t + '</label><textarea id="cast-' + k + '" data-draft="cast-' + k + '" maxlength="3500" style="min-height:190px">' + esc(val(k)) + '</textarea>';
+  return '<section class="sec"><h2>Сообщения от бота</h2><p class="small mute">Этот блок видите только вы. Сначала отправьте себе и посмотрите, как выглядит. Кнопка «Войти в группу» добавится сама, когда ссылка на группу сохранена.</p>' + area('team', 'В чат команды') + '<button class="btn alt" data-cast="test" data-kind="team">Отправить только мне</button>' + c.chats.map((x) => x.at ? '<p>«' + esc(x.title) + '»: отправлено</p>' : '<button class="btn" data-cast="chat" data-chat="' + esc(x.id) + '" data-name="' + esc(x.title) + '">Отправить в «' + esc(x.title) + '»</button>').join('') +
+    '<div style="height:10px"></div>' + area('people', 'Участникам лично') + '<button class="btn alt" data-cast="test" data-kind="people">Отправить только мне</button>' + (c.busy ? '<p>Отправляем: ' + c.sent + ' из ' + c.total + '</p>' : left ? '<button class="btn" data-cast="people">' + (c.sent || c.failed.length ? 'Отправить тем, кто ещё не получил: ' : 'Отправить участникам: ') + left + '</button>' : '') + (c.sent && !c.busy ? '<p>Получили: ' + c.sent + ' из ' + c.total + '</p>' : '') + (c.failed.length ? '<p class="small mute">Не дошло: ' + esc(c.failed.join(', ')) + '. Чаще всего это значит, что человек остановил бота.</p>' : '') + '</section>';
+}
+let poll = 0;
+function watchCast() { clearTimeout(poll); if (S.cast && S.cast.busy) poll = setTimeout(async () => { try { S = await api('state'); } catch (e) { /* the next try */ } if (tab === 'team' && !(document.activeElement || {}).matches?.('textarea,input')) render(); watchCast(); }, 2500); }
+async function sendCast(b, sure) {
+  const d = b.dataset, k = d.cast === 'chat' || d.kind === 'team' ? 'team' : 'people', text = drafts['cast-' + k] !== undefined ? drafts['cast-' + k] : S.cast[k];
+  if (d.cast !== 'test' && !sure) return sheet('<h2>' + (d.cast === 'chat' ? 'Отправить в «' + esc(d.name) + '»?' : 'Отправить участникам: ' + (S.cast.total - S.cast.sent) + '?') + '</h2><p class="mute">Сообщение уйдёт от имени бота, отозвать его отсюда нельзя.</p><p class="err" id="err" role="alert" hidden></p><button class="btn" data-sure="1" data-cast="' + d.cast + '"' + (d.chat ? ' data-chat="' + esc(d.chat) + '"' : '') + '>Отправить</button><button class="link" data-close>Отмена</button>');
+  b.disabled = true;
+  S = await api('cast', { to: d.cast, kind: d.kind, chat: d.chat, text });
+  if (dlg.open) dlg.close();
+  const y = window.scrollY; render(); window.scrollTo(0, y); toast(d.cast === 'people' ? 'Отправка началась' : 'Отправлено'); watchCast();
+}
 function teamView() {
   const ps = S.players || [], helps = ps.reduce((a, p) => a.concat(p.help.map((h) => ({ p, h }))), []).sort((a, b) => String(b.h.at).localeCompare(String(a.h.at)));
   const who = (p) => esc(p.name) + (p.username ? ' <a href="https://t.me/' + encodeURIComponent(p.username) + '" data-tg>написать</a>' : '');
   return '<div class="wrap col two"><div class="col"><section class="sec"><h1>Команда</h1><p class="mute">Этот раздел видят только владелец и координаторы.</p></section>' +
-    '<section class="sec"><h2>Группа участников</h2><p class="small mute">Со ссылкой у участников появляется задание войти в группу.</p><label for="glink">Ссылка на группу</label><input type="url" id="glink" inputmode="url" placeholder="https://t.me/+…" value="' + esc(drafts.group !== undefined ? drafts.group : S.group) + '"><p class="err" id="err" role="alert" hidden></p><button class="btn alt" data-do="group">Сохранить ссылку</button></section>' +
+    '<section class="sec"><h2>Группа участников</h2><p class="small mute">Со ссылкой у участников появляется задание войти в группу.</p><label for="glink">Ссылка на группу</label><input type="url" id="glink" inputmode="url" placeholder="https://t.me/+…" value="' + esc(drafts.group !== undefined ? drafts.group : S.group) + '"><p class="err" id="err" role="alert" hidden></p><button class="btn alt" data-do="group">Сохранить ссылку</button></section>' + castBox() +
     '<section class="sec"><h2>Шаги карты</h2><p class="small mute">Отмечайте сделанное: участники сразу увидят это на карте.</p>' + S.map.stages.map((s) => '<div><h3 style="margin-top:10px">' + esc(s.name) + '</h3>' + stepList(s, true) + '</div>').join('') + '</section></div>' +
     '<div class="col"><section class="sec"><h2>Предложения помощи</h2>' + (helps.length ? '<ul>' + helps.map((x) => '<li class="offer"><b>' + who(x.p) + '</b>\n' + esc(x.h.kind) + ': ' + esc(x.h.text) + '</li>').join('') + '</ul>' : '<p class="mute">Пока никто не предложил помощь. О новом предложении сообщит бот.</p>') + '</section>' +
     '<section class="sec"><header><h2>Игроки</h2><span class="mute num">' + ps.length + '</span></header>' + (ps.length ? ps.map((p) => '<details class="pl"><summary><span>' + esc(p.name) + '</span><span class="small">' + (p.roles.length ? p.roles.map((x) => '<span style="color:' + roleOf(x).color + '">' + esc(roleOf(x).name) + '</span>').join(', ') : 'без роли') + '</span></summary>' + (p.username ? '<a class="link" href="https://t.me/' + encodeURIComponent(p.username) + '" data-tg>Написать @' + esc(p.username) + '</a>' : '') + (p.answers.length ? '<dl>' + p.answers.map((a) => '<dt>' + esc(a.title) + '</dt><dd>' + esc(a.text) + '</dd>').join('') + '</dl>' : '<p class="small mute">Ответов на задания пока нет.</p>') + '</details>').join('') : '<p class="mute">Здесь появятся те, кто открыл профиль и выбрал роль.</p>') + '</section></div></div>';
@@ -596,6 +613,7 @@ document.addEventListener('click', async (e) => {
     if (d.who) { who = d.who; tab = 'who'; backTo = window.scrollY; render(); return window.scrollTo(0, 0); }
     if (d.sw) { card[d.sw] = !card[d.sw]; b.setAttribute('aria-checked', card[d.sw]); return preview(); }
     if (d.hold) { b.disabled = true; const p = folk.find((x) => x.id === d.hold); if (await act({ op: 'hold', id: p.id, held: !p.held })) { tab = 'folk'; render(true); await loadFolk(); toast(p.held ? 'Карточка снова в каталоге' : 'Карточка скрыта'); } return; }
+    if (d.cast) return await sendCast(b, d.sure);
     if (d.do === 'coins') return coinSheet();
     if (d.do === 'gift') { b.disabled = true; const n = S.me.gift.coins; if (await act({ op: 'gift' })) { toast('+' + n + ' ' + S.me.club.unit + '. С наступающим!'); burst(); buzz('success'); } return; }
     if (d.do === 'card') return openCard();
@@ -623,7 +641,7 @@ document.addEventListener('click', async (e) => {
   } catch (x) { b.disabled = false; fault(dlg.open ? dlg : document, x); }
 });
 
-api('state').then((s) => { S = s; const t = location.hash.slice(1); if (['map', 'help', 'folk'].includes(t) || (t === 'team' && s.manager)) tab = t; render(true); if (tab === 'folk') loadFolk(); }).catch((e) => {
+api('state').then((s) => { S = s; const t = new URLSearchParams(location.search).get('tab') || location.hash.slice(1); if (['map', 'help', 'folk'].includes(t) || (t === 'team' && s.manager)) tab = t; render(true); if (tab === 'folk') loadFolk(); }).catch((e) => {
   const login = e.code === 'unauthorized';
   $('#app').innerHTML = '<div class="center"><h1>' + (login ? 'Откройте в Telegram' : 'Страница не открылась') + '</h1><p class="mute">' + esc(login ? 'Профиль личный, поэтому он открывается кнопкой в боте: отправьте боту команду /profile.' : e.message) + '</p>' + (login ? '' : '<button class="btn" onclick="location.reload()">Попробовать ещё раз</button>') + '</div>';
 });
