@@ -271,7 +271,7 @@ test('саундтрек: до двух вариантов, голос можн�
   const t = call(host, 'state').state.track;
   assert.equal(t.voters, 3);
   assert.deepEqual(t.rows.slice(0, 3).map(r => [r.id, r.count, r.percent]), [['disco', 2, 67], ['eurodance', 1, 33], ['modern', 1, 33]]);
-  assert.deepEqual(Object.keys(call(guest(1), 'state').state.track).sort(), ['status', 'vote']); // гость видит только свой голос
+  assert.deepEqual(Object.keys(call(guest(1), 'state').state.track).sort(), ['likes', 'status', 'vote']); // гость видит только свой голос
   assert.equal(call(guest(1), 'trackReport').report, undefined);
   call(host, 'reset'); // удаление данных репетиции голоса не трогает
   assert.equal(call(host, 'state').state.track.voters, 3);
@@ -298,7 +298,7 @@ test('саундтрек: ссылки только на Spotify и YouTube, о�
   const { text, csv } = call(host, 'trackReport').report;
   assert.match(text, /Проголосовали: 1\n\n1\. Disco & Funk \(70–80-е\): 1, 100%/);
   assert.match(text, /=Нина: ABBA; "Dancing Queen"\nhttps:\/\/music/);
-  assert.ok(csv.includes('"\'=Нина";"Disco & Funk";"";"ABBA; ""Dancing Queen""";"https://music.youtube.com/watch?v=1&list=2"'));
+  assert.ok(csv.includes('"\'=Нина";"Disco & Funk";"";"ABBA; ""Dancing Queen""";"https://music.youtube.com/watch?v=1&list=2";""'));
 });
 
 test('саундтрек: ведущий меняет песни в плеере', () => {
@@ -317,4 +317,33 @@ test('саундтрек: ведущий меняет песни в плеере
   assert.deepEqual(songs(createEngine(CONTENT, JSON.parse(JSON.stringify(engine.dump())))), [[id, 'ABBA, Dancing Queen']]);
   assert.equal(call(host, 'songsReset', { id: 'disco' }).ok, true);
   assert.deepEqual(songs(), was);
+});
+
+test('саундтрек: лайки песен в плеере', () => {
+  const engine = createEngine(CONTENT), call = (u, a, p) => engine.call(u, a, p).out;
+  const [abba, gees] = [CONTENT.track.options[0].songs[1][0], CONTENT.track.options[0].songs[2][0]];
+  const like = (i, song, on = true) => call(guest(i), 'trackLike', { song, on });
+  assert.equal(like(1, abba).ok, false); // голосование ещё не открыто
+  call(host, 'trackStatus', { status: 'open' });
+  assert.equal(like(1, 'nope').ok, false);
+  like(1, abba); like(1, abba); like(2, abba); like(2, gees);
+  assert.deepEqual(like(3, gees).state.track.likes, [gees]);
+  assert.deepEqual(like(3, gees, false).state.track.likes, []);
+  const t = call(host, 'state').state.track;
+  assert.deepEqual(t.liked.map(x => [x.id, x.count]), [[abba, 2], [gees, 1]]);
+  assert.equal(t.voters, 0); // лайк это не голос
+  // песню заменили: лайки за прежнюю остаются в отчёте
+  call(host, 'songsSave', { id: 'disco', songs: [{ name: 'Новая', link: 'https://youtu.be/xFrGuyw1V8s' }] });
+  const { text, csv } = call(host, 'trackReport').report;
+  assert.match(text, /Лайки в плеере:\nABBA, Gimme! Gimme! Gimme!: 2\nBee Gees/);
+  assert.match(csv, /ABBA, Gimme! Gimme! Gimme!; Bee Gees/);
+  const old = JSON.parse(JSON.stringify(engine.dump())); delete old.track.likes; // состояние, сохранённое до лайков
+  assert.equal(createEngine(CONTENT, old).call(guest(1), 'trackLike', { song: 'xFrGuyw1V8s', on: true }).out.ok, true);
+});
+
+test('скрипт страницы разбирается без ошибок', () => {
+  const { PAGE } = require('./artumi-games.js');
+  const scripts = [...PAGE.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  assert.ok(scripts.length);
+  scripts.forEach(m => new (require('node:vm').Script)(m[1]));
 });

@@ -572,6 +572,7 @@ function createEngine(base, saved, opts) {
   // Состояние могли сохранить до появления этой игры.
   if (!S.majority) { S.majority = blank().majority; S.features.majority = true; }
   if (!S.track) S.track = { status: 'draft', votes: {} }; // саундтрек собираем до праздника, независимо от S.status
+  if (!S.track.likes) S.track.likes = {}; // гость → { name, songs: { ролик: название } }
   // Простое голосование убрано: его вопросы теперь в «Угадай большинство».
   S.rounds = S.rounds.filter(r => r.type === 'quiz');
 
@@ -741,6 +742,14 @@ function createEngine(base, saved, opts) {
       const was = S.track.votes[u.id] || { song: '', link: '' };
       S.track.votes[u.id] = Object.assign(was, { name: u.name, picks, at: now() });
     },
+    trackLike(u, p) {
+      if (S.track.status !== 'open') fail(TR.closed);
+      const song = TR.options.flatMap(songsOf).find(x => x[0] === p.song), mine = S.track.likes[u.id] || { songs: {} };
+      if (p.on && !song) fail('Этой песни уже нет в плеере.');
+      if (p.on) mine.songs[song[0]] = song[1]; else delete mine.songs[p.song];
+      mine.name = u.name;
+      if (Object.keys(mine.songs).length) S.track.likes[u.id] = mine; else delete S.track.likes[u.id];
+    },
     trackWish(u, p) {
       if (S.track.status !== 'open') fail(TR.closed);
       const v = S.track.votes[u.id];
@@ -758,16 +767,21 @@ function createEngine(base, saved, opts) {
     const votes = Object.values(S.track.votes), voters = votes.length;
     const rows = TR.options.map(o => { const count = votes.filter(v => v.picks.includes(o.id)).length; return { id: o.id, text: o.text, years: o.years, count, percent: voters ? Math.round(count / voters * 100) : 0 }; })
       .sort((a, b) => b.count - a.count);
-    return { voters, rows, wishes: votes.filter(v => v.song).sort((a, b) => a.at - b.at).map(v => ({ name: v.name, song: v.song, link: v.link })) };
+    const likes = {};
+    Object.values(S.track.likes).forEach(l => Object.entries(l.songs).forEach(([id, name]) => { const x = likes[id] || (likes[id] = { id, name, count: 0 }); x.count++; }));
+    return { voters, rows, liked: Object.values(likes).sort((a, b) => b.count - a.count), wishes: votes.filter(v => v.song).sort((a, b) => a.at - b.at).map(v => ({ name: v.name, song: v.song, link: v.link })) };
   }
   function trackReport() {
     const r = trackResults();
     const text = ['ARTUMI. ' + TR.title, 'Проголосовали: ' + r.voters, ''].concat(r.rows.map((o, i) => (i + 1) + '. ' + o.text + (o.years ? ' (' + o.years + ')' : '') + ': ' + o.count + ', ' + o.percent + '%'),
-      '', 'Песни от гостей: ' + r.wishes.length, r.wishes.map((w, i) => (i + 1) + '. ' + w.name + ': ' + [w.song, w.link].filter(Boolean).join('\n'))).join('\n').trim();
+      r.liked.length ? ['', 'Лайки в плеере:'].concat(r.liked.map(x => x.name + ': ' + x.count)) : [], '', 'Песни от гостей: ' + r.wishes.length, r.wishes.map((w, i) => (i + 1) + '. ' + w.name + ': ' + [w.song, w.link].filter(Boolean).join('\n'))).join('\n').trim();
     // Имя вроде «=1+1» таблица не должна считать формулой.
     const cell = t => '"' + String(t).replace(/^[=+\-@\t]/, "'$&").replace(/"/g, '""') + '"';
     const names = id => byId(TR.options, id).text;
-    const csv = '\uFEFF' + [['Имя', 'Музыка 1', 'Музыка 2', 'Песня', 'Ссылка']].concat(Object.values(S.track.votes).map(v => [v.name, names(v.picks[0]), v.picks[1] ? names(v.picks[1]) : '', v.song, v.link]))
+    const csv = '\uFEFF' + [['Имя', 'Музыка 1', 'Музыка 2', 'Песня', 'Ссылка', 'Понравилось в плеере']].concat([...new Set(Object.keys(S.track.votes).concat(Object.keys(S.track.likes)))].map(uid => {
+      const v = S.track.votes[uid] || { picks: [], song: '', link: '' }, l = S.track.likes[uid];
+      return [v.name || l.name, v.picks[0] ? names(v.picks[0]) : '', v.picks[1] ? names(v.picks[1]) : '', v.song, v.link, l ? Object.values(l.songs).join('; ') : ''];
+    }))
       .map(row => row.map(cell).join(';')).join('\r\n');
     return { text, csv };
   }
@@ -872,7 +886,7 @@ function createEngine(base, saved, opts) {
       if (!['open', 'closed'].includes(p.status)) fail(T.error);
       S.track.status = p.status;
     },
-    trackReport() { if (!Object.keys(S.track.votes).length) fail('Пока никто не проголосовал.'); },
+    trackReport() { if (!Object.keys(S.track.votes).length && !Object.keys(S.track.likes).length) fail('Пока никто не проголосовал.'); },
     songsSave(u, p) {
       const o = byId(TR.options, p.id);
       if (!o || !Array.isArray(p.songs)) fail(T.stale_button);
@@ -895,7 +909,7 @@ function createEngine(base, saved, opts) {
     },
     trackClear() {
       if (S.track.status === 'open') fail('Сначала завершите голосование.');
-      S.track = { status: 'draft', votes: {} };
+      S.track = { status: 'draft', votes: {}, likes: {} };
     },
     cardSave(u, p) {
       const c = baseCard(p.kind, p.id);
@@ -1001,7 +1015,7 @@ function createEngine(base, saved, opts) {
       wishSent: S.wishes.filter(x => x.uid === u.id).length,
       wishesOpen: S.wishesOpen, wishDrawn: S.draws[u.id] || null,
       guess: guessView(u, name),
-      track: { status: S.track.status, vote: S.track.votes[u.id] ? { picks: S.track.votes[u.id].picks, song: S.track.votes[u.id].song, link: S.track.votes[u.id].link } : null }
+      track: { status: S.track.status, vote: S.track.votes[u.id] ? { picks: S.track.votes[u.id].picks, song: S.track.votes[u.id].song, link: S.track.votes[u.id].link } : null, likes: S.track.likes[u.id] ? Object.keys(S.track.likes[u.id].songs) : [] }
     };
     if (u.host) Object.assign(v.track, trackResults());
     if (u.host) {
@@ -1183,6 +1197,7 @@ textarea::placeholder{color:#93b4d2}
 .row>.opt{flex:1;width:auto}.opt b{display:block;font-weight:600;line-height:1.25}.opt small{display:block;font-size:15px;font-weight:400;opacity:.85}
 .player{display:grid;gap:12px;padding:12px;border-radius:26px;background:var(--grain),#0a2c52;background-blend-mode:soft-light,normal;box-shadow:inset 0 0 0 1.5px #3f6da6}
 .player iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:16px;background:#04172f}.player p{padding:0 6px}
+.song{display:flex;align-items:center;justify-content:space-between;gap:12px}.like{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#ff8fbb;background:var(--grain),#1f3263;background-blend-mode:soft-light,normal;box-shadow:inset 0 0 0 1.5px #ff66a3,inset 0 0 12px 1px #ff66a370}.like svg{width:26px;height:26px;fill:none}.like[aria-pressed=true] svg{fill:currentColor}
 .wrap{overflow-wrap:anywhere}a{color:var(--peel)}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--deep);border-radius:27px;padding:4px}
 .seg button{min-height:46px;border-radius:23px;text-align:center;font-weight:500;font-size:16px;color:var(--soft)}
@@ -1487,7 +1502,7 @@ async function refresh() {
     if (r.content) { C = r.content; lastKey = ''; }
     const fresh = (was, is) => is && (!was || was.id !== is.id), G = r.state.guess;
     const isNew = S && (fresh(S.round, r.state.round) || fresh(S.guess.round, G.round)), isResult = S && G.last && !G.last.cancelled && fresh(S.guess.last, G.last);
-    if (!S && r.state.me.host && r.state.status !== 'open') panel = 'track';
+    if (!S && r.state.me.host && r.state.status !== 'open') { panel = 'track'; if (query.get('go') === 'track' && r.state.track.status === 'draft') tab = 'desk'; }
     S = r.state; fatal = '';
     if (offline) { offline = false; toast('Связь вернулась.'); }
     if (isNew && !S.me.host) { buzz('success'); if (['round', 'guess'].includes(screen)) scrollTo(0, 0); }
@@ -1543,6 +1558,13 @@ const link = (url, text) => h('a', { href: url, target: '_blank', rel: 'noopener
 const early = () => S.status !== 'open';
 const step = to => { trackStep = to; trackNode = null; scrollTo(0, 0); draw(true); };
 const named = l => l.map(id => C.track.options.find(o => o.id === id).text).join(' и ');
+const LIKE = '<path d="M12 20.500C5.500 16 3 12.500 3 9a4.700 4.700 0 0 1 9-2 4.700 4.700 0 0 1 9 2c0 3.500-2.500 7-9 11.500z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>';
+function like(video) {
+  const el = h('button', { class: 'like', 'aria-label': 'Нравится', on: () => act('trackLike', { song: video, on: !S.track.likes.includes(video) }, () => { paint(); buzz('success'); }) }, svg('0 0 24 24', LIKE));
+  const paint = () => el.setAttribute('aria-pressed', String(S.track.likes.includes(video)));
+  paint();
+  return el;
+}
 const youtube = (video, name) => h('iframe', { src: 'https://www.youtube-nocookie.com/embed/' + video + '?autoplay=1&playsinline=1&rel=0', title: name, allow: 'autoplay; encrypted-media; fullscreen; picture-in-picture', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin' });
 // Этот экран строится один раз и дальше меняет себя сам: иначе каждая перерисовка обрывала бы песню.
 function trackPick() {
@@ -1554,7 +1576,7 @@ function trackPick() {
     const songs = C.track.options.find(o => o.id === on.id).songs, [video, name] = songs[on.at % songs.length];
     on.box.replaceChildren(h('div', { class: 'player' },
       youtube(video, name),
-      h('p', {}, h('b', {}, name)),
+      h('div', { class: 'song' }, h('p', {}, h('b', {}, name)), like(video)),
       h('div', { class: 'row' }, btn('Следующая', () => { on.at++; play(); }, 'slim'), btn('Открыть в YouTube', () => openLink('https://youtu.be/' + video), 'slim line'))));
   };
   const send = btn(S.track.vote ? 'Сохранить выбор' : 'Подтвердить выбор', () => act('trackVote', { picks }, () => { picks = null; buzz('success'); step(S.track.vote.song ? 'done' : 'wish'); }), 'main', { disabled: !picks.length });
@@ -1775,14 +1797,14 @@ const PANELS = {
       t.voters > 0 && h('div', { class: 'stack' }, t.rows.map(o => h('div', { class: 'bar' + (o.count && o.count === t.rows[0].count ? ' top' : '') }, h('div', {}, h('span', {}, o.text + (o.years ? ', ' + o.years : '')), h('em', {}, o.count + ' (' + o.percent + '%)')), h('i', { w: o.percent }))),
         h('p', { class: 'soft small' }, 'Процент гостей, которые выбрали эту музыку. Можно выбрать два варианта, поэтому в сумме бывает больше 100%.')),
       h('div', {}, h('h2', {}, 'Песни от гостей: ' + t.wishes.length), t.wishes.length > 0 && h('div', { class: 'list' }, t.wishes.map(w => h('div', {}, h('p', {}, w.song), w.link && h('p', { class: 'small wrap' }, link(w.link, w.link)), h('p', { class: 'soft small' }, w.name))))),
-      t.voters > 0 && h('div', { class: 'stack' }, btn('Получить результаты', () => act('trackReport', {}, r => {
+      (t.voters > 0 || t.liked.length > 0) && h('div', { class: 'stack' }, btn('Получить результаты', () => act('trackReport', {}, r => {
         report = r.sent ? '' : r.report.text;
         toast(r.sent ? 'Отчёт и таблица CSV отправлены тебе в Telegram.' : r.bot ? 'Бот не может тебе написать. Открой @' + r.bot + ', нажми Start и повтори.' : 'Отчёт готов, его можно скопировать ниже.');
       }), 'main'), h('p', { class: 'soft small' }, 'Отчёт и таблица CSV придут в чат с ботом Prooloog.'),
         report && h('div', { class: 'note wrap', style: 'white-space:pre-line' }, report), report && btn('Скопировать отчёт', () => (navigator.clipboard ? navigator.clipboard.writeText(report) : Promise.reject()).then(() => toast('Отчёт скопирован.'), () => toast('Не удалось скопировать на этом телефоне.')), 'line')),
       h('div', {}, h('h2', {}, 'Песни в плеере'), h('div', { class: 'list' }, C.track.options.map(o => h('button', { on: () => openSongs(o) },
-        h('span', {}, o.text, h('span', { class: 'soft small', style: 'display:block' }, o.songs.map(x => x[1]).join('; '))), h('span', { class: 'tag' }, 'Изменить'))))),
-      !open && t.voters > 0 && btn(sure === 'track' ? 'Точно удалить голоса и песни' : 'Удалить голоса и песни', () => { if (sure !== 'track') { sure = 'track'; return draw(true); } act('trackClear', {}, () => { sure = false; report = ''; toast('Голоса удалены.'); }); }, 'line'));
+        h('span', {}, o.text, h('span', { class: 'soft small', style: 'display:block' }, o.songs.map(x => { const l = t.liked.find(y => y.id === x[0]); return x[1] + (l ? ' ♥ ' + l.count : ''); }).join('; '))), h('span', { class: 'tag' }, 'Изменить'))))),
+      !open && (t.voters > 0 || t.liked.length > 0) && btn(sure === 'track' ? 'Точно удалить голоса, песни и лайки' : 'Удалить голоса, песни и лайки', () => { if (sure !== 'track') { sure = 'track'; return draw(true); } act('trackClear', {}, () => { sure = false; report = ''; toast('Голоса удалены.'); }); }, 'line'));
   },
   round() {
     const r = S.round, H = S.host, used = H.used;
@@ -1902,7 +1924,7 @@ function draw(force) {
     } else if (S.status !== 'open' && S.track.status === 'open') out = trackPage();
     else if (S.status !== 'open') {
       out = [hero(), h('div', { class: 'stack' }, h('h1', {}, 'Новогодняя ночь в ARTUMI'),
-        S.status === 'closed' ? talk(C.texts.event_closed, 'joy') : talk('Скоро начнём! Игры откроются, когда мы дадим старт.', 'calm', 'wink'), S.status === 'draft' && S.track.status === 'closed' && h('p', {}, h('b', {}, C.track.title + '. '), C.track.closed, S.track.vote && ' Твой выбор: ' + named(S.track.vote.picks) + '.'), S.status === 'draft' && h('p', { class: 'soft' }, clock()), S.status === 'draft' && h('p', { class: 'soft small' }, 'Твой Telegram ID: ' + S.me.id))];
+        S.status === 'closed' ? talk(C.texts.event_closed, 'joy') : talk(query.get('go') === 'track' && S.track.status === 'draft' ? 'Голосование за музыку скоро начнётся. Загляни чуть позже!' : 'Скоро начнём! Игры откроются, когда мы дадим старт.', 'calm', 'wink'), S.status === 'draft' && S.track.status === 'closed' && h('p', {}, h('b', {}, C.track.title + '. '), C.track.closed, S.track.vote && ' Твой выбор: ' + named(S.track.vote.picks) + '.'), S.status === 'draft' && h('p', { class: 'soft' }, clock()), S.status === 'draft' && h('p', { class: 'soft small' }, 'Твой Telegram ID: ' + S.me.id))];
     } else {
       const need = { mission: 'missions', round: 'rounds', wish: 'wishes', guess: 'majority' }[screen] || screen;
       if (screen === 'track' ? S.track.status !== 'open' : screen !== 'home' && !S.features[need]) screen = 'home';
