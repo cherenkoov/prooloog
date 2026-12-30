@@ -27,9 +27,19 @@ function startDemo(engine) {
   [0, 1, 2].forEach(cell => engine.call(guests[2], 'bingoMark', { cell, on: true }));
   engine.call(me, 'roundStart', { type: 'poll', content: 'P01' });
   crowdVotes(4);
+  const crowdGuess = count => {
+    const { round } = engine.call(me, 'state').out.state.guess;
+    if (!round || !round.open) return;
+    guests.slice(0, count).forEach((u, i) => {
+      const any = () => round.options[Math.floor(Math.random() ** 2 * 4)].id;
+      engine.call(u, 'guessAnswer', { round: round.id, option: any() });
+      if (i !== 5) engine.call(u, 'guessPredict', { round: round.id, option: any() });
+    });
+  };
   window.ARTUMI_DEMO = async (action, payload) => {
     const { out } = engine.call(me, action, payload);
     if (action === 'roundStart' && out.ok) [1, 3, 6].forEach((n, i) => setTimeout(() => crowdVotes(n), 1500 * (i + 1)));
+    if (action === 'guessOpen' && out.ok) [2, 4, 6].forEach((n, i) => setTimeout(() => crowdGuess(n), 1500 * (i + 1)));
     return JSON.parse(JSON.stringify(out));
   };
 }

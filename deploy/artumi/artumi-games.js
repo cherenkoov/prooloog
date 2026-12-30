@@ -539,6 +539,73 @@ const CONTENT = {
       ],
       "how": "Гости в парах угадывают выбор соседа, потом он отвечает сам."
     }
+  },
+  "majority": {
+    "recommended": ["majority_01", "majority_03", "majority_06", "majority_08", "majority_11", "majority_18"],
+    "texts": {
+      "title": "Угадай большинство",
+      "intro": "Насколько хорошо ты чувствуешь сегодняшнюю компанию? Сначала выбери свой ответ, затем угадай самый популярный ответ гостей.",
+      "wait": "Ведущие скоро зададут вопрос.",
+      "step1": "Шаг 1 из 2. Выбери то, что нравится лично тебе.",
+      "step2_title": "Угадай выбор большинства",
+      "step2": "Шаг 2 из 2. А теперь угадай: какой вариант окажется самым популярным среди гостей ARTUMI?",
+      "final": "После отправки изменить выбор нельзя.",
+      "accepted": "Твой ответ и прогноз приняты! Ждём остальных участников.",
+      "closed": "Голосование закрыто. Ведущие сейчас объявят результат.",
+      "hit": "Ты угадал большинство! +1 балл.",
+      "miss": "В этот раз большинство выбрало другой вариант.",
+      "none": "Ты не отправил прогноз.",
+      "cancelled": "Раунд отменён",
+      "tie": "Ничья: верны все лидирующие варианты.",
+      "ready": "Результат «Угадай большинство» готов.",
+      "host_rules": "Сначала выбираем то, что нравится лично вам. Потом угадываем, что выберет наша компания. За каждый правильный прогноз балл. Здесь нет правильных вкусов, есть только интуиция!"
+    },
+    "questions": [
+      { "id": "majority_01", "category": "Разогрев", "question": "Как выглядит идеальное утро 1 января?",
+        "options": [{ "id": "a", "text": "Выспаться" }, { "id": "b", "text": "Прогуляться у моря" }, { "id": "c", "text": "Вкусно позавтракать" }, { "id": "d", "text": "Продолжить праздник" }] },
+      { "id": "majority_02", "category": "Разогрев", "question": "Что сложнее всего сделать 1 января?",
+        "options": [{ "id": "a", "text": "Встать с кровати" }, { "id": "b", "text": "Убрать праздничный стол" }, { "id": "c", "text": "Перестать есть салаты" }, { "id": "d", "text": "Выполнить новогодние обещания" }] },
+      { "id": "majority_03", "category": "Разогрев", "question": "Без чего Новый год уже не Новый год?",
+        "options": [{ "id": "a", "text": "Мандарины" }, { "id": "b", "text": "Ёлка и гирлянды" }, { "id": "c", "text": "Праздничный стол" }, { "id": "d", "text": "Любимые люди рядом" }] },
+      { "id": "majority_04", "category": "Разогрев", "question": "Какой подарок приятнее получить?",
+        "options": [{ "id": "a", "text": "Неожиданный сюрприз" }, { "id": "b", "text": "Деньги" }, { "id": "c", "text": "Впечатление или путешествие" }, { "id": "d", "text": "Что-то сделанное своими руками" }] },
+      { "id": "majority_05", "category": "Разогрев", "question": "Что быстрее всего поднимает настроение?",
+        "options": [{ "id": "a", "text": "Любимая музыка" }, { "id": "b", "text": "Вкусная еда" }, { "id": "c", "text": "Хорошая компания" }, { "id": "d", "text": "Прогулка на природе" }] },
+      { "id": "majority_06", "category": "Разогрев", "question": "Какой суперспособностью хотелось бы обладать?",
+        "options": [{ "id": "a", "text": "Телепортация" }, { "id": "b", "text": "Чтение мыслей" }, { "id": "c", "text": "Остановка времени" }, { "id": "d", "text": "Исцеление людей" }] },
+      { "id": "majority_07", "category": "Юмор", "question": "Что ты сделаешь, если неожиданно получишь миллион долларов?",
+        "options": [{ "id": "a", "text": "Куплю дом" }, { "id": "b", "text": "Отправлюсь путешествовать" }, { "id": "c", "text": "Вложу в своё дело" }, { "id": "d", "text": "Помогу близким" }] },
+      { "id": "majority_08", "category": "Юмор", "question": "Какое новогоднее обещание сложнее всего выполнить?",
+        "options": [{ "id": "a", "text": "Регулярно заниматься спортом" }, { "id": "b", "text": "Раньше ложиться спать" }, { "id": "c", "text": "Меньше сидеть в телефоне" }, { "id": "d", "text": "Перестать откладывать дела" }] },
+      { "id": "majority_09", "category": "Юмор", "question": "Что ты возьмёшь на необитаемый остров?",
+        "options": [{ "id": "a", "text": "Телефон" }, { "id": "b", "text": "Любимого человека" }, { "id": "c", "text": "Музыкальный инструмент" }, { "id": "d", "text": "Чемодан еды" }] },
+      { "id": "majority_10", "category": "Юмор", "question": "Какой талант хотелось бы получить за одну ночь?",
+        "options": [{ "id": "a", "text": "Красиво петь" }, { "id": "b", "text": "Свободно говорить на всех языках" }, { "id": "c", "text": "Великолепно танцевать" }, { "id": "d", "text": "Готовить как шеф-повар" }] },
+      { "id": "majority_11", "category": "Ностальгия", "question": "Музыка какого десятилетия быстрее поднимет тебя на танцпол?",
+        "options": [{ "id": "a", "text": "80-е" }, { "id": "b", "text": "90-е" }, { "id": "c", "text": "2000-е" }, { "id": "d", "text": "2010-е" }] },
+      { "id": "majority_12", "category": "Ностальгия", "question": "Что сильнее всего возвращает тебя в детство?",
+        "options": [{ "id": "a", "text": "Запахи" }, { "id": "b", "text": "Музыка" }, { "id": "c", "text": "Старые фотографии" }, { "id": "d", "text": "Любимые блюда" }] },
+      { "id": "majority_13", "category": "Ностальгия", "question": "Какой новогодний фильм ты предпочёл бы посмотреть?",
+        "options": [{ "id": "a", "text": "Один дома" }, { "id": "b", "text": "Ирония судьбы" }, { "id": "c", "text": "Гарри Поттер" }, { "id": "d", "text": "Карнавальная ночь" }] },
+      { "id": "majority_14", "category": "Предпочтения", "question": "Где хотелось бы встретить следующий Новый год?",
+        "options": [{ "id": "a", "text": "В горах среди снега" }, { "id": "b", "text": "На берегу океана" }, { "id": "c", "text": "В большом красивом городе" }, { "id": "d", "text": "Дома с близкими" }] },
+      { "id": "majority_15", "category": "Предпочтения", "question": "Что самое важное в путешествии?",
+        "options": [{ "id": "a", "text": "Природа" }, { "id": "b", "text": "Люди" }, { "id": "c", "text": "Еда" }, { "id": "d", "text": "Архитектура и культура" }] },
+      { "id": "majority_16", "category": "Предпочтения", "question": "Как выглядит идеальный свободный день?",
+        "options": [{ "id": "a", "text": "Ничего не делать" }, { "id": "b", "text": "Отправиться в приключение" }, { "id": "c", "text": "Заняться творчеством" }, { "id": "d", "text": "Провести время с близкими" }] },
+      { "id": "majority_17", "category": "Предпочтения", "question": "Что делает место по-настоящему уютным?",
+        "options": [{ "id": "a", "text": "Освещение и интерьер" }, { "id": "b", "text": "Музыка" }, { "id": "c", "text": "Запахи и еда" }, { "id": "d", "text": "Люди" }] },
+      { "id": "majority_18", "category": "Новый год", "question": "Чего хочется больше в 2027 году?",
+        "options": [{ "id": "a", "text": "Приключений" }, { "id": "b", "text": "Спокойствия" }, { "id": "c", "text": "Творчества" }, { "id": "d", "text": "Любви" }] },
+      { "id": "majority_19", "category": "Новый год", "question": "Какой подарок хотелось бы сделать самому себе в новом году?",
+        "options": [{ "id": "a", "text": "Больше свободного времени" }, { "id": "b", "text": "Новое путешествие" }, { "id": "c", "text": "Новый навык" }, { "id": "d", "text": "Заботу о здоровье" }] },
+      { "id": "majority_20", "category": "Новый год", "question": "Какое слово хотелось бы сделать девизом 2027 года?",
+        "options": [{ "id": "a", "text": "Свобода" }, { "id": "b", "text": "Гармония" }, { "id": "c", "text": "Смелость" }, { "id": "d", "text": "Радость" }] },
+      { "id": "majority_21", "category": "Новый год", "question": "Что хотелось бы чаще делать в новом году?",
+        "options": [{ "id": "a", "text": "Смеяться" }, { "id": "b", "text": "Путешествовать" }, { "id": "c", "text": "Создавать что-то новое" }, { "id": "d", "text": "Встречаться с близкими" }] },
+      { "id": "majority_22", "category": "Новый год", "question": "Что больше всего хочется сохранить из сегодняшнего вечера?",
+        "options": [{ "id": "a", "text": "Новые знакомства" }, { "id": "b", "text": "Тёплые разговоры" }, { "id": "c", "text": "Весёлые моменты" }, { "id": "d", "text": "Ощущение праздника" }] }
+    ]
   }
 };
 
@@ -549,16 +616,19 @@ function createEngine(content, saved, opts) {
   const now = (opts && opts.now) || Date.now;
   const random = (opts && opts.random) || Math.random;
   const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-  const FEATURES = ['bingo', 'missions', 'rounds', 'music', 'wishes', 'compass'];
+  const FEATURES = ['bingo', 'missions', 'rounds', 'music', 'wishes', 'compass', 'majority'];
   const T = content.texts;
 
   const blank = () => ({
     status: 'draft', seq: 0,
     features: Object.fromEntries(FEATURES.map(f => [f, true])),
     players: {}, bingo: {}, missions: {}, rounds: [], winners: [],
-    music: [], wishes: [], wishesOpen: false, draws: {}, decks: {}
+    music: [], wishes: [], wishesOpen: false, draws: {}, decks: {},
+    majority: { session: 1, finished: false, rounds: [] }
   });
   let S = saved || blank();
+  // Состояние могли сохранить до появления этой игры.
+  if (!S.majority) { S.majority = blank().majority; S.features.majority = true; }
 
   const byId = (list, id) => list.find(x => x.id === id);
   const nextId = p => p + (++S.seq);
@@ -574,6 +644,15 @@ function createEngine(content, saved, opts) {
   const fail = msg => { const e = new Error(msg); e.user = true; throw e; };
   const openRound = () => S.rounds.find(r => r.status === 'open') || null;
   const question = r => byId(r.type === 'quiz' ? content.quiz : content.polls, r.content_id);
+  // «Угадай большинство»: open → closed (видит только ведущий) → published либо cancelled.
+  const guessRound = () => S.majority.rounds.find(r => r.status === 'open' || r.status === 'closed') || null;
+  const guessQuestion = r => byId(content.majority.questions, r.question_id);
+  const guessShut = r => {
+    if (r.status !== 'open') return;
+    r.status = Object.keys(r.answers).length ? 'closed' : 'cancelled';
+    r.closed_at = now();
+  };
+  const guessBusy = () => { if (guessRound()) fail('Идёт «Угадай большинство». Сначала покажите результат или отмените раунд.'); };
   const wins = marked => LINES.filter(l => l.every(i => marked[i]));
   const cleanText = (v, max) => {
     const t = String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
@@ -630,6 +709,20 @@ function createEngine(content, saved, opts) {
       if (!byId(question(r).options, p.option)) fail(T.stale_button);
       r.votes[u.id] = p.option;
     },
+    // Ответ и прогноз принимаются один раз: повторное нажатие ничего не меняет.
+    guessAnswer(u, p) {
+      const r = guessRound();
+      if (!r || r.id !== p.round || r.status !== 'open') fail(T.round_closed);
+      if (!byId(guessQuestion(r).options, p.option)) fail(T.stale_button);
+      if (!r.answers[u.id]) r.answers[u.id] = p.option;
+    },
+    guessPredict(u, p) {
+      const r = guessRound();
+      if (!r || r.id !== p.round || r.status !== 'open') fail(T.round_closed);
+      if (!byId(guessQuestion(r).options, p.option)) fail(T.stale_button);
+      if (!r.answers[u.id]) fail('Сначала выбери свой ответ.');
+      if (!r.guesses[u.id]) r.guesses[u.id] = p.option;
+    },
     music(u, p) {
       const text = cleanText(p.text, content.music_requests.max_chars);
       const mine = S.music.filter(x => x.uid === u.id);
@@ -661,13 +754,14 @@ function createEngine(content, saved, opts) {
   };
   const FEATURE_OF = {
     bingoGet: 'bingo', bingoMark: 'bingo', missionGet: 'missions', missionDone: 'missions',
-    missionReplace: 'missions', vote: 'rounds', music: 'music', wish: 'wishes', wishDraw: 'wishes'
+    missionReplace: 'missions', vote: 'rounds', guessAnswer: 'majority', guessPredict: 'majority', music: 'music', wish: 'wishes', wishDraw: 'wishes'
   };
 
   const host = {
     status(u, p) {
       if (!['open', 'closed'].includes(p.status)) fail(T.error);
       if (p.status === 'closed') S.rounds.forEach(r => { if (r.status === 'open') { r.status = 'closed'; r.closed_at = now(); } });
+      if (p.status === 'closed') S.majority.rounds.forEach(guessShut);
       S.status = p.status;
     },
     feature(u, p) {
@@ -677,6 +771,7 @@ function createEngine(content, saved, opts) {
     roundStart(u, p) {
       if (S.status !== 'open') fail('Сначала откройте мероприятие.');
       if (openRound()) fail('Вопрос уже идёт. Сначала закройте его.');
+      guessBusy();
       const type = p.type === 'quiz' ? 'quiz' : 'poll';
       const q = byId(type === 'quiz' ? content.quiz : content.polls, p.content);
       if (!q) fail(T.stale_button);
@@ -692,6 +787,37 @@ function createEngine(content, saved, opts) {
       const r = byId(S.rounds, p.round);
       if (!r) fail(T.stale_button);
       if (r.status === 'open') { r.status = 'closed'; r.closed_at = now(); }
+    },
+    guessOpen(u, p) {
+      if (S.status !== 'open') fail('Сначала откройте мероприятие.');
+      if (!S.features.majority) fail('Игра скрыта от гостей. Включите её в настройках.');
+      if (openRound()) fail('Идёт голосование или квиз. Сначала закройте его.');
+      guessBusy();
+      if (!byId(content.majority.questions, p.question)) fail(T.stale_button);
+      const G = S.majority;
+      if (G.finished) { G.session++; G.finished = false; }
+      G.rounds.push({ id: nextId('g'), session: G.session, question_id: p.question, status: 'open',
+        answers: {}, guesses: {}, opened_at: now(), closed_at: null });
+    },
+    guessClose(u, p) {
+      const r = byId(S.majority.rounds, p.round);
+      if (!r) fail(T.stale_button);
+      guessShut(r);
+    },
+    guessCancel(u, p) {
+      const r = byId(S.majority.rounds, p.round);
+      if (!r || r.status === 'published') fail(T.stale_button);
+      if (r.status !== 'cancelled') { r.status = 'cancelled'; r.closed_at = now(); }
+    },
+    guessPublish(u, p) {
+      const r = byId(S.majority.rounds, p.round);
+      if (!r || !['closed', 'published'].includes(r.status)) fail(T.stale_button);
+      r.status = 'published';
+    },
+    guessFinish() {
+      guessBusy();
+      if (!guessPublished().length) fail('Сначала сыграйте хотя бы один раунд.');
+      S.majority.finished = true;
     },
     musicStatus(u, p) {
       const m = byId(S.music, p.id);
@@ -725,20 +851,63 @@ function createEngine(content, saved, opts) {
     }
   };
 
-  function results(r) {
-    const q = question(r);
+  function tally(list, votes) {
     const count = {};
-    Object.values(r.votes).forEach(o => { count[o] = (count[o] || 0) + 1; });
-    const total = Object.values(r.votes).length;
+    Object.values(votes).forEach(o => { count[o] = (count[o] || 0) + 1; });
+    const total = Object.values(votes).length;
     const max = Math.max(0, ...Object.values(count));
-    const options = r.order.map(id => ({
-      id, text: byId(q.options, id).text, count: count[id] || 0,
+    const options = list.map(({ id, text }) => ({
+      id, text, count: count[id] || 0,
       percent: total ? Math.round((count[id] || 0) / total * 100) : 0,
-      leader: max > 0 && count[id] === max,
-      correct: r.type === 'quiz' ? id === q.correct_id : undefined
+      leader: max > 0 && count[id] === max
     }));
-    return { id: r.id, type: r.type, question: q.question, total, options,
-      tie: options.filter(o => o.leader).length > 1, explanation: q.explanation };
+    return { total, options, tie: options.filter(o => o.leader).length > 1 };
+  }
+  function results(r) {
+    const q = question(r), t = tally(r.order.map(id => byId(q.options, id)), r.votes);
+    if (r.type === 'quiz') t.options.forEach(o => { o.correct = o.id === q.correct_id; });
+    return Object.assign({ id: r.id, type: r.type, question: q.question, explanation: q.explanation }, t);
+  }
+
+  const guessPublished = () => S.majority.rounds.filter(r => r.session === S.majority.session && r.status === 'published');
+  const guessResults = r => Object.assign({ id: r.id, type: 'guess', question: guessQuestion(r).question }, tally(guessQuestion(r).options, r.answers));
+  const guessHit = (res, option) => res.options.some(o => o.leader && o.id === option);
+  // Баллы нигде не копятся, а считаются по опубликованным раундам: дважды начислить их нельзя.
+  function guessTable() {
+    const points = {};
+    guessPublished().forEach(r => {
+      const res = guessResults(r);
+      Object.keys(r.answers).forEach(uid => { points[uid] = (points[uid] || 0) + (guessHit(res, r.guesses[uid]) ? 1 : 0); });
+    });
+    const all = Object.values(points);
+    return Object.keys(points).map(uid => ({ uid, points: points[uid], place: 1 + all.filter(x => x > points[uid]).length }))
+      .sort((a, b) => a.place - b.place);
+  }
+  function guessView(u, name) {
+    const G = S.majority, r = guessRound(), table = guessTable(), mine = table.find(x => x.uid === u.id);
+    // Новое всегда добавляется в конец: последний раунд без текущего и есть последний завершённый.
+    const last = (G.finished ? guessPublished() : G.rounds.filter(x => x.session === G.session && x !== r)).pop();
+    const own = x => ({ my: x.answers[u.id] || null, guess: x.guesses[u.id] || null });
+    const v = {
+      round: r ? Object.assign({ id: r.id, open: r.status === 'open', question: guessQuestion(r).question, options: guessQuestion(r).options }, own(r)) : null,
+      last: null, rounds: guessPublished().length, points: mine ? mine.points : 0, place: mine ? mine.place : 0, finished: G.finished
+    };
+    if (last && last.status === 'cancelled') v.last = { id: last.id, cancelled: true, question: guessQuestion(last).question };
+    else if (last) { v.last = Object.assign(guessResults(last), own(last)); v.last.hit = guessHit(v.last, v.last.guess); }
+    if (u.host) {
+      const shown = r ? (r.status === 'closed' ? r : null) : last && last.status === 'published' ? last : null;
+      v.host = {
+        answers: r ? Object.keys(r.answers).length : 0, pairs: r ? Object.keys(r.guesses).length : 0,
+        used: Object.fromEntries(G.rounds.filter(x => x.status !== 'cancelled').map(x => [x.question_id, true])),
+        // До закрытия распределения не видит и ведущий, только сколько ответов пришло.
+        result: null, table: table.map(x => ({ name: name(x.uid), points: x.points, place: x.place }))
+      };
+      if (shown) {
+        const res = guessResults(shown), who = test => Object.keys(shown.answers).filter(uid => test(shown.guesses[uid])).map(name);
+        v.host.result = Object.assign(res, { right: who(g => g && guessHit(res, g)), wrong: who(g => g && !guessHit(res, g)), none: who(g => !g) });
+      }
+    }
+    return v;
   }
 
   function view(u) {
@@ -759,7 +928,8 @@ function createEngine(content, saved, opts) {
       last: last ? Object.assign(results(last), { my: last.votes[u.id] || null }) : null,
       music: S.music.filter(x => x.uid === u.id).map(x => x.text),
       wishSent: S.wishes.filter(x => x.uid === u.id).length,
-      wishesOpen: S.wishesOpen, wishDrawn: S.draws[u.id] || null
+      wishesOpen: S.wishesOpen, wishDrawn: S.draws[u.id] || null,
+      guess: guessView(u, name)
     };
     if (u.host) {
       const used = {};
@@ -784,10 +954,11 @@ function createEngine(content, saved, opts) {
   function statics(u) {
     const s = { texts: T, presets: content.wishes.presets.map(w => w.text), compass: content.compass,
       musicMax: content.music_requests.max_chars, musicHint: content.music_requests.pre_event_prompt,
-      wishMax: content.wishes.max_chars };
+      wishMax: content.wishes.max_chars, guess: content.majority.texts };
     if (u.host) {
       const short = q => ({ id: q.id, question: q.question });
-      s.host = { poll: content.polls.map(short), quiz: content.quiz.map(short),
+      s.host = { poll: content.polls.map(short), quiz: content.quiz.map(short), guess: content.majority.recommended.map(id => byId(content.majority.questions, id))
+          .concat(content.majority.questions.filter(q => !content.majority.recommended.includes(q.id))).map(q => ({ id: q.id, question: q.question, category: q.category })),
         decks: Object.entries(content.host_decks).map(([id, d]) => ({ id, name: d.name, how: d.how })) };
     }
     return s;
@@ -960,7 +1131,7 @@ const query = new URLSearchParams(location.search);
 // Подпись Telegram читаем из адреса сами: вход работает, даже если их скрипт не загрузился.
 const initData = new URLSearchParams(location.hash.slice(1)).get('tgWebAppData') || '';
 let S = null, C = null, tg = null, busy = false, seq = 0, lastKey = '';
-let screen = 'home', tab = 'play', panel = 'round', bank = 'poll', deck = '', year = '', compassAt = 0;
+let screen = 'home', tab = 'play', panel = 'round', bank = 'poll', deck = '', year = '', compassAt = 0, choice = '';
 let justDone = false, sure = false, offline = false, fatal = '';
 const draft = { music: '', wish: '' };
 try { Object.assign(draft, JSON.parse(sessionStorage.getItem('artumi-draft') || '{}')); } catch (e) {}
@@ -1002,6 +1173,7 @@ const ICON = {
   bingo: '<rect x="6" y="6" width="28" height="28" rx="5"/><path d="M15.3 6v28M24.700 6v28M6 15.300h28M6 24.700h28"/>',
   mission: '<rect x="5" y="10" width="30" height="21" rx="4"/><path d="M6 13l14 10 14-10"/>',
   round: '<path d="M7 33V21h7v12M16.500 33V8h7v25M26 33V15h7v18M4 33h32"/>',
+  guess: '<circle cx="18" cy="22" r="13"/><circle cx="18" cy="22" r="6"/><path d="M18 22L33 7M27.500 7.500V13H33"/>',
   music: '<circle cx="12" cy="29" r="5"/><circle cx="29" cy="26" r="5"/><path d="M17 29V10l17-4v20"/>',
   wish: '<path d="M20 33S6 25 6 15.500C6 7 16.500 5.500 20 13c3.500-7.500 14-6 14 2.500C34 25 20 33 20 33z"/>',
   compass: '<circle cx="20" cy="20" r="14.500"/><path d="M26 14l-3.500 8.500L14 26l3.500-8.500z"/>'
@@ -1158,6 +1330,10 @@ const ART = {
     '<g transform="translate(195 34) scale(1.36)"><path d="' + HEART + '" fill="url(#t-pink)"/></g>' + cap(195, 44, 1.2) +
     '<g transform="rotate(-7 78 92)"><rect x="32" y="62" width="92" height="66" rx="12" fill="url(#t-peach)"/><path d="M38 70L78 102L118 70" fill="none" stroke="#ffe2d8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>' + cap(75, 60) +
     '<g transform="translate(318 54) scale(.74)"><path d="' + HEART + '" fill="url(#t-green)"/></g>' + cap(318, 60),
+  guess: () => bits([28, 40, .8], [118, 156, .8], [286, 164, .8], [366, 118, .7]) +
+    '<circle cx="195" cy="100" r="74" fill="url(#t-gold)"/><circle cx="195" cy="100" r="67" fill="url(#t-pink-w)"/><g fill="none" stroke="#ffd9e6" stroke-width="7"><circle cx="195" cy="100" r="47"/><circle cx="195" cy="100" r="28"/></g><circle cx="195" cy="100" r="13" fill="#ff9c3c"/>' + cap(195, 24, 1.3) +
+    '<g stroke-linecap="round" stroke-linejoin="round"><path d="M196 99L274 40" stroke="#a86a12" stroke-width="9"/><path d="M196 99L274 40" stroke="#f4d58a" stroke-width="5"/><path d="M262 49L266 26L286 12L284 32L304 38L286 52z" fill="url(#t-green)" stroke="#86c787" stroke-width="3"/></g>' +
+    toy('star', 'blue', 72, 58, .84).replace(/ 0V/, '-400V') + toy('ball', 'peach', 334, 72, .7).replace(/ 0V/, '-400V'),
   compass: () => bits([26, 34, .8], [122, 150, .8], [268, 24, .8], [368, 130, .8]) +
     '<circle cx="195" cy="98" r="72" fill="url(#t-gold)"/><circle cx="195" cy="98" r="64" fill="url(#t-blue-w)"/><g stroke="#fff0a0" stroke-width="3" stroke-linecap="round"><path d="M195 42v10M195 144v10M139 98h10M241 98h10"/></g><g stroke="#8fb8ff" stroke-width="2" stroke-linecap="round" opacity=".7"><path d="M155 58l5 5M235 58l-5 5M155 138l5-5M235 138l-5-5"/></g>' +
     '<g transform="rotate(32 195 98)"><path d="M195 50L207 98H183z" fill="#ff8e2e"/><path d="M195 146L207 98H183z" fill="#fff8ea"/><circle cx="195" cy="98" r="6" fill="url(#t-gold)"/></g>' + cap(195, 24, 1.3) +
@@ -1206,10 +1382,12 @@ async function refresh() {
     if (my !== seq) return;
     if (!r.state) { fatal = r.error || 'Не удалось открыть игры.'; return draw(true); }
     if (r.content) C = r.content;
-    const isNew = S && r.state.round && (!S.round || S.round.id !== r.state.round.id);
+    const fresh = (was, is) => is && (!was || was.id !== is.id), G = r.state.guess;
+    const isNew = S && (fresh(S.round, r.state.round) || fresh(S.guess.round, G.round)), isResult = S && G.last && !G.last.cancelled && fresh(S.guess.last, G.last);
     S = r.state; fatal = '';
     if (offline) { offline = false; toast('Связь вернулась.'); }
-    if (isNew && !S.me.host) { buzz('success'); if (screen === 'round') scrollTo(0, 0); }
+    if (isNew && !S.me.host) { buzz('success'); if (['round', 'guess'].includes(screen)) scrollTo(0, 0); }
+    if (isResult && !S.me.host) { if (screen === 'guess') { buzz(G.last.hit ? 'success' : 'warning'); scrollTo(0, 0); } else toast(C.guess.ready); }
     draw();
   } catch (e) {
     if (!C) { fatal = 'Нет связи. Пробуем ещё раз…'; draw(true); }
@@ -1235,8 +1413,16 @@ function results(r) {
     r.total ? h('div', { class: 'stack' }, r.options.map(o => h('div', { class: 'bar' + ((r.type === 'quiz' ? o.correct : o.leader) ? ' top' : '') },
       h('div', {}, h('span', {}, o.text + (r.my === o.id ? ' (твой ответ)' : '')), h('em', {}, o.count + ' (' + o.percent + '%)')), h('i', { w: o.percent }))))
       : h('p', { class: 'soft' }, C.texts.poll_empty),
-    r.total > 0 && h('p', { class: 'soft small' }, 'Всего ответили: ' + r.total + '.' + (r.tie && r.type === 'poll' ? ' ' + C.texts.poll_tie : '')));
+    r.total > 0 && h('p', { class: 'soft small' }, 'Всего ответили: ' + r.total + '.' + (r.tie && r.type !== 'quiz' ? ' ' + (r.type === 'guess' ? C.guess.tie : C.texts.poll_tie) : '')));
 }
+
+const guessWaits = () => { const r = S.features.majority && S.guess.round; return r && r.open && !r.guess ? r : null; };
+const points = n => n + ' ' + plural(n, 'балл', 'балла', 'баллов');
+const optText = (r, id) => r.options.find(o => o.id === id).text;
+const guessPick = (r, action, text) => [
+  h('div', { class: 'stack' }, r.options.map(o => h('button', { class: 'opt', 'aria-pressed': String(choice === r.id + action + o.id), 'data-k': o.id, on: () => { choice = r.id + action + o.id; draw(true); } }, o.text, choice === r.id + action + o.id && check()))),
+  h('div', { class: 'stack' }, btn(text, () => act(action, { round: r.id, option: choice.slice((r.id + action).length) }, () => { choice = ''; buzz('success'); scrollTo(0, 0); }), 'main', { disabled: !choice.startsWith(r.id + action) }),
+    h('p', { class: 'soft small' }, C.guess.final))];
 
 const midnight = Date.parse('2027-01-01T00:00:00+04:00');
 function clock() {
@@ -1249,13 +1435,15 @@ function clock() {
 const SCREENS = {
   home() {
     const f = S.features, item = (to, name, text, tag) => h('button', { on: () => go(to) }, icon(to), h('span', {}, h('b', {}, name), h('small', {}, text)), tag && h('span', { class: 'tag' }, tag));
-    const marked = S.bingo ? S.bingo.marked.filter(Boolean).length : 0, r = f.rounds && S.round;
-    return [hero(), h('div', { class: 'stack' }, h('h1', {}, 'Новогодняя ночь в ARTUMI'), talk(clock(), r && !r.my ? 'wink' : 'calm')),
+    const marked = S.bingo ? S.bingo.marked.filter(Boolean).length : 0, r = f.rounds && S.round, g = guessWaits(), G = S.guess;
+    return [hero(), h('div', { class: 'stack' }, h('h1', {}, 'Новогодняя ночь в ARTUMI'), talk(clock(), g || r && !r.my ? 'wink' : 'calm')),
+      g && hang(h('button', { class: 'call toy pink', on: () => go('guess') }, h('span', {}, C.guess.title), h('b', {}, g.question), h('i', {}, g.my ? 'Сделать прогноз' : 'Ответить'))),
       r && hang(h('button', { class: 'call toy pink', on: () => go('round') }, h('span', {}, r.type === 'quiz' ? 'Идёт квиз' : 'Идёт голосование'), h('b', {}, r.question), h('i', {}, r.my ? 'Изменить ответ' : 'Ответить'))),
       h('div', { class: 'menu' },
         f.bingo && item('bingo', 'Социальное бинго', 'Найди гостей, которым подходят фразы', S.bingo && (S.bingo.won.length ? 'Бинго!' : marked + ' из 9')),
         f.missions && item('mission', 'Моя тайная миссия', 'Маленькое задание на вечер', S.mission ? 'В деле' : S.missionsDone ? 'Готово: ' + S.missionsDone : null),
         f.rounds && !r && item('round', 'Голосование и квиз', S.last ? 'Результаты последнего вопроса' : 'Общий вопрос от ведущих'),
+        f.majority && !g && item('guess', C.guess.title, G.round ? (G.round.open ? 'Ждём остальных участников' : 'Скоро результат') : G.last ? 'Результат последнего раунда' : 'Почувствуй, что выберет компания', G.rounds ? points(G.points) : null),
         f.music && item('music', 'Заказать песню', 'Передадим ведущим', S.music.length ? 'Заявок: ' + S.music.length : null),
         f.wishes && item('wish', 'Тайное пожелание', 'Доброе слово незнакомцу', S.wishDrawn ? 'Получено' : S.wishesOpen ? 'Открыто' : null),
         f.compass && item('compass', 'Новогодний компас', 'Вопросы для себя и соседа'))];
@@ -1288,6 +1476,21 @@ const SCREENS = {
       h('div', { class: 'stack' }, r.options.map(o => h('button', { class: 'opt', 'aria-pressed': String(r.my === o.id), 'data-k': o.id, on: () => act('vote', { round: r.id, option: o.id }) }, o.text, r.my === o.id && check()))),
       r.my && h('p', {}, C.texts.vote_saved.replace('{option_text}', r.options.find(o => o.id === r.my).text)))];
     return [h('div', { class: 'stack wide' }, h('div', {}, head(S.last ? 'Результаты' : 'Голосование и квиз', S.last ? null : C.texts.no_round, 'round')), S.last && results(S.last))];
+  },
+  guess() {
+    const G = S.guess, r = G.round, l = G.last, T = C.guess;
+    const page = (title, text, ...rest) => [h('div', { class: 'stack wide' }, h('div', {}, head(title, text, 'guess')), ...rest)];
+    const mine = x => h('div', { class: 'stack' }, x.my && h('p', {}, 'Твой ответ: ' + optText(x, x.my) + '.'), x.guess && h('p', {}, 'Твой прогноз: ' + optText(x, x.guess) + '.'));
+    if (r && r.open && !r.my) return page(r.question, T.step1, guessPick(r, 'guessAnswer', 'Ответить'));
+    if (r && r.open && !r.guess) return page(T.step2_title, T.step2, guessPick(r, 'guessPredict', 'Отправить прогноз'));
+    if (r) return page(r.question, null, talk(r.open ? T.accepted : T.closed, r.open ? 'joy' : 'wink'), mine(r));
+    if (!l) return page(T.title, T.intro, h('p', {}, T.wait));
+    const score = G.rounds > 0 && G.place > 0 && h('p', { class: 'soft' }, 'Угадано раундов: ' + G.points + ' из ' + G.rounds + '.');
+    if (l.cancelled) return page(T.cancelled, l.question, score, h('p', {}, T.wait));
+    return page(G.finished ? 'Игра окончена' : 'Результат', null,
+      G.finished && G.place > 0 && h('div', { class: 'note win stack' }, h('b', {}, 'У тебя ' + points(G.points)), h('p', {}, 'Это ' + G.place + '-е место. Спасибо за игру!')),
+      l.my && talk(l.hit ? T.hit : l.guess ? T.miss : T.none, l.hit ? 'joy' : 'calm'),
+      results(l), l.guess && h('p', {}, 'Твой прогноз: ' + optText(l, l.guess) + '.'), score);
   },
   music() {
     return [h('div', { class: 'stack wide' }, h('div', {}, head('Заказать песню', C.musicHint, 'music')),
@@ -1336,6 +1539,35 @@ const PANELS = {
         next && h('p', { class: 'soft small' }, 'Следующий: ' + next.question)),
       h('div', {}, h('h2', {}, 'Или выберите сами'), h('div', { class: 'list' }, list.map(q => h('button', { disabled: S.status !== 'open', on: () => start(bank, q.id) }, h('span', {}, q.question), h('span', { class: 'tag' }, used[q.id] ? 'Был' : 'Начать'))))));
   },
+  guess() {
+    const G = S.guess, H = G.host, r = G.round, list = C.host.guess, open = S.status === 'open', T = C.guess;
+    const start = id => act('guessOpen', { question: id }, () => { sure = false; scrollTo(0, 0); });
+    const ask = (text, yes, on) => btn(sure === text ? yes : text, () => { if (sure !== text) { sure = text; return draw(true); } sure = false; on(); }, 'line');
+    const cancel = () => ask('Отменить раунд', 'Точно отменить раунд', () => act('guessCancel', { round: r.id }, () => scrollTo(0, 0)));
+    const names = (title, l) => l.length > 0 && h('p', {}, h('b', {}, title + ': '), l.join(', ') + '.');
+    const outcome = x => [results(x), h('div', { class: 'stack' }, names('Угадали', x.right), names('Не угадали', x.wrong), names('Без прогноза', x.none))];
+    if (r && r.open) return h('div', { class: 'stack wide' },
+      h('div', { class: 'stack' }, h('p', { class: 'soft' }, 'Идёт раунд'), h('h2', {}, r.question)),
+      h('div', { class: 'list' }, r.options.map(o => h('p', {}, o.text))),
+      h('div', { class: 'stack' }, h('p', {}, h('b', {}, 'Свой ответ: '), H.answers + ' из ' + S.host.players), h('p', {}, h('b', {}, 'Ответ и прогноз: '), H.pairs + ' из ' + S.host.players)),
+      h('div', { class: 'stack' }, btn('Закрыть голосование', () => act('guessClose', { round: r.id }, () => { sure = false; scrollTo(0, 0); }), 'main'), cancel()));
+    if (r) return h('div', { class: 'stack wide' },
+      h('p', { class: 'soft' }, 'Голосование закрыто. Результат пока видят только ведущие.'),
+      H.result.total === 1 && h('div', { class: 'note' }, h('p', {}, 'Ответил один человек. Такой раунд лучше отменить.')),
+      outcome(H.result),
+      h('div', { class: 'stack' }, btn('Показать результат гостям', () => act('guessPublish', { round: r.id }, () => { sure = false; scrollTo(0, 0); }), 'main'), cancel()));
+    const next = list.find(q => !H.used[q.id]);
+    return h('div', { class: 'stack wide' },
+      !G.last && h('div', { class: 'stack' }, h('h2', {}, T.title), h('p', { class: 'soft' }, T.host_rules)),
+      G.finished && h('h2', {}, 'Игра окончена'),
+      G.last && G.last.cancelled && h('p', { class: 'soft' }, T.cancelled + '. Баллы не начислены.'),
+      H.result && !G.finished && h('div', { class: 'stack' }, h('p', { class: 'soft' }, 'Результат показан гостям. Имена видите только вы.'), outcome(H.result)),
+      h('div', { class: 'stack' }, next && btn(G.finished ? 'Начать новую игру' : G.last ? 'Следующий вопрос' : 'Начать игру', () => start(next.id), 'main', { disabled: !open }),
+        next && h('p', { class: 'soft small' }, (G.last ? 'Следующий: ' : 'Первый вопрос: ') + next.question),
+        G.rounds > 0 && !G.finished && ask('Завершить игру', 'Точно завершить игру', () => act('guessFinish', {}, () => scrollTo(0, 0)))),
+      H.table.length > 0 && h('div', {}, h('h2', {}, 'Баллы, раундов: ' + G.rounds), h('div', { class: 'list' }, H.table.map(x => h('p', {}, x.place + '. ' + x.name + ': ' + x.points)))),
+      h('div', {}, h('h2', {}, 'Или выберите сами'), h('div', { class: 'list' }, list.map(q => h('button', { disabled: !open, on: () => start(q.id) }, h('span', {}, q.question, h('br'), h('span', { class: 'soft small' }, q.category)), h('span', { class: 'tag' }, H.used[q.id] ? 'Был' : 'Начать'))))));
+  },
   decks() {
     const cur = C.host.decks.find(d => d.id === deck);
     if (!cur) return h('div', { class: 'list' }, DECK_ORDER.map(id => C.host.decks.find(d => d.id === id)).map(d => h('button', { on: () => { deck = d.id; draw(true); } }, h('span', {}, h('b', {}, d.name), h('br'), h('span', { class: 'soft small' }, d.how)))));
@@ -1365,7 +1597,7 @@ const PANELS = {
         }, 'line')));
   },
   setup() {
-    const N = { bingo: 'Социальное бинго', missions: 'Тайные миссии', rounds: 'Голосования и квиз', music: 'Заявки на песни', wishes: 'Пожелания', compass: 'Компас' };
+    const N = { bingo: 'Социальное бинго', missions: 'Тайные миссии', rounds: 'Голосования и квиз', music: 'Заявки на песни', wishes: 'Пожелания', compass: 'Компас', majority: C.guess.title };
     const open = S.status === 'open', W = S.host.winners;
     return h('div', { class: 'stack wide' },
       h('div', { class: 'stack' }, h('h2', {}, open ? 'Мероприятие открыто' : S.status === 'closed' ? 'Мероприятие закрыто' : 'Мероприятие ещё не открыто'),
@@ -1394,7 +1626,7 @@ function draw(force) {
       h('button', { 'aria-pressed': String(tab === id), on: () => { tab = id; sure = false; draw(true); scrollTo(0, 0); } }, svg('0 0 40 40', stroke(ICON[id]).replace(/stroke="[^"]*"/, 'stroke="currentColor"')), name)))));
     if (host && tab === 'desk') {
       const waitM = S.host.music.filter(m => m.status === 'new').length, waitW = S.host.wishes.filter(w => w.status === 'new').length;
-      const items = [['round', 'Вопрос'], ['decks', 'Карточки'], ['music', 'Песни' + (waitM ? ' ' + waitM : '')], ['wishes', 'Пожелания' + (waitW ? ' ' + waitW : '')], ['setup', 'Настройки']];
+      const items = [['round', 'Вопрос'], ['guess', 'Большинство'], ['decks', 'Карточки'], ['music', 'Песни' + (waitM ? ' ' + waitM : '')], ['wishes', 'Пожелания' + (waitW ? ' ' + waitW : '')], ['setup', 'Настройки']];
       out = [h('div', { class: 'stack wide' }, h('h1', {}, 'Пульт ведущих'),
         h('div', { class: 'chips' }, items.map(([id, name]) => h('button', { 'aria-pressed': String(panel === id), on: () => { panel = id; sure = false; draw(true); } }, name))),
         S.status !== 'open' && panel !== 'setup' && h('div', { class: 'note stack' }, h('p', {}, 'Мероприятие закрыто для гостей.'), btn(C.texts.host_buttons.open_event, () => act('status', { status: 'open' }), 'main')),
@@ -1403,10 +1635,11 @@ function draw(force) {
       out = [hero(), h('div', { class: 'stack' }, h('h1', {}, 'Новогодняя ночь в ARTUMI'),
         S.status === 'closed' ? talk(C.texts.event_closed, 'joy') : talk('Скоро начнём! Игры откроются, когда мы дадим старт.', 'calm', 'wink'), S.status === 'draft' && h('p', { class: 'soft' }, clock()), S.status === 'draft' && h('p', { class: 'soft small' }, 'Твой Telegram ID: ' + S.me.id))];
     } else {
-      const need = { mission: 'missions', round: 'rounds', wish: 'wishes' }[screen] || screen;
+      const need = { mission: 'missions', round: 'rounds', wish: 'wishes', guess: 'majority' }[screen] || screen;
       if (screen !== 'home' && !S.features[need]) screen = 'home';
       out = SCREENS[screen]();
       if (S.features.rounds && S.round && !S.round.my && !['home', 'round'].includes(screen)) bottom.push(btn('Ведущие задали вопрос. Ответить', () => go('round'), 'main ping'));
+      else if (guessWaits() && !['home', 'guess'].includes(screen)) bottom.push(btn('Угадай большинство: ответить', () => go('guess'), 'main ping'));
     }
     document.body.classList.toggle('hastabs', host);
     if (tg && tg.BackButton) tg.BackButton[screen !== 'home' && !(host && tab === 'desk') && S.status === 'open' ? 'show' : 'hide']();

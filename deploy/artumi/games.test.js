@@ -127,3 +127,97 @@ test('перезапуск ничего не теряет, удаление да
   again.call(host, 'status', { status: 'closed' });
   assert.equal(again.call(host, 'reset').out.state.host.players, 0);
 });
+
+// Раунд «Угадай большинство»: у каждого гостя пара [свой ответ, прогноз]; прогноза может не быть.
+function majority(pairs, close = true) {
+  const p = party();
+  const round = p.call(host, 'guessOpen', { question: 'majority_01' }).state.guess.round.id;
+  pairs.forEach(([a, b], i) => {
+    assert.equal(p.call(guest(i), 'guessAnswer', { round, option: a }).ok, true);
+    if (b) assert.equal(p.call(guest(i), 'guessPredict', { round, option: b }).ok, true);
+  });
+  if (close) p.call(host, 'guessClose', { round });
+  return Object.assign(p, { round });
+}
+const times = (n, pair) => Array(n).fill(pair);
+
+test('большинство: проценты 6/3/2/0, баллы и гость без прогноза', () => {
+  const { call, round } = majority([...times(6, ['a', 'a']), ...times(3, ['b', 'b']), ['c', 'a'], ['c', null]]);
+  const { result } = call(host, 'state').state.guess.host;
+  assert.deepEqual(result.options.map(o => [o.count, o.percent]), [[6, 55], [3, 27], [2, 18], [0, 0]]);
+  assert.deepEqual([result.right.length, result.wrong.length, result.none], [7, 3, ['Гость 10']]);
+  for (let i = 0; i < 2; i++) call(host, 'guessPublish', { round }); // второй раз баллы не добавляет
+  call(host, 'guessClose', { round });
+  assert.equal(call(host, 'guessCancel', { round }).ok, false);
+  const of = i => call(guest(i), 'state').state.guess;
+  assert.deepEqual([of(9).points, of(9).last.hit, of(9).last.my], [1, true, 'c']);
+  assert.deepEqual([of(6).points, of(6).last.hit], [0, false]);
+  assert.deepEqual([of(10).points, of(10).last.guess], [0, null]);
+  assert.deepEqual([of(9).place, of(6).place], [1, 8]);
+});
+
+test('большинство: при ничьей верны все лидеры', () => {
+  const { call, round } = majority([...times(4, ['a', 'b']), ...times(4, ['b', 'a']), ...times(2, ['c', 'c']), ['d', 'd']]);
+  call(host, 'guessPublish', { round });
+  const { last } = call(guest(0), 'state').state.guess;
+  assert.equal(last.tie, true);
+  assert.deepEqual(last.options.filter(o => o.leader).map(o => o.id), ['a', 'b']);
+  assert.deepEqual([0, 4, 8].map(i => call(guest(i), 'state').state.guess.points), [1, 1, 0]);
+});
+
+test('большинство: выбор один раз, старые кнопки и чужие права не действуют', () => {
+  const { call, round } = majority([['a', 'a'], ['b', null]], false);
+  call(guest(0), 'guessAnswer', { round, option: 'd' });
+  call(guest(0), 'guessPredict', { round, option: 'd' });
+  const { my, guess } = call(guest(0), 'state').state.guess.round;
+  assert.deepEqual([my, guess], ['a', 'a']);
+  assert.equal(call(guest(2), 'guessPredict', { round, option: 'a' }).ok, false); // сначала свой ответ
+  assert.equal(call(guest(2), 'guessAnswer', { round, option: 'z' }).ok, false);
+  for (const a of ['guessOpen', 'guessClose', 'guessCancel', 'guessPublish', 'guessFinish']) assert.equal(call(guest(0), a, { round, question: 'majority_02' }).ok, false, a);
+  assert.equal(call(host2, 'roundStart', { type: 'poll', content: 'P01' }).ok, false);
+  assert.equal(call(host2, 'guessOpen', { question: 'majority_02' }).ok, false);
+  // до закрытия ведущий знает только сколько ответов пришло
+  const h = call(host, 'state').state.guess.host;
+  assert.deepEqual([h.answers, h.pairs, h.result], [2, 1, null]);
+  call(host, 'guessClose', { round });
+  assert.equal(call(guest(1), 'guessPredict', { round, option: 'a' }).ok, false);
+  const g = call(guest(0), 'state').state.guess; // до публикации результата гость не видит
+  assert.deepEqual([g.last, g.points, g.host], [null, 0, undefined]);
+  assert.ok(!JSON.stringify(g).includes('percent'));
+  call(host, 'guessPublish', { round });
+  assert.ok(!JSON.stringify(call(guest(0), 'state')).includes('Гость 1'));
+  call(host, 'guessOpen', { question: 'majority_02' });
+  assert.equal(call(guest(1), 'guessAnswer', { round, option: 'a' }).ok, false);
+});
+
+test('большинство: без голосов раунд отменяется, новая игра начинает счёт заново', () => {
+  const { call } = majority([]);
+  assert.equal(call(guest(0), 'state').state.guess.last.cancelled, true);
+  assert.equal(call(host, 'guessFinish').ok, false);
+  const play = () => {
+    const round = call(host, 'guessOpen', { question: 'majority_03' }).state.guess.round.id;
+    call(guest(0), 'guessAnswer', { round, option: 'a' }); call(guest(0), 'guessPredict', { round, option: 'a' });
+    call(host, 'guessClose', { round }); call(host, 'guessPublish', { round });
+  };
+  play(); play();
+  call(host, 'guessOpen', { question: 'majority_04' }); // отменённый раунд не прячет итог игры
+  call(host, 'guessCancel', { round: call(host, 'state').state.guess.round.id });
+  assert.equal(call(guest(0), 'state').state.guess.points, 2);
+  call(host, 'guessFinish');
+  const end = call(guest(0), 'state').state.guess;
+  assert.deepEqual([end.finished, end.last.cancelled, end.place], [true, undefined, 1]);
+  play();
+  assert.equal(call(guest(0), 'state').state.guess.points, 1);
+});
+
+test('большинство: состояние, сохранённое до этой игры, открывается, а раунд переживает перезапуск', () => {
+  const { engine } = party();
+  const old = JSON.parse(JSON.stringify(engine.dump()));
+  delete old.majority; delete old.features.majority;
+  const next = createEngine(CONTENT, old);
+  const { round } = next.call(host, 'guessOpen', { question: 'majority_01' }).out.state.guess;
+  next.call(guest(1), 'guessAnswer', { round: round.id, option: 'b' });
+  const again = createEngine(CONTENT, JSON.parse(JSON.stringify(next.dump())));
+  assert.equal(again.call(guest(1), 'guessPredict', { round: round.id, option: 'b' }).out.state.guess.round.guess, 'b');
+  assert.equal(CONTENT.majority.questions.length, 22);
+});
