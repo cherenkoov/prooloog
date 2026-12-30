@@ -25,7 +25,7 @@ function startDemo(engine) {
   engine.call(guests[4], 'wish', { text: 'Желаю тебе отпуск, о котором захочется рассказывать.' });
   engine.call(guests[2], 'bingoGet');
   [0, 1, 2].forEach(cell => engine.call(guests[2], 'bingoMark', { cell, on: true }));
-  engine.call(me, 'roundStart', { type: 'poll', content: 'P01' });
+  engine.call(me, 'roundStart', { content: 'Q01' });
   crowdVotes(4);
   const crowdGuess = count => {
     const { round } = engine.call(me, 'state').out.state.guess;

@@ -47,7 +47,7 @@ test('вход без токена: подпись Telegram по ID бота', (
 test('гость не управляет вечером, закрытое мероприятие не принимает ответы', () => {
   const { call } = party();
   for (const a of ['status', 'feature', 'roundStart', 'roundClose', 'musicStatus', 'wishReview', 'wishesOpen', 'deckNext', 'reset']) {
-    assert.equal(call(guest(1), a, { type: 'poll', content: 'P01' }).ok, false, a);
+    assert.equal(call(guest(1), a, { content: 'Q01' }).ok, false, a);
   }
   call(host, 'status', { status: 'closed' });
   assert.equal(call(guest(1), 'bingoGet').ok, false);
@@ -77,10 +77,10 @@ test('миссии: без повторов до конца банка, двой
   assert.equal(call(guest(1), 'missionDone', { id: m.id }).state.missionsDone, 1);
 });
 
-test('голосование: один раунд на двух ведущих, один голос на гостя, итог только после закрытия', () => {
+test('квиз: один раунд на двух ведущих, один голос на гостя, итог только после закрытия', () => {
   const { call } = party();
-  assert.equal(call(host, 'roundStart', { type: 'poll', content: 'P01' }).ok, true);
-  assert.equal(call(host2, 'roundStart', { type: 'poll', content: 'P02' }).ok, false);
+  assert.equal(call(host, 'roundStart', { content: 'Q01' }).ok, true);
+  assert.equal(call(host2, 'roundStart', { content: 'Q02' }).ok, false);
   const round = call(host2, 'state').state.round.id;
   call(guest(1), 'vote', { round, option: 'A' });
   call(guest(1), 'vote', { round, option: 'B' });
@@ -174,7 +174,7 @@ test('большинство: выбор один раз, старые кноп�
   assert.equal(call(guest(2), 'guessPredict', { round, option: 'a' }).ok, false); // сначала свой ответ
   assert.equal(call(guest(2), 'guessAnswer', { round, option: 'z' }).ok, false);
   for (const a of ['guessOpen', 'guessClose', 'guessCancel', 'guessPublish', 'guessFinish']) assert.equal(call(guest(0), a, { round, question: 'majority_02' }).ok, false, a);
-  assert.equal(call(host2, 'roundStart', { type: 'poll', content: 'P01' }).ok, false);
+  assert.equal(call(host2, 'roundStart', { content: 'Q01' }).ok, false);
   assert.equal(call(host2, 'guessOpen', { question: 'majority_02' }).ok, false);
   // до закрытия ведущий знает только сколько ответов пришло
   const h = call(host, 'state').state.guess.host;
@@ -214,47 +214,48 @@ test('большинство: состояние, сохранённое до э
   const { engine } = party();
   const old = JSON.parse(JSON.stringify(engine.dump()));
   delete old.majority; delete old.features.majority;
+  old.rounds.push({ id: 'r1', type: 'poll', content_id: 'P01', status: 'closed', order: ['A'], votes: {}, opened_at: 1, closed_at: 2 }); // голосования больше нет
   const next = createEngine(CONTENT, old);
   const { round } = next.call(host, 'guessOpen', { question: 'majority_01' }).out.state.guess;
   next.call(guest(1), 'guessAnswer', { round: round.id, option: 'b' });
   const again = createEngine(CONTENT, JSON.parse(JSON.stringify(next.dump())));
   assert.equal(again.call(guest(1), 'guessPredict', { round: round.id, option: 'b' }).out.state.guess.round.guess, 'b');
-  assert.equal(CONTENT.majority.questions.length, 22);
+  assert.equal(CONTENT.majority.questions.length, 25);
 });
 
 test('правка карточек: только ведущий, видна гостям, переживает перезапуск и удаление данных', () => {
   const { engine, call } = party();
   const save = (u, kind, id, values) => call(u, 'cardSave', { kind, id, values });
-  assert.equal(save(guest(1), 'poll', 'P01', { question: 'Взлом' }).ok, false);
-  assert.equal(save(host, 'poll', 'P01', { question: '  ' }).ok, false);
-  assert.equal(save(host, 'poll', 'P01', { 'option:A': 'Вкусно позавтракать' }).ok, false); // два одинаковых варианта
-  assert.equal(save(host, 'poll', 'P01', { question: 'я'.repeat(141) }).ok, false);
-  assert.equal(save(host, 'constructor', 'P01', {}).ok, false);
-  const poll = call(host, 'roundStart', { type: 'poll', content: 'P01' }).state.round;
-  const out = save(host, 'poll', 'P01', { question: 'Новый вопрос?', 'option:A': 'Спать', id: 'x' });
-  assert.equal(out.content.host.poll[0].question, 'Новый вопрос?');
-  assert.deepEqual(engine.dump().edits.poll.P01, { question: 'Новый вопрос?', 'option:A': 'Спать' });
+  assert.equal(save(guest(1), 'quiz', 'Q01', { question: 'Взлом' }).ok, false);
+  assert.equal(save(host, 'quiz', 'Q01', { question: '  ' }).ok, false);
+  assert.equal(save(host, 'quiz', 'Q01', { 'option:A': CONTENT.quiz[0].options[1].text }).ok, false); // два одинаковых варианта
+  assert.equal(save(host, 'quiz', 'Q01', { question: 'я'.repeat(141) }).ok, false);
+  assert.equal(save(host, 'constructor', 'Q01', {}).ok, false);
+  const poll = call(host, 'roundStart', { content: 'Q01' }).state.round;
+  const out = save(host, 'quiz', 'Q01', { question: 'Новый вопрос?', 'option:A': 'Спать', id: 'x' });
+  assert.equal(out.content.host.quiz[0].question, 'Новый вопрос?');
+  assert.deepEqual(engine.dump().edits.quiz.Q01, { question: 'Новый вопрос?', 'option:A': 'Спать' });
   assert.equal(call(guest(1), 'state').state.round.question, poll.question); // идущий раунд не меняется под руками
   call(host, 'roundClose', { round: poll.id });
   assert.equal(call(guest(1), 'state').state.last.question, poll.question);
-  assert.equal(call(host, 'roundStart', { type: 'poll', content: 'P01' }).state.round.options[0].text, 'Спать');
+  assert.equal(call(host, 'roundStart', { content: 'Q01' }).state.round.options.find(o => o.id === 'A').text, 'Спать');
   save(host, 'wish', 'W01', { text: 'Новое пожелание' });
   const g = call(guest(1), 'state', { first: true }).content;
   assert.ok(g.presets.includes('Новое пожелание') && g.host === undefined);
   call(host, 'status', { status: 'closed' });
   call(host, 'reset');
   const again = createEngine(CONTENT, JSON.parse(JSON.stringify(engine.dump())));
-  const poll1 = () => again.call(host, 'state', { first: true }).out.content.host.poll[0].question;
+  const poll1 = () => again.call(host, 'state', { first: true }).out.content.host.quiz[0].question;
   assert.equal(poll1(), 'Новый вопрос?');
-  again.call(host, 'cardReset', { kind: 'poll', id: 'P01' });
-  assert.equal(poll1(), 'С чего лучше начать 1 января?');
-  assert.equal(CONTENT.polls[0].question, 'С чего лучше начать 1 января?');
+  again.call(host, 'cardReset', { kind: 'quiz', id: 'Q01' });
+  assert.equal(poll1(), 'Что традиционно съедают испанцы под бой часов в новогоднюю ночь?');
+  assert.equal(CONTENT.quiz[0].question, 'Что традиционно съедают испанцы под бой часов в новогоднюю ночь?');
 });
 
 test('правка карточек: каждая сохраняется без изменений и ничего не пишет', () => {
   const { engine, call } = party();
   const { cards } = call(host, 'state', { first: true }).content.host;
-  assert.equal(cards.length, 12);
+  assert.equal(cards.length, 11);
   for (const s of cards) for (const c of s.cards) assert.equal(call(host, 'cardSave', { kind: s.kind, id: c.id, values: Object.fromEntries(c.fields) }).ok, true, s.kind + ' ' + c.id);
   assert.ok(Object.values(engine.dump().edits).every(x => !Object.keys(x).length));
 });
