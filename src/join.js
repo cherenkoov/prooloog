@@ -707,7 +707,10 @@ async function welcome(c, a) {
     const clubLine = cl ? '\n\nВы участник №' + cl.no + (cl.founder && cl.bonus ? ' из первых ' + cl.first + ': вам начислено ' + cl.bonus + ' ' + esc(cl.unit) + '.' : '.') +
       ' Там же ваша ссылка для приглашений' + (cl.invite ? ': за каждого, кто заполнит анкету по ней, +' + cl.invite + ' ' + esc(cl.unit) : '') + '.' : '';
     if (!c.owner) {
-      await said1(c, say(c.user.id, hi + 'Анкета принята, спасибо! Мы свяжемся с вами в Telegram.\n\nЧто такое «' + esc(pn) + '», можно посмотреть по кнопке ниже. Там же можно изменить ответы.' + clubLine, appBtn('О проекте «' + pn.slice(0, 40) + '»', '/join/' + c.link.token)));
+      // a project with a game world (src/world.js): the profile opens right after the form
+      const kb = appBtn('О проекте «' + pn.slice(0, 40) + '»', '/join/' + c.link.token);
+      if (kb && require('./world').serves(c.link.project, c.f.id)) kb.inline_keyboard.push([{ text: 'Мой профиль', web_app: { url: require('./world').pageUrl(c.link.project) } }]);
+      await said1(c, say(c.user.id, hi + 'Анкета принята, спасибо! Мы свяжемся с вами в Telegram.\n\nЧто такое «' + esc(pn) + '», можно посмотреть по кнопке ниже. Там же можно изменить ответы.' + clubLine, kb));
       await sendAsk(c, a).catch((e) => console.error('[join] question not sent:', e.message));
     }
     {
@@ -957,4 +960,4 @@ async function migrateTeam() {
   return n;
 }
 
-module.exports = { CHANNELS, channelOf, onReply, askOf, isPath, clubOf, startRef, clubText, tell, preview, loadEdits, editForm, resetForm, formProjects, exportProject, isCard, teamFormOf, cardFormOf, createForm, serves, inviteTexts, qrSvg, qrPng, migrateTeam, router, start, url, linkFor, votesText, csv, form, forms, clean, entries, tally, overview, announce, announceable, announceKb, teamOf };
+module.exports = { standing, members, codeFor, CHANNELS, channelOf, onReply, askOf, isPath, clubOf, startRef, clubText, tell, preview, loadEdits, editForm, resetForm, formProjects, exportProject, isCard, teamFormOf, cardFormOf, createForm, serves, inviteTexts, qrSvg, qrPng, migrateTeam, router, start, url, linkFor, votesText, csv, form, forms, clean, entries, tally, overview, announce, announceable, announceKb, teamOf };

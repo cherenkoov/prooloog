@@ -31,6 +31,7 @@ const kit = require('./kit');
 const meet = require('./meetbot');
 const desk = require('./desk');
 const ipath = require('./path');
+const world = require('./world');
 const artumi = require('./artumi');
 
 const PUBLIC = path.join(__dirname, '..', 'public');
@@ -129,6 +130,8 @@ function build() {
   desk.routes(app, limiter, () => bot.name());
   // the path of an intern: steps that open one by one, cards with a price, a calendar, for the intern and the mentor
   ipath.routes(app, limiter, () => bot.name());
+  // the world of a project: a game profile for the role of each participant, the map of the product, a way to help
+  world.routes(app, limiter, () => bot.name());
   // the New Year games of the ARTUMI cafe, opened by a button of the cafe's bot or of this one (src/artumi.js)
   artumi.routes(app, limiter);
   // The portfolio of the owner: Prooloog first, then the other products. A document links to it under its answer.

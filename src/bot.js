@@ -29,6 +29,7 @@ const pmap = require('./map');
 const trip = require('./trip');
 const desk = require('./desk');
 const ipath = require('./path');
+const world = require('./world');
 const kit = require('./kit');
 const meet = require('./meetbot');
 const artumi = require('./artumi');
@@ -787,6 +788,12 @@ async function onMessage(m) {
   }
   const role = await auth.roleOf(m.from);
   const cmd = /^\/([a-z_]+)(?:@\w+)?(?:\s+([\s\S]*))?$/i.exec(String(m.text || '').trim());
+  // /profile and w_<project>: the game profile of a participant, open to people outside the dashboard (src/world.js)
+  const wd = cmd && cmd[1].toLowerCase() === 'start' ? /^w_([A-Za-z0-9_-]{1,60})$/.exec((cmd[2] || '').trim()) : null;
+  if (wd || (cmd && cmd[1].toLowerCase() === 'profile')) {
+    const rows = https() ? (await world.buttons(wd ? wd[1] : '')).map((b) => [b]) : [];
+    return say(m.chat.id, rows.length ? 'Ваш профиль: роль, уровень, задания и карта того, как растёт проект.' : 'Профиля пока нет: страница для этого проекта ещё не открыта.', rows.length ? kb(rows) : undefined);
+  }
   // ev_<token>: the participant chooses the language; evru_<token>, even_<token>: the organizer has fixed it
   const ev = cmd && cmd[1].toLowerCase() === 'start' ? /^ev([a-z]{2})?_([A-Za-z0-9_-]+)$/.exec((cmd[2] || '').trim()) : null;
   if (ev) return guestJoin(m, ev[2], ev[1] || '');
