@@ -4621,6 +4621,15 @@ test('the New Year games: open to guests by the bot link, two hosts, the state s
   assert.match(lastSay().params.text, new RegExp(String(BOB.id)));
   await update(msg(OWNER, { text: '/artumi bot 4242' }));
   assert.match(lastSay().params.text, /4242/);
+  await update(msg(EVE, { text: '/start music2027' }));
+  assert.equal(lastSay().params.reply_markup.inline_keyboard[0][0].web_app.url, 'https://prooloog.test/ny2027?go=track');
+  await play(BOB, 'trackStatus', { status: 'open' });
+  await play(EVE, 'trackVote', { picks: ['disco', 'party'] });
+  const calls = tgCalls.length, report = (await play(BOB, 'trackReport')).json;
+  assert.equal(report.sent, true);
+  assert.deepEqual(tgCalls.slice(calls).map((c) => c.method), ['sendMessage', 'sendDocument']);
+  assert.match(tgCalls[calls].params.text, /Проголосовали: 1/);
+  assert.equal((await play(EVE, 'trackReport')).json.report, undefined, 'the report is for the hosts');
   const round = (await play(BOB, 'roundStart', { content: 'Q01' })).json.state.round;
   // both guests answer at once
   await Promise.all([EVE, { id: 777009, first_name: 'Нина' }].map((u) => play(u, 'vote', { round: round.id, option: round.options[0].id })));
