@@ -37,8 +37,10 @@ async function saveMemory(data) {
 }
 
 /* ---------- tools: the connector's own, plus two that make a chat in Telegram handy ---------- */
+// tools of the connector only: the session in the bot does not get the whole data or the answers of the forms
+const OUTSIDE = ['sync', 'answers'];
 function tools() {
-  const list = mcp.TOOLS.filter((t) => t.name !== 'sync').map((t) => ({ name: t.name, description: t.description, input_schema: t.inputSchema }));
+  const list = mcp.TOOLS.filter((t) => !OUTSIDE.includes(t.name)).map((t) => ({ name: t.name, description: t.description, input_schema: t.inputSchema }));
   list.push({
     name: 'create',
     description: 'Create a new record; the server gives it an id. For a meeting use collection "events": the result carries links for the participant (the bot asks their language, or speaks Russian / English at once).',
@@ -75,7 +77,7 @@ async function runTool(name, input) {
     }
     return out;
   }
-  if (name === 'sync' || !mcp.TOOLS.some((t) => t.name === name)) throw new Error('Unknown tool: ' + name);
+  if (OUTSIDE.includes(name) || !mcp.TOOLS.some((t) => t.name === name)) throw new Error('Unknown tool: ' + name);
   return mcp.call(name, a);
 }
 

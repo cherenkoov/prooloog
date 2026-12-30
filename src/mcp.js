@@ -39,12 +39,38 @@ const TOOLS = [
   { name: 'add_message', description: 'Save a message from a client or partner, linked to a project. The project itself does not change: proposed changes wait for the owner\'s review in the dashboard.',
     inputSchema: { type: 'object', properties: { project: str('Project id'), from: str('Who wrote it'), text: str('The message text or transcript'), summary: str('One or two sentences'), date: str('YYYY-MM-DD, default today'), channel: { type: 'string', enum: ['tg', 'wa', 'mail', 'call', 'other'] },
       items: { type: 'array', description: 'Proposed changes for review, up to 8. Shapes: {t:"next",to}, {t:"task",title,due}, {t:"msn",title,date}, {t:"ev",title,date,time}, {t:"cm",text,tag}, {t:"ct",name,role,tg}, {t:"st",to}, {t:"why",to} (project description), {t:"nt",to} (project notes), {t:"mv",c:"tasks|milestones|log|events",id,to:"<project id>"} (move a record of this project to another project, for example the owner\'s own notes out of a shared project)', items: { type: 'object' } } }, required: ['project', 'text'] } },
+  { name: 'answers', description: 'Read who filled in the forms of a project and what they answered: the people of its desk (/desk/<project>), newest first, with the stage of the team\'s work and the note. Every question is spelled out once in forms, answers are keyed by its id. Phones, e-mails and profile links are left out unless contacts is true: ask for them only when the owner\'s task needs them.',
+    inputSchema: { type: 'object', properties: { project: str('Project id'), form: str('Only the answers of this form id'), contacts: { type: 'boolean', description: 'Include phones, e-mails and profile links (default false)' }, limit: { type: 'integer', description: 'At most this many people (default 100, up to 500)' }, offset: { type: 'integer', description: 'Skip this many people, to read the next page' } }, required: ['project'] }, annotations: { readOnlyHint: true } },
   { name: 'sync', description: 'Bring two copies of the dashboard data in step. Send the other copy as docs ({collection: {id: record}}): the fresher record wins, deletions are kept. Returns what changed here and the full data after the merge, to be merged back on the other side.',
     inputSchema: { type: 'object', properties: { docs: { type: 'object', description: 'The other copy: {collection: {id: record}}. Omit to only read the full data.' } } }, annotations: { destructiveHint: true } },
 ];
 
 const fail = (msg) => { const e = new Error(msg); e.tool = true; return e; };
 function coll(name) { if (!cfg.collections.includes(name)) throw fail('Unknown collection: ' + name + '. Known: ' + cfg.collections.join(', ')); return name; }
+
+// The people of the project's desk, for Claude to sort and count. The desk itself is read only here.
+const CONTACT_Q = ['tel', 'email', 'url'];
+async function answers(a) {
+  const project = ID_RE.test(String(a.project || '')) ? await db.getDoc('projects', a.project) : null;
+  if (!project) throw fail('Unknown project id. Read the collection projects first.');
+  const desk = require('./desk'), all = await desk.peopleOf(project.id), kept = await db.getDoc('desks', project.id);
+  const work = kept && isObj(kept.data.people) ? kept.data.people : {}, open = a.contacts === true;
+  const forms = all.forms.filter((f) => !a.form || f.id === a.form);
+  if (a.form && !forms.length) throw fail('No answers to this form. Forms with answers: ' + (all.forms.map((f) => f.id).join(', ') || 'none'));
+  const list = all.people.filter((x) => !a.form || x.form === a.form);
+  const hidden = {};
+  forms.forEach((f) => { hidden[f.id] = new Set(f.steps.reduce((acc, s) => acc.concat(s.qs), []).filter((q) => CONTACT_Q.includes(q.t)).map((q) => q.id)); });
+  const offset = Math.max(0, Math.round(+a.offset || 0)), limit = Math.max(1, Math.min(500, Math.round(+a.limit || 100)));
+  return {
+    project: { id: project.id, name: String(project.data.name || '') }, total: list.length, offset,
+    forms: forms.map((f) => ({ id: f.id, title: f.title, people: list.filter((x) => x.form === f.id).length, questions: f.steps.reduce((acc, s) => acc.concat(s.qs), []).filter((q) => open || !CONTACT_Q.includes(q.t)).map((q) => ({ id: q.id, label: q.label })) })),
+    people: list.slice(offset, offset + limit).map((x) => {
+      const w = isObj(work[x.id]) ? work[x.id] : {};
+      return { id: x.id, form: x.form, name: x.name, username: x.username, at: x.at, stage: desk.STAGES.includes(w.stage) ? w.stage : 'new', note: w.note || '',
+        answers: open ? x.answers : Object.fromEntries(Object.entries(x.answers).filter(([k]) => !hidden[x.form].has(k))) };
+    }),
+  };
+}
 
 async function call(name, a) {
   a = isObj(a) ? a : {};
@@ -64,6 +90,7 @@ async function call(name, a) {
     const d = await db.getDoc(coll(a.collection), a.id);
     return d ? { id: d.id, data: d.data } : { missing: true };
   }
+  if (name === 'answers') return answers(a);
   if (name === 'write') {
     if (!Array.isArray(a.ops) || !a.ops.length || a.ops.length > 50) throw fail('ops must be a list of 1 to 50 changes');
     for (const o of a.ops) {

@@ -733,7 +733,7 @@ test('connector for Claude: address from the bot, tools, review rule, merge', as
   assert.equal((await rpc(mp, 'initialize', { protocolVersion: '2099-01-01' })).json.result.protocolVersion, '2025-06-18');
   assert.equal((await call('POST', mp, { json: { jsonrpc: '2.0', method: 'notifications/initialized' } })).status, 202);
   const tools = (await rpc(mp, 'tools/list')).json.result.tools.map((t) => t.name);
-  assert.deepEqual(tools, ['status', 'list', 'get', 'write', 'add_message', 'sync']);
+  assert.deepEqual(tools, ['status', 'list', 'get', 'write', 'add_message', 'answers', 'sync']);
   const tool = async (name, args) => { const r = await rpc(mp, 'tools/call', { name, arguments: args }); return { err: !!r.json.result.isError, v: r.json.result.isError ? r.json.result.content[0].text : JSON.parse(r.json.result.content[0].text) }; };
   const st = await tool('status', {});
   assert.ok(st.v.records.projects >= 1 && /^\d{4}-\d{2}-\d{2}$/.test(st.v.today));
@@ -1557,6 +1557,14 @@ test('invitation: a standing link with a QR code, a branching form, a card witho
   const ej = (await exp({ format: 'json' })).json, data = JSON.parse(ej.text);
   assert.deepEqual([ej.n, /^onboarding-p-club-\d{4}-\d\d-\d\d\.json$/.test(ej.filename), data.project, data.people], [2, true, { id: 'p-club', name: 'Клуб' }, 2]);
   assert.deepEqual(data.forms.map((f) => [f.id, f.kind, f.people.length]), [['ecochakra-club', 'invite', 2]]);
+  // the same answers through the connector for Claude: contacts only when asked for
+  const mcp = require('../src/mcp'), proj = data.project.id, ans = await mcp.call('answers', { project: proj, form: 'ecochakra-club' });
+  assert.equal(ans.total, 2); assert.equal(ans.people.length, 2); assert.equal(ans.people[0].stage, 'new');
+  assert.ok(ans.people.every((x) => x.answers['0.1'] && !('1.2' in x.answers) && !('1.3' in x.answers) && !('1.4' in x.answers)));
+  assert.ok(!ans.forms[0].questions.some((q) => ['1.2', '1.3', '1.4'].includes(q.id)));
+  assert.ok((await mcp.call('answers', { project: proj, form: 'ecochakra-club', contacts: true })).people.every((x) => x.answers['1.2']));
+  assert.equal((await mcp.call('answers', { project: proj, form: 'ecochakra-club', limit: 1, offset: 1 })).people.length, 1);
+  await assert.rejects(mcp.call('answers', { project: 'p-none' }), /Unknown project/);
   const pIda = data.forms[0].people.find((x) => x.telegramId === String(IDA.id));
   assert.deepEqual([pIda.username, pIda.answers['3.1'], pIda.contact, /^\d{4}-/.test(pIda.consentAt)], ['ida_body', 'Батуми, Грузия', 'jn-' + IDA.id, true]);
   assert.ok(data.forms[0].questions.find((q) => q.id === '0.1').options.includes(MASTER));
