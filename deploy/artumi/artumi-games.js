@@ -456,11 +456,11 @@ const CONTENT = {
   "track": {
     "title": "Саундтрек нашей ночи",
     "question": "Под какую музыку тебе хотелось бы танцевать?",
-    "hint": "Выбери один или два варианта. До конца голосования ответ можно изменить.",
+    "hint": "Выбери до трёх вариантов. До конца голосования ответ можно изменить.",
     "wish": "Есть песня, которую обязательно хочется услышать {when}?",
     "done": "Принято! Теперь и ты немного диджей нашего новогоднего вечера 🪩",
     "closed": "Голосование завершено. Спасибо!",
-    "max": 2,
+    "max": 3,
     "options": [
       { "id": "disco", "text": "Disco & Funk", "years": "70–80-е",
         "songs": [["Gs069dndIYk", "Earth, Wind & Fire, September"], ["XEjLoHdbVeE", "ABBA, Gimme! Gimme! Gimme!"], ["fNFzfwLM72c", "Bee Gees, Stayin' Alive"]] },
@@ -471,7 +471,11 @@ const CONTENT = {
       { "id": "party", "text": "Party Hits", "years": "2000-е",
         "songs": [["ViwtNLUqkMY", "Beyoncé, Crazy In Love"], ["yd8jh9QYfEs", "Rihanna, Don't Stop The Music"], ["uSD4vsh1zDA", "The Black Eyed Peas, I Gotta Feeling"]] },
       { "id": "modern", "text": "Современная танцевальная музыка", "years": "",
-        "songs": [["oygrmJFKYZY", "Dua Lipa, Don't Start Now"], ["4NRXx6U8ABQ", "The Weeknd, Blinding Lights"], ["ekr2nIex040", "ROSÉ и Bruno Mars, APT."]] }
+        "songs": [["oygrmJFKYZY", "Dua Lipa, Don't Start Now"], ["4NRXx6U8ABQ", "The Weeknd, Blinding Lights"], ["ekr2nIex040", "ROSÉ и Bruno Mars, APT."]] },
+      { "id": "soviet", "text": "Советские хиты", "years": "",
+        "songs": [["GjOvzWJbFdA", "Мираж, Музыка нас связала"], ["WuiCOPve18I", "Ласковый май, Белые розы"], ["C4Pajis7OOU", "Земляне, Трава у дома"]] },
+      { "id": "russian", "text": "Русские хиты", "years": "",
+        "songs": [["xviBEvbxgZ0", "Дискотека Авария, Новогодняя"], ["Hxab_Sr132o", "Руки Вверх!, 18 мне уже"], ["X5Z9-4JV99c", "Иванушки International, Тучи"]] }
     ]
   },
   "majority": {
@@ -738,7 +742,7 @@ function createEngine(base, saved, opts) {
       if (S.track.status !== 'open') fail(TR.closed);
       const picks = TR.options.map(o => o.id).filter(id => Array.isArray(p.picks) && p.picks.includes(id));
       if (!picks.length) fail('Выбери хотя бы один вариант.');
-      if (picks.length > TR.max) fail('Можно выбрать не больше двух вариантов.');
+      if (picks.length > TR.max) fail('Можно выбрать не больше трёх вариантов.');
       const was = S.track.votes[u.id] || { song: '', link: '' };
       S.track.votes[u.id] = Object.assign(was, { name: u.name, picks, at: now() });
     },
@@ -778,9 +782,9 @@ function createEngine(base, saved, opts) {
     // Имя вроде «=1+1» таблица не должна считать формулой.
     const cell = t => '"' + String(t).replace(/^[=+\-@\t]/, "'$&").replace(/"/g, '""') + '"';
     const names = id => byId(TR.options, id).text;
-    const csv = '\uFEFF' + [['Имя', 'Музыка 1', 'Музыка 2', 'Песня', 'Ссылка', 'Понравилось в плеере']].concat([...new Set(Object.keys(S.track.votes).concat(Object.keys(S.track.likes)))].map(uid => {
+    const csv = '\uFEFF' + [['Имя', 'Музыка 1', 'Музыка 2', 'Музыка 3', 'Песня', 'Ссылка', 'Понравилось в плеере']].concat([...new Set(Object.keys(S.track.votes).concat(Object.keys(S.track.likes)))].map(uid => {
       const v = S.track.votes[uid] || { picks: [], song: '', link: '' }, l = S.track.likes[uid];
-      return [v.name || l.name, v.picks[0] ? names(v.picks[0]) : '', v.picks[1] ? names(v.picks[1]) : '', v.song, v.link, l ? Object.values(l.songs).join('; ') : ''];
+      return [v.name || l.name, ...[0, 1, 2].map(i => v.picks[i] ? names(v.picks[i]) : ''), v.song, v.link, l ? Object.values(l.songs).join('; ') : ''];
     }))
       .map(row => row.map(cell).join(';')).join('\r\n');
     return { text, csv };
@@ -1557,7 +1561,7 @@ const openLink = url => { if (tg && tg.openLink) tg.openLink(url); else window.o
 const link = (url, text) => h('a', { href: url, target: '_blank', rel: 'noopener', on: e => { e.preventDefault(); openLink(url); } }, text);
 const early = () => S.status !== 'open';
 const step = to => { trackStep = to; trackNode = null; scrollTo(0, 0); draw(true); };
-const named = l => l.map(id => C.track.options.find(o => o.id === id).text).join(' и ');
+const named = l => l.map(id => C.track.options.find(o => o.id === id).text).join(', ').replace(/, ([^,]*)$/, ' и $1');
 const LIKE = '<path d="M12 20.500C5.500 16 3 12.500 3 9a4.700 4.700 0 0 1 9-2 4.700 4.700 0 0 1 9 2c0 3.500-2.500 7-9 11.500z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>';
 function like(video) {
   const el = h('button', { class: 'like', 'aria-label': 'Нравится', on: () => act('trackLike', { song: video, on: !S.track.likes.includes(video) }, () => { paint(); buzz('success'); }) }, svg('0 0 24 24', LIKE));
@@ -1585,7 +1589,7 @@ function trackPick() {
     const paint = b => { const yes = picks.includes(o.id); b.setAttribute('aria-pressed', String(yes)); b.replaceChildren(h('span', {}, h('b', {}, o.text), o.years && h('small', {}, o.years)), ...(yes ? [check()] : [])); };
     const pick = h('button', { class: 'opt', on: () => {
       if (picks.includes(o.id)) picks = picks.filter(x => x !== o.id);
-      else if (picks.length >= C.track.max) return toast('Можно выбрать до двух вариантов. Сначала сними одну отметку.');
+      else if (picks.length >= C.track.max) return toast('Можно выбрать до трёх вариантов. Сначала сними одну отметку.');
       else picks.push(o.id);
       paint(pick); send.disabled = !picks.length;
     } });
@@ -1795,7 +1799,7 @@ const PANELS = {
         btn(open ? 'Завершить голосование' : t.status === 'closed' ? 'Открыть снова' : 'Начать голосование', () => act('trackStatus', { status: open ? 'closed' : 'open' }), open ? 'line' : 'main')),
       h('div', { class: 'row' }, h('div', { class: 'big count' }, String(t.voters)), h('p', {}, plural(t.voters, 'гость проголосовал', 'гостя проголосовали', 'гостей проголосовало'))),
       t.voters > 0 && h('div', { class: 'stack' }, t.rows.map(o => h('div', { class: 'bar' + (o.count && o.count === t.rows[0].count ? ' top' : '') }, h('div', {}, h('span', {}, o.text + (o.years ? ', ' + o.years : '')), h('em', {}, o.count + ' (' + o.percent + '%)')), h('i', { w: o.percent }))),
-        h('p', { class: 'soft small' }, 'Процент гостей, которые выбрали эту музыку. Можно выбрать два варианта, поэтому в сумме бывает больше 100%.')),
+        h('p', { class: 'soft small' }, 'Процент гостей, которые выбрали эту музыку. Можно выбрать до трёх вариантов, поэтому в сумме бывает больше 100%.')),
       h('div', {}, h('h2', {}, 'Песни от гостей: ' + t.wishes.length), t.wishes.length > 0 && h('div', { class: 'list' }, t.wishes.map(w => h('div', {}, h('p', {}, w.song), w.link && h('p', { class: 'small wrap' }, link(w.link, w.link)), h('p', { class: 'soft small' }, w.name))))),
       (t.voters > 0 || t.liked.length > 0) && h('div', { class: 'stack' }, btn('Получить результаты', () => act('trackReport', {}, r => {
         report = r.sent ? '' : r.report.text;
