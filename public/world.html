@@ -133,6 +133,19 @@ label{font-weight:600}
 .offer{padding:12px 0;border-top:1.5px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
 .offer:first-child{border-top:0}
 
+/* my answers */
+.ans{padding:14px 0;border-top:1.5px solid var(--line)}
+.ans header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ans dl{margin:0}.ans dt{font-size:14px;color:var(--mute);margin-top:8px}.ans dd{margin:1px 0 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.fq{display:grid;gap:8px;padding:8px 0}
+.fq>b{font-weight:600}
+.opt{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:center;width:100%;min-height:48px;padding:9px 14px;border-radius:14px;background:var(--card)}
+.opt i{width:22px;height:22px;border-radius:50% 0;border:2px solid var(--mute)}
+.opt[aria-checked=true]{background:color-mix(in srgb,var(--me) 20%,var(--card));box-shadow:inset 0 0 0 2px var(--me)}
+.opt[aria-checked=true] i{background:var(--me);border-color:var(--me)}
+input.in{width:100%;border-radius:16px;border:2px solid var(--line);background:#0a1510;padding:12px 14px;font-size:16px}
+.save{position:sticky;bottom:0;background:var(--bed);padding:10px 0 4px}
+
 /* the team */
 .pl{padding:14px 0;border-top:1.5px solid var(--line)}
 .pl summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600}
@@ -183,7 +196,7 @@ if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#0d1a14'); tg.setBac
 const buzz = (t) => { try { tg.HapticFeedback.notificationOccurred(t); } catch (e) { /* no haptics */ } };
 
 /* ---------- server ---------- */
-const ERR = { short: 'Напишите чуть подробнее, пары слов мало.', bad_link: 'Нужна ссылка вида https://t.me/…', enough: 'Вы уже оставили много предложений. Команда ответит на них лично.', form_first: 'Сначала заполните анкету.', rate_limited: 'Слишком часто. Подождите минуту.' };
+const ERR = { short: 'Напишите чуть подробнее, пары слов мало.', bad_link: 'Нужна ссылка вида https://t.me/…', enough: 'Вы уже оставили много предложений. Команда ответит на них лично.', bad_answers: 'Проверьте отмеченные вопросы.', form_first: 'Сначала заполните анкету.', rate_limited: 'Слишком часто. Подождите минуту.' };
 async function api(what, body) {
   const h = { 'content-type': 'application/json' };
   let t = ''; try { t = localStorage.getItem('prooloog.session') || ''; } catch (e) { /* storage is closed */ }
@@ -192,7 +205,7 @@ async function api(what, body) {
   try { r = await fetch('/api/world/' + encodeURIComponent(project) + '/' + what, { method: 'POST', headers: h, body: JSON.stringify(Object.assign({ initData: inTg ? tg.initData : '' }, body)) }); }
   catch (e) { throw new Error('Нет связи. Проверьте интернет и попробуйте ещё раз.'); }
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(ERR[j.error] || 'Не получилось. Попробуйте ещё раз.'), { code: j.error });
+  if (!r.ok) throw Object.assign(new Error(ERR[j.error] || 'Не получилось. Попробуйте ещё раз.'), { code: j.error, fields: j.fields || [] });
   return j;
 }
 // Sends a change and shows what it brought: the XP gained, a new level.
@@ -292,8 +305,50 @@ function meView() {
   return '<div class="wrap col two"><div class="col"><section class="hero"><div class="emblem">' + emblem(r, lv) + '</div><div><h1>' + esc(me.name || 'Участник') + '</h1><p class="role">' + esc(r ? r.name : 'Роль не выбрана') + '</p></div>' +
     '<div class="xp"><div class="row"><b>Уровень ' + lv.n + ' · ' + esc(lv.name) + '</b><span class="mute num">' + (lv.to ? lv.xp + ' / ' + lv.to : lv.xp + ' опыта') + '</span></div>' + bar(pct, 'Опыт до следующего уровня') + (lv.next ? '<p class="small mute">До уровня «' + esc(lv.next) + '» ещё ' + (lv.to - lv.xp) + ' опыта</p>' : '<p class="small mute">Вы дошли до последнего уровня</p>') + '</div>' +
     (c ? '<p class="facts"><span><b class="num" style="color:var(--sun)">' + c.coins + '</b> ' + esc(c.unit) + '</span><span>Участник <b class="num">№' + c.no + '</b></span></p>' : '') +
-    '<button class="link" data-do="choose">Сменить роль</button></section>' + growCard() + '</div>' +
+    '<button class="link" data-do="choose">Сменить роль</button></section>' + growCard() + (me.form ? '<button class="q" data-do="answers"><span class="mark">' + svg('form') + '</span><span><b>Моя анкета</b><span class="t">Посмотреть и изменить свои ответы</span></span><span class="gain">Открыть</span></button>' : '') + '</div>' +
     '<div class="col"><section class="sec"><header><h2>Задания</h2><span class="mute num">' + me.quests.filter((q) => q.done).length + ' из ' + me.quests.length + '</span></header><ul class="quests">' + (first ? questRow(first, true) : '') + rest.map((q) => questRow(q)).join('') + '</ul></section>' + network() + '</div></div>';
+}
+// the answers of the form: a step opens in the sheet, together with the steps its answers call for
+const isOther = (v) => typeof v === 'string' && v.startsWith('Другое');
+const listOf = (v) => (Array.isArray(v) ? v : v ? [v] : []);
+const holds = (w, a) => !w || listOf(a[w.q]).some((x) => w.in.includes(x));
+let E = null; const edits = {};
+function answersView() {
+  const f = S.me.form, a = f.answers;
+  return '<div class="wrap" style="max-width:680px"><button class="link" data-do="back">Назад в профиль</button><h1 style="margin:6px 0 8px">Моя анкета</h1><p class="mute" style="margin-bottom:16px">Ответы видит команда проекта, другие участники их не видят.</p>' + f.steps.map((s) => {
+    const rows = s.groups.filter((g) => holds(g.when, a)).reduce((r, g) => r.concat(g.qs), []).filter((q) => listOf(a[q.id]).length).map((q) => '<dt>' + esc(q.short) + '</dt><dd>' + esc(listOf(a[q.id]).map((x) => (isOther(x) ? x.replace(/^Другое: /, '') : x)).join(', ')) + '</dd>');
+    return '<section class="ans"><header><h2>' + esc(s.title) + '</h2><button class="link" data-edit="' + s.id + '" aria-label="Изменить: ' + esc(s.title) + '">Изменить</button></header>' + (rows.length ? '<dl>' + rows.join('') + '</dl>' : '<p class="small mute">Пока без ответа.</p>') + '</section>';
+  }).join('') + '</div>';
+}
+function editor(bad) {
+  const all = Object.assign({}, S.me.form.answers, E.vals), wrong = bad || [];
+  const field = (q) => {
+    const v = all[q.id], l = listOf(v), oth = l.find(isOther);
+    let h = '<div class="fq" data-fq="' + q.id + '"' + (q.opts ? ' role="group" aria-label="' + esc(q.label) + '"' : '') + '>' + (q.opts ? '<b>' + esc(q.label) + (q.req ? ' *' : '') + '</b>' : '<label for="f-' + q.id + '">' + esc(q.label) + (q.req ? ' *' : '') + '</label>') + (q.hint ? '<span class="small mute">' + esc(q.hint) + '</span>' : '');
+    if (q.opts) h += q.opts.concat(q.other ? ['Другое'] : []).map((o) => '<button class="opt" role="' + (q.t === 'one' ? 'radio' : 'checkbox') + '" aria-checked="' + (o === 'Другое' ? !!oth : l.includes(o)) + '" data-opt="' + esc(o) + '"><i aria-hidden="true"></i><span>' + esc(o) + '</span></button>').join('') + (oth ? '<input class="in" data-oth="' + q.id + '" maxlength="200" aria-label="Свой вариант" placeholder="Напишите свой вариант" value="' + esc(oth.replace(/^Другое(: )?/, '')) + '">' : '');
+    else h += q.t === 'area' ? '<textarea id="f-' + q.id + '" data-fin="' + q.id + '" maxlength="2000" placeholder="' + esc(q.ph) + '">' + esc(v || '') + '</textarea>' : '<input class="in" id="f-' + q.id + '" data-fin="' + q.id + '" type="' + q.t + '" maxlength="200" placeholder="' + esc(q.ph) + '" value="' + esc(v || '') + '">';
+    return h + (wrong.includes(q.id) ? '<p class="err" role="alert">' + (l.length ? 'Проверьте ответ' : 'Нужен ответ') + '</p>' : '') + '</div>';
+  };
+  const top = dlg.open ? dlg.scrollTop : 0;
+  sheet('<h2>' + esc(E.step.title) + '</h2>' + E.step.groups.filter((g) => holds(g.when, all)).map((g, i) => (i ? '<h3>' + esc(g.title) + '</h3>' : '') + g.qs.filter((q) => holds(q.when, all)).map(field).join('')).join('') + '<div class="save"><p class="err" id="err" role="alert" hidden></p><button class="btn" data-do="saveform">Сохранить</button></div>');
+  dlg.scrollTop = top;
+}
+function editStep(id) { const step = S.me.form.steps.find((s) => s.id === id); E = { step, vals: edits[id] || (edits[id] = {}) }; editor(); dlg.scrollTop = 0; }
+function pickOpt(qid, o) {
+  const q = E.step.groups.reduce((r, g) => r.concat(g.qs), []).find((x) => x.id === qid), cur = listOf(E.vals[qid] !== undefined ? E.vals[qid] : S.me.form.answers[qid]), same = (x) => (o === 'Другое' ? isOther(x) : x === o);
+  if (q.t === 'one') E.vals[qid] = cur.find(same) || o;
+  else if (cur.some(same)) E.vals[qid] = cur.filter((x) => !same(x));
+  else if (q.max && cur.length >= q.max) return toast('Можно выбрать не больше ' + q.max);
+  else E.vals[qid] = cur.concat([o]);
+  editor();
+  const box = $('[data-fq="' + qid + '"]', dlg), b = [...box.querySelectorAll('.opt')].find((x) => x.dataset.opt === o); if (b) b.focus({ preventScroll: true });
+}
+async function saveForm(b) {
+  b.disabled = true;
+  const all = Object.assign({}, S.me.form.answers, E.vals), out = {}, id = E.step.id;
+  E.step.groups.forEach((g) => g.qs.forEach((q) => { if (all[q.id] !== undefined) out[q.id] = all[q.id]; }));
+  try { if (await act({ op: 'answers', step: id, answers: out })) { delete edits[id]; dlg.close(); toast('Ответы сохранены'); } }
+  catch (x) { if (x.code !== 'bad_answers') throw x; editor(x.fields); fault(dlg, x); const w = $('[data-fq="' + x.fields[0] + '"]', dlg); if (w) w.scrollIntoView({ block: 'center' }); }
 }
 function guestView() {
   return '<div class="wrap col two"><div class="col"><section class="hero"><div class="emblem">' + emblem(null, S.me.level) + '</div><h1>' + esc(S.title) + '</h1><p class="mute">' + esc(S.lead) + '</p>' +
@@ -336,10 +391,10 @@ function render(scroll) {
   const me = S.me, r = roleOf(me.role), mustChoose = (me.joined || S.manager) && (!r || choosing);
   document.documentElement.style.setProperty('--me', (mustChoose && tab === 'me' ? roleOf(picked || me.role || me.hint) || {} : r || {}).color || '#5ccd99');
   document.title = S.title + ': профиль';
-  $('#app').innerHTML = tab === 'map' ? mapView() : tab === 'help' ? supportView() : tab === 'team' ? teamView() : mustChoose ? chooseView() : me.joined || S.manager ? meView() : guestView();
+  $('#app').innerHTML = tab === 'map' ? mapView() : tab === 'help' ? supportView() : tab === 'team' ? teamView() : tab === 'answers' && me.form ? answersView() : mustChoose ? chooseView() : me.joined || S.manager ? meView() : guestView();
   const tabs = [['me', 'user', 'Профиль'], ['map', 'map', 'Карта'], ['help', 'heart', 'Поддержать']].concat(S.manager ? [['team', 'team', 'Команда']] : []);
   $('#nav').hidden = false;
-  $('#nav>div').innerHTML = tabs.map((t) => '<button data-tab="' + t[0] + '"' + (t[0] === tab ? ' aria-current="page"' : '') + '>' + svg(t[1]) + t[2] + '</button>').join('');
+  $('#nav>div').innerHTML = tabs.map((t) => '<button data-tab="' + t[0] + '"' + (t[0] === (tab === 'answers' ? 'me' : tab) ? ' aria-current="page"' : '') + '>' + svg(t[1]) + t[2] + '</button>').join('');
   if (scroll) { window.scrollTo(0, 0); if (tab === 'map') { const el = $('.stage.now'); if (el) el.scrollIntoView({ block: 'center' }); } }
 }
 
@@ -355,14 +410,14 @@ function quest(id) {
   if (!q) return;
   if (q.kind === 'say') return sheet('<h2>' + esc(q.title) + '</h2><label for="say" class="mute" style="font-weight:400">' + esc(q.text) + '</label><textarea id="say" data-draft="' + q.id + '" maxlength="1500">' + esc(drafts[q.id] !== undefined ? drafts[q.id] : q.answer) + '</textarea><p class="small mute">Ответ увидит команда проекта, другие участники его не видят.</p><p class="err" id="err" role="alert" hidden></p><button class="btn" data-say="' + q.id + '">' + (q.done ? 'Сохранить' : 'Отправить и получить +' + q.xp) + '</button>');
   if (q.kind === 'role') { choosing = true; picked = ''; return render(true); }
-  if (q.kind === 'form' || q.kind === 'more') { if (q.done) return toast('Это задание выполнено'); if (S.form) location.href = S.form; else toast('Анкета сейчас закрыта'); return; }
+  if (q.kind === 'form' || q.kind === 'more') { if (q.done && S.me.form) { tab = 'answers'; return render(true); } if (S.form) location.href = S.form; else toast('Анкета сейчас закрыта'); return; }
   if (q.kind === 'group') { openTg(S.group); if (!q.done) act({ op: 'quest', id }).catch((e) => toast(e.message)); return; }
   if (q.kind === 'mark') return sheet('<h2>' + esc(q.title) + '</h2><p class="mute">Откройте группу, найдите тему своей роли и напишите пару строк о себе по шаблону из закрепа.</p><button class="btn alt" data-do="opengroup">Открыть группу</button>' + (q.done ? '' : '<button class="btn" data-mark="' + q.id + '">Готово, я там</button>'));
   if (q.kind === 'invite') { if (S.me.club && S.me.club.link) return share(); return toast('Ссылка появится после анкеты клуба'); }
   if (q.kind === 'support') { tab = 'help'; render(true); }
 }
 
-document.addEventListener('input', (e) => { const t = e.target; if (t.id === 'help') drafts['help-' + kind] = t.value; else if (t.id === 'glink') drafts.group = t.value; else if (t.dataset.draft) drafts[t.dataset.draft] = t.value; });
+document.addEventListener('input', (e) => { const t = e.target; if (t.id === 'help') drafts['help-' + kind] = t.value; else if (t.id === 'glink') drafts.group = t.value; else if (t.dataset.fin) E.vals[t.dataset.fin] = t.value; else if (t.dataset.oth) { const k = t.dataset.oth, v = E.vals[k] !== undefined ? E.vals[k] : S.me.form.answers[k], n = t.value.trim() ? 'Другое: ' + t.value.trim() : 'Другое'; E.vals[k] = Array.isArray(v) ? v.map((x) => (isOther(x) ? n : x)) : n; } else if (t.dataset.draft) drafts[t.dataset.draft] = t.value; });
 document.addEventListener('click', async (e) => {
   const a = e.target.closest('a[data-tg]'); if (a) { e.preventDefault(); return openTg(a.href); }
   const b = e.target.closest('button'); if (!b || !S) return;
@@ -376,8 +431,12 @@ document.addEventListener('click', async (e) => {
     if (d.step) { const on = b.getAttribute('aria-checked') === 'true'; await act({ op: 'step', id: d.step, done: !on }); const n = $('[data-step="' + d.step + '"]'); if (n) n.focus({ preventScroll: true }); return; }
     if (d.say) { b.disabled = true; if (await act({ op: 'quest', id: d.say, text: $('#say').value })) { delete drafts[d.say]; dlg.close(); } return; }
     if (d.mark) { b.disabled = true; if (await act({ op: 'quest', id: d.mark })) dlg.close(); return; }
+    if (d.edit) return editStep(d.edit);
+    if (d.opt) return pickOpt(b.closest('[data-fq]').dataset.fq, d.opt);
+    if (d.do === 'saveform') return await saveForm(b);
+    if (d.do === 'answers') { tab = 'answers'; return render(true); }
     if (d.do === 'choose') { choosing = true; picked = ''; return render(true); }
-    if (d.do === 'back') { choosing = false; picked = ''; return render(true); }
+    if (d.do === 'back') { tab = 'me'; choosing = false; picked = ''; return render(true); }
     if (d.do === 'role') { const r = picked || S.me.role || S.me.hint; b.disabled = true; choosing = false; if (await act({ op: 'role', role: r })) { picked = ''; window.scrollTo(0, 0); } return; }
     if (d.do === 'support') { b.disabled = true; const k = kind; kind = ''; try { if (await act({ op: 'support', kind: k, text: $('#help').value })) { delete drafts['help-' + k]; toast('Спасибо! Команда напишет вам лично.'); } else kind = k; } catch (x) { kind = k; throw x; } return; }
     if (d.do === 'group') { b.disabled = true; if (await act({ op: 'group', link: $('#glink').value })) { delete drafts.group; render(); toast('Ссылка сохранена'); } return; }

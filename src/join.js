@@ -363,7 +363,8 @@ function summaryLines(f, a) {
 
 // The person becomes a contact of the project: found by Telegram name, otherwise a new one.
 // ask: the question after the form and the person's reply to it, kept on the card under the answers.
-async function saveContact(f, link, user, a, first, ask) {
+// prev: the answers before an edit: a phone or an e-mail the card took from them follows the edit.
+async function saveContact(f, link, user, a, first, ask, prev) {
   const uname = String(user.username || '').toLowerCase(), id0 = 'jn-' + user.id;
   const all = await db.listDocs('contacts');
   const cur = all.find((c) => c.id === id0) || (uname ? all.find((c) => String(c.data.tg || '').replace(/^@/, '').toLowerCase() === uname) : null);
@@ -372,11 +373,12 @@ async function saveContact(f, link, user, a, first, ask) {
   const old = cur ? cur.data : {}, notes = String(old.notes || ''), at = notes.indexOf(mark);
   const card = isCard(f), master = holds(f.master, a) && !!f.master;
   const team = Array.isArray(old.team) ? old.team : [];
+  const taken = (id, v) => (v && !(prev && v === flat(prev[id])) ? v : flat(a[id]));
   const data = Object.assign({ rel: '' }, old, {
     name: old.name || flat(a['1.1']) || auth.fullName(user) || 'Без имени',
     role: old.role || (master && f.master.role ? f.master.role + (a[f.master.by] ? ': ' + flat(a[f.master.by]) : '') : flat(a['2.1'])).slice(0, 80),
     tg: old.tg || (user.username ? '@' + user.username : ''),
-    phone: old.phone || flat(a['1.2']), email: old.email || flat(a['1.3']),
+    phone: taken('1.2', old.phone), email: taken('1.3', old.email),
     projects: [...new Set((Array.isArray(old.projects) ? old.projects : []).concat([link.project]))],
     notes: ((at >= 0 ? notes.slice(0, at) : notes ? notes + '\n\n' : '') + block).slice(0, 4000),
     u: new Date().toISOString(),
@@ -525,6 +527,36 @@ async function clubText(user, botName) {
     }
   }
   return out.join('\n\n');
+}
+
+/* ---------- a person's own answers, one step at a time ---------- */
+// The game profile (src/world.js) shows a person what they filled in and lets them change a step of it. A step goes
+// together with the steps its answers open («Мастер» opens «Практика мастера»), so that nothing asked stays empty.
+const groupOf = (f, id) => { const s = f.steps.find((x) => x.id === id); return s ? [s].concat(f.steps.filter((x) => x !== s && x.part === s.part && x.when && s.qs.some((q) => q.id === x.when.q))) : []; };
+function ownSteps(f, d) {
+  const under = (s) => f.steps.some((x) => x !== s && groupOf(f, x.id).includes(s));
+  return f.steps.filter((s) => s.qs.length && !under(s) && (s.part === 'core' || d.more)).map((s) => ({ id: s.id, title: s.title, groups: groupOf(f, s.id).map((g) => ({
+    title: g.title, when: g.when || null, qs: g.qs.map((q) => ({ id: q.id, t: q.t, label: q.label, short: q.s || q.label, hint: q.hint || '', ph: q.ph || '', req: !!q.req, opts: q.opts || null, other: !!q.other, max: q.max || 0, when: q.when || null })),
+  })) }));
+}
+// Saves one step. An answer elsewhere that no longer passes (the form has changed since) does not stand in the way.
+async function editStep(f, user, stepId, input) {
+  const group = groupOf(f, stepId), part = group.length ? group[0].part : '', ids = new Set(group.reduce((a, s) => a.concat(s.qs.map((q) => q.id)), []));
+  const stop = (code, fields) => Object.assign(new Error(code), { http: 400, code, fields });
+  if (!ids.size || !isObj(input)) throw stop('bad_request');
+  let prev = {};
+  const d = await db.mutateDoc('joins', docId(f, user.id), (cur) => {
+    if (!cur.core || (part === 'more' && !cur.more)) throw stop('bad_request');
+    prev = cur.answers || {};
+    const other = {}, sent = {}, mine = new Set(questions(f, part).map((q) => q.id));
+    for (const [k, v] of Object.entries(prev)) if (!mine.has(k)) other[k] = v; else if (!ids.has(k)) sent[k] = v;
+    for (const id of ids) if (input[id] !== undefined) sent[id] = input[id];
+    const { answers, errors } = clean(f, part, sent, other), wrong = errors.filter((id) => ids.has(id));
+    if (wrong.length) throw stop('bad_answers', wrong);
+    errors.forEach((id) => { if (prev[id] !== undefined) answers[id] = prev[id]; });
+    return Object.assign({}, cur, { answers: Object.assign(other, answers), u: new Date().toISOString() });
+  });
+  await saveContact(f, { project: d.data.project }, user, d.data.answers, false, d.data.ask, prev);
 }
 
 /* ---------- API ---------- */
@@ -960,4 +992,4 @@ async function migrateTeam() {
   return n;
 }
 
-module.exports = { standing, members, codeFor, CHANNELS, channelOf, onReply, askOf, isPath, clubOf, startRef, clubText, tell, preview, loadEdits, editForm, resetForm, formProjects, exportProject, isCard, teamFormOf, cardFormOf, createForm, serves, inviteTexts, qrSvg, qrPng, migrateTeam, router, start, url, linkFor, votesText, csv, form, forms, clean, entries, tally, overview, announce, announceable, announceKb, teamOf };
+module.exports = { ownSteps, editStep, standing, members, codeFor, CHANNELS, channelOf, onReply, askOf, isPath, clubOf, startRef, clubText, tell, preview, loadEdits, editForm, resetForm, formProjects, exportProject, isCard, teamFormOf, cardFormOf, createForm, serves, inviteTexts, qrSvg, qrPng, migrateTeam, router, start, url, linkFor, votesText, csv, form, forms, clean, entries, tally, overview, announce, announceable, announceKb, teamOf };

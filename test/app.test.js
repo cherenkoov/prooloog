@@ -4329,6 +4329,29 @@ test('the world of a project: a profile for a role, quests and levels, the map o
   const hello = sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(ZOE.id) && c.params.reply_markup);
   assert.equal(hello.params.reply_markup.inline_keyboard[1][0].web_app.url, 'https://prooloog.test/world/' + W);
 
+  // her own answers: seen by her alone, changed a step at a time; the contact card follows the phone it took from them
+  const z0 = await st(ZOE), card = async () => (await db.getDoc('contacts', 'jn-900804')).data;
+  assert.equal(z0.me.form.answers['1.2'], '+995 555 00 00 02'); assert.equal(z0.me.form.steps.some((s) => s.id === 'cm'), false, 'the step of a master goes with the first one');
+  assert.equal((await st(NEW)).me.form, null);
+  const contacts = { '1.1': 'Zoe Z', '1.2': '+995 555 00 00 03', '1.3': 'guest@example.com', '1.5': ['Telegram'] };
+  r = await ch(ZOE, { op: 'answers', step: 'c1', answers: contacts });
+  assert.equal(r.status, 200); assert.equal(r.json.me.form.answers['1.2'], '+995 555 00 00 03'); assert.equal(r.json.me.form.answers['2.2'], 'Керамика', 'the other steps stay');
+  assert.equal((await card()).phone, '+995 555 00 00 03');
+  await db.updateDoc('contacts', 'jn-900804', { phone: '+1 555' });
+  await ch(ZOE, { op: 'answers', step: 'c1', answers: Object.assign({}, contacts, { '1.2': '+995 555 00 00 04' }) });
+  assert.equal((await card()).phone, '+1 555', 'a phone the team wrote itself stays');
+  r = await ch(ZOE, { op: 'answers', step: 'c1', answers: Object.assign({}, contacts, { '1.3': 'nope' }) });
+  assert.deepEqual([r.status, r.json.error, r.json.fields], [400, 'bad_answers', ['1.3']]);
+  // «Мастер» asks for the practice at once; back to a member, the answers about the practice go
+  const mst = { '0.1': 'Мастер: телесные практики, терапия' };
+  assert.deepEqual((await ch(ZOE, { op: 'answers', step: 'c0', answers: mst })).json.fields, ['m.1', 'm.2', 'm.3', 'm.4']);
+  r = await ch(ZOE, { op: 'answers', step: 'c0', answers: Object.assign({ 'm.1': ['Йога'], 'm.2': ['Онлайн'], 'm.3': 'До года', 'm.4': 'Да, готов(а)' }, mst) });
+  assert.deepEqual(r.json.me.form.answers['m.1'], ['Йога']);
+  r = await ch(ZOE, { op: 'answers', step: 'c0', answers: { '0.1': 'Участник клуба' } });
+  assert.equal(r.json.me.form.answers['m.1'], undefined);
+  for (const [who, step] of [[ZOE, 'm1'], [ZOE, 'zz'], [ZOE, 'c9']]) assert.equal((await ch(who, { op: 'answers', step, answers: {} })).status, 400);
+  assert.equal((await ch(NEW, { op: 'answers', step: 'c1', answers: contacts })).json.error, 'form_first');
+
   // the bot: /profile and the link of the world give the button to anybody
   for (const text of ['/profile', '/start w_' + W]) { await update(msg(NEW, { text })); assert.equal(lastSay().params.reply_markup.inline_keyboard[0][0].web_app.url, 'https://prooloog.test/world/' + W); }
   await update(msg(NEW, { text: '/start w_p-circle' }));

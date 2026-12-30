@@ -121,7 +121,7 @@ async function stateOf(w, user, botName) {
     roles: w.roles.map((r) => ({ id: r.id, name: r.name, many: r.many, icon: r.icon, color: r.color, sum: r.sum, n: counts[r.id] })),
     people: people.size, helpers: [...players.values()].filter((p) => Array.isArray(p.help) && p.help.length).length,
     support: w.support, map: mapOf(w, saved),
-    me: { name: user.name, joined: !!entry, role: player && roleById(w, player.role) ? player.role : '', hint: entry ? guess(w, entry.answers) : '', level: levelOf(w, q.xp), quests: q.list, club, help: ((player && player.help) || []).map((h) => ({ kind: h.kind, text: h.text, at: h.at })) },
+    me: { name: user.name, joined: !!entry, role: player && roleById(w, player.role) ? player.role : '', hint: entry ? guess(w, entry.answers) : '', level: levelOf(w, q.xp), quests: q.list, club, form: entry ? { steps: join.ownSteps(join.form(entry.form), entry), answers: entry.answers || {} } : null, help: ((player && player.help) || []).map((h) => ({ kind: h.kind, text: h.text, at: h.at })) },
     form: link ? '/join/' + link.token : '',
   };
   if (user.manager) {
@@ -158,7 +158,10 @@ async function change(w, user, b) {
   const entry = (await entriesOf(w)).get(user.id) || null;
   if (!entry && !user.manager) throw fail(409, 'form_first');
   const save = (fn) => db.mutateDoc('players', pid(w.project, user.id), (d) => Object.assign({ project: w.project, tg: user.id, at: now }, d, { name: user.name || d.name || '', username: user.username || d.username || '', u: now }, fn(d)));
-  if (b.op === 'role') {
+  if (b.op === 'answers') {
+    if (!entry) throw fail(409, 'form_first');
+    await join.editStep(join.form(entry.form), { id: user.id, username: user.username, first_name: user.name }, String(b.step || ''), b.answers);
+  } else if (b.op === 'role') {
     if (!roleById(w, b.role)) throw fail(400, 'bad_request');
     await save(() => ({ role: b.role }));
   } else if (b.op === 'quest') {
@@ -214,7 +217,7 @@ function routes(app, limiter, bot) {
       if (fn) await fn(g, req.body);
       res.setHeader('Cache-Control', 'no-store');
       res.json(await stateOf(g.w, g.user, bot()));
-    } catch (e) { if (e.http) return res.status(e.http).json({ error: e.code }); next(e); }
+    } catch (e) { if (e.http) return res.status(e.http).json({ error: e.code, fields: e.fields }); next(e); }
   };
   app.post('/api/world/:project/state', limiter(120, 60000), json, act());
   app.post('/api/world/:project/change', limiter(60, 60000), json, act((g, b) => change(g.w, g.user, b)));
