@@ -451,6 +451,20 @@ const CONTENT = {
         { "id": "NEIGHBOR_06", "text": "Встречать рассвет или закат?" }
       ],
       "how": "Гости в парах угадывают выбор соседа, потом он отвечает сам."
+    },
+    "operations": {
+      "name": "Спецоперации отделов",
+      "cards": [
+        { "id": "OPERATIONS_01", "text": "Гимн отдела: спойте строчку «В лесу родилась ёлочка» как оперу, рэп, марш или колыбельную." },
+        { "id": "OPERATIONS_02", "text": "Немой рапорт: один агент жестами докладывает, что натворили олени. Отдел переводит." },
+        { "id": "OPERATIONS_03", "text": "Эвакуация мандарина: передайте мандарин по цепочке в ложках. Уронили, начинаем сначала." },
+        { "id": "OPERATIONS_04", "text": "Живой салют: изобразите салют голосом и руками. Чей убедительнее, решает зал." },
+        { "id": "OPERATIONS_05", "text": "Рапорт в три слова: опишите 2026 год тремя словами. Лучший выбирают аплодисментами." },
+        { "id": "OPERATIONS_06", "text": "Объяснительная: за 20 секунд докажите Санте, почему подарок опоздал и вы не виноваты." },
+        { "id": "OPERATIONS_07", "text": "Живая ёлка: за минуту нарядите одного добровольца салфетками и мишурой." },
+        { "id": "OPERATIONS_08", "text": "Перевод с оленьего: один агент фыркает, второй серьёзно переводит это залу." }
+      ],
+      "how": "По одному-два добровольца от отдела, две-три минуты. Победителю начислите XP на вкладке «Агенты»."
     }
   },
   "track": {
@@ -814,6 +828,122 @@ const CONTENT = {
         "songs": [["nj5nuYYrZvg", "Мумий Тролль, Владивосток 2000"], ["0bshk2Ithlk", "Технология, Нажми на кнопку"], ["xviBEvbxgZ0", "Дискотека Авария, Новогодняя"], ["Hxab_Sr132o", "Руки Вверх!, 18 мне уже"], ["X5Z9-4JV99c", "Иванушки International, Тучи"]] }
     ]
   },
+  "agency": {
+    "title": "Santa Agency",
+    "intro": "Добро пожаловать на корпоратив компании, о существовании которой вы узнали пятнадцать минут назад. Ваша работа: вкусно поесть, отдохнуть и по возможности сделать кому-нибудь приятно. Смена одна, премия: хорошее настроение.",
+    "xp": { "join": 5, "mission": 10, "code": 15, "bingo": 20, "quiz": 5, "guess": 5 },
+    "bonus": [5, 10, 20, 50],
+    "depts": [
+      { "id": "citrus", "name": "Мандариновый отдел", "short": "Мандарины", "motto": "Поднимаем настроение без косточек" },
+      { "id": "lights", "name": "Департамент гирлянд", "short": "Гирлянды", "motto": "Распутаем любое дело к утру" },
+      { "id": "salad", "name": "Управление оливье", "short": "Оливье", "motto": "Запасов хватит до третьего января" },
+      { "id": "deer", "name": "Олений спецтранспорт", "short": "Олени", "motto": "Доставим всё, кроме объяснений" }
+    ],
+    "ranks": [
+      { "from": 0, "name": "Стажёр полярного круга" },
+      { "from": 30, "name": "Младший агент" },
+      { "from": 60, "name": "Агент с допуском к ёлке" },
+      { "from": 100, "name": "Старший сотрудник" },
+      { "from": 160, "name": "Правая варежка Санты" }
+    ],
+    // Все слова мужского рода: любая пара согласуется.
+    "names": {
+      "first": ["Сонный", "Секретный", "Полярный", "Бархатный", "Невозмутимый", "Ледяной", "Загадочный", "Северный", "Штатный", "Внезапный", "Блестящий", "Хрустящий", "Стремительный", "Пушистый", "Подозрительный", "Легендарный", "Вежливый", "Искристый", "Бесшумный", "Особый"],
+      "second": ["Мандарин", "Пингвин", "Олень", "Сугроб", "Снеговик", "Бубенчик", "Глинтвейн", "Пряник", "Леденец", "Валенок", "Колокольчик", "Барсук", "Салют", "Филин", "Фонарь", "Ёж", "Холодец", "Конверт", "Чемодан", "Сервелат"]
+    },
+    "powers": [
+      { "id": "teleport", "name": "Телепортация", "text": "Один раз за вечер подсядь за любой стол. Скажи, что тебя прислали из центра." },
+      { "id": "xray", "name": "Рентген настроения", "text": "Угадай, о чём думает собеседник. Не угадал, с тебя комплимент." },
+      { "id": "freeze", "name": "Остановка времени", "text": "Скажи «Стоп, снято!» и собери общее фото из тех, кто рядом и не против." },
+      { "id": "hypno", "name": "Гипноз гирляндой", "text": "Пригласи кого угодно на танец. Отказ принимается с достоинством." },
+      { "id": "immunity", "name": "Дипломатический иммунитет", "text": "Откажись от любого конкурса без объяснения причин. Санта прикроет." },
+      { "id": "citrus", "name": "Новогодняя магия", "text": "Скажи незнакомцу добрый тост в одно предложение." }
+    ],
+    "badges": [
+      { "id": "signed", "name": "Подписал не читая", "text": "Вступил в агентство" },
+      { "id": "contact", "name": "Первый контакт", "text": "Выполнил миссию" },
+      { "id": "talker", "name": "Серийный собеседник", "text": "Выполнил пять миссий" },
+      { "id": "cipher", "name": "Криптограф", "text": "Нашёл шифр" },
+      { "id": "hacker", "name": "Взломал Santa OS", "text": "Нашёл все шифры" },
+      { "id": "line", "name": "Три в ряд", "text": "Собрал линию бинго" },
+      { "id": "crowd", "name": "Голос народа", "text": "Трижды угадал большинство" },
+      { "id": "brain", "name": "Ходячая энциклопедия", "text": "Трижды верно ответил в квизе" },
+      { "id": "dj", "name": "Диджей под прикрытием", "text": "Заказал песню" },
+      { "id": "kind", "name": "Сентиментальный агент", "text": "Написал пожелание незнакомцу" },
+      { "id": "late", "name": "Опоздал, но элегантно", "text": "Устроился уже в новом году" },
+      { "id": "overtime", "name": "Сверхурочные", "text": "Заработал 100 XP" }
+    ],
+    // Достаются только агентам, вместе с обычными миссиями.
+    "missions": [
+      { "id": "A01", "text": "Выясни, какой рецепт оливье собеседник считает единственно верным. Сведения совершенно секретны." },
+      { "id": "A02", "text": "Сфотографируйся с агентом другого отдела. Повод придумайте на ходу." },
+      { "id": "A03", "text": "Вставь в разговор слово «снегоуборщик» так, чтобы никто не удивился." },
+      { "id": "A04", "text": "Придумай с кем-нибудь тайное рукопожатие, которого раньше не существовало." },
+      { "id": "A05", "text": "Узнай у человека из другой компании, какая песня точно поднимет его на танцпол." },
+      { "id": "A06", "text": "Найди агента своего отдела и договоритесь о секретном жесте отдела." },
+      { "id": "A07", "text": "Узнай, за какой поступок этого года Санта обязан был подарить собеседнику подарок." },
+      { "id": "A08", "text": "Скажи искреннее хорошее слово человеку, с которым ещё не разговаривал." },
+      { "id": "A09", "text": "Найди сотрудника, который согласен с тобой, что 1 января следует официально высыпаться." },
+      { "id": "A10", "text": "Предложи чокнуться за смешной и безобидный повод. Подойдёт любой напиток." },
+      { "id": "A11", "text": "Узнай, какую песню собеседник поёт, когда никто не слышит." },
+      { "id": "A12", "text": "Произнеси добрый тост ровно из трёх слов. Можно только соседу." },
+      { "id": "A13", "text": "Передай привет другому филиалу, будто вы вместе работаете в Santa Agency уже полгода." },
+      { "id": "A14", "text": "Выясни, кто за твоим столом дольше всех распутывал гирлянду." },
+      { "id": "A15", "text": "Спроси у кого-нибудь, что бы он написал Санте в графе «Особые отметки»." },
+      { "id": "A16", "text": "Спроси собеседника, какое блюдо у него ассоциируется с Новым годом." },
+      { "id": "A17", "text": "Выясни, любит ли кто-нибудь зимнее море, как и ты. Или почему нет." },
+      { "id": "A18", "text": "Попроси желающего показать его любимое танцевальное движение." },
+      { "id": "A19", "text": "Узнай, какой подарок человеку был бы приятнее: путешествие, свободный день или сюрприз." },
+      { "id": "A20", "text": "Если оба не против, познакомь двух людей, которые ещё не знакомы." },
+      { "id": "A21", "text": "Спроси у человека, какой звук или запах напоминает ему о детстве." }
+    ],
+    // Слова печатают и прячут в зале. place видят только ведущие.
+    "codes": [
+      { "id": "K1", "text": "САЛАЗКИ", "place": "на ёлке" },
+      { "id": "K2", "text": "ВАРЕЖКА", "place": "в меню или под подставкой для стакана" },
+      { "id": "K3", "text": "ЛЕДОКОЛ", "place": "у бара" },
+      { "id": "K4", "text": "БУБЕНЧИК", "place": "знает шеф-повар, скажет, если вежливо спросить" },
+      { "id": "K5", "text": "САМОВАР", "place": "у входа или на зеркале" },
+      { "id": "K6", "text": "ПОЛНОЧЬ", "place": "ведущие назовут со сцены после боя часов" }
+    ],
+    // Комикс-пролог перед контрактом, по два кадра на странице. at: где на рисунке тот, кто говорит, в процентах ширины.
+    "comic": [
+      { "id": "C1", "scene": "childhood", "cap": "Одесса. Много лет назад.", "who": "Коля", "at": 72, "text": "Саша, только не расстраивайся. Санты нет." },
+      { "id": "C2", "scene": "lost", "cap": "И чудо исчезло.", "who": "Саша", "at": 50, "text": "Как нет? А кому же я тогда писал письма?" },
+      { "id": "C3", "scene": "meet", "cap": "Много лет спустя. Балкон Коли, ночь.", "who": "Коля", "at": 78, "text": "Так. Гирлянду я вешал. А вас… Борода настоящая?! Санта, это вы?" },
+      { "id": "C4", "scene": "convince", "cap": "Коля сразу побежал к Саше.", "who": "Коля", "at": 74, "text": "Санта есть! И чудеса есть, я сам видел! Не веришь? Сейчас докажу." },
+      { "id": "C5", "scene": "proof", "cap": "Доказательство: Santa OS из той самой гирлянды.", "who": "Санта", "at": 50, "text": "Саша, приём! Твои письма я храню до сих пор. Но взрослые пишут всё чаще, и одному мне не успеть." },
+      { "id": "C6", "scene": "hired", "cap": "Так мы устроились к Санте на работу.", "who": "Саша", "at": 14, "text": "Ладно, верю. Но о форме с ушами можно было и предупредить!" },
+      { "id": "C7", "scene": "crowd", "cap": "31 декабря. Батуми, кафе ARTUMI.", "who": "Саша", "at": 12, "text": "Санта, писем много, а нас двое. Зато тут полный зал, и все уже нарядные!" },
+      { "id": "C8", "scene": "contract", "cap": "Теперь твой ход.", "who": "Санта", "at": 72, "text": "Стань моим эльфом на этот вечер! Поешь, отдохни и сделай кому-нибудь приятно. Берёшься?" }
+    ],
+    // cue: что ведущие делают в зале, гости этого не видят.
+    "orders": [
+      { "id": "O01", "scene": "signal", "name": "Связь установлена", "text": "Проверка связи. Это Санта. Да, тот самый. Santa OS собрали из гирлянды и честного слова, а она работает. Приветствую батумский филиал! Мне нужны эльфы на этот вечер: помогите понять, что делает взрослых счастливыми.", "cue": "Начало. Ведущие «ловят сигнал» с телефоном над головой и зовут гостей подписать контракт." },
+      { "id": "O02", "scene": "strike", "name": "Олени ушли в отпуск", "text": "Отдел доставки в полном составе ушёл в отпуск. Имеют право. Хорошее настроение сегодня доставляете вы: возьмите по одной тайной миссии, если хочется.", "cue": "Дайте 10 минут на миссии. Потом спросите в зале, кто что узнал." },
+      { "id": "O03", "scene": "auditor", "name": "К нам едет аудитор", "text": "В филиал направлен аудитор праздника. Когда он появится, аплодируйте так, будто всё идёт по плану.", "cue": "Второй ведущий входит с блокнотом, серьёзно осматривает зал, кивает и уходит." },
+      { "id": "O06", "scene": "gym", "name": "Звонила миссис Санта", "text": "Звонила миссис Санта, спрашивала, где я. Вы меня не видели. Общая легенда: я в спортзале.", "cue": "Чуть позже ведущий отвечает на «звонок» по громкой связи, а зал хором говорит: «В спортзале!»" },
+      { "id": "O08", "scene": "delivered", "name": "2027 год доставлен", "text": "2027 успешно доставлен. Спасибо всем сотрудникам батумского филиала. Пусть этот год будет добрее к нам. Полномочия делать маленькие чудеса остаются бессрочными. С Новым годом!", "cue": "Только после живых поздравлений. Назовите со сцены шифр ПОЛНОЧЬ." },
+      { "id": "O11", "scene": "podium", "name": "Смена окончена", "text": "Операция завершена. Спасибо за вклад в этот вечер. Сезонная смена окончена, а право делать маленькие чудеса остаётся с вами.", "cue": "Перед уходом гостей. Во вкладке «Итоги» готовые номинации." }
+    ],
+    // Общие миссии «Санта на связи». Гостям уходят только title, text, task и purpose; cue, criterion и other видят ведущие.
+    // module: какую игру открыть (none и offline: всё происходит в зале). fragment: какое открытие даёт досье.
+    "fragments": [{ "id": "contact", "name": "Контакт" }, { "id": "understanding", "name": "Понимание" }, { "id": "connection", "name": "Связь" }, { "id": "memory", "name": "Память" }, { "id": "care", "name": "Забота" }],
+    "liveCases": [
+      { "id": "L01", "scene": "contact", "title": "Открытие филиала", "module": "bingo", "fragment": "contact", "text": "В Батуми зарегистрирован новый филиал. Сотрудники пока знают друг друга не полностью. Отдел кадров просит исправить это без анкет на сорок страниц.", "task": "Познакомьтесь с одним новым человеком или найдите общую примету в бинго. Уже знакомы? Узнайте друг о друге что-то новое.", "purpose": "Почувствовать себя частью компании.", "success": "В филиале появились новые знакомства. Отдел кадров наконец-то доволен.", "alternative": "Контакты нашли в обход анкеты. И это работает.", "duration": "1–3 минуты", "cue": "Дайте людям познакомиться там, где сидят. Бинго идёт фоном, линию от всех не ждём.", "criterion": "Состоялось хотя бы одно живое знакомство.", "other": "Познакомьте одного гостя с другим или спросите: «Кто тоже любит море зимой?»" },
+      { "id": "L02", "scene": "neuro", "title": "Нейросеть не понимает людей", "module": "majority", "fragment": "understanding", "text": "Santa OS никак не может понять, чего люди хотят первого января. Научите её на небольшой группе настоящих взрослых.", "task": "Сначала ответьте за себя, потом угадайте самый популярный ответ сегодняшней компании.", "purpose": "Лучше понять друг друга.", "success": "Теперь система знает немного больше о людях в ARTUMI. Отчёт принят.", "alternative": "Ручной анализ сработал лучше искусственного интеллекта.", "duration": "6–8 минут", "cue": "Откройте вкладку «Большинство» и сыграйте 2–3 вопроса. Саша ведёт раунд, Коля комментирует.", "criterion": "Закрыт хотя бы один раунд с результатом.", "other": "Один вопрос вслух, прогноз про себя и голосование на пальцах от 1 до 4. Сложите ответы двух залов." },
+      { "id": "L03", "scene": "corner", "title": "Курьерская связь", "module": "offline", "fragment": "connection", "text": "В новом филиале есть прекрасный архитектурный угол. К сожалению, Santa OS пока не умеет поворачивать за угол. Передайте один пакет данных вручную.", "task": "Передайте сообщение шёпотом от одного человека к другому через два филиала. В конце сравним, что отправляли и что пришло.", "purpose": "Соединить два филиала.", "success": "Канал работает! Некоторые буквы решили встретить Новый год отдельно.", "alternative": "Резервная связь восстановлена.", "duration": "5 минут", "cue": "Фраза только для вас: «Дед Мороз приехал в Батуми на самокате и заказал пять хачапури». Коля шепчет её первому гостю, Саша встречает в другом зале. Последний говорит вслух, что пришло. Если фраза дошла без изменений, впишите свой итог: «Канал неожиданно точен. Инженеры Санты в восторге».", "criterion": "Сообщение дошло до другого зала, даже если исказилось.", "other": "Каждый зал отправляет другому свой привет, ведущие зачитывают." },
+      { "id": "L04", "scene": "auditor", "title": "Полярная аттестация", "module": "quiz", "fragment": "understanding", "text": "Отдел обучения попросил проверить, что новый филиал знает о новогодних традициях. Никаких экзаменов, обещаю.", "task": "Ответьте на один, два или три вопроса квиза.", "purpose": "Узнать о празднике что-то новое.", "success": "Аттестация пройдена. Северный полюс тоже узнал кое-что новое.", "alternative": "У нас тут образование в свободном формате. Отлично.", "duration": "3–5 минут", "cue": "По желанию. Откройте вкладку «Квиз» и задайте 1–3 вопроса.", "criterion": "Гости попробовали ответить хотя бы на один вопрос.", "other": "Прочитайте вопрос вслух, голосуйте на пальцах, расскажите ответ." },
+      { "id": "L05", "scene": "archive", "title": "Архив 2026", "module": "compass", "fragment": "memory", "text": "До доставки нового года осталось совсем немного. Прежде чем мы закроем архив, вспомните одну хорошую вещь, которую хотите забрать с собой в 2027-й. Человека, событие, маленький момент.", "task": "Можно сказать соседу, можно оставить при себе. Записывать ничего не нужно.", "purpose": "Сохранить то, что действительно важно.", "success": "Архив оставляет место для тех вещей, которые не измеряются баллами.", "alternative": "В архиве всегда есть место для хорошего.", "duration": "20–60 секунд", "cue": "23:48–23:53. Дайте тишину подумать. Не собирайте ответы и не просите говорить вслух.", "criterion": "У людей была спокойная минута вспомнить хорошее.", "other": "Задайте тот же вопрос внутри речи." },
+      { "id": "L06", "scene": "midnight", "title": "Последняя связь перед полуночью", "module": "none", "fragment": null, "text": "Дорогие агенты, дальше Santa OS вам не понадобится. Отложите телефоны. Самое важное происходит прямо сейчас рядом с вами. Увидимся в 2027-м!", "task": "Налейте то, что любите, и встретьте Новый год вместе.", "purpose": "Быть рядом.", "success": "2027 доставлен. Спасибо, что были рядом.", "alternative": "2027 доставлен. Спасибо, что были рядом.", "duration": "До полуночи", "cue": "23:50 или прямо перед речью. Во время тоста ничего не отправляйте. Закройте досье уже после полуночи и поздравлений.", "criterion": "Наступила настоящая полночь, все вместе.", "other": "То же самое словами, без телефона." },
+      { "id": "L07", "scene": "mail", "title": "Почта Северного полюса", "module": "offline", "fragment": "care", "text": "Обычно письма отправляют мне. Но сегодня я передаю право быть отправителем чуда вам. Напишите пару хороших слов кому-нибудь из этой компании.", "task": "Напишите пожелание на карточке: конкретному человеку или случайному. Можно с именем, можно анонимно, можно просто сказать.", "purpose": "Сделать кому-нибудь приятно.", "success": "Почта работает. Некоторым чудесам вообще не нужен Wi-Fi.", "alternative": "Доставлено лично. Самый надёжный способ.", "duration": "По настроению", "cue": "После поздравлений. Нужны карточки, фломастеры и коробка. Перемешайте письма, следите, чтобы никто не получил своё. Танцы ради этого не останавливаем.", "criterion": "Передано хотя бы одно пожелание.", "other": "Тёплые слова соседу или готовая карточка от ведущих." },
+      { "id": "L08", "scene": "update", "title": "Обновление Santa OS", "module": "music", "fragment": null, "text": "Обновление снова зависло на 3%. По данным музыкального отдела, поможет только хорошая музыка.", "task": "Закажите любимый трек. И танцуйте, если хочется.", "purpose": "Просто порадоваться.", "success": "Музыкальный отдел снимает все ограничения. Филиал переходит в праздничный режим.", "alternative": "Установлен режим комфортного отдыха.", "duration": "Сколько хочется", "cue": "Сразу включайте заранее выбранный трек. Проценты объявляйте вслух: 14, 99, 98, готово.", "criterion": "Играет музыка, гости отдыхают как хотят.", "other": "Если люди сидят и общаются, включите музыку фоном и не мешайте." },
+      { "id": "R01", "scene": "neuro", "title": "Калибровка реакции", "module": "offline", "fragment": null, "text": "Santa OS проверяет скорость человеческого интерфейса.", "task": "Ведущий показывает камень, ножницы или бумагу. Покажите жест, который проигрывает.", "purpose": "Немного посмеяться.", "success": "Система убедилась, что люди умеют ошибаться с удовольствием.", "alternative": "Система убедилась, что люди отлично понимают друг друга без слов.", "duration": "90 секунд", "cue": "Запас. Четыре раза покажите жест. Пример: на камень отвечаем ножницами.", "criterion": "Зал попробовал хотя бы раз.", "other": "Покажите любой жест, остальные повторяют." },
+      { "id": "R02", "scene": "sea", "title": "Визуальный сбой", "module": "offline", "fragment": "connection", "text": "Санта прислал изображение, но оно не загрузилось. Нужны люди, которые покажут его сами.", "task": "Один показывает без слов, остальные угадывают.", "purpose": "Понять друг друга без слов.", "success": "Распознавание изображений восстановлено человеческим способом.", "alternative": "Изображение описали словами. Тоже сработало.", "duration": "3 минуты", "cue": "Запас. Крокодил: «снеговик впервые увидел море», «Дед Мороз застрял в лифте», «олень пытается оплатить парковку». Ведущий показывает первым.", "criterion": "Была хотя бы одна попытка угадать.", "other": "Опишите картинку словами, не называя её." },
+      { "id": "R03", "scene": "neuro", "title": "Бюро потерянного слова", "module": "offline", "fragment": null, "text": "Из словарной базы Santa OS пропало одно важное зимнее слово. Помогите его вернуть.", "task": "Добровольцы дают по одной подсказке, остальные угадывают слово.", "purpose": "Поработать одной командой.", "success": "Словарная база Santa OS обновлена.", "alternative": "Слово нашли сообща. Так даже надёжнее.", "duration": "3 минуты", "cue": "Запас. Покажите 2–3 добровольцам слово: «каникулы», «пижама» или «гирлянда».", "criterion": "Слово пытались угадать.", "other": "Дайте вторую готовую подсказку сами." },
+      { "id": "R04", "scene": "contact", "title": "Исследование вкусов", "module": "offline", "fragment": "contact", "text": "У системы сбой в распознавании соседей. Проверьте вручную, что они любят.", "task": "Про себя угадайте выбор соседа. На счёт три покажите один или два пальца: море или горы, чай или кофе, рассвет или закат.", "purpose": "Узнать соседа чуть лучше.", "success": "Профиль предпочтений уточнён.", "alternative": "Весь столик проголосовал сразу. Данные приняты.", "duration": "3 минуты", "cue": "Запас. Лучше в парах с малознакомыми людьми, никого не пересаживайте. Говорите варианты по очереди.", "criterion": "Хотя бы одна пара попробовала.", "other": "Один вопрос на весь столик." }
+    ]
+  },
   "majority": {
     "recommended": ["majority_01", "majority_03", "majority_06", "majority_08", "majority_11", "majority_18"],
     "texts": {
@@ -897,9 +1027,10 @@ function createEngine(base, saved, opts) {
   const now = (opts && opts.now) || Date.now;
   const random = (opts && opts.random) || Math.random;
   const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-  const FEATURES = ['bingo', 'missions', 'rounds', 'music', 'wishes', 'compass', 'majority'];
+  const FEATURES = ['bingo', 'missions', 'rounds', 'music', 'wishes', 'compass', 'majority', 'agency'];
   const T = base.texts;
   const TR = base.track;
+  const AG = base.agency;
 
   const blank = () => ({
     status: 'draft', seq: 0,
@@ -907,11 +1038,15 @@ function createEngine(base, saved, opts) {
     players: {}, bingo: {}, missions: {}, rounds: [], winners: [],
     music: [], wishes: [], wishesOpen: false, draws: {}, decks: {},
     majority: { session: 1, finished: false, rounds: [] },
-    champion: null // объявленный победитель по тайным миссиям
+    champion: null, // объявленный победитель по тайным миссиям
+    // agents: гость → { id, code, dept, ... }. id короткий: Telegram ID другим гостям не показываем.
+    agency: { agents: {}, orders: [], bonuses: [], fav: { status: 'draft', nominees: [], votes: {} }, final: null, live: { active: null, log: [] } }
   });
   let S = saved || blank();
   // Состояние могли сохранить до появления этой игры.
   if (!S.majority) { S.majority = blank().majority; S.features.majority = true; }
+  if (!S.agency) { S.agency = blank().agency; S.features.agency = true; }
+  if (!S.agency.live) S.agency.live = blank().agency.live;
   if (!S.track) S.track = { status: 'draft', votes: {} }; // саундтрек собираем до праздника, независимо от S.status
   if (!S.track.likes) S.track.likes = {}; // гость → { name, songs: { ролик: название } }
   // Простое голосование убрано: его вопросы теперь в «Угадай большинство».
@@ -927,12 +1062,13 @@ function createEngine(base, saved, opts) {
     ['majority', c.majority.texts.title, c.majority.questions], ['quiz', 'Квиз', c.quiz],
     ...Object.keys(c.host_decks).map(k => [k, c.host_decks[k].name, c.host_decks[k].cards]),
     ['bingo', 'Социальное бинго', c.bingo.cells.filter(x => c.bingo.recommended_bingo_ids.includes(x.id))],
-    ['mission', 'Тайные миссии', c.missions], ['wish', 'Готовые пожелания', c.wishes.presets],
+    ['mission', 'Тайные миссии', c.missions], ['secret', 'Миссии агентов', c.agency.missions],
+    ['comic', 'Комикс: пролог', c.agency.comic], ['order', 'Сообщения Санты', c.agency.orders], ['live', 'Общие миссии', c.agency.liveCases], ['code', 'Шифры', c.agency.codes], ['wish', 'Готовые пожелания', c.wishes.presets],
     ['compass', 'Новогодний компас', c.compass.before_midnight.concat(c.compass.after_midnight)]
   ];
-  const LIMITS = { question: 140, option: 60, explanation: 250, text: 160, bingo: 50 };
+  const LIMITS = { question: 140, option: 60, explanation: 250, text: 160, bingo: 50, order: 400, live: 400, task: 200, result: 250, code: 30, comic: 160 };
   // Поля карточки по порядку: [имя, текст, наибольшая длина].
-  const fields = (kind, c) => ['text', 'question'].filter(k => k in c).map(k => [k, c[k], LIMITS[kind] || LIMITS[k]])
+  const fields = (kind, c) => ['text', 'question', 'task'].filter(k => k in c).map(k => [k, c[k], k === 'task' ? LIMITS.task : LIMITS[kind] || LIMITS[k]])
     .concat((c.options || []).map(o => ['option:' + o.id, o.text, LIMITS.option]), 'explanation' in c ? [['explanation', c.explanation, LIMITS.explanation]] : []);
   const baseCard = (kind, id) => { const f = sections(base).find(x => x[0] === kind); return f && f[2].find(x => x.id === id); };
   function applyEdits() {
@@ -940,7 +1076,7 @@ function createEngine(base, saved, opts) {
     sections(content).forEach(([kind, , cards]) => cards.forEach(c => {
       const e = S.edits[kind] && S.edits[kind][c.id];
       if (!e) return;
-      ['text', 'question', 'explanation'].forEach(k => { if (own(e, k)) c[k] = e[k]; });
+      ['text', 'question', 'task', 'explanation'].forEach(k => { if (own(e, k)) c[k] = e[k]; });
       (c.options || []).forEach(o => { if (own(e, 'option:' + o.id)) o.text = e['option:' + o.id]; });
     }));
   }
@@ -983,19 +1119,120 @@ function createEngine(base, saved, opts) {
   const missionTable = () => Object.keys(S.missions).filter(uid => S.missions[uid].done && !S.missions[uid].host)
     .map(uid => ({ uid, done: S.missions[uid].done, at: S.missions[uid].at || 0 }))
     .sort((a, b) => b.done - a.done || a.at - b.at);
+  const missionBank = uid => S.features.agency && S.agency.agents[uid] ? content.missions.concat(content.agency.missions) : content.missions;
+  const missionOf = id => byId(content.missions, id) || byId(content.agency.missions, id);
   function newMission(uid) {
     const m = S.missions[uid] || (S.missions[uid] = { current: null, seen: [], done: 0 });
-    let pool = content.missions.filter(x => !m.seen.includes(x.id));
+    const bank = missionBank(uid);
+    let pool = bank.filter(x => !m.seen.includes(x.id));
     if (!pool.length) {
       const last = m.seen[m.seen.length - 1];
       m.seen = [];
-      pool = content.missions.filter(x => x.id !== last);
+      pool = bank.filter(x => x.id !== last);
     }
     const card = pick(pool);
     m.seen.push(card.id);
     m.current = { id: nextId('a'), mission_id: card.id, at: now() };
   }
 
+  // Агентство. XP нигде не копится: каждый раз считается из того, что гость сделал, поэтому дважды начислить нельзя,
+  // а сделанное до регистрации засчитывается само. Вручную начисляют только ведущие, это список S.agency.bonuses.
+  const plain = t => String(t).toUpperCase().replace(/Ё/g, 'Е').replace(/[^A-ZА-Я0-9]/g, '');
+  const agentOf = u => S.agency.agents[u.id] || fail('Сначала подпиши контракт с Santa Agency.');
+  const uidOf = id => Object.keys(S.agency.agents).find(uid => S.agency.agents[uid].id === id);
+  function freeCode(text, uid) {
+    const code = cleanText(String(text == null ? '' : text).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, ' '), 30);
+    const taken = Object.keys(S.agency.agents).filter(x => x !== uid).map(x => S.agency.agents[x].code.toLowerCase());
+    for (let n = 1; ; n++) { const c = n > 1 ? code + ' ' + n : code; if (!taken.includes(c.toLowerCase())) return c; }
+  }
+  // Ведущие вне конкурса: в отделах, таблицах и номинациях их нет.
+  const deptSize = id => Object.values(S.agency.agents).filter(a => a.dept === id && !a.host).length;
+  // Отделы держим ровными, но так, чтобы двое, которые пришли вместе, попали в один.
+  function openDepts() {
+    const sizes = AG.depts.map(d => deptSize(d.id)), min = Math.min(...sizes);
+    return AG.depts.filter((d, i) => sizes[i] <= min + 1).map(d => d.id);
+  }
+  const placed = list => list.map(x => Object.assign(x, { place: 1 + list.filter(y => y.xp > x.xp).length })).sort((a, b) => a.place - b.place);
+  function agencyTable() {
+    const right = { quiz: {}, guess: {} }; // вопрос → гости: тот же вопрос, заданный ещё раз, второй раз не приносит XP
+    const hit = (kind, q, uid) => (right[kind][q] || (right[kind][q] = new Set())).add(uid);
+    S.rounds.filter(r => r.status === 'closed').forEach(r => Object.keys(r.votes).forEach(uid => { if (r.votes[uid] === question(r).correct_id) hit('quiz', r.content_id, uid); }));
+    S.majority.rounds.filter(r => r.status === 'published').forEach(r => { const res = guessResults(r); Object.keys(r.guesses).forEach(uid => { if (guessHit(res, r.guesses[uid])) hit('guess', r.question_id, uid); }); });
+    const count = (kind, uid) => Object.values(right[kind]).filter(s => s.has(uid)).length;
+    const bonus = to => S.agency.bonuses.filter(b => !b.off && b.to === to).reduce((n, b) => n + b.xp, 0);
+    const all = Object.keys(S.agency.agents).map(uid => {
+      const a = S.agency.agents[uid], m = S.missions[uid];
+      const n = { join: 1, mission: m ? m.done - (m.repeats || 0) : 0, code: a.codes.length, bingo: S.winners.some(w => w.uid === uid) ? 1 : 0, quiz: count('quiz', uid), guess: count('guess', uid) };
+      const extra = bonus(a.id);
+      return { uid, dept: a.dept, host: a.host, n, bonus: extra, xp: Object.keys(n).reduce((s, k) => s + n[k] * AG.xp[k], extra) };
+    });
+    const agents = placed(all.filter(x => !x.host));
+    return { agents, hosts: all.filter(x => x.host), depts: placed(AG.depts.map(d => ({ id: d.id, size: deptSize(d.id), xp: agents.filter(x => x.dept === d.id).reduce((s, x) => s + x.xp, bonus(d.id)) }))) };
+  }
+  const BADGE = {
+    signed: () => true, contact: n => n.mission > 0, talker: n => n.mission >= 5, cipher: n => n.code > 0, hacker: n => n.code >= AG.codes.length,
+    line: n => n.bingo > 0, crowd: n => n.guess >= 3, brain: n => n.quiz >= 3, dj: (n, uid) => S.music.some(x => x.uid === uid), kind: (n, uid) => S.wishes.some(x => x.uid === uid),
+    late: (n, uid) => S.agency.agents[uid].joined_at >= Date.parse('2027-01-01T00:00:00+04:00'), overtime: (n, uid, xp) => xp >= 100
+  };
+  function favResults() {
+    const F = S.agency.fav, votes = Object.values(F.votes), rows = F.nominees.map(id => ({ id, votes: votes.filter(v => v === id).length }));
+    const max = Math.max(0, ...rows.map(r => r.votes));
+    return { voters: votes.length, rows: rows.map(r => Object.assign(r, { leader: max > 0 && r.votes === max })).sort((a, b) => b.votes - a.votes) };
+  }
+  function nominations(table) {
+    const L = table.agents, out = [], add = (name, list, value) => { if (list.length) out.push({ name, who: list, value }); };
+    const best = (name, of, unit) => { const max = Math.max(0, ...L.map(of)); if (max) add(name, L.filter(x => of(x) === max).map(x => x.uid), max + ' ' + unit); };
+    const at = x => S.agency.agents[x.uid].joined_at;
+    best('Агент года', x => x.xp, 'XP');
+    const fav = favResults(); // пока голосуют, результата нет ни у кого
+    if (S.agency.fav.status === 'closed') add('Приз зрительских симпатий', fav.rows.filter(r => r.leader).map(r => uidOf(r.id)), 'голосов: ' + (fav.rows.length ? fav.rows[0].votes : 0));
+    best('Серийный собеседник', x => x.n.mission, 'миссий');
+    best('Криптограф', x => x.n.code, 'шифров');
+    best('Ясновидящий при исполнении', x => x.n.guess, 'раз угадал большинство');
+    best('Ходячая энциклопедия', x => x.n.quiz, 'верных ответов в квизе');
+    if (L.length > 1) {
+      const by = L.slice().sort((a, b) => at(a) - at(b));
+      add('Первый сотрудник', [by[0].uid], 'подписал не читая');
+      add('Опоздал, но элегантно', [by[by.length - 1].uid], 'последний контракт за вечер');
+    }
+    return out;
+  }
+  // После объявления итогов таблица заморожена: дальше играют для удовольствия.
+  const agencyNow = () => S.agency.final || agencyTable();
+  function agencyView(u, name) {
+    const G = S.agency, me = G.agents[u.id], t = agencyNow(), F = G.fav;
+    const row = me && (t.agents.concat(t.hosts).find(x => x.uid === u.id) || agencyTable().agents.concat(agencyTable().hosts).find(x => x.uid === u.id));
+    const codeOf = uid => G.agents[uid] ? G.agents[uid].code : 'Агент', open = openDepts();
+    const v = { me: null, agents: t.agents.length, depts: AG.depts.map(d => { const x = t.depts.find(y => y.id === d.id); return { id: d.id, xp: x.xp, place: x.place, size: deptSize(d.id), open: open.includes(d.id) }; }), orders: [], fav: null, final: null };
+    if (me) {
+      const rank = AG.ranks.filter(r => row.xp >= r.from).pop(), next = AG.ranks[AG.ranks.indexOf(rank) + 1];
+      v.me = { id: me.id, code: me.code, dept: me.dept, power: me.power, mute: me.mute, xp: row.xp, n: row.n, bonus: row.bonus, place: me.host ? 0 : row.place || 0, rank: rank.name,
+        next: next ? { name: next.name, left: next.from - row.xp } : null, badges: AG.badges.filter(b => BADGE[b.id](row.n, u.id, row.xp)).map(b => b.id), codes: me.codes.length, codesAll: AG.codes.length };
+      v.orders = G.orders.filter(o => o.to === 'all' || o.to === me.dept).slice(-20).reverse().map(o => ({ id: o.id, text: o.text, name: o.name || '', scene: o.scene || 'santa', dept: o.to !== 'all', at: o.at }));
+    }
+    // Общие миссии видят все гости, и без контракта. Подсказок ведущим здесь нет.
+    const L = G.live, done = L.log.filter(x => x.outcome !== 'skipped');
+    v.live = { active: L.active && Object.assign({ runId: L.active.runId, at: L.active.startedAt }, L.active.snapshot),
+      log: done.map(x => ({ id: x.runId, name: x.title, scene: x.scene, text: x.resultText, at: x.resolvedAt })), found: [...new Set(done.map(x => x.fragment).filter(Boolean))] };
+    if (F.status === 'open') v.fav = { my: F.votes[u.id] || null, list: F.nominees.map(id => ({ id, code: codeOf(uidOf(id)), name: name(uidOf(id)), mine: !!me && me.id === id })) };
+    if (G.final) v.final = { depts: t.depts.filter(d => d.place === 1).map(d => d.id), top: t.agents.filter(x => x.place <= 3).slice(0, 5).map(x => ({ code: codeOf(x.uid), xp: x.xp, place: x.place })), fav: G.final.fav.map(codeOf) };
+    if (u.host) {
+      const live = agencyTable(), res = favResults(), label = to => (byId(AG.depts, to) || {}).name || codeOf(uidOf(to));
+      const last = G.bonuses[G.bonuses.length - 1];
+      v.host = {
+        live: { caseId: L.active && L.active.caseId, was: Object.fromEntries(L.log.map(x => [x.caseId, x.outcome])) },
+        agents: t.agents.concat(live.agents.filter(x => !t.agents.some(y => y.uid === x.uid))).map(x => ({ id: G.agents[x.uid].id, code: codeOf(x.uid), name: name(x.uid), dept: G.agents[x.uid].dept, xp: x.xp, nominee: F.nominees.includes(G.agents[x.uid].id) })),
+        orders: G.orders.slice().reverse().map(o => ({ id: o.id, text: o.text, to: o.to === 'all' ? 'Всем' : label(o.to) })),
+        bonuses: G.bonuses.slice(-15).reverse().map(b => ({ id: b.id, to: label(b.to), xp: b.xp, off: !!b.off })), lastBonus: last ? last.id : '',
+        // Пока идёт голосование, расклада не видит и ведущий.
+        fav: { status: F.status, voters: res.voters, rows: F.nominees.length ? res.rows.map(r => ({ id: r.id, code: codeOf(uidOf(r.id)), name: name(uidOf(r.id)), votes: F.status === 'closed' ? r.votes : null, leader: F.status === 'closed' && r.leader })) : [] },
+        nominations: nominations(t).map(x => ({ name: x.name, value: x.value, who: x.who.map(uid => codeOf(uid) + ' (' + name(uid) + ')') }))
+      };
+    }
+    return v;
+  }
+
+  let mail = null; // письмо Санты, которое сервер после ответа разошлёт в чаты
   const guest = {
     bingoGet(u) {
       if (S.bingo[u.id]) return;
@@ -1020,6 +1257,9 @@ function createEngine(base, saved, opts) {
       if (!m || !m.current || m.current.id !== p.id) return; // повторное нажатие
       // За миссии дают награду: набрать счёт одними нажатиями нельзя.
       if (now() - (m.current.at || 0) < MISSION_MIN) fail('Так быстро? Сначала поговори с гостями, а через пару минут отметь миссию.');
+      // Когда банк кончается, миссии идут по второму кругу. В счёт миссий повтор входит, а XP за него нет.
+      const paid = m.paid || (m.paid = []);
+      if (paid.includes(m.current.mission_id)) m.repeats = (m.repeats || 0) + 1; else paid.push(m.current.mission_id);
       m.done++; m.at = now(); m.host = !!u.host; m.current = null;
     },
     missionReplace(u, p) {
@@ -1074,6 +1314,34 @@ function createEngine(base, saved, opts) {
       const used = Object.values(S.draws);
       const fresh = content.wishes.presets.filter(w => !used.includes(w.text));
       S.draws[u.id] = pick(fresh.length ? fresh : content.wishes.presets).text;
+    },
+    // Регистрация в одно нажатие. Повторное ничего не меняет.
+    agencyJoin(u, p) {
+      const all = S.agency.agents;
+      if (all[u.id]) return;
+      if (!byId(AG.depts, p.dept)) fail(T.stale_button);
+      if (!u.host && !openDepts().includes(p.dept)) fail('В этом отделе пока нет мест. Выбери другой.');
+      all[u.id] = { id: nextId('ag'), code: freeCode(p.code), dept: p.dept, power: null, codes: [], mute: false, host: !!u.host, joined_at: now() };
+    },
+    agencyPower(u, p) {
+      if (!byId(AG.powers, p.id)) fail(T.stale_button);
+      agentOf(u).power = p.id;
+    },
+    agencyMute(u, p) { agentOf(u).mute = !!p.on; },
+    agencyCode(u, p) {
+      const a = agentOf(u), word = plain(cleanText(p.text, 60)), c = word && content.agency.codes.find(x => plain(x.text) === word);
+      if (!c) fail('Такого шифра в базе нет. Проверь буквы или поищи ещё.');
+      if (a.codes.includes(c.id)) fail('Этот шифр у тебя уже засчитан.');
+      a.codes.push(c.id);
+    },
+    // Приз симпатий выбирают все гости, не только агенты. До закрытия голос можно изменить.
+    favVote(u, p) {
+      const F = S.agency.fav, mine = S.agency.agents[u.id];
+      if (u.host) fail('Ведущие не голосуют.');
+      if (F.status !== 'open') fail(T.round_closed);
+      if (!F.nominees.includes(p.id)) fail(T.stale_button);
+      if (mine && mine.id === p.id) fail('За себя нельзя. Скромность тоже украшает агента.');
+      F.votes[u.id] = p.id;
     }
   };
   // Ссылка из буфера часто приходит вместе с текстом: берём из него только адрес Spotify или YouTube.
@@ -1137,7 +1405,8 @@ function createEngine(base, saved, opts) {
   }
   const FEATURE_OF = {
     bingoGet: 'bingo', bingoMark: 'bingo', missionGet: 'missions', missionDone: 'missions',
-    missionReplace: 'missions', vote: 'rounds', guessAnswer: 'majority', guessPredict: 'majority', music: 'music', wish: 'wishes', wishDraw: 'wishes'
+    missionReplace: 'missions', vote: 'rounds', guessAnswer: 'majority', guessPredict: 'majority', music: 'music', wish: 'wishes', wishDraw: 'wishes',
+    agencyJoin: 'agency', agencyPower: 'agency', agencyMute: 'agency', agencyCode: 'agency', favVote: 'agency'
   };
 
   const host = {
@@ -1245,6 +1514,88 @@ function createEngine(base, saved, opts) {
       S.champion = { uid: top.uid, done: top.done, at: now() };
     },
     championHide() { S.champion = null; },
+    santaSend(u, p) {
+      if (S.status !== 'open') fail('Сначала откройте мероприятие.');
+      if (!S.features.agency) fail('Santa Agency скрыто от гостей. Включите его в настройках.');
+      const text = cleanText(p.text, LIMITS.order), to = p.to || 'all', G = S.agency;
+      if (to !== 'all' && !byId(AG.depts, to)) fail(T.stale_button);
+      if (G.orders.some(o => o.text === text && o.to === to && now() - o.at < 60000)) return; // двойное нажатие или второй ведущий
+      const o = byId(content.agency.orders, p.order); // готовое событие, даже если ведущий поправил слова
+      G.orders.push({ id: nextId('o'), text, to, name: o ? o.name : '', scene: o ? o.scene : 'santa', at: now() });
+      if (p.push) mail = { text, to: Object.keys(G.agents).filter(uid => !G.agents[uid].mute && (to === 'all' || G.agents[uid].dept === to)) };
+    },
+    // Общая миссия идёт одна на всех. Повтор запроса и нажатие второго ведущего не запускают её снова и не шлют второе письмо.
+    liveCaseStart(u, p) {
+      const L = S.agency.live, c = byId(content.agency.liveCases, p.caseId);
+      if (!c) fail(T.stale_button);
+      if (L.active && L.active.caseId === c.id) return;
+      if (S.status !== 'open') fail('Сначала откройте мероприятие.');
+      if (!S.features.agency) fail('Santa Agency скрыто от гостей. Включите его в настройках.');
+      if (L.active) fail('Сейчас идёт «' + L.active.snapshot.title + '». Сначала закройте её.');
+      if (L.log.some(x => x.caseId === c.id && x.outcome !== 'skipped')) fail('Эта миссия сегодня уже была.');
+      // Снимок: правка текста не меняет то, что гости уже читают.
+      L.active = { runId: nextId('l'), caseId: c.id, startedAt: now(), fragment: c.fragment, snapshot: { title: c.title, scene: c.scene, module: c.module, text: c.text, task: c.task, purpose: c.purpose } };
+      if (p.push) mail = { text: c.title + '\n\n' + c.text + '\n\n' + c.task, to: Object.keys(S.agency.agents).filter(uid => !S.agency.agents[uid].mute) };
+    },
+    liveCaseResolve(u, p) {
+      const L = S.agency.live, a = L.active;
+      if (!['success', 'alternative', 'skipped'].includes(p.outcome)) fail(T.error);
+      if (L.log.some(x => x.runId === p.runId)) return; // уже закрыта
+      if (!a || a.runId !== p.runId) fail(T.stale_button);
+      const skip = p.outcome === 'skipped', own = !skip && String(p.text == null ? '' : p.text).trim(), c = byId(content.agency.liveCases, a.caseId);
+      const text = own ? cleanText(own, LIMITS.result) : skip || !c ? '' : c[p.outcome];
+      L.log.push({ runId: a.runId, caseId: a.caseId, title: a.snapshot.title, scene: a.snapshot.scene, startedAt: a.startedAt, resolvedAt: now(), outcome: p.outcome, fragment: skip ? null : a.fragment, resultText: text });
+      L.active = null;
+    },
+    // after: последнее начисление, которое видел ведущий. Повтор после обрыва связи и нажатие второго ведущего не начислят дважды.
+    bonusAdd(u, p) {
+      const G = S.agency, last = G.bonuses[G.bonuses.length - 1], uid = uidOf(p.to);
+      if (G.final) fail('Итоги уже объявлены. Сначала верните игру.');
+      if (!byId(AG.depts, p.to) && !(uid && !G.agents[uid].host) || !AG.bonus.includes(p.xp)) fail(T.stale_button);
+      if ((p.after || '') !== (last ? last.id : '')) fail('Только что уже начислили XP. Проверьте журнал и нажмите ещё раз, если нужно.');
+      G.bonuses.push({ id: nextId('b'), to: p.to, xp: p.xp, at: now() });
+    },
+    bonusOff(u, p) {
+      const b = byId(S.agency.bonuses, p.id);
+      if (!b) fail(T.stale_button);
+      if (S.agency.final) fail('Итоги уже объявлены. Сначала верните игру.');
+      b.off = true;
+    },
+    agentMove(u, p) {
+      const uid = uidOf(p.id);
+      if (!uid || !byId(AG.depts, p.dept)) fail(T.stale_button);
+      if (S.agency.final) fail('Итоги уже объявлены. Сначала верните игру.');
+      S.agency.agents[uid].dept = p.dept;
+    },
+    agentRename(u, p) {
+      const uid = uidOf(p.id);
+      if (!uid) fail(T.stale_button);
+      S.agency.agents[uid].code = freeCode(pick(AG.names.first) + ' ' + pick(AG.names.second), uid);
+    },
+    nominee(u, p) {
+      const F = S.agency.fav, uid = uidOf(p.id);
+      if (!uid || S.agency.agents[uid].host) fail(T.stale_button);
+      if (F.status === 'open') fail('Голосование идёт. Сначала завершите его.');
+      F.nominees = F.nominees.filter(id => id !== p.id);
+      if (p.on) F.nominees.push(p.id);
+      Object.keys(F.votes).forEach(k => { if (!F.nominees.includes(F.votes[k])) delete F.votes[k]; });
+    },
+    favStatus(u, p) {
+      const F = S.agency.fav;
+      if (!['open', 'closed'].includes(p.status)) fail(T.error);
+      if (S.agency.final) fail('Итоги уже объявлены. Сначала верните игру.');
+      if (p.status === 'open' && S.status !== 'open') fail('Сначала откройте мероприятие.');
+      if (p.status === 'open' && F.nominees.length < 2) fail('Нужно хотя бы два номинанта. Отметьте их на вкладке «Агенты».');
+      F.status = p.status;
+    },
+    finalShow() {
+      const G = S.agency;
+      if (G.final) return;
+      if (!Object.values(G.agents).some(a => !a.host)) fail('Пока нет ни одного агента.');
+      if (G.fav.status === 'open') G.fav.status = 'closed';
+      G.final = Object.assign(copy(agencyTable()), { at: now(), fav: G.fav.status === 'closed' ? favResults().rows.filter(r => r.leader).map(r => uidOf(r.id)) : [] });
+    },
+    finalHide() { S.agency.final = null; },
     trackStatus(u, p) {
       if (!['open', 'closed'].includes(p.status)) fail(T.error);
       S.track.status = p.status;
@@ -1370,7 +1721,7 @@ function createEngine(base, saved, opts) {
       now: now(), rev: S.rev || 0, me: { id: u.id, name: u.name, host: !!u.host }, status: S.status, features: S.features,
       bingo: b ? { cells: b.cards.map(id => byId(content.bingo.cells, id).text), marked: b.marked,
         won: [...new Set(wins(b.marked).flat())] } : null,
-      mission: m && m.current ? { id: m.current.id, text: byId(content.missions, m.current.mission_id).text } : null,
+      mission: m && m.current ? { id: m.current.id, text: missionOf(m.current.mission_id).text } : null,
       missionsDone: m ? m.done : 0,
       // Имён соперников гость не видит, только своё место и счёт лидера.
       prize, race: prize && !u.host ? { place, total: race.length, best: race.length ? race[0].done : 0 } : null,
@@ -1381,7 +1732,7 @@ function createEngine(base, saved, opts) {
       music: S.music.filter(x => x.uid === u.id).map(x => x.text),
       wishSent: S.wishes.filter(x => x.uid === u.id).length,
       wishesOpen: S.wishesOpen, wishDrawn: S.draws[u.id] || null,
-      guess: guessView(u, name),
+      guess: guessView(u, name), agency: agencyView(u, name),
       track: { status: S.track.status, vote: S.track.votes[u.id] ? { picks: S.track.votes[u.id].picks, song: S.track.votes[u.id].song, link: S.track.votes[u.id].link } : null, likes: S.track.likes[u.id] ? Object.keys(S.track.likes[u.id].songs) : [] }
     };
     if (u.host) Object.assign(v.track, trackResults());
@@ -1411,10 +1762,11 @@ function createEngine(base, saved, opts) {
     const s = { rev: S.rev || 0, texts: T, presets: content.wishes.presets.map(w => w.text), compass: content.compass,
       musicMax: content.music_requests.max_chars, musicHint: content.music_requests.pre_event_prompt,
       wishMax: content.wishes.max_chars, guess: content.majority.texts,
+      agency: { title: AG.title, intro: AG.intro, xp: AG.xp, depts: AG.depts, names: AG.names, powers: AG.powers, badges: AG.badges, comic: content.agency.comic, fragments: AG.fragments },
       track: Object.assign({}, TR, { options: TR.options.map(o => Object.assign({}, o, { songs: songsOf(o), edited: !!(u.host && S.edits.songs && S.edits.songs[o.id]) })) }) };
     if (u.host) {
       const short = q => ({ id: q.id, question: q.question });
-      s.host = { quiz: content.quiz.map(short), guess: content.majority.recommended.map(id => byId(content.majority.questions, id))
+      s.host = { orders: content.agency.orders, cases: content.agency.liveCases, resultMax: LIMITS.result, codes: content.agency.codes, bonus: AG.bonus, orderMax: LIMITS.order, quiz: content.quiz.map(short), guess: content.majority.recommended.map(id => byId(content.majority.questions, id))
           .concat(content.majority.questions.filter(q => !content.majority.recommended.includes(q.id))).map(q => ({ id: q.id, question: q.question, category: q.category })),
         decks: Object.entries(content.host_decks).map(([id, d]) => ({ id, name: d.name, how: d.how })),
         cards: sections(content).map(([kind, name, cards]) => ({ kind, name, cards: cards.map(c => ({
@@ -1426,11 +1778,14 @@ function createEngine(base, saved, opts) {
   function call(u, action, payload) {
     const p = payload || {};
     let error = null, changed = false;
+    mail = null;
     try {
       if (S.status === 'open' && (!S.players[u.id] || S.players[u.id].name !== u.name)) {
         S.players[u.id] = { name: u.name, joined_at: S.players[u.id] ? S.players[u.id].joined_at : now() };
         changed = true;
       }
+      const agent = S.agency.agents[u.id];
+      if (agent && agent.host !== !!u.host) { agent.host = !!u.host; changed = true; } // ведущего назначили по ходу вечера
       if (action !== 'state') {
         if (own(host, action)) {
           if (!u.host) fail('Это доступно только ведущим.');
@@ -1450,6 +1805,7 @@ function createEngine(base, saved, opts) {
     const out = { ok: !error, error, state: view(u) };
     if (p.first || !error && ['cardSave', 'cardReset', 'songsSave', 'songsReset'].includes(action)) out.content = statics(u);
     if (!error && action === 'trackReport') out.report = trackReport();
+    if (!error && mail) out.push = mail;
     return { out, changed };
   }
 
@@ -1547,7 +1903,7 @@ body:has(.ping) #app{padding-bottom:calc(180px + env(safe-area-inset-bottom))}
 .opt svg{width:26px;height:26px;flex:none}
 .bar{display:grid;gap:6px}
 .bar div{display:flex;justify-content:space-between;gap:12px}
-.bar em{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar em{flex:none;font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bar i{display:block;height:14px;border-radius:7px;background:var(--lift);overflow:hidden}
 .bar i::before{content:"";display:block;height:100%;width:var(--w);background:var(--soft);border-radius:7px}
 .bar.top i::before{background:var(--peel)}.bar.top{font-weight:600}
@@ -1566,6 +1922,24 @@ textarea::placeholder{color:#93b4d2}
 .player{display:grid;gap:12px;padding:12px;border-radius:26px;background:var(--grain),#0a2c52;background-blend-mode:soft-light,normal;box-shadow:inset 0 0 0 1.5px #3f6da6}
 .player iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:16px;background:#04172f}.player p{padding:0 6px}
 .song{display:flex;align-items:center;justify-content:space-between;gap:12px}.like{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#ff8fbb;background:var(--grain),#1f3263;background-blend-mode:soft-light,normal;box-shadow:inset 0 0 0 1.5px #ff66a3,inset 0 0 12px 1px #ff66a370}.like svg{width:26px;height:26px;fill:none}.like[aria-pressed=true] svg{fill:currentColor}
+.chips.in{flex-wrap:wrap;margin:0;padding:0;overflow:visible}
+.opt:disabled small{opacity:1}
+.cert{background:var(--paper);color:var(--dark);border-radius:22px;padding:26px 20px 24px;text-align:center;display:grid;gap:10px;box-shadow:inset 0 0 0 6px var(--paper),inset 0 0 0 8px #c98f2c,inset 0 0 0 12px var(--paper),inset 0 0 0 13px #c98f2c}
+.cert .pic{margin:0;padding:6px;border-radius:14px;overflow:hidden;background:linear-gradient(#04172f,#0a4a7c)}.cert .pic>*{overflow:hidden}.cert .big{font-size:26px;overflow-wrap:anywhere}.cert b{font-weight:600}.cert small{font-size:14px;color:#6b4a2a}.cert .row{justify-content:space-between;text-align:left;margin-top:8px;padding:0 6px}.cert .row>:last-child{text-align:right}
+.comic{background:#fff4dc;padding:10px;margin:0 -6px;border-radius:8px;display:grid;gap:10px}
+.ends{justify-content:space-between}.ends>.btn{flex:none}
+.frame{margin:0;position:relative;background:#fffaf0;color:#140b10;border:4px solid #140b10;border-radius:4px;overflow:hidden;display:grid}
+.frame img{display:block;width:100%;height:auto;aspect-ratio:390/250;object-fit:cover;background:#0b2f57}
+.frame figcaption{background:#fff0a0;border-bottom:4px solid #140b10;padding:7px 12px;font-weight:600;font-size:16px;line-height:1.25}
+.frame p{position:relative;margin:-14px 10px 10px;padding:10px 14px 11px;background:#fff;border:3.5px solid #140b10;border-radius:22px;font-weight:500;font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+.frame p::before{content:"";position:absolute;left:var(--at);top:-14px;width:18px;height:18px;margin-left:-9px;background:#fff;border:solid #140b10;border-width:3.5px 0 0 3.5px;transform:rotate(45deg) skew(12deg,12deg)}
+.frame p b{display:block;font-size:14px;color:#b3261e;font-weight:600}
+.clock{display:grid;justify-items:center;gap:4px;text-align:center;border-radius:22px;padding:14px 14px 16px;margin:14px 0 4px;background:radial-gradient(farthest-side,#17406f 40%,#2a6199)}
+.clock b{font:400 clamp(30px,10.5vw,44px)/1.15 "Dela Gothic One","Golos Text",sans-serif;color:var(--peel);display:flex;justify-content:center}.clock i{font-style:normal;width:.88em}.clock .dots{width:.4em}
+.clock b.last{color:var(--ink)}.clock span{font-weight:600}.clock small{font-size:14px;color:var(--soft)}.clock p{margin:8px 0 2px}.clock .row{justify-content:center}
+.clock.done{background:radial-gradient(farthest-side,#0f4a52 35%,#2f7a64 80%,#5fae7c 108%)}.clock .year{font:400 25px/1.2 "Dela Gothic One","Golos Text",sans-serif;text-wrap:balance}
+.finds{display:flex;flex-wrap:wrap;gap:8px}.finds span{border-radius:16px;padding:6px 14px;font-size:15px;font-weight:600;background:#ffffff14;color:var(--soft)}.finds .on{background:var(--peel);color:#140b10}
+.steps{display:flex;justify-content:center;gap:8px}.steps i{width:9px;height:9px;border-radius:5px;background:var(--line)}.steps i.on{width:26px;background:var(--peel)}
 .wrap{overflow-wrap:anywhere}a{color:var(--peel)}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--deep);border-radius:27px;padding:4px}
 .seg button{min-height:46px;border-radius:23px;text-align:center;font-weight:500;font-size:16px;color:var(--soft)}
@@ -1606,8 +1980,13 @@ let S = null, C = null, tg = null, busy = false, seq = 0, lastKey = '';
 let screen = 'home', tab = 'play', panel = 'guess', deck = '', year = '', compassAt = 0, choice = '', edit = null, textsOf = '';
 let trackStep = '', trackNode = null, picks = null, report = '';
 if (query.get('go') === 'track') screen = 'track';
+if (query.get('go') === 'agency') screen = 'agency';
+let comicAt = 0, comicSeen = false, orderOf = '';
+try { comicSeen = !!localStorage.getItem('artumi-comic'); } catch (e) {}
+let dept = '', aim = '', orderTo = 'all', orderPush = true, caseId = '', seenOrder = '', seenCase = '';
+try { seenOrder = localStorage.getItem('artumi-order') || ''; seenCase = localStorage.getItem('artumi-case') || ''; } catch (e) {}
 let justDone = false, sure = false, offline = false, fatal = '';
-const draft = { music: '', wish: '', song: '', link: '' };
+const draft = { music: '', wish: '', song: '', link: '', code: '', cipher: '', santa: '', result: '' };
 try { Object.assign(draft, JSON.parse(sessionStorage.getItem('artumi-draft') || '{}')); } catch (e) {}
 const keepDraft = () => { try { sessionStorage.setItem('artumi-draft', JSON.stringify(draft)); } catch (e) {} };
 
@@ -1651,6 +2030,10 @@ const ICON = {
   track: '<circle cx="20" cy="23" r="12.500"/><path d="M20 4v6.500M7.500 23h25M20 10.500c-7 6-7 19 0 25M20 10.500c7 6 7 19 0 25M10 16.500h20M10 29.500h20"/>',
   music: '<circle cx="12" cy="29" r="5"/><circle cx="29" cy="26" r="5"/><path d="M17 29V10l17-4v20"/>',
   wish: '<path d="M20 33S6 25 6 15.500C6 7 16.500 5.500 20 13c3.500-7.500 14-6 14 2.500C34 25 20 33 20 33z"/>',
+  agency: '<path d="M7 27c0-12 6-19 14-19 6 0 9 4 11 11l-5-1c1 3 2 6 2 9M5 27h26v6H5z"/><circle cx="33" cy="22" r="3"/>',
+  case: '<path d="M6 11h11l4 5h13v18H6z"/><path d="M13 23h14M13 28h9"/>',
+  story: '<rect x="6" y="6" width="28" height="28" rx="3"/><path d="M6 20h28M22 6v14M16 20v14"/>',
+  fav: '<path d="M12 6h16v10a8 8 0 0 1-16 0zM12 9H6c0 6 2 8 6 8M28 9h6c0 6-2 8-6 8M20 24v6M13 34h14l-2-4H15z"/>',
   compass: '<circle cx="20" cy="20" r="14.500"/><path d="M26 14l-3.500 8.500L14 26l3.500-8.500z"/>'
 };
 const icon = n => svg('0 0 40 40', stroke(ICON[n]));
@@ -1721,13 +2104,16 @@ const MASCOT = (() => {
       '<ellipse cx="' + (x + look * 6) + '" cy="' + (y + 1) + '" rx="12.500" ry="14.500" fill="#140b10"/><circle cx="' + (x + look * 6 + 4) + '" cy="' + (y - 5) + '" r="4" fill="#fff4dc"/>' +
       '<circle cx="' + (x + look * 6 - 4) + '" cy="' + (y + 7) + '" r="2" fill="#fff4dc"/>' + line('M' + (x - 21) + ' ' + (y - 6) + 'Q' + x + ' ' + (y - 24) + ' ' + (x + 21) + ' ' + (y - 6), 7);
   };
-  const base = look => shape('M58 128C40 116 32 132 38 148C42 160 54 162 62 154Z', '#fb9a76', 6) + shape('M190 128C208 116 216 132 210 148C206 160 194 162 186 154Z', '#fb9a76', 6) +
-    line('M46 134Q54 138 50 148', 3.5) + line('M202 134Q194 138 198 148', 3.5) +
+  // Пока идёт квест, у ведущих шапки Санты и уши эльфов.
+  let dressed = false;
+  const elfEar = shape('M64 122C46 96 22 84 4 86C10 112 26 146 62 158Z', '#fb9a76', 6) + '<path d="M52 122C40 108 28 100 18 98" fill="none" stroke="#ffd2b0" stroke-width="5" stroke-linecap="round"/>' + line('M28 108C38 122 44 130 54 142', 3.5);
+  const base = look => (dressed ? elfEar + '<g transform="matrix(-1 0 0 1 248 0)">' + elfEar + '</g>' : shape('M58 128C40 116 32 132 38 148C42 160 54 162 62 154Z', '#fb9a76', 6) + shape('M190 128C208 116 216 132 210 148C206 160 194 162 186 154Z', '#fb9a76', 6) +
+    line('M46 134Q54 138 50 148', 3.5) + line('M202 134Q194 138 198 148', 3.5)) +
     shape(face, '#ffab86', 0) + '<path d="M192 122C194 180 160 216 124 216C112 216 101 212 91 206C140 206 172 170 172 84C186 92 192 104 192 122Z" fill="#f77a5a"/>' +
     '<path d="M62 112C58 150 68 180 88 200" fill="none" stroke="#ffe39a" stroke-width="7" stroke-linecap="round"/>' +
     '<circle cx="78" cy="161" r="14" fill="#f4503f" opacity=".75"/><circle cx="170" cy="161" r="14" fill="#f4503f" opacity=".75"/>';
   const nose = '<path d="M116 156l7-9-2 11 9-10-3 11 6-6" fill="none" stroke="#e23c2c" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>';
-  const mouth = (y, mood) => mood === 'calm' ? line('M106 ' + y + 'Q124 ' + (y + 13) + ' 143 ' + (y - 3), 5) :
+  const mouth = (y, mood) => mood === 'sad' ? line('M106 ' + (y + 9) + 'Q124 ' + (y - 8) + ' 143 ' + (y + 9), 5) : mood === 'doubt' ? line('M108 ' + (y + 5) + 'L141 ' + (y - 4), 5) : mood === 'calm' ? line('M106 ' + y + 'Q124 ' + (y + 13) + ' 143 ' + (y - 3), 5) :
     '<path d="M101 ' + (y - 3) + 'Q124 ' + (y + 5) + ' 147 ' + (y - 3) + 'Q143 ' + (y + 20) + ' 124 ' + (y + 20) + 'Q105 ' + (y + 20) + ' 101 ' + (y - 3) + 'Z" fill="#7c1522" ' + ink + ' stroke-width="5"/><path d="M106 ' + y + 'Q124 ' + (y + 6) + ' 142 ' + y + 'L140 ' + (y + 6) + 'Q124 ' + (y + 11) + ' 108 ' + (y + 6) + 'Z" fill="#fff4dc"/>';
   const shine = d => '<path d="' + d + '" fill="none" stroke="#fff0a0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>';
   const dots = '<pattern id="h" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><circle cx="2.500" cy="2.500" r="1.150" fill="#a3232b"/></pattern>';
@@ -1739,7 +2125,7 @@ const MASCOT = (() => {
       '<path d="M58 146C62 186 92 217 124 217C156 217 187 186 190 146C182 164 172 172 160 172C148 160 134 164 124 168C114 164 100 160 88 172C76 172 66 164 58 146Z" fill="#c27a38"/>' +
       '<g fill="none" stroke="#8d4d20" stroke-width="3.500" stroke-linecap="round"><path d="M74 182l5 8M88 196l4 8M108 204l2 7M138 204l-1 7M158 196l-4 8M173 182l-5 8M100 172l-6 5M148 172l6 5"/></g>' +
       line(face, 7) + eye(96, 130, 1, mood) + eye(151, 130, 1, mood, true) +
-      line('M76 107Q92 95 112 104', 9) + line('M137 104Q156 95 172 107', 9) + nose + mouth(181, mood) +
+      (mood === 'sad' ? line('M74 112Q90 106 108 93', 9) + line('M140 93Q158 106 175 112', 9) : line('M76 107Q92 95 112 104', 9) + line(mood === 'doubt' ? 'M137 96Q156 80 174 96' : 'M137 104Q156 95 172 107', 9)) + nose + mouth(181, mood) +
       curls([[62,88,17],[76,66,20],[98,52,22],[124,45,23],[150,51,22],[173,65,20],[187,88,17]], gold) +
       '<path d="M54 92C70 100 84 84 92 74C106 90 118 80 124 70C134 88 152 86 160 74C168 88 180 98 194 92L186 66L124 40L62 66Z" fill="' + gold + '"/>' +
       line('M56 98C72 102 84 86 92 75C104 90 118 82 124 70C134 88 150 88 160 75C168 88 180 102 193 98', 6) +
@@ -1783,20 +2169,142 @@ const MASCOT = (() => {
       put(box(-8, 0, 16, 64, 7, '#2a6199', 4.5) + '<circle cy="-8" r="17" fill="#f6b3ab" ' + ink + ' stroke-width="4.500"/>' + line('M-11-14L5 4M-3-20L13-3M11-15L-6 4', 2.2) + box(-13, 4, 26, 8, 4, '#f4d58a', 3.5), 138, 126, 1, 34) + put(grip(0, 0, 0), 120, 153, .8, 34) +
       star(124, 14, .9) + star(272, 22, 1) + star(20, 22, .7) + star(376, 24, .7)
   };
-  const art = { sasha, kolya };
-  return (who, mood) => scenes[who] ? wrap(scenes[who](), 390, 190, '0 0 390 190') : wrap(art[who](mood || 'calm'), 248, 236, '26 4 196 218');
-  function wrap(body, w, height, view) { const k = view.split(' '); return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + view + '" width="' + k[2] * 2 + '" height="' + k[3] * 2 + '"><defs>' + dots +
+  const bald = { sasha, kolya }, art = {};
+  Object.keys(bald).forEach(who => { art[who] = mood => bald[who](mood) + (dressed ? put(santaCap, who === 'sasha' ? 128 : 126, 46, 1.12, -5) : ''); });
+  // Комикс агентства: кадры 390 на 250. Каждый возвращает [фон, рисунок], слова живут в разметке, а не на картинке.
+  const dot = (x, y, r, fill, sw) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + fill + '" ' + ink + ' stroke-width="' + (sw == null ? 5 : sw) + '"/>';
+  const say = (x, y, size, text, fill) => '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="' + size + '" fill="' + (fill || '#140b10') + '">' + text + '</text>';
+  const mitt = (x, y, t, k) => put(shape('M-15 16C-22-2-16-20 0-20S20-6 16 16Z', '#2f7a64', 5) + shape('M-13 4C-26 6-28-10-18-12C-10-12-8-4-8 2', '#2f7a64', 4.5) + box(-18, 12, 37, 13, 6, '#fff8ea', 4.5), x, y, k, t);
+  function santa(mood, bare) {
+    const joy = mood === 'joy';
+    return '<g>' + shape('M-92 178C-96 104-52 78 0 78S96 104 92 178Z', '#e5352b') + (bare ? '' : line('M-60 178C-60 150-58 134-52 122M60 178C60 150 58 134 52 122', 4)) + '</g>' +
+      curls([[-52,26,20],[-50,50,24],[-32,74,24],[0,86,26],[32,74,24],[50,50,24],[52,26,20],[0,50,38]], '#fff8ea') + '<path d="M-34 62q8 14 20 14M36 58q-6 16-18 20M0 78q-2 12-8 18" fill="none" stroke="#c9b99a" stroke-width="4" stroke-linecap="round"/>' +
+      shape('M-50 0C-50-34-30-48 0-48S50-34 50 0C50 32 28 44 0 44S-50 32-50 0Z', '#ffab86', 6) + '<circle cx="-34" cy="16" r="11" fill="#f4503f" opacity=".7"/><circle cx="34" cy="16" r="11" fill="#f4503f" opacity=".7"/>' +
+      put(eye(0, 0, .3, mood), -21, -6, .74) + put(eye(0, 0, .3, mood, true), 21, -6, .74) +
+      (joy ? '<path d="M-14 34Q0 54 14 34Z" fill="#7c1522" ' + ink + ' stroke-width="4.5"/>' : '') +
+      shape('M0 24C-12 12-38 16-52 38C-34 44-12 44 0 33C12 44 34 44 52 38C38 16 12 12 0 24Z', '#fff8ea', 5) + dot(0, 14, 11, '#f77a5a', 5) +
+      shape('M-54-36C-52-92-14-116 26-104C60-94 84-66 82-30C70-54 56-62 46-62C52-54 56-46 56-36Z', '#e5352b') + '<path d="M-38-54C-34-80-16-92 2-94" fill="none" stroke="#ff9a7a" stroke-width="6" stroke-linecap="round"/>' +
+      box(-64, -48, 128, 25, 12, '#fff8ea', 6) + dot(83, -22, 14, '#fff8ea', 6);
+  }
+  const deer = mood => ['M-20-36C-34-52-44-62-40-88M-37-66L-62-78M-39-80L-58-100', 'M20-36C34-52 44-62 40-88M37-66L62-78M39-80L58-100'].map(d => line(d, 15) + '<path d="' + d + '" fill="none" stroke="#a86a3a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>').join('') +
+    shape('M-30-26C-50-38-66-28-62-14C-52-6-38-8-28-14Z', '#b9743c', 5) + shape('M30-26C50-38 66-28 62-14C52-6 38-8 28-14Z', '#b9743c', 5) +
+    shape('M-34-20C-34-40-18-46 0-46S34-40 34-20C36 8 32 56 0 58S-36 8-34-20Z', '#c98448', 6) + '<path d="M-24 34C-24 14-12 12 0 12S24 14 24 34C22 50 12 55 0 55S-22 50-24 34Z" fill="#f0c08c"/>' +
+    put(eye(0, 0, 0, mood), -15, -14, .56) + put(eye(0, 0, 0, mood, true), 15, -14, .56) + dot(0, 22, 11, '#f4503f', 4.5) + (mood === 'joy' ? '<path d="M-10 38Q0 52 10 38Z" fill="#7c1522" ' + ink + ' stroke-width="4"/>' : line('M-10 44Q0 38 10 44', 4));
+  const bulbs = (y, sag) => { const at = t => [t * 390, y + sag * 4 * t * (1 - t)]; return line('M0 ' + y + 'Q195 ' + (y + 2 * sag) + ' 390 ' + y, 3.5) + [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const p = at((i + .5) / 8); return dot(p[0].toFixed(1), (p[1] + 9).toFixed(1), 7.5, ['#ff9c3c', '#ff66a3', '#fff0a0', '#86c787'][i % 4], 3.5); }).join(''); };
+  const letter = (x, y, t, k) => put(box(-26, -18, 52, 36, 4, '#fff4dc', 4) + line('M-24-16L0 4L24-16', 3.5) + '<circle cy="4" r="5" fill="#ff5a4d"/>', x, y, k, t);
+  const tangerine = (x, y, k, t) => put('<circle r="24" fill="#ff9c3c" ' + ink + ' stroke-width="5"/><path d="M-14-6C-12-14-6-17 0-17" fill="none" stroke="#ffe39a" stroke-width="5" stroke-linecap="round"/>' + shape('M0-22C6-36 20-38 28-34C24-24 12-18 0-22Z', '#5cb574', 4), x, y, k, t);
+  const device = (inside, x, y, k, t) => put(line('M-34-52L-58-92M34-52L62-96', 6) + dot(-58, -94, 8, '#ff66a3', 4.5) + dot(62, -98, 8, '#fff0a0', 4.5) + box(-92, -16, 26, 34, 10, '#c98f2c', 5) + box(66, -16, 26, 34, 10, '#c98f2c', 5) +
+    box(-74, -54, 148, 112, 18, '#5f97ff', 6) + box(-60, -42, 120, 70, 10, '#0b2f57', 5) + inside + dot(-46, 43, 7, '#ff9c3c', 4) + dot(-24, 43, 7, '#86c787', 4) + box(2, 38, 52, 10, 5, '#123a68', 3.5), x, y, k, t);
+  const waves = (x, y, c) => [16, 30, 44].map(r => '<path d="M' + (x - r) + ' ' + (y - r) + 'A' + r * 1.4 + ' ' + r * 1.4 + ' 0 0 0 ' + (x - r) + ' ' + (y + r) + 'M' + (x + r) + ' ' + (y - r) + 'A' + r * 1.4 + ' ' + r * 1.4 + ' 0 0 1 ' + (x + r) + ' ' + (y + r) + '" fill="none" stroke="' + (c || '#fff0a0') + '" stroke-width="5" stroke-linecap="round"/>').join('');
+  const snow = '<g fill="#fff8ea">' + [[24,40],[70,92],[118,26],[262,30],[316,84],[362,36],[352,130],[36,140],[210,18]].map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4"/>').join('') + '</g>';
+  const rays = (x, y, c) => Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6, p = d => (x + 420 * Math.cos(a + d)).toFixed(0) + ' ' + (y + 420 * Math.sin(a + d)).toFixed(0); return '<path d="M' + x + ' ' + y + 'L' + p(-.12) + 'L' + p(.12) + 'Z" fill="' + c + '"/>'; }).join('');
+  const floor = (y, c) => '<path d="M-10 ' + y + 'H400V260H-10Z" fill="' + c + '"/>' + line('M-10 ' + y + 'H400', 5);
+  const glass = (x, y, t) => put(shape('M-13-34H13L10 0C9 12-9 12-10 0Z', '#ffe39a', 4.5) + line('M0 10V34M-13 35H13', 5) + '<g fill="#fff8ea"><circle cx="-3" cy="-14" r="2.500"/><circle cx="4" cy="-4" r="2.500"/></g>', x, y, 1.1, t);
+  const person = (x, y, skin, coat, hair, hat) => shape('M' + (x - 34) + ' 262C' + (x - 36) + ' ' + (y + 34) + ' ' + (x - 20) + ' ' + (y + 24) + ' ' + x + ' ' + (y + 24) + 'S' + (x + 36) + ' ' + (y + 34) + ' ' + (x + 34) + ' 262Z', coat, 5) + dot(x, y, 24, skin, 5) +
+    '<path d="M' + (x - 24) + ' ' + (y + 2) + 'C' + (x - 28) + ' ' + (y - 34) + ' ' + (x + 28) + ' ' + (y - 34) + ' ' + (x + 24) + ' ' + (y + 2) + 'C' + (x + 12) + ' ' + (y - 14) + ' ' + (x - 12) + ' ' + (y - 14) + ' ' + (x - 24) + ' ' + (y + 2) + 'Z" fill="' + hair + '" ' + ink + ' stroke-width="4.500"/>' +
+    line('M' + (x - 11) + ' ' + (y + 4) + 'q3-5 6 0M' + (x + 5) + ' ' + (y + 4) + 'q3-5 6 0M' + (x - 7) + ' ' + (y + 11) + 'q7 7 14 0', 3) + (hat ? shape('M' + (x - 15) + ' ' + (y - 21) + 'L' + (x + 3) + ' ' + (y - 58) + 'L' + (x + 17) + ' ' + (y - 20) + 'Z', hat, 4.5) : '');
+  const kid = body => body.replace(/<path [^>]*fill="#(c27a38|e39a45)"\/>/, '').replace(/<g [^>]*stroke="#(8d4d20|b8662a)"[^>]*>.*?<\/g>/, ''); // без бороды
+  const plain = draw => { const was = dressed; dressed = false; const out = draw(); dressed = was; return out; };
+  const comic = {
+    signal: () => ['#ff9c3c', rays(195, 126, '#ffc46b') + device('<clipPath id="sc"><rect x="-58" y="-40" width="116" height="66" rx="8"/></clipPath><g clip-path="url(#sc)">' + put(santa('joy', 1), 0, 6, .42) + '</g>', 195, 142, 1.3) + waves(195, 26, '#e5352b') + put(headAt('sasha', 'joy', 0, 0, .5, -10), 36, 206) + put(headAt('kolya', 'calm', 0, 0, .5, 10), 356, 206)],
+    crowd: () => ['#164a7a', bulbs(12, 20) + person(48, 128, '#f0b08a', '#c9558f', '#5a3320', '#ff9c3c') + person(118, 118, '#8d5a3a', '#5f97ff', '#241203') + person(190, 126, '#ffc9a0', '#5cb574', '#e6ad55', '#ff66a3') + person(258, 116, '#d99a6c', '#f6b3ab', '#7a2f1c') + person(334, 128, '#ffc9a0', '#c98f2c', '#3a2a24', '#86c787') +
+      person(84, 178, '#ffc9a0', '#ff9c3c', '#a8480c') + person(158, 184, '#d99a6c', '#e5352b', '#241203', '#5f97ff') + person(230, 180, '#f0b08a', '#2f7a64', '#c98f2c') + person(300, 184, '#8d5a3a', '#fff0a0', '#140b10') + person(20, 190, '#d99a6c', '#5f97ff', '#5a3320') + person(372, 188, '#ffc9a0', '#c9558f', '#e6ad55')],
+    contract: () => ['#2f7a64', rays(195, 130, '#3f8f76') + put(box(-104, -96, 208, 206, 8, '#fff4dc', 6) + say(0, -62, 27, 'КОНТРАКТ', '#e5352b') + '<g stroke="#c9b99a" stroke-width="6" stroke-linecap="round"><path d="M-80-40H80M-80-22H64M-80-4H76M-80 14H20"/></g>' + line('M-80 74H16', 4) + tangerine(66, 62, 1.15), 178, 124, 1, -5) +
+      put(box(-7, -74, 14, 78, 6, '#ff66a3', 5) + shape('M-7 4H7L0 22Z', '#f4d58a', 4), 218, 184, 1, 38) + mitt(262, 152, 40, 1.9)],
+    strike: () => ['#5f97ff', snow + floor(206, '#fff8ea') + put(deer('calm'), 84, 158, .92) + put(deer('calm'), 306, 158, .92) + line('M196 250V96', 12) + '<path d="M196 250V96" stroke="#c98f2c" stroke-width="6"/>' + box(108, 22, 176, 78, 8, '#fff4dc', 6) + say(196, 72, 31, 'ОТПУСК!', '#e5352b') + put(deer('wink'), 196, 192, .82)],
+    auditor: () => ['#c98f2c', '<path d="M-10-10H70C60 80 40 150-10 180ZM400-10H320C330 80 350 150 400 180Z" fill="#a8480c" ' + ink + ' stroke-width="6"/>' + floor(200, '#8d4d20') +
+      dot(196, 206, 60, '#fff8ea', 6) + dot(196, 110, 44, '#fff8ea', 6) + shape('M192 112L244 122L194 130Z', '#ff8e2e', 5) + '<circle cx="180" cy="98" r="6" fill="#140b10"/><circle cx="212" cy="98" r="6" fill="#140b10"/>' + line('M166 86L190 90M202 90L226 84M178 142q16-8 34 0', 5) + '<circle cx="212" cy="98" r="14" fill="none" ' + ink + ' stroke-width="4"/>' + box(150, 62, 92, 14, 6, '#241203', 5) + box(166, 14, 60, 50, 6, '#3a2a24', 5) + '<path d="M168 52H224" stroke="#e5352b" stroke-width="9"/>' +
+      '<circle cx="196" cy="178" r="5" fill="#140b10"/><circle cx="196" cy="204" r="5" fill="#140b10"/>' + line('M144 190L102 172', 7) + put(box(-34, -44, 68, 90, 6, '#fff4dc', 5) + box(-14, -52, 28, 14, 5, '#5f97ff', 4) + line('M-22-22l6 6l10-12M-22 2l6 6l10-12M-20 22l12 12M-8 22l-12 12M4-18H22M4 6H22M4 28H22', 4.5), 84, 152, 1, -8) +
+      shape('M284 204H372C370 236 350 244 328 244S286 236 284 204Z', '#5f97ff', 5.5) + [[300,200,'#86c787'],[318,192,'#ff9c3c'],[338,194,'#fff0a0'],[356,201,'#86c787'],[328,203,'#ff66a3']].map(p => dot(p[0], p[1], 11, p[2], 4)).join('')],
+    update: () => ['#c9558f', rays(195, 60, '#d9729f') + device(say(0, -8, 32, '3%', '#fff0a0') + box(-48, 2, 96, 16, 8, '#123a68', 4) + box(-46, 4, 14, 12, 6, '#ff9c3c', 0), 195, 148, 1.35) + headAt('sasha', 'joy', 44, 176, .56, -16) + headAt('kolya', 'joy', 346, 176, .56, 16) + [[104,42],[290,36]].map(p => line('M' + p[0] + ' ' + p[1] + 'v-26l22-6v26', 6) + dot(p[0] - 7, p[1] + 2, 8, '#fff0a0', 4) + dot(p[0] + 15, p[1] - 4, 8, '#fff0a0', 4)).join('')],
+    gym: () => ['#5cb574', '<path d="M30 20H130V120H30ZM260 20H360V120H260Z" fill="#bfe4ff" ' + ink + ' stroke-width="6"/>' + floor(204, '#2f7a64') + put(santa('joy'), 195, 132, .92) + 
+      put(box(-104, -6, 208, 12, 6, '#bfd6ea', 5) + dot(-108, 0, 27, '#ff66a3', 6) + dot(108, 0, 27, '#ff66a3', 6), 195, 206, 1, -4) + mitt(140, 212, -4, 1.1) + mitt(250, 204, -4, 1.1) + put(box(-17, -30, 34, 60, 8, '#140b10', 4) + box(-12, -22, 24, 40, 4, '#fff0a0', 0) + dot(0, -4, 7, '#ff5a4d', 0), 334, 168, 1, 14) + waves(334, 168, '#fff0a0')],
+    midnight: () => ['#0b2f57', snow + rays(195, 112, '#123a68') + dot(195, 112, 88, '#c98f2c', 7) + dot(195, 112, 74, '#fff4dc', 5) + line('M195 48V60M195 164V176M131 112H143M247 112H259M228 55L222 65M252 79L242 85M162 55L168 65M138 79L148 85', 6) + line('M195 112L189 74', 9) + line('M195 112L143 82', 6) + dot(195, 112, 8, '#e5352b', 4) + glass(50, 196, 14) + glass(96, 204, -10) + glass(296, 204, 10) + glass(342, 196, -14)],
+    delivered: () => ['#07335c', [[70,56,'#ff66a3'],[330,48,'#fff0a0'],[306,150,'#86c787'],[44,158,'#ff9c3c']].map(p => Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5, q = r => (p[0] + r * Math.cos(a)).toFixed(0) + ' ' + (p[1] + r * Math.sin(a)).toFixed(0); return '<path d="M' + q(12) + 'L' + q(30) + '" stroke="' + p[2] + '" stroke-width="6" stroke-linecap="round"/>'; }).join('')).join('') +
+      shape('M92 88C92 20 140-2 195-2S298 20 298 88C284 76 266 76 254 88C240 76 216 76 195 88C174 76 150 76 136 88C124 76 106 76 92 88Z', '#e5352b') + line('M136 88C138 40 160 8 195-2C230 8 252 40 254 88', 4.5) + line('M94 88L146 150M136 88L166 150M254 88L224 150M296 88L244 150', 4) + box(134, 148, 122, 86, 8, '#ff9c3c', 6) + '<path d="M195 150V232" stroke="#ff66a3" stroke-width="18"/>' + box(142, 174, 106, 36, 6, '#fff4dc', 5) + say(195, 203, 30, '2027', '#e5352b')],
+    // Дети ночью под ёлкой: Коля делится открытием. Ни шапок, ни ушей: до работы у Санты ещё много лет.
+    childhood: () => plain(() => ['#123a68', '<path d="M24 20H148V120H24Z" fill="#07335c" ' + ink + ' stroke-width="6"/><circle cx="112" cy="52" r="17" fill="#fff0a0"/><g fill="#fff8ea"><circle cx="50" cy="44" r="3"/><circle cx="72" cy="78" r="3"/><circle cx="44" cy="98" r="3"/><circle cx="122" cy="96" r="3"/></g>' + line('M86 20V120M24 70H148', 5) +
+      shape('M320-10L372 74H350L396 146H372L420 214H250L286 146H262L298 74H276Z', '#2f7a64', 6) + [[316,60,'#ff9c3c'],[340,112,'#ff66a3'],[292,128,'#fff0a0'],[352,164,'#5f97ff'],[288,180,'#e5352b']].map(p => dot(p[0], p[1], 9, p[2], 4)).join('') + floor(206, '#8d4d20') +
+      shape('M40 262C38 214 62 196 96 196S154 214 152 262Z', '#5cb574', 6) + shape('M206 262C204 214 228 196 262 196S320 214 318 262Z', '#ff9c3c', 6) + [214,234].map(y => dot(96, y, 5, '#fff4dc', 3) + dot(262, y, 5, '#fff4dc', 3)).join('') +
+      put(put(kid(bald.sasha('calm')), -124, -113), 96, 146, .62, 5) + put(put(kid(bald.kolya('calm')), -124, -113), 262, 146, .62, -5) + put(shape('M-9 20L-15-12Q0-18 15-12L9 20Z', '#c98f2c', 4) + '<path d="M-15-14L-40-70H40L15-14Z" fill="#fff0a0" opacity=".35"/>', 180, 224, 1, 0)]),
+    // Чудо исчезло: Саша один, гирлянда погасла, письма Санте на полу.
+    lost: () => plain(() => ['#23385f', '<path d="M24 20H148V120H24Z" fill="#0b2038" ' + ink + ' stroke-width="6"/><path d="M40 34l8 16M66 48l8 16M100 32l8 16M124 60l8 16M44 82l8 16M106 86l8 16" stroke="#5f97ff" stroke-width="4" stroke-linecap="round"/>' + line('M86 20V120M24 70H148', 5) +
+      shape('M320-10L372 74H350L396 146H372L420 214H250L286 146H262L298 74H276Z', '#29504f', 6) + [[316,60],[340,112],[292,128],[352,164],[288,180]].map(p => dot(p[0], p[1], 9, '#4b5a73', 4)).join('') + floor(206, '#4d3a35') +
+      shape('M118 262C116 210 150 190 195 190S274 210 272 262Z', '#5cb574', 6) + dot(195, 212, 5, '#fff4dc', 3) + put(put(kid(bald.sasha('sad')), -124, -113), 195, 126, .86, 4) +
+      '<path d="M166 158C158 170 157 178 164 181C172 181 172 172 166 158Z" fill="#bfe4ff" ' + ink + ' stroke-width="3.500"/>' + letter(60, 226, -16, 1.3) + letter(98, 240, 10, 1.1) + letter(322, 236, 14, 1.2)]),
+    // Много лет спустя: Санта запутался в гирлянде на балконе Коли и висит вниз головой.
+    meet: () => plain(() => ['#0b2f57', snow + '<circle cx="42" cy="40" r="20" fill="#fff0a0"/>' + '<path d="M196-10H400V262H196Z" fill="#7c3a63"/>' + line('M196-10V262', 6) + box(292, 30, 84, 196, 4, '#ffc46b', 6) + box(302, 40, 64, 176, 2, '#ffd98f', 4) +
+      line('M118-10V34M150-10V30', 9) + put(shape('M-40-150C-44-120-50-96-44-70H44C50-96 44-120 40-150Z', '#e5352b', 6) + shape('M-46-172H-6V-140H-46ZM6-172H46V-140H6Z', '#3a2a24', 5), 134, 236, 1, 0) + put(santa('wow'), 134, 128, .84, 180) +
+      '<path d="M-10 26C60 54 84 34 134 44S190 70 206 22" fill="none" ' + ink + ' stroke-width="4"/><path d="M66 70C100 96 168 92 204 62M70 34C108 62 160 60 198 38" fill="none" ' + ink + ' stroke-width="4"/>' +
+      [[20,38,'#ff9c3c'],[58,45,'#86c787'],[84,82,'#ff66a3'],[116,90,'#fff0a0'],[152,89,'#5f97ff'],[186,75,'#ff9c3c'],[92,50,'#fff0a0'],[128,58,'#ff66a3'],[166,54,'#86c787']].map(p => dot(p[0], p[1], 8, p[2], 4)).join('') +
+      letter(46, 196, -24, 1) + letter(222, 40, 16, .9) + letter(30, 132, 18, .9) + shape('M246 262C246 222 266 204 304 204S364 222 364 262Z', '#ff9c3c', 6) + headAt('kolya', 'wow', 304, 142, .76, 7) + line('M238 86L222 74M232 108L212 106M242 66L236 48', 6) + floor(236, '#a8480c')]),
+    // Коля переубеждает Сашу, Саша пока не верит.
+    convince: () => plain(() => ['#c9558f', rays(300, 130, '#d9729f') + floor(214, '#7c3a63') + shape('M44 262C44 216 66 200 104 200S164 216 164 262Z', '#5cb574', 6) + shape('M224 262C224 216 246 200 284 200S346 216 346 262Z', '#ff9c3c', 6) +
+      headAt('sasha', 'doubt', 104, 144, .76, -3) + headAt('kolya', 'joy', 284, 142, .76, 6) + line('M228 236Q200 232 194 204', 24) + '<path d="M228 236Q200 232 194 204" fill="none" stroke="#ff9c3c" stroke-width="14" stroke-linecap="round"/>' + dot(193, 198, 13, '#ffab86', 5) +
+      line('M340 232Q368 222 368 192', 24) + '<path d="M340 232Q368 222 368 192" fill="none" stroke="#ff9c3c" stroke-width="14" stroke-linecap="round"/>' + dot(368, 186, 13, '#ffab86', 5) +
+      shape('M146 12H222Q236 12 236 26V58Q236 72 222 72H212L222 92L190 72H146Q132 72 132 58V26Q132 12 146 12Z', '#fff8ea', 5) + put(santa('joy', 1), 184, 48, .26) + star(28, 40, .9) + star(362, 40, 1.1)]),
+    // Первая связь: шапок и ушей ещё нет.
+    proof: () => plain(comic.signal),
+    // Санта берёт обоих на работу и выдаёт форму.
+    hired: () => ['#2f7a64', rays(195, 110, '#3f8f76') + bulbs(8, 10) + put(santa('joy'), 195, 132, .86) + shape('M10 262C10 226 30 212 66 212S122 226 122 262Z', '#5cb574', 6) + shape('M268 262C268 226 288 212 324 212S380 226 380 262Z', '#5cb574', 6) + headAt('sasha', 'wink', 66, 160, .7, -5) + headAt('kolya', 'joy', 324, 160, .7, 5) +
+      [66, 324].map(x => box(x - 24, 222, 48, 26, 5, '#fff4dc', 4) + say(x, 241, 15, 'ЭЛЬФ', '#e5352b')).join('') + mitt(138, 206, -40, 1.15) + mitt(252, 206, 40, 1.15) + star(130, 48, 1) + star(262, 44, 1)],
+    // Знакомство: рукопожатие двух сотрудников с бейджами.
+    contact: () => ['#ff9c3c', rays(195, 130, '#ffb866') + put(person(0, 0, '#ffc9a0', '#5f97ff', '#5a3320', '#e5352b'), 92, 96, 1.55) + put(person(0, 0, '#8d5a3a', '#2f7a64', '#241203', '#ff66a3'), 298, 96, 1.55) +
+      line('M136 196Q164 206 190 186M254 196Q226 206 200 186', 25) + '<path d="M136 196Q164 206 190 186" fill="none" stroke="#5f97ff" stroke-width="15" stroke-linecap="round"/><path d="M254 196Q226 206 200 186" fill="none" stroke="#2f7a64" stroke-width="15" stroke-linecap="round"/>' + dot(187, 186, 13, '#ffc9a0', 5) + dot(204, 186, 13, '#8d5a3a', 5) +
+      box(66, 170, 42, 28, 5, '#fff4dc', 4) + line('M75 180H99M75 189H92', 3.5) + box(284, 170, 42, 28, 5, '#fff4dc', 4) + line('M293 180H317M293 189H310', 3.5) + line('M195 148V126M170 154L158 136M220 154L232 136', 6)],
+    // Santa OS думает о людях и не справляется.
+    neuro: () => ['#7c3a63', rays(195, 150, '#93507a') + device(line('M-34-20L-22-8M-22-20L-34-8M22-20L34-8M34-20L22-8', 11) + '<path d="M-34-20L-22-8M-22-20L-34-8M22-20L34-8M34-20L22-8" stroke="#fff0a0" stroke-width="6" stroke-linecap="round"/><path d="M-24 16q8-9 16 0t16 0t16 0" fill="none" stroke="#fff0a0" stroke-width="6" stroke-linecap="round"/>', 195, 160, 1.3) +
+      [[62,64,'#5f97ff',-8],[322,58,'#ff9c3c',9],[40,170,'#5cb574',6],[352,168,'#ff66a3',-6]].map(p => put(shape('M-34-28H34Q42-28 42-20V14Q42 22 34 22H4L-12 38L-10 22H-34Q-42 22-42 14V-20Q-42-28-34-28Z', p[2], 5) + say(0, 11, 36, '?', '#fff8ea'), p[0], p[1], 1, p[3])).join('')],
+    // Пакет данных передают за угол.
+    corner: () => ['#ffc46b', floor(214, '#a8480c') + person(82, 128, '#ffc9a0', '#e5352b', '#7a2f1c', '#5f97ff') + person(318, 128, '#d99a6c', '#5cb574', '#241203', '#ff9c3c') +
+      shape('M170-10H230V226H170Z', '#c9558f', 6) + line('M170 34H230M170 78H230M170 122H230M170 166H230M200-10V34M186 34V78M214 78V122M186 122V166M208 166V226', 4) +
+      line('M112 178Q140 176 156 158', 23) + '<path d="M112 178Q140 176 156 158" fill="none" stroke="#e5352b" stroke-width="13" stroke-linecap="round"/>' + letter(150, 142, -12, 1.35) + line('M288 178Q264 180 250 194', 23) + '<path d="M288 178Q264 180 250 194" fill="none" stroke="#5cb574" stroke-width="13" stroke-linecap="round"/>' + dot(248, 194, 11, '#d99a6c', 5) +
+      '<path d="M150 104Q198 20 252 160" fill="none" ' + ink + ' stroke-width="5" stroke-dasharray="2 14"/>' + line('M252 160l-14-9M252 160l5-16', 5)],
+    // Архив хороших моментов: коробка со снимками.
+    archive: () => ['#2a6199', bulbs(8, 12) + floor(212, '#164a7a') +
+      put(box(-38, -44, 76, 84, 5, '#fff8ea', 5) + box(-29, -35, 58, 50, 3, '#5f97ff', 4) + '<circle cx="12" cy="-20" r="8" fill="#fff0a0"/>' + shape('M-28 14V2Q-14-8 0 2T28 0V14Z', '#5cb574', 3), 116, 100, 1.05, -14) +
+      put(box(-38, -44, 76, 84, 5, '#fff8ea', 5) + box(-29, -35, 58, 50, 3, '#ff9c3c', 4) + dot(-10, -10, 9, '#ffc9a0', 3.5) + dot(12, -10, 9, '#8d5a3a', 3.5) + line('M-14 6q12 9 28 0', 4), 272, 98, 1.05, 13) +
+      put(box(-38, -44, 76, 84, 5, '#fff8ea', 5) + box(-29, -35, 58, 50, 3, '#c9558f', 4) + shape('M0 6C-26-10-16-30 0-18C16-30 26-10 0 6Z', '#fff0a0', 4), 195, 84, 1.1, 0) +
+      shape('M78 136H312L296 246H94Z', '#c98f2c', 6) + box(66, 126, 258, 30, 7, '#e0a63c', 6) + box(136, 172, 118, 44, 6, '#fff4dc', 5) + say(195, 206, 32, '2026', '#e5352b')],
+    // Почтовый ящик Северного полюса.
+    mail: () => ['#2f7a64', snow + floor(212, '#fff8ea') + box(178, 170, 34, 70, 4, '#a86a3a', 6) + shape('M100 178V104C100 66 124 48 150 48H254C280 48 300 70 300 104V178Z', '#e5352b', 6) + shape('M100 178V104C100 66 124 48 150 48S200 66 200 104V178Z', '#ff6a55', 6) + box(122, 106, 56, 13, 6, '#140b10', 3) +
+      line('M300 118H326V70', 8) + shape('M326 66H362V92H326Z', '#fff0a0', 5) + letter(150, 92, -10, 1.15) + shape('M250 134C224 114 236 94 250 106C264 94 276 114 250 134Z', '#fff4dc', 4.5) + letter(54, 64, -18, 1.1) + letter(340, 146, 14, 1.1) + letter(46, 168, 12, 1.2) + letter(286, 218, -8, 1.1) + letter(110, 224, 8, 1.1)],
+    // Снеговик впервые увидел море.
+    sea: () => ['#8fd0f0', dot(326, 48, 26, '#fff0a0', 5) + '<path d="M-10 118H400V262H-10Z" fill="#2a6199"/>' + line('M-10 118H400', 5) + line('M230 146q14-10 28 0t28 0M300 172q14-10 28 0t28 0M214 188q12-9 24 0t24 0', 5) + shape('M-10 262V196Q110 168 220 214Q270 236 290 262Z', '#ffd98f', 6) +
+      dot(118, 196, 52, '#fff8ea', 6) + dot(118, 112, 40, '#fff8ea', 6) + shape('M124 114L172 122L126 130Z', '#ff8e2e', 5) + dot(106, 102, 6, '#140b10', 0) + dot(134, 102, 6, '#140b10', 0) + dot(130, 140, 8, '#7c1522', 4) + line('M72 176L40 142M164 176L200 146', 7) + shape('M70 84C84 58 152 58 166 84Z', '#ff66a3', 5) + line('M58 86H178', 11) + dot(118, 184, 5, '#140b10', 0) + dot(118, 206, 5, '#140b10', 0) + shape('M330 118V84L304 112H352L330 84', '#fff4dc', 4.5)],
+    podium: () => ['#7c3a63', rays(195, 110, '#93507a') + [[40,40,'#ff9c3c'],[90,24,'#86c787'],[134,52,'#fff0a0'],[270,30,'#5f97ff'],[318,58,'#ff9c3c'],[356,28,'#86c787'],[24,110,'#5f97ff'],[368,112,'#fff0a0']].map((p, i) => put('<rect x="-6" y="-3.500" width="13" height="8" rx="2" fill="' + p[2] + '"/>', p[0], p[1], 1.2, i * 47)).join('') + put(santa('joy'), 195, 128, .92) +
+      '<path d="M172 126C166 136 164 142 170 146C178 146 178 138 172 126Z" fill="#bfe4ff" ' + ink + ' stroke-width="3.500"/>' + put(shape('M-30-40H30V-12A30 30 0 0 1-30-12Z', '#f4d58a', 5.5) + line('M-30-30H-46C-46-10-40-4-28-4M30-30H46C46-10 40-4 28-4', 6) + shape('M-7 18H7V34H20V46H-20V34H-7Z', '#c98f2c', 5), 195, 210, .9) + headAt('sasha', 'joy', 58, 176, .62, -6) + headAt('kolya', 'joy', 334, 176, .62, 6)],
+    santa: () => ['#164a7a', bulbs(10, 12) + put(santa('wink'), 170, 134, 1) + device(waves(0, -7, '#86c787') + dot(0, -7, 6, '#fff0a0', 3), 318, 178, .66, 6)]
+  };
+  // Шапка Санты на ведущих, пока идёт квест.
+  const santaCap = put(shape('M-46-4C-44-52-8-76 28-62C58-50 74-22 70 8C58-14 48-22 40-22C44-16 46-10 46-4Z', '#e5352b', 6) + '<path d="M-28-20C-24-40-10-48 4-50" fill="none" stroke="#ff9a7a" stroke-width="6" stroke-linecap="round"/>' + box(-56, -14, 112, 26, 13, '#fff8ea', 6) + dot(70, 14, 14, '#fff8ea', 6), 0, 0, 1, 0);
+  return (who, mood, hat) => {
+    dressed = !!hat || who.startsWith('comic:');
+    if (who.startsWith('comic:')) {
+      const [bg, body] = comic[who.slice(6)]();
+      return wrap(body, 390, 250, '0 0 390 250', '<rect width="390" height="250" fill="' + bg + '"/>');
+    }
+    const top = hat ? -34 : 0;
+    return scenes[who] ? wrap(scenes[who](), 390, 190, '0 ' + top + ' 390 ' + (190 - top)) : wrap(art[who](mood || 'calm'), 248, 236, hat ? '-2 -40 252 280' : '26 4 196 218');
+  };
+  function wrap(body, w, height, view, under) { const k = view.split(' '); return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + view + '" width="' + k[2] * 2 + '" height="' + k[3] * 2 + '"><defs>' + dots +
     '<filter id="w" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>' +
-    '<g id="a" filter="url(#w)">' + body + '</g><mask id="m"><use href="#a" style="filter:brightness(9)"/></mask></defs><use href="#a"/><rect width="' + w + '" height="' + height + '" fill="url(#h)" opacity=".3" mask="url(#m)"/></svg>'); }
+    '<g id="a" filter="url(#w)">' + body + '</g><mask id="m"><use href="#a" style="filter:brightness(9)"/></mask></defs>' + (under || '') + '<use href="#a"/><rect y="-40" width="' + w + '" height="' + (height + 40) + '" fill="url(#h)" opacity=".3" mask="url(#m)"/></svg>'); }
 })();
 // Одна картинка на место: при перерисовке экрана она переезжает, а не загружается заново.
 const faces = {};
-const mascot = (who, mood) => faces[who + mood] || (faces[who + mood] = h('img', { class: 'face', alt: '', src: MASCOT(who, mood) }));
+const quest = () => !!(C && S && S.features.agency);
+const mascot = (who, mood) => { const k = who + mood + quest(); return faces[k] || (faces[k] = h('img', { class: 'face', alt: '', src: MASCOT(who, mood, quest()) })); };
 // Иллюстрация над текстом игры. Сценка с ведущими или, где их нет, предметы игры в виде ёлочных игрушек.
 const cap = (x, y, k) => '<path d="M' + x + '-400V' + (y - 9) + '" stroke="#f3e6c0" stroke-width="1.6"/><path transform="translate(' + x + ' ' + y + ') scale(' + (k || 1) + ')" d="M-7-10H7L9 3H-9z" fill="url(#t-gold)" stroke="url(#t-gold)" stroke-width="2" stroke-linejoin="round"/>';
 const bits = (...list) => '<g fill="#3f7fb5" opacity=".6">' + list.map(p => spark(...p)).join('') + '</g>';
 const HEART = 'M0 100C-20 84-56 60-56 28C-56 2-18-10 0 14C18-10 56 2 56 28C56 60 20 84 0 100z';
+const HAT = '<path d="M112 132C112 74 146 34 198 34C240 34 270 58 284 104C268 90 252 84 240 86C250 100 254 116 254 132Z" fill="url(#t-pink)"/><rect x="98" y="122" width="170" height="36" rx="18" fill="#fff8ea"/><circle cx="288" cy="116" r="19" fill="#fff8ea"/>';
 const ART = {
+  agency: () => bits([28, 44, .9], [92, 158, .7], [330, 160, .8], [370, 60, .8], [150, 24, .6]) + HAT + toy('star', 'blue', 52, 46, .62).replace(/ 0V/, '-400V') + toy('drop', 'green', 344, 30, .6).replace(/ 0V/, '-400V'),
+  fav: () => bits([30, 50, .9], [110, 150, .8], [290, 154, .8], [366, 60, .9]) +
+    '<path d="M138 30H252V82A57 57 0 0 1 138 82Z" fill="url(#t-gold)"/><g fill="none" stroke="#f4d58a" stroke-width="9"><path d="M138 46H108C108 84 122 98 146 98M252 46H282C282 84 268 98 244 98"/></g><path d="M186 136H204V158H186zM152 158H238V174H152z" fill="url(#t-gold)"/><g transform="translate(195 50) scale(.5)"><path d="' + HEART + '" fill="url(#t-pink)"/></g>' +
+    toy('ball', 'blue', 56, 62, .6).replace(/ 0V/, '-400V') + toy('cone', 'green', 338, 52, .55).replace(/ 0V/, '-400V'),
   music: () => bits([24, 40, .8], [150, 24, .7], [262, 150, .9], [372, 30, .7]) +
     '<circle cx="195" cy="98" r="70" fill="url(#t-blue-w)"/><g fill="none" stroke="#8fb8ff" stroke-width="1.6" opacity=".5"><circle cx="195" cy="98" r="55"/><circle cx="195" cy="98" r="45"/><circle cx="195" cy="98" r="35"/></g><circle cx="195" cy="98" r="23" fill="#ff9c3c"/><circle cx="195" cy="98" r="5" fill="#0b2f57"/>' + cap(195, 26, 1.2) +
     '<path d="M54 38L112 24Q118 23 118 30V104A18 15 0 1 1 104 90V56L68 64V118A18 15 0 1 1 54 104V44Z" fill="url(#t-pink)"/>' + cap(86, 28) +
@@ -1825,7 +2333,10 @@ const ART = {
     toy('star', 'pink', 74, 52, .84).replace(/ 0V/, '-400V') + toy('drop', 'green', 318, 38, .68).replace(/ 0V/, '-400V')
 };
 const pics = {};
-const picture = name => h('div', { class: 'pic', 'aria-hidden': 'true' }, ART[name] ? svg('0 0 390 190', ART[name]()) : pics[name] || (pics[name] = h('img', { alt: '', src: MASCOT(name) })));
+const picture = name => h('div', { class: 'pic', 'aria-hidden': 'true' }, ART[name] ? svg('0 0 390 190', ART[name]()) : pics[name + quest()] || (pics[name + quest()] = h('img', { alt: '', src: MASCOT(name, '', quest()) })));
+// Кадр комикса: подпись сверху, рисунок, реплика с хвостиком к тому, кто говорит (at: доля ширины).
+const kadr = (key, art, cap, text, who, at) => h('figure', { class: 'frame' }, cap && h('figcaption', {}, cap),
+  pics['c' + key] || (pics['c' + key] = h('img', { alt: '', src: MASCOT('comic:' + art) })), text && h('p', { style: '--at:' + (at || 50) + '%' }, who && h('b', {}, who), text));
 const talk = (text, sasha, kolya) => h('div', { class: 'talk' }, mascot('sasha', sasha || 'calm'), h('p', {}, text), mascot('kolya', kolya || sasha || 'calm'));
 const hang = card => h('div', { class: 'hang' }, svg('0 0 30 20', '<path d="M7 2h16l3 17H4z" fill="url(#t-gold)" stroke="url(#t-gold)" stroke-width="2" stroke-linejoin="round"/>'), card);
 
@@ -1852,9 +2363,9 @@ async function act(action, payload, after) {
   if (busy) return;
   busy = true; const my = ++seq;
   try {
-    const r = await send(action, payload || {});
+    const started = performance.now(), r = await send(action, payload || {});
     offline = false;
-    if (r.state && my === seq) S = r.state;
+    if (r.state && my === seq) { S = r.state; setSync(started); }
     if (r.content) C = r.content;
     if (r.ok) { if (after) after(r); } else { buzz('error'); toast(r.error); }
   } catch (e) { toast('Нет связи. Проверь интернет и нажми ещё раз.'); }
@@ -1864,14 +2375,18 @@ async function refresh() {
   if (busy || document.hidden) return;
   const my = seq;
   try {
-    const r = await send('state', { first: !C || S && C.rev !== S.rev });
+    const started = performance.now(), r = await send('state', { first: !C || S && C.rev !== S.rev });
     if (my !== seq) return;
     if (!r.state) { fatal = r.error || 'Не удалось открыть игры.'; return draw(true); }
     if (r.content) { C = r.content; lastKey = ''; }
     const fresh = (was, is) => is && (!was || was.id !== is.id), G = r.state.guess;
     const isNew = S && (fresh(S.round, r.state.round) || fresh(S.guess.round, G.round)), isResult = S && G.last && !G.last.cancelled && fresh(S.guess.last, G.last);
     if (!S && r.state.me.host && r.state.status !== 'open') { panel = 'track'; if (query.get('go') === 'track' && r.state.track.status === 'draft') tab = 'desk'; }
-    S = r.state; fatal = '';
+    const isOrder = S && S.agency.me && fresh(S.agency.orders[0], r.state.agency.orders[0]);
+    const was = S && S.agency.live.active, isCase = S && fresh(was && { id: was.runId }, r.state.agency.live.active && { id: r.state.agency.live.active.runId });
+    S = r.state; fatal = ''; setSync(started);
+    if (isCase && S.features.agency && !S.me.host) { buzz('success'); if (screen === 'home') scrollTo(0, 0); }
+    if (isOrder && !S.me.host) { buzz('success'); if (['home', 'agency'].includes(screen)) scrollTo(0, 0); }
     if (offline) { offline = false; toast('Связь вернулась.'); }
     if (isNew && !S.me.host) { buzz('success'); if (['round', 'guess'].includes(screen)) scrollTo(0, 0); }
     if (isResult && !S.me.host) { if (screen === 'guess') { buzz(G.last.hit ? 'success' : 'warning'); scrollTo(0, 0); } else toast(C.guess.ready); }
@@ -1918,6 +2433,38 @@ function clock() {
   const d = Math.floor(m / 1440), hrs = Math.floor(m % 1440 / 60), min = m % 60;
   return 'До Нового\u00a0года ' + (d ? d + ' ' + plural(d, 'день', 'дня', 'дней') + ' ' : '') + (hrs ? hrs + ' ч ' : '') + (d ? '' : min + ' мин');
 }
+
+// Время Батуми берём у сервера и ведём по монотонным часам: часы и пояс телефона не важны.
+let sync = null;
+const setSync = started => { if (S && S.now > 0) sync = { at: S.now + (performance.now() - started) / 2, mono: performance.now() }; };
+const serverNow = () => sync ? sync.at + performance.now() - sync.mono : Date.now();
+const secondsLeft = () => Math.max(0, Math.ceil((midnight - serverNow()) / 1000));
+const digits = n => [Math.floor(n / 3600), Math.floor(n / 60) % 60, n % 60].map(x => String(x).padStart(2, '0')).join(':');
+// Подсказка ведущим: только та, что нужна сейчас. Сама ничего не отправляет и не закрывает.
+const HINTS = [
+  [900, 'Не начинайте длинные конкурсы. Идёт общая миссия? Закройте её настоящим итогом или пропустите.'],
+  [600, 'Пора для досье «Архив 2026», а сразу за ним «Последняя связь перед полуночью».', ['L05', 'L06']],
+  [300, 'Время речи и тоста. Приготовьте музыку, новых конкурсов не открывайте.'],
+  [60, 'Проверьте оба зала и сверьте часы.'],
+  [10, 'Начинайте отсчёт вслух!']];
+function hintNow(n) {
+  if (!n) return serverNow() < midnight + 5400000 ? [0, 'Поздравьте гостей и включите приготовленную песню. Сообщение «2027 год доставлен», почта и танцы потом, по настроению.', ['L07', 'L08']] : null;
+  return HINTS.filter(x => n <= x[0]).pop() || null;
+}
+function fillClock(el) {
+  const n = secondsLeft(), desk = el.dataset.desk, tip = desk ? hintNow(n) : null, stage = (n ? 'run' : 'done') + (tip ? tip[0] : '');
+  if (el.dataset.stage !== stage) {
+    el.dataset.stage = stage;
+    el.classList.toggle('done', !n);
+    el.replaceChildren(...(n ? [h('small', {}, 'Santa OS. Полярная связь'), h('span', {}, 'До доставки 2027 года'), h('b', { role: 'timer' }), h('small', {}, 'Время Батуми')]
+      : [h('span', { class: 'year' }, '2027 успешно доставлен'), h('span', {}, 'С Новым годом, агенты!'), !desk && h('small', {}, 'Спасибо, что создавали сказку вместе.')])
+      .concat(tip && h('p', {}, tip[1]), tip && tip[2] && S.features.agency && h('div', { class: 'row' }, tip[2].map(id => btn(C.host.cases.find(c => c.id === id).title, () => { panel = 'santa'; caseId = id; draw(true); }, 'slim line')))).filter(Boolean));
+  }
+  const b = el.querySelector('b');
+  if (b && b.dataset.n !== String(n)) { b.dataset.n = n; b.setAttribute('aria-label', digits(n)); b.replaceChildren(...[...digits(n)].map(x => h('i', { class: x === ':' ? 'dots' : '' }, x))); b.classList.toggle('last', n <= 10); }
+}
+const clockBox = desk => { const el = h('div', { class: 'clock' }); if (desk) el.dataset.desk = '1'; fillClock(el); return el; };
+setInterval(() => { if (S && C) document.querySelectorAll('.clock').forEach(fillClock); }, 250);
 
 // Саундтрек: выбор музыки с плеером, песня, спасибо. Живёт и до открытия мероприятия, тогда вместо главного экрана.
 const PLAY = '<path d="M8 5.500v13l11-6.500z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>', STOP = '<path d="M7 7h10v10H7z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>';
@@ -2003,25 +2550,132 @@ function trackPage() {
     early() && h('div', { class: 'stack' }, h('p', { class: 'soft' }, clock().trim() + '. Игры откроются здесь же, когда мы дадим старт.'), h('p', { class: 'soft small' }, 'Твой Telegram ID: ' + S.me.id)))];
 }
 
+const deptOf = id => C.agency.depts.find(d => d.id === id);
+const short = t => t.length > 90 ? t.slice(0, t.lastIndexOf(' ', 88)) + '…' : t;
+const unread = () => S.features.agency && S.agency.orders[0] && S.agency.orders[0].id !== seenOrder ? S.agency.orders[0] : null;
+const anyOf = l => l[Math.floor(Math.random() * l.length)];
+const codeName = () => anyOf(C.agency.names.first) + ' ' + anyOf(C.agency.names.second);
+const deptBars = list => { const max = Math.max(1, ...list.map(d => d.xp)); return h('div', { class: 'stack' }, list.slice().sort((a, b) => b.xp - a.xp).map(d => h('div', { class: 'bar' + (d.place === 1 && d.xp ? ' top' : '') }, h('div', {}, h('span', {}, deptOf(d.id).name), h('em', {}, d.xp + ' XP')), h('i', { w: Math.round(d.xp / max * 100) })))); };
+const line = (name, label, max) => { const el = field(name, label, max); el.className = 'one'; el.rows = 1; return el; };
 const missionsText = n => n + ' ' + plural(n, 'миссия', 'миссии', 'миссий');
+const episode = (o, n) => kadr(o.id, o.scene, 'Выпуск ' + n + '. ' + (o.name || (o.dept ? 'Лично твоему отделу' : 'Санта на связи')), o.text, o.name && o.dept ? 'Санта твоему отделу' : 'Санта');
+const finale = () => { return h('div', { class: 'comic' }, kadr('final', 'podium', 'Финал. Смена окончена.', 'Операция завершена. Спасибо за вклад в этот вечер. Сезонная смена окончена, а право делать маленькие чудеса остаётся с вами.', 'Санта')); };
+const caseCard = () => { const l = liveNow(); return l && hang(h('button', { class: 'call toy pink', on: () => go('case') }, h('span', {}, 'Санта на связи. Новое досье'), h('b', {}, l.title), h('i', {}, 'Открыть досье'))); };
+// Выпуски вечера: сообщения Санты и итоги общих миссий по времени, новые сверху.
+const feed = () => S.agency.orders.concat(S.agency.live.log).sort((a, b) => b.at - a.at);
+const GAME_OF = { majority: ['guess', 'majority', 'К голосованию'], quiz: ['round', 'rounds', 'К квизу'], bingo: ['bingo', 'bingo', 'К бинго'], music: ['music', 'music', 'Заказать песню'], compass: ['compass', 'compass', 'К компасу'] };
+const gameOf = l => { const g = GAME_OF[l.module]; return g && S.features[g[1]] ? g : null; };
+const liveNow = () => S.features.agency && S.agency.live.active;
+const freshCase = () => liveNow() && liveNow().runId !== seenCase ? liveNow() : null;
+const seeCase = id => { seenCase = id; try { localStorage.setItem('artumi-case', id); } catch (e) {} };
+const finds = () => { const all = C.agency.fragments, got = S.agency.live.found; return got.length > 0 && h('div', { class: 'stack' }, h('p', {}, h('b', {}, 'Открытия филиала: ' + got.length + ' из ' + all.length)), h('div', { class: 'finds' }, all.map(f => h('span', { class: got.includes(f.id) ? 'on' : '' }, f.name)))); };
 const SCREENS = {
   track: trackPage,
+  // Пролог: листается по два кадра, пропустить можно в любой момент.
+  comic() {
+    const list = C.agency.comic, pages = Math.ceil(list.length / 2), last = comicAt >= pages - 1, me = S.agency.me;
+    const leave = () => { comicSeen = true; comicAt = 0; try { localStorage.setItem('artumi-comic', '1'); } catch (e) {} go(me ? 'story' : 'agency'); };
+    const turn = by => { comicAt += by; scrollTo(0, 0); draw(true); };
+    return [h('div', { class: 'stack wide' }, h('div', { class: 'row ends' }, backBtn('Назад', () => comicAt ? turn(-1) : back()), !last && h('button', { class: 'btn slim line back', style: 'padding:9px 18px', on: leave }, 'Пропустить')),
+      h('div', { class: 'comic' }, list.slice(comicAt * 2, comicAt * 2 + 2).map(x => kadr(x.id, x.scene, x.cap, x.text, x.who, x.at))),
+      h('div', { class: 'steps', 'aria-hidden': 'true' }, Array.from({ length: pages }, (_, i) => h('i', { class: i === comicAt ? 'on' : '' }))),
+      btn(!last ? 'Что было дальше' : me ? 'К выпускам' : 'Подписать контракт', last ? leave : () => turn(1), 'main'))];
+  },
+  // Досье общей миссии. Открыто всем, контракт не нужен, раунд отсюда не запускается.
+  case() {
+    const l = liveNow();
+    if (!l) return SCREENS.home();
+    seeCase(l.runId);
+    const g = gameOf(l);
+    return [h('div', { class: 'stack wide' }, h('div', {}, backBtn('Назад', back), h('div', { class: 'stack' }, h('p', { class: 'soft' }, 'Санта на связи. Новое досье'), h('h1', {}, l.title))),
+      h('div', { class: 'comic' }, kadr('case' + l.runId, l.scene, 'Общая миссия', l.text, 'Санта')),
+      h('div', { class: 'note stack' }, h('b', {}, 'Ваша задача'), h('p', {}, l.task), h('p', { class: 'soft' }, 'Зачем: ' + l.purpose.charAt(0).toLowerCase() + l.purpose.slice(1))),
+      btn(g ? g[2] : 'Понятно', () => go(g ? g[0] : 'home'), 'main'), h('p', { class: 'soft small' }, 'Участвовать можно с места. Не хочется? Просто отдыхайте.'))];
+  },
+  // Все выпуски вечера: каждое сообщение Санты становится кадром.
+  story() {
+    const G = S.agency, l = feed();
+    if (!G.me && !l.length) return SCREENS.agency();
+    return [h('div', { class: 'stack wide' }, h('div', {}, backBtn('Назад', () => go(G.me ? 'agency' : 'home')), h('div', { class: 'stack' }, h('h1', {}, 'Комикс вечера'), h('p', { class: 'soft' }, l.length ? 'Новые выпуски выходят, когда Санта выходит на связь.' : 'Первый выпуск появится, когда Санта выйдет на связь.'))),
+      finds(), G.final && finale(), l.length > 0 && h('div', { class: 'comic' }, l.map((o, i) => episode(o, l.length - i))),
+      btn('Перечитать пролог', () => { comicAt = 0; go('comic'); }, l.length ? 'line' : 'main'))];
+  },
+  agency() {
+    const G = S.agency, A = C.agency, me = G.me;
+    if (!me && !comicSeen) return SCREENS.comic();
+    if (!me) {
+      if (!draft.code) { draft.code = codeName(); keepDraft(); }
+      const free = G.depts.filter(d => d.open);
+      if (!free.some(d => d.id === dept)) dept = anyOf(free.filter(d => d.size === Math.min(...free.map(x => x.size)))).id;
+      return [h('div', { class: 'stack wide' }, h('div', {}, head(A.title, A.intro, 'agency')),
+        h('div', { class: 'stack edit' }, h('label', {}, h('span', { class: 'soft small' }, 'Твоё кодовое имя. Можно вписать своё'), line('code', 'Кодовое имя', 30)),
+          btn('Придумать другое', () => { draft.code = codeName(); keepDraft(); draw(true); }, 'slim line')),
+        h('div', { class: 'stack' }, h('span', { class: 'soft small' }, 'Твой отдел'), G.depts.map(d => h('button', { class: 'opt', disabled: !d.open, 'aria-pressed': String(dept === d.id), 'data-k': d.id, on: () => { dept = d.id; draw(true); } },
+          h('span', {}, h('b', {}, deptOf(d.id).name), h('small', {}, d.open ? deptOf(d.id).motto : 'Штат укомплектован, выбери другой')), dept === d.id && check()))),
+        h('div', { class: 'stack' }, btn('Подписать контракт', () => act('agencyJoin', { code: draft.code, dept }, () => { draft.code = ''; keepDraft(); buzz('success'); scrollTo(0, 0); toast('Контракт подписан. Добро пожаловать в штат!'); }), 'main'),
+          h('p', { class: 'soft small' }, 'Всё по желанию: миссии можно пропускать, играть необязательно. Санта пишет редко, сюда и в чат с ботом.')))];
+    }
+    if (G.orders[0] && G.orders[0].id !== seenOrder && !G.final) { seenOrder = G.orders[0].id; try { localStorage.setItem('artumi-order', seenOrder); } catch (e) {} }
+    const F = G.final, X = A.xp, power = A.powers.find(p => p.id === me.power), n = me.n;
+    const why = [['Контракт', n.join, X.join], ['Миссии', n.mission, X.mission], ['Шифры', n.code, X.code], ['Линия бинго', n.bingo, X.bingo], ['Квиз', n.quiz, X.quiz], ['Угадай большинство', n.guess, X.guess]].filter(x => x[1]);
+    return [h('div', { class: 'stack wide' }, h('div', {}, head(me.code, deptOf(me.dept).name + '. ' + me.rank + '.', 'agency')),
+      F && finale(), F && h('div', { class: 'note win stack' }, h('b', {}, 'Итоги операции'), h('p', {}, (F.depts.length > 1 ? 'Победили отделы: ' : 'Победил отдел: ') + F.depts.map(d => deptOf(d).name).join(', ') + '.'),
+        h('p', {}, 'Лучшие агенты: ' + F.top.map(x => x.code + ' (' + x.xp + ' XP)').join(', ') + '.'), F.fav.length > 0 && h('p', {}, 'Приз симпатий: ' + F.fav.join(', ') + '.')),
+      caseCard(), feed().length > 0 && !F && h('div', { class: 'comic' }, episode(feed()[0], feed().length)),
+      btn('Комикс вечера', () => go('story'), 'line'),
+      h('div', { class: 'row' }, h('div', { class: 'big count' }, String(me.xp)), h('p', {}, 'XP.', me.place > 0 && ' Твоё место: ' + me.place + ' из ' + G.agents + '.', S.me.host && ' Ведущие вне конкурса.', me.next && h('span', { class: 'soft' }, h('br'), 'До звания «' + me.next.name + '» ещё ' + me.next.left + '.'))),
+      S.features.missions && btn(S.mission ? 'Моя миссия' : 'Получить миссию', () => go('mission'), 'main'),
+      h('div', { class: 'stack' }, h('h2', {}, 'Отделы'), deptBars(G.depts)),
+      me.codes < me.codesAll && h('div', { class: 'stack edit' }, h('h2', {}, 'Шифры: ' + me.codes + ' из ' + me.codesAll), h('p', { class: 'soft' }, 'В зале спрятаны секретные слова. Нашёл, впиши сюда.'),
+        line('cipher', 'Секретное слово', 60), btn('Проверить', () => { if (!draft.cipher.trim()) return toast('Впиши слово.'); act('agencyCode', { text: draft.cipher }, () => { draft.cipher = ''; keepDraft(); buzz('success'); toast('Шифр принят: +' + X.code + ' XP.'); }); })),
+      h('div', { class: 'stack' }, h('h2', {}, 'Суперспособность'),
+        power ? h('div', { class: 'note stack' }, h('b', {}, power.name), h('p', {}, power.text)) : [h('p', { class: 'soft' }, 'Выбери одну на весь вечер. Или обойдись без неё.'), A.powers.map(p => h('button', { class: 'opt', on: () => act('agencyPower', { id: p.id }, () => buzz('success')) }, h('span', {}, h('b', {}, p.name), h('small', {}, p.text))))]),
+      h('div', {}, h('h2', {}, 'Достижения'), h('div', { class: 'list' }, me.badges.map(id => { const b = A.badges.find(x => x.id === id); return h('p', {}, h('b', {}, b.name), h('br'), h('span', { class: 'soft small' }, b.text)); }))),
+      h('div', {}, h('h2', {}, 'Откуда XP'), h('div', { class: 'list' }, why.map(x => h('p', {}, x[0] + ': ' + x[1] * x[2])), me.bonus > 0 && h('p', {}, 'Премия от ведущих: ' + me.bonus))),
+      h('div', { class: 'stack' }, btn('Удостоверение агента', () => go('cert')),
+        h('button', { class: 'switch', role: 'switch', 'aria-checked': String(!me.mute), on: () => act('agencyMute', { on: !me.mute }) }, 'Письма Санты в чат с ботом')))];
+  },
+  cert() {
+    const me = S.agency.me;
+    if (!me) return SCREENS.agency();
+    return [h('div', { class: 'stack wide' }, h('div', {}, backBtn('Назад', () => go('agency')), h('div', { class: 'cert' }, h('small', {}, 'Santa Agency. Северный полюс, филиал ARTUMI, Батуми'), picture('agency'),
+      h('b', {}, 'Удостоверение эльфа на вечер'), h('p', { class: 'big' }, me.code), h('p', {}, S.me.name + ', ' + me.rank.toLowerCase()), h('p', {}, h('b', {}, deptOf(me.dept).name), h('br'), h('small', {}, '«' + deptOf(me.dept).motto + '»')),
+      h('p', {}, 'Опыт: ' + me.xp + ' XP. Миссий: ' + me.n.mission + '.'), h('small', {}, 'Предъявитель имеет право делать маленькие чудеса. Срок действия: бессрочно.'),
+      h('div', { class: 'row' }, h('small', {}, 'Санта', h('br'), 'подписано варежкой'), h('small', {}, 'Николай и Саша', h('br'), '01.01.2027')))),
+      h('p', { class: 'soft' }, 'Сделай скриншот на память.'))];
+  },
+  fav() {
+    const v = S.agency.fav;
+    if (!v) return SCREENS.home();
+    return [h('div', { class: 'stack wide' }, h('div', {}, head('Приз симпатий', S.me.host ? 'Ведущие не голосуют, поэтому кнопки не сработают.' : 'Выбери того, кто сегодня покорил зал. До конца голосования выбор можно изменить.', 'fav')),
+      h('div', { class: 'stack' }, v.list.map(x => h('button', { class: 'opt', disabled: x.mine || S.me.host, 'aria-pressed': String(v.my === x.id), 'data-k': x.id, on: () => act('favVote', { id: x.id }, () => buzz('success')) }, h('span', {}, h('b', {}, x.code), h('small', {}, x.mine ? 'Это ты' : x.name)), v.my === x.id && check()))),
+      v.my && h('p', {}, 'Голос принят. Результат объявят со сцены.'))];
+  },
   home() {
     const f = S.features, item = (to, name, text, tag) => h('button', { on: () => go(to) }, icon(to), h('span', {}, h('b', {}, name), h('small', {}, text)), tag && h('span', { class: 'tag' }, tag));
-    const marked = S.bingo ? S.bingo.marked.filter(Boolean).length : 0, r = f.rounds && S.round, g = guessWaits(), G = S.guess;
-    return [hero(), h('div', { class: 'stack' }, h('h1', {}, 'Новогодняя ночь в ARTUMI'), talk(clock(), g || r && !r.my ? 'wink' : 'calm')),
+    const marked = S.bingo ? S.bingo.marked.filter(Boolean).length : 0, r = f.rounds && S.round, g = guessWaits(), G = S.guess, A = S.agency, host = S.me.host;
+    return [hero(), h('div', { class: 'stack' }, f.agency ? h('div', {}, h('p', { class: 'soft' }, 'Новогодняя ночь в ARTUMI'), h('h1', {}, C.agency.title)) : h('h1', {}, 'Новогодняя ночь в ARTUMI'), f.agency && clockBox(), talk(!f.agency ? clock() : A.live.active ? 'Санта прислал новое досье. Поможешь?' : A.final ? 'Смена окончена. Спасибо, что были с нами!' : 'Связь в ожидании. Отдыхайте, секретные задания остаются доступны.', g || r && !r.my ? 'wink' : 'calm')),
+      freshCase() && !g && !r && caseCard(),
       g && hang(h('button', { class: 'call toy pink', on: () => go('guess') }, h('span', {}, C.guess.title), h('b', {}, g.question), h('i', {}, g.my ? 'Сделать прогноз' : 'Ответить'))),
       r && hang(h('button', { class: 'call toy pink', on: () => go('round') }, h('span', {}, 'Идёт квиз'), h('b', {}, r.question), h('i', {}, r.my ? 'Изменить ответ' : 'Ответить'))),
+      f.agency && A.final && hang(h('button', { class: 'call toy green', on: () => go('agency') }, h('span', {}, C.agency.title), h('b', {}, 'Итоги операции'), h('i', {}, 'Посмотреть'))),
+      f.agency && A.fav && !A.fav.my && !host && hang(h('button', { class: 'call toy peach', on: () => go('fav') }, h('span', {}, 'Приз зрительских симпатий'), h('b', {}, 'Кто сегодня покорил зал?'), h('i', {}, 'Выбрать'))),
+      f.agency && unread() && hang(h('button', { class: 'call toy green', on: () => go('agency') }, h('span', {}, 'Комикс вечера, новый выпуск'), h('b', {}, unread().name || short(unread().text)), h('i', {}, 'Читать'))),
+      f.agency && !A.me && !A.final && !g && !r && hang(h('button', { class: 'call toy green', on: () => go('agency') }, h('span', {}, C.agency.title), h('b', {}, 'Санта ищет эльфов на этот вечер'), h('i', {}, comicSeen ? 'Подписать контракт' : 'Читать комикс'))),
       S.champion && hang(h('button', { class: 'call toy pink', on: () => go('mission') }, h('span', {}, 'Больше всех тайных миссий'), h('b', {}, S.champion.name), h('i', {}, S.champion.mine ? 'Это ты!' : missionsText(S.champion.done)))),
       h('div', { class: 'menu' },
+        f.agency && (A.me || g || r || A.final) && item('agency', A.me ? A.me.code : C.agency.title, A.me ? deptOf(A.me.dept).name : 'Стать агентом Санты', A.me ? A.me.xp + ' XP' : null),
+        liveNow() && (g || r || !freshCase()) && item('case', A.live.active.title, 'Общее досье от Санты', freshCase() ? 'Новое' : 'Идёт'),
+        f.agency && (A.me || feed().length > 0) && item('story', 'Комикс вечера', 'Все выпуски и пролог', feed().length ? 'Выпусков: ' + feed().length : null),
+        f.agency && A.fav && (A.fav.my || host) && item('fav', 'Приз симпатий', 'Кто сегодня покорил зал?', A.fav.my ? 'Голос принят' : null),
         S.track.status === 'open' && item('track', C.track.title, 'Выбери музыку для танцев', S.track.vote ? 'Голос принят' : null),
-        f.bingo && item('bingo', 'Социальное бинго', 'Найди гостей, которым подходят фразы', S.bingo && (S.bingo.won.length ? 'Бинго!' : marked + ' из 9')),
-        f.missions && item('mission', 'Моя тайная миссия', S.prize && !S.champion ? 'Кто выполнит больше всех, получит награду' : 'Маленькое задание на вечер', S.mission ? 'В деле' : S.missionsDone ? 'Готово: ' + S.missionsDone : null),
-        f.rounds && !r && item('round', 'Новогодний квиз', S.last ? 'Ответ на последний вопрос' : 'Общий вопрос от ведущих'),
-        f.majority && !g && item('guess', C.guess.title, G.round ? (G.round.open ? 'Ждём остальных участников' : 'Скоро результат') : G.last ? 'Результат последнего раунда' : 'Почувствуй, что выберет компания', G.rounds ? points(G.points) : null),
-        f.music && item('music', 'Заказать песню', 'Передадим ведущим', S.music.length ? 'Заявок: ' + S.music.length : null),
-        f.wishes && item('wish', 'Тайное пожелание', 'Доброе слово незнакомцу', S.wishDrawn ? 'Получено' : S.wishesOpen ? 'Открыто' : null),
-        f.compass && item('compass', 'Новогодний компас', 'Вопросы для себя и соседа'))];
+        f.bingo && item('bingo', 'Социальное бинго', f.agency ? 'Опознай гостей по приметам' : 'Найди гостей, которым подходят фразы', S.bingo && (S.bingo.won.length ? 'Бинго!' : marked + ' из 9')),
+        f.missions && item('mission', 'Моя тайная миссия', S.prize && !S.champion ? 'Кто выполнит больше всех, получит награду' : f.agency ? 'Задание от Санты, никому ни слова' : 'Маленькое задание на вечер', S.mission ? 'В деле' : S.missionsDone ? 'Готово: ' + S.missionsDone : null),
+        f.rounds && !r && item('round', 'Новогодний квиз', S.last ? 'Ответ на последний вопрос' : f.agency ? 'Проверка знаний филиала' : 'Общий вопрос от ведущих'),
+        f.majority && !g && item('guess', C.guess.title, G.round ? (G.round.open ? 'Ждём остальных участников' : 'Скоро результат') : G.last ? 'Результат последнего раунда' : f.agency ? 'Телепатия для сотрудников' : 'Почувствуй, что выберет компания', G.rounds ? points(G.points) : null),
+        f.music && item('music', 'Заказать песню', f.agency ? 'Заявка в музыкальный отдел' : 'Передадим ведущим', S.music.length ? 'Заявок: ' + S.music.length : null),
+        f.wishes && item('wish', 'Тайное пожелание', f.agency ? 'Секретное письмо незнакомцу' : 'Доброе слово незнакомцу', S.wishDrawn ? 'Получено' : S.wishesOpen ? 'Открыто' : null),
+        f.compass && item('compass', 'Новогодний компас', f.agency ? 'Чтобы Санта не сбился с курса' : 'Вопросы для себя и соседа'))];
   },
   bingo() {
     const b = S.bingo;
@@ -2145,7 +2799,7 @@ function songsEditor() {
 function editor() {
   const c = cardOf(edit.kind, edit.id), hasOptions = c.fields.some(f => f[0].startsWith('option:'));
   let n = 0;
-  const label = key => key === 'question' ? 'Вопрос' : key === 'explanation' ? 'Пояснение после ответа' : key === 'text' ? 'Текст карточки'
+  const label = key => key === 'question' ? 'Вопрос' : key === 'explanation' ? 'Пояснение после ответа' : key === 'text' ? 'Текст карточки' : key === 'task' ? 'Задача для гостей'
     : 'Вариант ' + ++n + (key === 'option:' + c.right ? ', верный' : '');
   return h('div', { class: 'stack wide' },
     h('div', {}, backBtn(sure === 'leave' ? 'Выйти без сохранения' : 'Назад', () => {
@@ -2169,9 +2823,69 @@ function editor() {
       hasOptions && h('p', { class: 'soft small' }, 'Если вопрос уже идёт, правка появится при следующем запуске.')));
 }
 
-const DECK_ORDER = ['charades', 'sounds', 'telephone', 'questions', 'neighbor'];
+const DECK_ORDER = ['operations', 'charades', 'sounds', 'telephone', 'questions', 'neighbor'];
 let prizeText = null; // набранное название награды, пока его не сохранили
+// Общие миссии: одна идёт, остальные ждут в каталоге.
+const DESK_OF = { majority: ['guess', 'Открыть «Большинство»'], quiz: ['round', 'Открыть квиз'], music: ['music', 'Открыть песни'] };
+function casesPanel() {
+  const L = S.agency.live, H = S.agency.host.live, now = L.active, was = { success: 'Получилось', alternative: 'Другой способ', skipped: 'Пропущена' };
+  const c = C.host.cases.find(x => x.id === (now ? H.caseId : caseId)), about = (name, text) => h('p', {}, h('span', { class: 'soft small' }, name), h('br'), text);
+  const end = outcome => act('liveCaseResolve', { runId: now.runId, outcome, text: draft.result }, () => { draft.result = ''; keepDraft(); caseId = ''; buzz('success'); scrollTo(0, 0); toast(outcome === 'skipped' ? 'Миссия пропущена.' : 'Готово. Итог вышел в комиксе вечера.'); });
+  const view = c && h('div', { class: 'note stack' }, h('div', {}, h('span', { class: 'soft small' }, now ? 'Идёт сейчас' : 'Общая миссия, ' + c.duration.charAt(0).toLowerCase() + c.duration.slice(1)), h('h2', {}, now ? now.title : c.title)),
+    about('Гости прочитают', now ? now.text : c.text), about('Задача', now ? now.task : c.task), about('Вам: что делать', c.cue), about('Получилось, если', c.criterion), about('Другой способ', c.other),
+    now ? [DESK_OF[now.module] && btn(DESK_OF[now.module][1], () => { panel = DESK_OF[now.module][0]; draw(true); scrollTo(0, 0); }, 'line'),
+      h('div', { class: 'stack edit' }, field('result', 'Свой итог, если хотите. Иначе Санта ответит готовым', C.host.resultMax)),
+      btn('Получилось', () => end('success'), 'main'), h('div', { class: 'row' }, btn('Другой способ', () => end('alternative'), 'slim line'), btn('Пропустить', () => end('skipped'), 'slim line'))]
+    : [h('button', { class: 'switch', role: 'switch', 'aria-checked': String(orderPush), on: () => { orderPush = !orderPush; draw(true); } }, 'Прислать и в чат с ботом'),
+      btn('Запустить', () => act('liveCaseStart', { caseId: c.id, push: orderPush }, r => { buzz('success'); scrollTo(0, 0); toast('Досье у гостей.' + (r.asked ? r.sent == null ? ' В чаты ещё рассылаем.' : ' В чат дошло: ' + r.sent + ' из ' + r.asked + '.' : '')); }), 'main', { disabled: S.status !== 'open' || !!H.was[c.id] && H.was[c.id] !== 'skipped' }),
+      btn('Закрыть', () => { caseId = ''; draw(true); }, 'slim line')]);
+  return h('div', { class: 'stack' }, view, h('div', {}, h('h2', {}, 'Общие миссии'), h('p', { class: 'soft' }, now ? 'Сначала закройте ту, что идёт.' : 'Досье увидят все гости, даже без контракта. Итог подтверждаете вы.'),
+    h('div', { class: 'list' }, C.host.cases.map(x => pickRow('live', x.id, h('button', { disabled: !!now, on: () => { caseId = x.id; draw(true); scrollTo(0, 0); } }, h('span', {}, h('b', {}, x.title), h('br'), h('span', { class: 'soft small' }, (x.id[0] === 'R' ? 'Запас. ' : '') + x.duration)), h('span', { class: 'tag' }, now && H.caseId === x.id ? 'Идёт' : H.was[x.id] ? was[H.was[x.id]] : 'Выбрать')))))));
+}
 const PANELS = {
+  santa() {
+    const H = S.agency.host, sent = t => H.orders.some(o => o.text === t);
+    return h('div', { class: 'stack wide' }, casesPanel(),
+      h('div', { class: 'stack edit' }, h('h2', {}, 'Сообщение от Санты'), h('div', { class: 'chips in' }, [['all', 'Всем']].concat(C.agency.depts.map(d => [d.id, d.short])).map(([id, name]) => h('button', { 'aria-pressed': String(orderTo === id), on: () => { orderTo = id; draw(true); } }, name))),
+        field('santa', 'Напишите сами или возьмите готовое ниже', C.host.orderMax),
+        orderOf && h('button', { class: 'tag', style: 'min-height:44px;justify-self:start', on: () => { orderOf = ''; draw(true); } }, 'Картинка: ' + (C.host.orders.find(o => o.id === orderOf) || {}).name + ' ✕'),
+        h('button', { class: 'switch', role: 'switch', 'aria-checked': String(orderPush), on: () => { orderPush = !orderPush; draw(true); } }, 'Прислать и в чат с ботом'),
+        btn('Отправить', () => { if (!draft.santa.trim()) return toast('Напишите текст или возьмите готовый.'); act('santaSend', { text: draft.santa, to: orderTo, push: orderPush, order: orderOf }, r => { draft.santa = ''; orderOf = ''; keepDraft(); buzz('success'); scrollTo(0, 0); toast('Отправлено в игру.' + (r.asked ? r.sent == null ? ' В чаты ещё рассылаем.' : ' В чат дошло: ' + r.sent + ' из ' + r.asked + '.' : '')); }); }, 'main', { disabled: S.status !== 'open' }),
+        h('p', { class: 'soft small' }, 'Гости увидят его как новый кадр комикса. Сообщение получат только те, кто подписал контракт: сейчас ' + H.agents.length + '.')),
+      h('div', {}, h('h2', {}, 'Готовые события'), h('div', { class: 'list' }, C.host.orders.map(o => { const text = cardOf('order', o.id).fields[0][1]; return pickRow('order', o.id, h('button', { on: () => { draft.santa = text; orderOf = o.id; keepDraft(); draw(true); scrollTo(0, 0); } },
+        h('span', {}, h('b', {}, o.name), h('br'), h('span', { class: 'small' }, text), h('br'), h('span', { class: 'soft small' }, 'В зале: ' + o.cue)), h('span', { class: 'tag' }, sent(text) ? 'Было' : 'Взять'))); }))),
+      h('div', {}, h('h2', {}, 'Шифры для зала'), h('p', { class: 'soft' }, 'Напишите слова на карточках и спрячьте до прихода гостей. Каждому нашедшему +' + C.agency.xp.code + ' XP.'),
+        h('div', { class: 'list' }, C.host.codes.map(c => pickRow('code', c.id, h('div', {  style: 'flex:1;padding:14px 0' }, h('b', {}, cardOf('code', c.id).fields[0][1]), h('br'), h('span', { class: 'soft small' }, c.place)))))),
+      H.orders.length > 0 && h('div', {}, h('h2', {}, 'Уже отправлено'), h('div', { class: 'list' }, H.orders.slice(0, 10).map(o => h('p', {}, h('span', { class: 'soft small' }, o.to), h('br'), o.text)))));
+  },
+  agents() {
+    const G = S.agency, H = G.host, who = H.agents.find(a => a.id === aim), unit = G.depts.find(d => d.id === aim), done = () => { buzz('success'); };
+    const pick = id => { aim = aim === id ? '' : id; draw(true); scrollTo(0, 0); };
+    return h('div', { class: 'stack wide' },
+      who || unit ? h('div', { class: 'note stack' }, h('h2', {}, who ? who.code : deptOf(unit.id).name), h('p', {}, who ? who.name + ', ' + deptOf(who.dept).name + '. ' + who.xp + ' XP.' : unit.xp + ' XP.'),
+        !G.final && h('div', { class: 'row' }, C.host.bonus.map(x => btn('+' + x, () => act('bonusAdd', { to: aim, xp: x, after: H.lastBonus }, done), 'slim main'))),
+        who && h('button', { class: 'switch', role: 'switch', 'aria-checked': String(who.nominee), on: () => act('nominee', { id: who.id, on: !who.nominee }) }, 'Номинант на приз симпатий'),
+        who && !G.final && h('div', { class: 'stack' }, h('span', { class: 'soft small' }, 'Перевести в отдел'), h('div', { class: 'chips in' }, C.agency.depts.map(d => h('button', { 'aria-pressed': String(who.dept === d.id), on: () => act('agentMove', { id: who.id, dept: d.id }) }, d.short)))),
+        h('div', { class: 'row' }, who && btn('Другое имя', () => act('agentRename', { id: who.id }), 'slim line'), btn('Готово', () => pick(aim), 'slim line')))
+        : h('p', { class: 'soft' }, 'Нажмите на отдел или агента, чтобы начислить XP. За миссии, квиз, бинго и «Большинство» XP идёт сам.'),
+      h('div', {}, h('h2', {}, 'Отделы'), h('div', { class: 'list' }, G.depts.slice().sort((a, b) => b.xp - a.xp).map(d => h('button', { on: () => pick(d.id) }, h('span', {}, deptOf(d.id).name, h('br'), h('span', { class: 'soft small' }, 'Агентов: ' + d.size)), h('span', { class: 'tag' }, d.xp + ' XP'))))),
+      h('div', {}, h('h2', {}, 'Агенты: ' + H.agents.length), h('div', { class: 'list' }, H.agents.map(a => h('button', { on: () => pick(a.id) }, h('span', {}, a.code, h('br'), h('span', { class: 'soft small' }, a.name + ', ' + deptOf(a.dept).short + (a.nominee ? ', номинант' : ''))), h('span', { class: 'tag' }, a.xp + ' XP'))))),
+      H.bonuses.length > 0 && h('div', {}, h('h2', {}, 'Журнал начислений'), h('div', { class: 'list' }, H.bonuses.map(b => h('div', { class: 'row' }, h('p', { style: 'flex:1' }, b.to + ': +' + b.xp + (b.off ? ', отменено' : '')), !b.off && !G.final && h('button', { class: 'tag', style: 'min-height:44px', on: () => act('bonusOff', { id: b.id }) }, 'Отменить'))))));
+  },
+  final() {
+    const G = S.agency, H = G.host, F = H.fav, open = F.status === 'open', n = H.nominations;
+    const text = n.map(x => x.name + ': ' + x.who.join(', ') + ' (' + x.value + ')').concat('', G.depts.slice().sort((a, b) => a.place - b.place).map(d => d.place + '. ' + deptOf(d.id).name + ': ' + d.xp + ' XP'), '', H.agents.map(a => a.code + ' (' + a.name + '): ' + a.xp + ' XP')).join('\n');
+    return h('div', { class: 'stack wide' },
+      h('div', { class: 'stack' }, h('h2', {}, G.final ? 'Итоги объявлены' : 'Объявить итоги'), h('p', { class: 'soft' }, G.final ? 'Гости видят победителей, счёт заморожен.' : 'Гости увидят лучший отдел, трёх лучших агентов и приз симпатий. Счёт остановится.'),
+        G.final ? btn('Вернуть игру', () => act('finalHide'), 'line') : btn(sure === 'final' ? 'Точно объявить итоги' : 'Объявить итоги гостям', () => { if (sure !== 'final') { sure = 'final'; return draw(true); } act('finalShow', {}, () => { sure = false; buzz('success'); scrollTo(0, 0); }); }, 'main', { disabled: !H.agents.length })),
+      h('div', { class: 'stack' }, h('h2', {}, 'Приз зрительских симпатий'),
+        F.rows.length ? h('div', { class: 'list' }, F.rows.map(r => h('p', {}, r.leader ? h('b', {}, r.code + ' (' + r.name + ')') : r.code + ' (' + r.name + ')', r.votes != null && ': ' + r.votes))) : h('p', { class: 'soft' }, 'Отметьте номинантов на вкладке «Агенты»: тех, кто пел, танцевал и рисковал репутацией. Лучше от трёх до шести.'),
+        (open || F.status === 'closed') && h('p', { class: 'soft' }, 'Проголосовали: ' + F.voters + '.'),
+        !G.final && F.rows.length > 1 && btn(open ? 'Завершить голосование' : F.status === 'closed' ? 'Открыть снова' : 'Начать голосование', () => act('favStatus', { status: open ? 'closed' : 'open' }), open ? 'main' : 'line', { disabled: S.status !== 'open' })),
+      h('div', {}, h('h2', {}, 'Номинации'), n.length ? h('div', { class: 'list' }, n.map(x => h('p', {}, h('b', {}, x.name), h('br'), x.who.length > 4 ? 'Ничья: ' + x.who.length + ' агентов' : x.who.join(', '), h('br'), h('span', { class: 'soft small' }, x.value)))) : h('p', { class: 'soft' }, 'Появятся, когда гости подпишут контракты.')),
+      h('div', { class: 'stack' }, h('h2', {}, 'Отделы'), deptBars(G.depts)),
+      n.length > 0 && btn('Скопировать всю таблицу', () => (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast('Таблица скопирована.'), () => toast('Не удалось скопировать на этом телефоне.')), 'line'));
+  },
   missions() {
     const W = S.champion, list = S.host.missions;
     const el = h('textarea', { rows: 1, class: 'one', maxlength: 120, placeholder: 'Например, ужин на двоих', 'aria-label': 'Награда' });
@@ -2288,7 +3002,7 @@ const PANELS = {
       h('div', { class: 'list' }, s.cards.map(c => pickRow(s.kind, c.id, h('button', { on: () => openEdit(s.kind, c.id) }, h('span', {}, c.fields[0][1]), c.edited && h('span', { class: 'tag' }, 'Исправлено'))))));
   },
   setup() {
-    const N = { bingo: 'Социальное бинго', missions: 'Тайные миссии', rounds: 'Новогодний квиз', music: 'Заявки на песни', wishes: 'Пожелания', compass: 'Компас', majority: C.guess.title };
+    const N = { bingo: 'Социальное бинго', missions: 'Тайные миссии', rounds: 'Новогодний квиз', music: 'Заявки на песни', wishes: 'Пожелания', compass: 'Компас', majority: C.guess.title, agency: C.agency.title };
     const open = S.status === 'open', W = S.host.winners;
     return h('div', { class: 'stack wide' },
       h('div', { class: 'stack' }, h('h2', {}, open ? 'Мероприятие открыто' : S.status === 'closed' ? 'Мероприятие закрыто' : 'Мероприятие ещё не открыто'),
@@ -2296,7 +3010,7 @@ const PANELS = {
         btn(open ? C.texts.host_buttons.close_event : C.texts.host_buttons.open_event, () => act('status', { status: open ? 'closed' : 'open' }), open ? 'line' : 'main')),
       h('div', {}, h('h2', {}, 'Собрали бинго: ' + W.length), W.length > 0 && h('div', { class: 'list' }, W.map(w => h('p', {}, w.name)))),
       h('div', {}, h('h2', {}, 'Что видят гости'), Object.keys(N).map(k => h('button', { class: 'switch', role: 'switch', 'aria-checked': String(S.features[k]), on: () => act('feature', { name: k, on: !S.features[k] }) }, N[k]))),
-      !open && h('div', { class: 'stack' }, h('h2', {}, 'Удалить все данные'), h('p', { class: 'soft' }, 'После репетиции и после праздника. Удалит карточки, голоса, заявки и пожелания без возврата. Исправленные тексты карточек, песни в плеере, название награды и голосование за саундтрек останутся.'),
+      !open && h('div', { class: 'stack' }, h('h2', {}, 'Удалить все данные'), h('p', { class: 'soft' }, 'После репетиции и после праздника. Удалит карточки, голоса, заявки, пожелания и агентов без возврата. Исправленные тексты карточек, песни в плеере, название награды и голосование за саундтрек останутся.'),
         btn(sure ? 'Точно удалить всё' : 'Удалить все данные', () => { if (!sure) { sure = true; return draw(true); } act('reset', {}, () => { sure = false; toast('Данные удалены.'); }); }, sure ? 'main' : 'line')));
   }
 };
@@ -2317,21 +3031,23 @@ function draw(force) {
       h('button', { 'aria-pressed': String(tab === id), on: () => { tab = id; sure = false; draw(true); scrollTo(0, 0); } }, svg('0 0 40 40', stroke(ICON[id]).replace(/stroke="[^"]*"/, 'stroke="currentColor"')), name)))));
     if (host && tab === 'desk') {
       const waitM = S.host.music.filter(m => m.status === 'new').length, waitW = S.host.wishes.filter(w => w.status === 'new').length;
-      const items = [['track', 'Саундтрек'], ['guess', 'Большинство'], ['missions', 'Миссии'], ['round', 'Квиз'], ['decks', 'Карточки'], ['music', 'Песни' + (waitM ? ' ' + waitM : '')], ['wishes', 'Пожелания' + (waitW ? ' ' + waitW : '')], ['texts', 'Тексты'], ['setup', 'Настройки']];
-      out = edit ? [edit.songs ? songsEditor() : editor()] : [h('div', { class: 'stack wide' }, h('h1', {}, 'Пульт ведущих'),
+      const items = [['santa', 'Санта'], ['agents', 'Агенты'], ['track', 'Саундтрек'], ['guess', 'Большинство'], ['missions', 'Миссии'], ['round', 'Квиз'], ['decks', 'Карточки'], ['music', 'Песни' + (waitM ? ' ' + waitM : '')], ['wishes', 'Пожелания' + (waitW ? ' ' + waitW : '')], ['final', 'Итоги'], ['texts', 'Тексты'], ['setup', 'Настройки']];
+      out = edit ? [edit.songs ? songsEditor() : editor()] : [h('div', { class: 'stack wide' }, h('h1', {}, 'Пульт ведущих'), clockBox(true),
         h('div', { class: 'chips' }, items.map(([id, name]) => h('button', { 'aria-pressed': String(panel === id), on: () => { panel = id; sure = false; draw(true); } }, name))),
-        S.status !== 'open' && !['setup', 'texts', 'track', 'missions'].includes(panel) && h('div', { class: 'note stack' }, h('p', {}, 'Мероприятие закрыто для гостей.'), btn(C.texts.host_buttons.open_event, () => act('status', { status: 'open' }), 'main')),
+        S.status !== 'open' && !['setup', 'texts', 'track', 'missions', 'agents', 'final'].includes(panel) && h('div', { class: 'note stack' }, h('p', {}, 'Мероприятие закрыто для гостей.'), btn(C.texts.host_buttons.open_event, () => act('status', { status: 'open' }), 'main')),
         PANELS[panel]())];
     } else if (S.status !== 'open' && S.track.status === 'open') out = trackPage();
     else if (S.status !== 'open') {
       out = [hero(), h('div', { class: 'stack' }, h('h1', {}, 'Новогодняя ночь в ARTUMI'),
-        S.status === 'closed' ? talk(C.texts.event_closed, 'joy') : talk(query.get('go') === 'track' && S.track.status === 'draft' ? 'Голосование за музыку скоро начнётся. Загляни чуть позже!' : 'Скоро начнём! Игры откроются, когда мы дадим старт.', 'calm', 'wink'), S.status === 'draft' && S.track.status === 'closed' && h('p', {}, h('b', {}, C.track.title + '. '), C.track.closed, S.track.vote && ' Твой выбор: ' + named(S.track.vote.picks) + '.'), S.status === 'draft' && h('p', { class: 'soft' }, clock()), S.status === 'draft' && h('p', { class: 'soft small' }, 'Твой Telegram ID: ' + S.me.id))];
+        S.status === 'closed' ? talk(C.texts.event_closed, 'joy') : talk(query.get('go') === 'track' && S.track.status === 'draft' ? 'Голосование за музыку скоро начнётся. Загляни чуть позже!' : quest() ? 'Santa OS ловит сигнал с Северного полюса. Скоро начнём!' : 'Скоро начнём! Игры откроются, когда мы дадим старт.', 'calm', 'wink'), S.status === 'draft' && S.track.status === 'closed' && h('p', {}, h('b', {}, C.track.title + '. '), C.track.closed, S.track.vote && ' Твой выбор: ' + named(S.track.vote.picks) + '.'), S.status === 'draft' && (quest() ? clockBox() : h('p', { class: 'soft' }, clock())), S.status === 'draft' && h('p', { class: 'soft small' }, 'Твой Telegram ID: ' + S.me.id))];
     } else {
-      const need = { mission: 'missions', round: 'rounds', wish: 'wishes', guess: 'majority' }[screen] || screen;
+      const need = { mission: 'missions', round: 'rounds', wish: 'wishes', guess: 'majority', cert: 'agency', fav: 'agency', comic: 'agency', story: 'agency', case: 'agency' }[screen] || screen;
       if (screen === 'track' ? S.track.status !== 'open' : screen !== 'home' && !S.features[need]) screen = 'home';
       out = SCREENS[screen]();
       if (S.features.rounds && S.round && !S.round.my && !['home', 'round'].includes(screen)) bottom.push(btn('Ведущие задали вопрос. Ответить', () => go('round'), 'main ping'));
       else if (guessWaits() && !['home', 'guess'].includes(screen)) bottom.push(btn('Угадай большинство: ответить', () => go('guess'), 'main ping'));
+      else if (!host && freshCase() && !['home', 'agency', 'case', 'comic'].includes(screen)) bottom.push(btn('Санта прислал новое досье', () => go('case'), 'main ping'));
+      else if (!host && unread() && !['home', 'agency', 'story', 'comic'].includes(screen)) bottom.push(btn('Сообщение от Санты', () => go('agency'), 'main ping'));
     }
     document.body.classList.toggle('hastabs', host);
     if (tg && tg.BackButton) tg.BackButton[screen !== 'home' && !(host && tab === 'desk') && S.status === 'open' ? 'show' : 'hide']();
@@ -2356,6 +3072,7 @@ window.onTelegram = () => {
 };
 if (window.Telegram) window.onTelegram();
 document.addEventListener('visibilitychange', refresh);
+window.addEventListener('online', refresh);
 document.addEventListener('focusout', () => setTimeout(refresh, 200));
 setInterval(refresh, 3000);
 refresh();
@@ -2451,6 +3168,7 @@ function createHandler(options) {
         if (!user) return json(res, 401, { ok: false, error: 'Открой игры кнопкой в боте ARTUMI.' });
         const { out, changed } = engine.call(user, String(body.action), body.payload);
         if (changed) save();
+        delete out.push; // этот сервер в чаты не пишет: гости видят сообщения Санты в игре
         json(res, 200, out);
       } catch (e) {
         console.error(e);

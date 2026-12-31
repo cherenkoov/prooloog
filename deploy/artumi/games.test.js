@@ -313,7 +313,7 @@ test('правка карточек: только ведущий, видна г�
 test('правка карточек: каждая сохраняется без изменений и ничего не пишет', () => {
   const { engine, call } = party();
   const { cards } = call(host, 'state', { first: true }).content.host;
-  assert.equal(cards.length, 11);
+  assert.equal(cards.length, 17);
   for (const s of cards) for (const c of s.cards) assert.equal(call(host, 'cardSave', { kind: s.kind, id: c.id, values: Object.fromEntries(c.fields) }).ok, true, s.kind + ' ' + c.id);
   assert.ok(Object.values(engine.dump().edits).every(x => !Object.keys(x).length));
 });
@@ -412,9 +412,235 @@ test('саундтрек: лайки песен в плеере', () => {
   assert.equal(createEngine(CONTENT, old).call(guest(1), 'trackLike', { song: 'xFrGuyw1V8s', on: true }).out.ok, true);
 });
 
+// Агентство: join(номер гостя, отдел) подписывает контракт, desk() возвращает то, что видит ведущий.
+function agency(saved) {
+  const e = evening(saved), of = u => e.call(u, 'state').state.agency;
+  const join = (i, dept, code) => e.call(typeof i === 'number' ? guest(i) : i, 'agencyJoin', { code: code || 'Агент ' + i, dept });
+  const desk = () => of(host).host, idOf = i => of(guest(i)).me.id;
+  const pay = (to, xp) => e.call(host, 'bonusAdd', { to, xp, after: desk().lastBonus });
+  return Object.assign(e, { of, join, desk, idOf, pay });
+}
+const [D1, D2, D3, D4] = CONTENT.agency.depts.map(d => d.id);
+
+test('агентство: контракт один на гостя, имена не повторяются, отделы ровные, двое вместе проходят', () => {
+  const { call, join, of } = agency();
+  assert.equal(of(guest(1)).me, null);
+  assert.equal(join(1, 'нет такого').ok, false);
+  assert.equal(join(1, D1, '   ').ok, false);
+  assert.equal(join(1, D1, 'я'.repeat(31)).ok, false);
+  assert.equal(join(1, D1, ' Сонный  Олень ').state.agency.me.code, 'Сонный Олень');
+  assert.equal(join(1, D2, 'Другой').state.agency.me.code, 'Сонный Олень', 'второе нажатие ничего не меняет');
+  assert.equal(join(2, D1, 'сонный олень').state.agency.me.code, 'сонный олень 2');
+  assert.equal(join(3, D1).ok, false, 'третьему нужен другой отдел');
+  assert.equal(of(guest(3)).depts.find(d => d.id === D1).open, false);
+  [D2, D3, D4].forEach((d, i) => assert.equal(join(3 + i, d).ok, true));
+  assert.equal(join(6, D1).ok, true, 'отделы выровнялись, место снова есть');
+  assert.equal(join(host, D1).ok, true);
+  assert.equal(of(guest(1)).depts.find(d => d.id === D1).size, 3, 'ведущий места не занимает');
+  assert.equal(call(guest(1), 'feature', { name: 'agency', on: false }).ok, false);
+  call(host, 'feature', { name: 'agency', on: false });
+  assert.equal(join(7, D2).ok, false);
+});
+
+test('агентство: XP за каждое дело один раз, сделанное до контракта засчитывается', () => {
+  const { call, join, of, complete } = agency(), X = CONTENT.agency.xp, g = guest(1);
+  complete(g, 2);
+  const quiz = id => { const r = call(host, 'roundStart', { content: id }).state.round; call(g, 'vote', { round: r.id, option: CONTENT.quiz.find(q => q.id === id).correct_id }); assert.equal(of(host).host.agents.length, 0); call(host, 'roundClose', { round: r.id }); };
+  quiz('Q01'); quiz('Q01');
+  const guess = () => { const r = call(host, 'guessOpen', { question: 'majority_01' }).state.guess.round; call(g, 'guessAnswer', { round: r.id, option: 'a' }); call(g, 'guessPredict', { round: r.id, option: 'a' }); call(host, 'guessClose', { round: r.id }); call(host, 'guessPublish', { round: r.id }); };
+  guess(); guess();
+  call(g, 'bingoGet');
+  for (const on of [true, false, true]) [0, 1, 2, 3, 4, 5].forEach(cell => call(g, 'bingoMark', { cell, on }));
+  let xp = X.join + 2 * X.mission + X.quiz + X.guess + X.bingo;
+  assert.equal(join(1, D1).state.agency.me.xp, xp);
+  assert.equal(of(g).depts.find(d => d.id === D1).xp, xp);
+
+  assert.equal(call(g, 'agencyCode', { text: 'абракадабра' }).ok, false);
+  assert.equal(call(g, 'agencyCode', { text: '!!!' }).ok, false);
+  assert.equal(call(g, 'agencyCode', { text: ' салазки. ' }).state.agency.me.xp, xp += X.code);
+  assert.equal(call(g, 'agencyCode', { text: 'САЛАЗКИ' }).ok, false);
+  assert.equal(of(g).me.xp, xp);
+  assert.equal(call(guest(2), 'agencyCode', { text: 'САЛАЗКИ' }).ok, false, 'без контракта шифры не принимаем');
+  // исправленное ведущим слово работает сразу
+  call(host, 'cardSave', { kind: 'code', id: 'K2', values: { text: 'Ёлочка' } });
+  assert.equal(call(g, 'agencyCode', { text: 'елочка' }).ok, true);
+  assert.equal(call(g, 'agencyCode', { text: 'варежка' }).ok, false);
+});
+
+test('агентство: миссии агентов только агентам, по второму кругу XP нет', () => {
+  const { call, join, of, complete, engine } = agency(), bank = CONTENT.missions.length + CONTENT.agency.missions.length;
+  join(1, D1);
+  complete(guest(1), bank);
+  complete(guest(2), CONTENT.missions.length);
+  assert.equal(new Set(engine.dump().missions.g1.paid).size, bank);
+  assert.equal(engine.dump().missions.g2.paid.some(id => id.startsWith('A')), false);
+  const { xp } = of(guest(1)).me;
+  complete(guest(1), 3);
+  assert.equal(of(guest(1)).me.xp, xp);
+  assert.equal(call(guest(1), 'state').state.missionsDone, bank + 3, 'прежний счёт миссий не меняется');
+});
+
+test('агентство: бонусы ведущих не удваиваются и отменяются', () => {
+  const { call, join, of, desk, idOf, pay } = agency();
+  join(1, D1); join(2, D2); join(host, D3);
+  const p = { to: D1, xp: 20, after: desk().lastBonus };
+  assert.equal(call(guest(1), 'bonusAdd', p).ok, false);
+  assert.equal(call(host, 'bonusAdd', p).ok, true);
+  assert.equal(call(host, 'bonusAdd', p).ok, false, 'повтор того же нажатия');
+  assert.equal(call(host2, 'bonusAdd', p).ok, false, 'второй ведущий нажал следом');
+  assert.equal(pay(idOf(1), 10).ok, true);
+  assert.equal(pay(D1, 7).ok, false);
+  assert.equal(pay(of(host).me.id, 10).ok, false, 'ведущие вне конкурса');
+  assert.equal(of(guest(1)).me.xp, 15);
+  assert.equal(of(guest(1)).depts.find(d => d.id === D1).xp, 35);
+  assert.equal(of(guest(1)).depts.find(d => d.id === D3).xp, 0);
+  call(host, 'bonusOff', { id: desk().bonuses.find(b => b.xp === 20).id });
+  assert.equal(of(guest(1)).depts.find(d => d.id === D1).xp, 15);
+  call(host, 'agentMove', { id: idOf(1), dept: D2 });
+  assert.equal(of(guest(1)).depts.find(d => d.id === D2).xp, 20);
+  const was = of(guest(1)).me.code;
+  call(host, 'agentRename', { id: idOf(1) });
+  assert.notEqual(of(guest(1)).me.code, was);
+});
+
+test('Санта пишет: всем или отделу, без повторов, в чат только тем, кто не отказался', () => {
+  const { engine, call, join, of, wait } = agency();
+  join(1, D1); join(2, D2); join(3, D1);
+  call(guest(3), 'agencyMute', { on: true });
+  assert.equal(call(guest(1), 'santaSend', { text: 'Хо' }).ok, false);
+  assert.equal(call(host, 'santaSend', { text: '  ' }).ok, false);
+  assert.equal(call(host, 'santaSend', { text: 'я'.repeat(401) }).ok, false);
+  assert.deepEqual(call(host, 'santaSend', { text: 'Хо-хо', to: 'all', push: true }).push, { text: 'Хо-хо', to: ['g1', 'g2'] });
+  assert.equal(call(host2, 'santaSend', { text: 'Хо-хо', to: 'all', push: true }).push, undefined);
+  assert.equal(call(host, 'state').push, undefined);
+  assert.equal(call(host, 'santaSend', { text: 'Разведка, ко мне', to: D1 }).push, undefined);
+  assert.deepEqual(of(guest(3)).orders.map(o => o.text), ['Разведка, ко мне', 'Хо-хо']);
+  assert.deepEqual(of(guest(2)).orders.map(o => o.text), ['Хо-хо']);
+  assert.deepEqual(of(guest(9)).orders, [], 'кто не в агентстве, писем не получает');
+  wait(2);
+  assert.equal(call(host, 'santaSend', { text: 'Хо-хо', to: 'all' }).ok, true);
+  assert.equal(engine.dump().agency.orders.length, 3);
+});
+
+test('комикс: событие приносит свой рисунок, свой текст идёт с Сантой, каждый рисунок нарисован', () => {
+  const { call, join, of } = agency(), { PAGE } = require('./artumi-games.js');
+  join(1, D1);
+  call(host, 'santaSend', { text: 'Олени против', to: 'all', order: 'O02' });
+  call(host, 'santaSend', { text: 'Привет из мастерской', to: 'all', order: 'нет такого' });
+  assert.deepEqual(of(guest(1)).orders.map(o => [o.scene, o.name]), [['santa', ''], ['strike', CONTENT.agency.orders[1].name]]);
+  const art = PAGE.slice(PAGE.indexOf('const comic = {'));
+  CONTENT.agency.comic.concat(CONTENT.agency.orders).forEach(x => assert.ok(art.includes('\n    ' + x.scene + ': () =>'), x.scene));
+  assert.equal(call(guest(2), 'state', { first: true }).content.agency.comic.length, 8);
+});
+
+test('приз симпатий и итоги: один голос, не за себя, расклад только после закрытия, таблица заморожена', () => {
+  const { call, join, of, desk, idOf, pay, complete } = agency();
+  assert.equal(call(host, 'finalShow').ok, false);
+  join(1, D1); join(2, D2); join(3, D3); join(host, D4);
+  const [a, b, c] = [1, 2, 3].map(idOf), vote = (u, id) => call(u, 'favVote', { id });
+  call(host, 'nominee', { id: a, on: true });
+  assert.equal(call(host, 'favStatus', { status: 'open' }).ok, false, 'один номинант');
+  assert.equal(call(host, 'nominee', { id: of(host).me.id, on: true }).ok, false);
+  call(host, 'nominee', { id: b, on: true });
+  assert.equal(vote(guest(3), a).ok, false, 'ещё не открыто');
+  call(host, 'favStatus', { status: 'open' });
+  assert.equal(vote(guest(1), a).ok, false, 'за себя');
+  assert.equal(vote(guest(3), c).ok, false, 'не номинант');
+  assert.equal(vote(host, a).ok, false);
+  vote(guest(3), b); vote(guest(3), a); vote(guest(9), a); vote(guest(1), b);
+  assert.deepEqual(desk().fav.rows.map(r => r.votes), [null, null], 'до закрытия расклада нет');
+  assert.equal(JSON.stringify(of(guest(3))).includes('"g1"'), false, 'Telegram ID другим не видны');
+
+  complete(guest(2), 1); pay(D3, 50);
+  call(host, 'finalShow');
+  const f = of(guest(3)).final;
+  assert.deepEqual([f.depts, f.fav, f.top[0].code, f.top.length], [[D3], ['Агент 1'], 'Агент 2', 3]);
+  assert.equal(call(host, 'favStatus', { status: 'open' }).ok, false);
+  assert.equal(pay(D1, 50).ok, false);
+  complete(guest(1), 3);
+  assert.equal(of(guest(1)).me.xp, 5, 'после объявления счёт не меняется');
+  join(4, D4);
+  assert.equal(of(guest(4)).me.xp, 5, 'войти можно и после итогов');
+  const nom = Object.fromEntries(desk().nominations.map(n => [n.name, n.who]));
+  assert.deepEqual(nom['Агент года'], ['Агент 2 (Гость 2)']);
+  assert.deepEqual(nom['Приз зрительских симпатий'], ['Агент 1 (Гость 1)']);
+  call(host, 'finalHide');
+  assert.equal(of(guest(1)).final, null);
+  assert.equal(of(guest(1)).me.xp, 35);
+});
+
+test('агентство: сохранённое до него состояние открывается, перезапуск и удаление данных', () => {
+  const old = agency(), saved = JSON.parse(JSON.stringify(old.engine.dump()));
+  delete saved.agency; delete saved.features.agency;
+  saved.missions.g1 = { current: null, seen: ['M01'], done: 2 };
+  const a = agency(saved);
+  assert.equal(a.join(1, D1).state.agency.me.xp, 25);
+  a.call(guest(1), 'agencyPower', { id: 'immunity' });
+  a.call(host, 'cardSave', { kind: 'order', id: 'O01', values: { text: 'Приём, приём' } });
+  const b = agency(JSON.parse(JSON.stringify(a.engine.dump())));
+  assert.equal(b.of(guest(1)).me.power, 'immunity');
+  b.call(host, 'status', { status: 'closed' });
+  assert.equal(b.call(host, 'reset').state.agency.agents, 0);
+  assert.equal(b.call(host, 'state', { first: true }).content.host.orders[0].text, 'Приём, приём', 'правки текстов остаются');
+  assert.equal(JSON.stringify(b.call(guest(1), 'state', { first: true }).content).includes('САЛАЗКИ'), false, 'шифры гостям не отдаём');
+});
+
 test('скрипт страницы разбирается без ошибок', () => {
   const { PAGE } = require('./artumi-games.js');
   const scripts = [...PAGE.matchAll(/<script>([\s\S]*?)<\/script>/g)];
   assert.ok(scripts.length);
   scripts.forEach(m => new (require('node:vm').Script)(m[1]));
+});
+
+// Общие миссии «Санта на связи».
+test('общая миссия: один запуск, один итог, подсказок гости не видят', () => {
+  const { call, join, of, complete, engine } = agency(), live = u => of(u).live, host = { id: '1', name: 'Саша', host: true }, second = { id: '2', name: 'Коля', host: true };
+  join(guest(1), 'citrus'); join(guest(2), 'citrus');
+  call(guest(2), 'agencyMute', { on: true });
+  const first = engine.call(host, 'liveCaseStart', { caseId: 'L03', push: true }).out;
+  assert.deepEqual(first.push.to, [guest(1).id], 'письмо только агентам, которые его ждут');
+  const again = engine.call(second, 'liveCaseStart', { caseId: 'L03', push: true }).out;
+  assert.ok(again.ok && !again.push, 'второй ведущий не запускает её снова');
+  assert.equal(engine.call(second, 'liveCaseStart', { caseId: 'L02' }).out.ok, false, 'поверх идущей нельзя');
+  // Видят и агент, и гость без контракта, но не фразу для ведущих.
+  const all = JSON.stringify(engine.call(guest(9), 'state', { first: true }).out);
+  assert.equal(live(guest(9)).active.title, 'Курьерская связь');
+  assert.ok(!/хачапури|"cue"|criterion/.test(all));
+  assert.ok(/хачапури/.test(JSON.stringify(engine.call(host, 'state', { first: true }).out)));
+  assert.equal(engine.call(guest(1), 'liveCaseResolve', { runId: live(host).active.runId, outcome: 'success' }).out.ok, false, 'гость не закрывает');
+  const { runId } = live(host).active, xp = of(guest(1)).me.xp;
+  call(host, 'liveCaseResolve', { runId, outcome: 'success' });
+  call(second, 'liveCaseResolve', { runId, outcome: 'skipped' });
+  assert.equal(live(guest(9)).active, null);
+  assert.deepEqual(live(guest(9)).log.map(x => x.text), [CONTENT.agency.liveCases[2].success]);
+  assert.deepEqual(live(guest(9)).found, ['connection']);
+  assert.equal(of(guest(1)).me.xp, xp, 'личного XP нет');
+  assert.equal(engine.call(host, 'liveCaseStart', { caseId: 'L03' }).out.ok, false, 'второй раз за вечер не проводим');
+  // Пропуск не даёт открытия и не виден гостям, вернуться к миссии можно.
+  call(host, 'liveCaseStart', { caseId: 'L01' });
+  call(host, 'liveCaseResolve', { runId: live(host).active.runId, outcome: 'skipped' });
+  assert.equal(live(guest(9)).log.length, 1);
+  assert.deepEqual(live(guest(9)).found, ['connection']);
+  call(host, 'liveCaseStart', { caseId: 'L01' });
+  call(host, 'liveCaseResolve', { runId: live(host).active.runId, outcome: 'alternative', text: ' Своими словами ' });
+  assert.equal(live(guest(9)).log[1].text, 'Своими словами');
+  // Правка текста не меняет то, что гости уже читают. То же открытие второй раз не считается.
+  call(host, 'liveCaseStart', { caseId: 'R04' });
+  call(host, 'cardSave', { kind: 'live', id: 'R04', values: { text: 'Новый текст' } });
+  assert.notEqual(live(guest(9)).active.text, 'Новый текст');
+  call(host, 'liveCaseResolve', { runId: live(host).active.runId, outcome: 'success' });
+  assert.deepEqual(live(guest(9)).found, ['connection', 'contact']);
+});
+test('общие миссии: старое состояние открывается, выключатель и закрытое мероприятие не дают запустить', () => {
+  const { PAGE } = require('./artumi-games.js');
+  const { engine, call } = agency(), host = { id: '1', name: 'Саша', host: true }, old = JSON.parse(JSON.stringify(engine.dump()));
+  delete old.agency.live;
+  const next = createEngine(CONTENT, old, {});
+  assert.deepEqual(next.call(host, 'state').out.state.agency.live, { active: null, log: [], found: [] });
+  call(host, 'feature', { name: 'agency', on: false });
+  assert.equal(engine.call(host, 'liveCaseStart', { caseId: 'L01' }).out.ok, false);
+  next.call(host, 'status', { status: 'closed' });
+  assert.equal(next.call(host, 'liveCaseStart', { caseId: 'L01' }).out.ok, false);
+  const art = PAGE.slice(PAGE.indexOf('const comic = {'));
+  CONTENT.agency.liveCases.forEach(c => assert.ok(art.includes('\n    ' + c.scene + ': () =>'), c.scene));
 });

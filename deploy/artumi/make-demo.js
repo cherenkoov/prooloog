@@ -30,6 +30,9 @@ function startDemo(engine) {
   [['disco', 'eurodance'], ['eighties'], ['disco', 'party'], ['eurodance', 'disco'], ['modern']].forEach((picks, i) => engine.call(guests[i], 'trackVote', { picks }));
   engine.call(guests[0], 'trackWish', { song: 'ABBA, Dancing Queen' });
   engine.call(guests[3], 'trackWish', { song: 'Haddaway, What Is Love', link: 'https://youtu.be/HEXWRTEbj1I' });
+  const depts = ['citrus', 'lights', 'salad', 'deer'];
+  ['Сонный Пингвин', 'Бархатный Барсук', 'Полярный Пряник', 'Внезапный Олень', 'Ледяной Фонарь'].forEach((code, i) => engine.call(guests[i], 'agencyJoin', { code, dept: depts[i % 4] }));
+  engine.call(guests[1], 'agencyCode', { text: 'ЛЕДОКОЛ' });
   engine.call(me, 'roundStart', { content: 'Q01' });
   crowdVotes(4);
   const crowdGuess = count => {

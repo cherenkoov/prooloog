@@ -44,6 +44,7 @@ async function play(req, res) {
     return r.out;
   });
   if (out.report) await sendReport(user.id, out);
+  if (out.push) await sendOrder(out);
   res.json(out);
 }
 // The results of the music vote go to the host who asked for them. A bot cannot write first: whoever has not
@@ -62,6 +63,26 @@ async function sendReport(to, out) {
     out.sent = false;
     out.bot = await T.tg('getMe').then((b) => b.username, () => '');
   }
+}
+
+// A message from Santa goes to the chats of the agents as well. Whoever came through the cafe's bot has not started this
+// one and reads it in the games. The host's page waits a few seconds for the count, the rest is sent after the answer.
+async function sendOrder(out) {
+  const { to, text } = out.push, open = cfg.baseUrl && { inline_keyboard: [[{ text: 'Открыть личное дело', web_app: { url: cfg.baseUrl + PATH + '?go=agency' } }]] };
+  delete out.push; // it holds the Telegram IDs of the guests
+  out.asked = to.length;
+  const all = (async () => {
+    let sent = 0;
+    for (let i = 0; i < to.length; i += 20) { // Telegram takes about 30 messages a second
+      if (i) await new Promise((r) => setTimeout(r, 1000));
+      await Promise.all(to.slice(i, i + 20).map((id) => T.tg('sendMessage', Object.assign({ chat_id: id, text: '🎅 Санта на связи\n\n' + text }, open ? { reply_markup: open } : {}))
+        .then(() => { sent++; }, (e) => { if (e.status !== 403 && e.status !== 400) console.error('[artumi] santa:', e.message); })));
+    }
+    return sent;
+  })();
+  let timer;
+  out.sent = await Promise.race([all, new Promise((r) => { timer = setTimeout(r, 5000, null); })]);
+  clearTimeout(timer);
 }
 
 function routes(app, limiter) {

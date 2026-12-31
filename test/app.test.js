@@ -4847,6 +4847,16 @@ test('the New Year games: open to guests by the bot link, two hosts, the state s
   assert.deepEqual(tgCalls.slice(calls).map((c) => c.method), ['sendMessage', 'sendDocument']);
   assert.match(tgCalls[calls].params.text, /Проголосовали: 1/);
   assert.equal((await play(EVE, 'trackReport')).json.report, undefined, 'the report is for the hosts');
+  // Santa writes into the game and into the chats of those who signed the contract
+  await play(EVE, 'agencyJoin', { code: 'Сонный Олень', dept: 'deer' });
+  const before = tgCalls.length, order = (await play(BOB, 'santaSend', { text: 'Олени бастуют', to: 'all', push: true })).json;
+  assert.deepEqual([order.ok, order.asked, order.sent, order.push], [true, 1, 1, undefined]);
+  assert.equal(String(tgCalls[before].params.chat_id), String(EVE.id));
+  assert.match(tgCalls[before].params.text, /Олени бастуют/);
+  assert.equal(tgCalls[before].params.reply_markup.inline_keyboard[0][0].web_app.url, 'https://prooloog.test/ny2027?go=agency');
+  assert.equal((await play(EVE, 'state')).json.state.agency.orders[0].text, 'Олени бастуют');
+  assert.equal((await play(EVE, 'santaSend', { text: 'Я Санта', push: true })).json.ok, false);
+  assert.equal(tgCalls.length, before + 1);
   const round = (await play(BOB, 'roundStart', { content: 'Q01' })).json.state.round;
   // both guests answer at once
   await Promise.all([EVE, { id: 777009, first_name: 'Нина' }].map((u) => play(u, 'vote', { round: round.id, option: round.options[0].id })));
