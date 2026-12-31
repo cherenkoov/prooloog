@@ -313,7 +313,7 @@ test('правка карточек: только ведущий, видна г�
 test('правка карточек: каждая сохраняется без изменений и ничего не пишет', () => {
   const { engine, call } = party();
   const { cards } = call(host, 'state', { first: true }).content.host;
-  assert.equal(cards.length, 17);
+  assert.equal(cards.length, 25);
   for (const s of cards) for (const c of s.cards) assert.equal(call(host, 'cardSave', { kind: s.kind, id: c.id, values: Object.fromEntries(c.fields) }).ok, true, s.kind + ' ' + c.id);
   assert.ok(Object.values(engine.dump().edits).every(x => !Object.keys(x).length));
 });
@@ -509,7 +509,7 @@ test('Санта пишет: всем или отделу, без повторо
   call(guest(3), 'agencyMute', { on: true });
   assert.equal(call(guest(1), 'santaSend', { text: 'Хо' }).ok, false);
   assert.equal(call(host, 'santaSend', { text: '  ' }).ok, false);
-  assert.equal(call(host, 'santaSend', { text: 'я'.repeat(401) }).ok, false);
+  assert.equal(call(host, 'santaSend', { text: 'я'.repeat(801) }).ok, false);
   assert.deepEqual(call(host, 'santaSend', { text: 'Хо-хо', to: 'all', push: true }).push, { text: 'Хо-хо', to: ['g1', 'g2'] });
   assert.equal(call(host2, 'santaSend', { text: 'Хо-хо', to: 'all', push: true }).push, undefined);
   assert.equal(call(host, 'state').push, undefined);
@@ -527,7 +527,7 @@ test('комикс: событие приносит свой рисунок, с�
   join(1, D1);
   call(host, 'santaSend', { text: 'Олени против', to: 'all', order: 'O02' });
   call(host, 'santaSend', { text: 'Привет из мастерской', to: 'all', order: 'нет такого' });
-  assert.deepEqual(of(guest(1)).orders.map(o => [o.scene, o.name]), [['santa', ''], ['strike', CONTENT.agency.orders[1].name]]);
+  assert.deepEqual(of(guest(1)).orders.map(o => [o.scene, o.name]), [['santa', ''], ['strike', CONTENT.agency.orders.find(o => o.id === 'O02').name]]);
   const art = PAGE.slice(PAGE.indexOf('const comic = {'));
   CONTENT.agency.comic.concat(CONTENT.agency.orders).forEach(x => assert.ok(art.includes('\n    ' + x.scene + ': () =>'), x.scene));
   assert.equal(call(guest(2), 'state', { first: true }).content.agency.comic.length, 8);
@@ -575,13 +575,13 @@ test('агентство: сохранённое до него состояни�
   saved.missions.g1 = { current: null, seen: ['M01'], done: 2 };
   const a = agency(saved);
   assert.equal(a.join(1, D1).state.agency.me.xp, 25);
-  a.call(guest(1), 'agencyPower', { id: 'immunity' });
+  a.call(guest(1), 'agencyPower', { id: 'calm' });
   a.call(host, 'cardSave', { kind: 'order', id: 'O01', values: { text: 'Приём, приём' } });
   const b = agency(JSON.parse(JSON.stringify(a.engine.dump())));
-  assert.equal(b.of(guest(1)).me.power, 'immunity');
+  assert.equal(b.of(guest(1)).me.power, 'calm');
   b.call(host, 'status', { status: 'closed' });
   assert.equal(b.call(host, 'reset').state.agency.agents, 0);
-  assert.equal(b.call(host, 'state', { first: true }).content.host.orders[0].text, 'Приём, приём', 'правки текстов остаются');
+  assert.equal(b.call(host, 'state', { first: true }).content.host.orders.find(o => o.id === 'O01').text, 'Приём, приём', 'правки текстов остаются');
   assert.equal(JSON.stringify(b.call(guest(1), 'state', { first: true }).content).includes('САЛАЗКИ'), false, 'шифры гостям не отдаём');
 });
 
@@ -604,7 +604,7 @@ test('общая миссия: один запуск, один итог, под�
   assert.equal(engine.call(second, 'liveCaseStart', { caseId: 'L02' }).out.ok, false, 'поверх идущей нельзя');
   // Видят и агент, и гость без контракта, но не фразу для ведущих.
   const all = JSON.stringify(engine.call(guest(9), 'state', { first: true }).out);
-  assert.equal(live(guest(9)).active.title, 'Курьерская связь');
+  assert.equal(live(guest(9)).active.title, 'Перехваченная депеша');
   assert.ok(!/хачапури|"cue"|criterion/.test(all));
   assert.ok(/хачапури/.test(JSON.stringify(engine.call(host, 'state', { first: true }).out)));
   assert.equal(engine.call(guest(1), 'liveCaseResolve', { runId: live(host).active.runId, outcome: 'success' }).out.ok, false, 'гость не закрывает');
@@ -612,7 +612,7 @@ test('общая миссия: один запуск, один итог, под�
   call(host, 'liveCaseResolve', { runId, outcome: 'success' });
   call(second, 'liveCaseResolve', { runId, outcome: 'skipped' });
   assert.equal(live(guest(9)).active, null);
-  assert.deepEqual(live(guest(9)).log.map(x => x.text), [CONTENT.agency.liveCases[2].success]);
+  assert.deepEqual(live(guest(9)).log.map(x => x.text), [CONTENT.agency.liveCases.find(c => c.id === 'L03').success]);
   assert.deepEqual(live(guest(9)).found, ['connection']);
   assert.equal(of(guest(1)).me.xp, xp, 'личного XP нет');
   assert.equal(engine.call(host, 'liveCaseStart', { caseId: 'L03' }).out.ok, false, 'второй раз за вечер не проводим');
@@ -624,12 +624,12 @@ test('общая миссия: один запуск, один итог, под�
   call(host, 'liveCaseStart', { caseId: 'L01' });
   call(host, 'liveCaseResolve', { runId: live(host).active.runId, outcome: 'alternative', text: ' Своими словами ' });
   assert.equal(live(guest(9)).log[1].text, 'Своими словами');
-  // Правка текста не меняет то, что гости уже читают. То же открытие второй раз не считается.
+  // Правка текста не меняет то, что гости уже читают.
   call(host, 'liveCaseStart', { caseId: 'R04' });
   call(host, 'cardSave', { kind: 'live', id: 'R04', values: { text: 'Новый текст' } });
   assert.notEqual(live(guest(9)).active.text, 'Новый текст');
   call(host, 'liveCaseResolve', { runId: live(host).active.runId, outcome: 'success' });
-  assert.deepEqual(live(guest(9)).found, ['connection', 'contact']);
+  assert.deepEqual(live(guest(9)).found, ['connection', 'contact', 'understanding']);
 });
 test('общие миссии: старое состояние открывается, выключатель и закрытое мероприятие не дают запустить', () => {
   const { PAGE } = require('./artumi-games.js');
@@ -643,4 +643,73 @@ test('общие миссии: старое состояние открывае�
   assert.equal(next.call(host, 'liveCaseStart', { caseId: 'L01' }).out.ok, false);
   const art = PAGE.slice(PAGE.indexOf('const comic = {'));
   CONTENT.agency.liveCases.forEach(c => assert.ok(art.includes('\n    ' + c.scene + ': () =>'), c.scene));
+});
+
+test('каталог общих миссий полный, номера не повторяются, тексты помещаются в правку', () => {
+  const l = CONTENT.agency.liveCases, ids = l.concat(CONTENT.agency.missions).map(x => x.id);
+  assert.deepEqual(l.map(x => x.id).join(' '), 'S01 L01 L02 L03 L04 L05 L06 L07 L08 R01 R02 R03 R04 R05 R06 R07 R08 R09 D01 D02 D03 D04 D05');
+  assert.equal(new Set(ids).size, ids.length);
+  l.forEach(c => { ['title', 'text', 'task', 'purpose', 'success', 'alternative', 'duration', 'cue', 'criterion', 'other'].forEach(k => assert.ok(c[k], c.id + ' ' + k)); assert.ok(c.text.length <= 400 && c.task.length <= 200 && c.success.length <= 250 && c.alternative.length <= 250, c.id); });
+  const { call, of } = agency(), host = { id: '1', name: 'Саша', host: true };
+  call(host, 'liveCaseStart', { caseId: 'D02' });
+  call(host, 'liveCaseResolve', { runId: of(host).live.active.runId, outcome: 'success' });
+  assert.deepEqual(of(guest(9)).live.found, [], 'танец не даёт открытия');
+});
+
+test('саундтрек: список для диджея', () => {
+  const engine = createEngine(CONTENT), call = (u, a, p) => engine.call(u, a, p).out;
+  const wind = CONTENT.track.options.flatMap(o => o.songs).find(x => x[1] === 'Earth, Wind & Fire, September')[0];
+  call(host, 'trackStatus', { status: 'open' });
+  call({ id: 'g1', name: 'Нина' }, 'trackLike', { song: wind, on: true });
+  const { songs } = call(host, 'trackReport').report, rows = songs.split('\r\n');
+  assert.ok(rows[1].startsWith('"1";"' + wind + '";"Earth, Wind & Fire";"September";') && rows[1].endsWith(';"1";"https://youtu.be/' + wind + '"'), rows[1]);
+  assert.equal(rows.length - 1, new Set(CONTENT.track.options.flatMap(o => o.songs).map(x => x[0])).size);
+  assert.ok(!songs.includes('Нина'), 'имён гостей нет');
+});
+
+test('корпорация: шкала считается из сделанного, повторы ничего не снимают, финал её замораживает', () => {
+  const a = agency(), host = { id: '1', name: 'Саша', host: true }, hp = () => a.of(host).corp.hp;
+  const run = (caseId, outcome = 'success', extra = {}) => { assert.equal(a.call(host, 'liveCaseStart', { caseId }).ok, true, caseId); return a.call(host, 'liveCaseResolve', Object.assign({ runId: a.of(host).live.active.runId, outcome }, extra)); };
+  // Готовые миссии подставляем прямо в сохранённое: считается число разных заданий у каждого гостя.
+  const did = (uid, n, x) => { const m = a.engine.dump().missions; m[uid] = Object.assign({ current: null, seen: [], done: n + 3, repeats: 3, paid: Array.from({ length: n }, (_, i) => 'M' + i) }, x); };
+  assert.equal(hp(), 100); assert.equal(a.of(guest(9)).corp, null, 'до второго письма гости шкалу не видят');
+  run('S01'); assert.equal(hp(), 85);
+  run('L01'); assert.equal(hp(), 85, 'второй «Контакт» уже ничего не снимает');
+  did('g1', 1); assert.equal(hp(), 83, 'повторы миссии не считаются');
+  run('L02'); assert.equal(hp(), 68);
+  did('1', 5, { host: true }); assert.equal(hp(), 68, 'миссии ведущих не считаются');
+  run('L03', 'skipped'); assert.equal(hp(), 68);
+  run('R06'); assert.equal(hp(), 68, 'без подтверждения открытия нет');
+  a.call(host, 'santaSend', { text: 'Отчёт', order: 'A02' });
+  assert.deepEqual(a.of(guest(9)).corp, { hp: 68, shown: true, over: false });
+  assert.deepEqual(a.of(guest(9)).orders.map(o => o.text), ['Отчёт'], 'письмо истории видно и без контракта');
+  assert.equal(a.call(host, 'santaSend', { text: 'Ещё', order: 'A02' }).ok, false, 'письмо выходит один раз');
+  run('R02', 'success', { find: true }); assert.equal(hp(), 53, 'ведущий подтвердил, что залы связались');
+  did('g1', 9); assert.equal(hp(), 37);
+  assert.equal(a.call(host, 'santaSend', { text: 'Хватит', order: 'V05b' }).ok, false, 'финала ещё не было');
+  run('L06'); assert.equal(hp(), 27);
+  did('g1', 40); assert.equal(hp(), 27, 'после финала шкала стоит');
+  assert.equal(a.call(host, 'santaSend', { text: 'Каникулы', order: 'V05a' }).ok, false);
+  assert.equal(a.call(host, 'santaSend', { text: 'Хватит', order: 'V05b' }).ok, true);
+  const b = agency(JSON.parse(JSON.stringify(a.engine.dump())));
+  assert.equal(b.of(host).corp.hp, 27, 'перезапуск ничего не меняет');
+});
+
+test('корпорация: четыре открытия, пятнадцать миссий и финал дают ноль', () => {
+  const a = agency(), host = { id: '1', name: 'Саша', host: true };
+  a.engine.dump().missions.g1 = { current: null, seen: [], done: 20, paid: Array.from({ length: 20 }, (_, i) => 'M' + i) };
+  ['L01', 'L02', 'L03', 'L05', 'L06'].forEach(caseId => { a.call(host, 'liveCaseStart', { caseId }); a.call(host, 'liveCaseResolve', { runId: a.of(host).live.active.runId, outcome: 'success' }); });
+  assert.equal(a.of(host).corp.hp, 0);
+  assert.equal(a.call(host, 'santaSend', { text: 'Каникулы', order: 'V05a' }).ok, true);
+});
+
+test('суперсила: своя, готовая и смена', () => {
+  const a = agency(), me = () => a.of(guest(1)).me;
+  a.join(1, D1);
+  assert.equal(a.call(guest(1), 'agencyPower', { id: 'custom', text: '  ' }).ok, false);
+  assert.equal(a.call(guest(1), 'agencyPower', { id: 'custom', text: 'Варю лучший кофе' }).ok, true);
+  assert.deepEqual([me().power, me().powerText], ['custom', 'Варю лучший кофе']);
+  a.call(guest(1), 'agencyPower', { id: 'dance' });
+  assert.deepEqual([me().power, me().powerText], ['dance', '']);
+  assert.equal(a.call(guest(1), 'agencyPower', { id: 'constructor' }).ok, false);
 });
