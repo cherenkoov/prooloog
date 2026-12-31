@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html data-drop lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geologica:wght@600;700;800&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="/drop.js"></script>
 <style>
 /* A night garden, always dark, like the emblem of the network: five petals, one colour a role.
    A stage of the map is a flower whose petals are its steps; a level is a ring that closes. */
@@ -16,6 +17,7 @@
   --bg:#0d1a14;--bed:#14281f;--card:#1a3227;--card2:#21402f;--line:#2f5140;--ink:#f1f6ee;--mute:#a9c0b0;
   --sun:#f2b04a;--coral:#ec8a5e;--leaf:#5ccd99;--sky:#7cc4e8;--lime:#cfe07a;--dark:#10201a;--bad:#ff9d8a;
   --me:var(--leaf);
+  --drop-bg:var(--card2);--drop-on:var(--line);--drop-line:#3d6551;--drop-mark:var(--me);
   --display:"Geologica","Onest",system-ui,sans-serif;--body:"Onest",system-ui,-apple-system,"Segoe UI",sans-serif}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -45,6 +47,7 @@ a{color:var(--me)}
 .btn:active{transform:translateY(4px);box-shadow:0 0 0 transparent}
 .btn.alt{background:var(--card2);color:var(--ink);box-shadow:0 4px 0 #0a1510}
 .btn[disabled]{opacity:.5;cursor:default}
+.links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 24px;margin:-8px 0}
 .link{color:var(--me);font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center}
 
 /* the hero: the emblem with the ring of levels */
@@ -67,6 +70,13 @@ a{color:var(--me)}
 .gift .btn{grid-column:1/-1;--me:var(--sun)}
 .gift svg{width:76px}
 .gift h2{margin-bottom:4px}
+
+/* the personal link: seen at once and copied in one tap */
+.ref{display:grid;gap:10px;padding:16px;border-radius:20px;background:var(--card);box-shadow:0 3px 0 #0a1510}
+.ref h2{font-size:18px}
+.ref .in{color:var(--ink);text-overflow:ellipsis}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.duo .btn{padding:10px 8px}
 
 /* the project strip on the profile */
 .grow{display:grid;gap:10px;width:100%;padding:16px;border-radius:20px;background:var(--bed);box-shadow:inset 0 0 0 1.5px var(--line)}
@@ -248,9 +258,20 @@ dialog[open]{animation:up .24s cubic-bezier(.2,.8,.2,1)}
 'use strict';
 const tg = window.Telegram && window.Telegram.WebApp, inTg = !!(tg && tg.initData);
 const project = decodeURIComponent(location.pathname.split('/')[2] || '');
+// The language of the page: Russian in place, English from i18n/en.json by the Russian phrase. The options of the form are
+// kept in Russian and only shown by _(), so that the team reads one language.
+let lang = 'ru', D = null;
+const _ = (s) => (D && Object.prototype.hasOwnProperty.call(D, s) ? D[s] : s);
+async function speak(l) {
+  let d = null;
+  if (l === 'en') try { const r = await fetch('/i18n/en.json'); if (r.ok) d = await r.json(); } catch (e) { /* stays Russian */ }
+  D = d; lang = d ? 'en' : 'ru'; document.documentElement.lang = lang;
+  $('#nav').setAttribute('aria-label', _('Разделы'));
+}
+const langBtn = () => '<button class="link" data-do="lang" lang="' + (lang === 'en' ? 'ru' : 'en') + '">' + (lang === 'en' ? 'Русский' : 'English') + '</button>';
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const plural = (n, a, b, c) => { const x = n % 100, y = n % 10; return x > 10 && x < 20 ? c : y === 1 ? a : y > 1 && y < 5 ? b : c; };
+const plural = (n, a, b, c) => { if (lang === 'en') return n === 1 ? a : c; const x = n % 100, y = n % 10; return x > 10 && x < 20 ? c : y === 1 ? a : y > 1 && y < 5 ? b : c; };
 let S = null, tab = 'me', picked = null, choosing = false, busy = false, kind = '', folk = null, find = '', only = '', city = '', how = '', who = '', backTo = 0, card = null;
 const drafts = {}; // what is typed and not sent yet stays while the page is open
 
@@ -265,9 +286,9 @@ async function api(what, body) {
   if (!inTg && t) h.authorization = 'Bearer ' + t;
   let r;
   try { r = await fetch('/api/world/' + encodeURIComponent(project) + '/' + what, { method: 'POST', headers: h, body: JSON.stringify(Object.assign({ initData: inTg ? tg.initData : '' }, body)) }); }
-  catch (e) { throw new Error('Нет связи. Проверьте интернет и попробуйте ещё раз.'); }
+  catch (e) { throw new Error(_('Нет связи. Проверьте интернет и попробуйте ещё раз.')); }
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(ERR[j.error] || 'Не получилось. Попробуйте ещё раз.'), { code: j.error, fields: j.fields || [] });
+  if (!r.ok) throw Object.assign(new Error(_(ERR[j.error] || '') || _('Не получилось. Попробуйте ещё раз.')), { code: j.error, fields: j.fields || [], bot: j.bot || '' });
   return j;
 }
 // Sends a change and shows what it brought: the XP gained, a new level.
@@ -278,7 +299,7 @@ async function act(body) {
     const was = S.me.level;
     S = await api('change', body);
     const up = S.me.level.n > was.n, plus = S.me.level.xp - was.xp;
-    if (up) { toast('Новый уровень: ' + S.me.level.name); burst(); } else if (plus > 0) toast('+' + plus + ' опыта');
+    if (up) { toast(_('Новый уровень:') + ' ' + S.me.level.name); burst(); } else if (plus > 0) toast('+' + plus + ' ' + _('опыта'));
     if (plus > 0) buzz('success');
     render();
     return true;
@@ -346,42 +367,56 @@ const roleOf = (id) => S.roles.find((r) => r.id === id) || null;
 const picks = () => picked || (S.me.roles.length ? S.me.roles : S.me.hint);
 function chooseView() {
   const cur = picks();
-  return '<div class="wrap col" style="max-width:760px"><div class="sec"><h1>Кто вы в этой сети?</h1><p class="mute">Отметьте всё, что про вас. Главная роль задаёт ваш цвет и знак, остальные добавляют задания. Состав можно менять в любой момент, опыт останется.</p></div>' +
-    '<div class="classes" role="group" aria-label="Роли">' + S.roles.map((x) => { const on = cur.includes(x.id), main = cur[0] === x.id; return '<div class="cls' + (on ? ' on' : '') + '" style="--c:' + x.color + '"><button class="hit" data-pick="' + x.id + '" aria-pressed="' + on + '" aria-label="' + esc(x.name) + '"></button>' + badge(x) + '<div><h3>' + esc(x.name) + '</h3><span class="small mute">' + esc(x.sum) + '</span>' + (main ? '<span class="tag main">Главная</span>' : on ? '<button class="tag" data-main="' + x.id + '">Сделать главной</button>' : S.me.hint.includes(x.id) ? '<span class="hint">Похоже на вас по анкете</span>' : '') + '</div></div>'; }).join('') + '</div>' +
-    '<div class="pick"><button class="btn" data-do="role"' + (cur.length ? '' : ' disabled') + '>' + (!cur.length ? 'Отметьте хотя бы одну роль' : cur.length === 1 ? 'Играть за роль «' + esc(roleOf(cur[0]).name) + '»' : 'Играть: ' + cur.length + ' ' + plural(cur.length, 'роль', 'роли', 'ролей')) + '</button>' + (S.me.roles.length ? '<button class="link" data-do="back">Оставить как было</button>' : '') + '</div></div>';
+  return '<div class="wrap col" style="max-width:760px"><div class="sec"><div style="display:flex;justify-content:flex-end;margin:-10px 0 -14px">' + langBtn() + '</div><h1>' + _('Кто вы в этой сети?') + '</h1><p class="mute">' + _('Отметьте всё, что про вас. Главная роль задаёт ваш цвет и знак, остальные добавляют задания. Состав можно менять в любой момент, опыт останется.') + '</p></div>' +
+    '<div class="classes" role="group" aria-label="' + _('Роли') + '">' + S.roles.map((x) => { const on = cur.includes(x.id), main = cur[0] === x.id; return '<div class="cls' + (on ? ' on' : '') + '" style="--c:' + x.color + '"><button class="hit" data-pick="' + x.id + '" aria-pressed="' + on + '" aria-label="' + esc(x.name) + '"></button>' + badge(x) + '<div><h3>' + esc(x.name) + '</h3><span class="small mute">' + esc(x.sum) + '</span>' + (main ? '<span class="tag main">' + _('Главная') + '</span>' : on ? '<button class="tag" data-main="' + x.id + '">' + _('Сделать главной') + '</button>' : S.me.hint.includes(x.id) ? '<span class="hint">' + _('Похоже на вас по анкете') + '</span>' : '') + '</div></div>'; }).join('') + '</div>' +
+    '<div class="pick"><button class="btn" data-do="role"' + (cur.length ? '' : ' disabled') + '>' + (!cur.length ? _('Отметьте хотя бы одну роль') : cur.length === 1 ? _('Играть за роль «') + esc(roleOf(cur[0]).name) + (lang === 'en' ? '”' : '»') : _('Играть:') + ' ' + cur.length + ' ' + plural(cur.length, _('роль'), _('роли'), _('ролей'))) + '</button>' + (S.me.roles.length ? '<button class="link" data-do="back">' + _('Оставить как было') + '</button>' : '') + '</div></div>';
 }
 function questRow(q, first) {
   const gain = q.times ? '+' + q.times * q.xp : '+' + q.xp;
   const r = S.me.roles.length > 1 && q.role ? roleOf(q.role) : null;
-  return '<li' + (r ? ' style="--me:' + r.color + '"' : '') + '><button class="q' + (q.done && q.kind !== 'invite' && q.kind !== 'support' ? ' done' : '') + (first ? ' first' : '') + '" data-quest="' + q.id + '"><span class="mark">' + svg(q.done ? 'ok' : QI[q.kind]) + '</span><span><b>' + esc(q.title) + '</b><span class="t">' + (r ? '<span class="of">' + esc(r.name) + '.</span> ' : '') + esc(q.times ? 'Пришли по вашей ссылке: ' + q.times : q.done && q.answer ? 'Ответ у команды, его можно изменить' : q.text) + '</span></span><span class="gain num">' + gain + '</span></button></li>';
+  return '<li' + (r ? ' style="--me:' + r.color + '"' : '') + '><button class="q' + (q.done && q.kind !== 'invite' && q.kind !== 'support' ? ' done' : '') + (first ? ' first' : '') + '" data-quest="' + q.id + '"><span class="mark">' + svg(q.done ? 'ok' : QI[q.kind]) + '</span><span><b>' + esc(q.title) + '</b><span class="t">' + (r ? '<span class="of">' + esc(r.name) + '.</span> ' : '') + esc(q.times ? _('Пришли по вашей ссылке:') + ' ' + q.times : q.done && q.answer ? _('Ответ у команды, его можно изменить') : q.text) + '</span></span><span class="gain num">' + gain + '</span></button></li>';
 }
 function growCard() {
   const m = S.map, now = m.stages.find((s) => s.state === 'now');
-  return '<button class="grow" data-tab="map"><span class="row"><h2>Развитие проекта</h2><b class="pct num">' + m.pct + '%</b></span>' + bar(m.pct, 'Развитие проекта') + '<span class="small mute">' + (now ? 'Сейчас этап «' + esc(now.name) + '»: сделано ' + now.n + ' из ' + now.of + '' : 'Все этапы пройдены') + '</span><span class="small" style="color:var(--me);font-weight:600">Открыть карту</span></button>';
+  return '<button class="grow" data-tab="map"><span class="row"><h2>' + _('Развитие проекта') + '</h2><b class="pct num">' + m.pct + '%</b></span>' + bar(m.pct, _('Развитие проекта')) + '<span class="small mute">' + (now ? _('Сейчас этап «') + esc(now.name) + _('»: сделано') + ' ' + now.n + ' ' + _('из') + ' ' + now.of + '' : _('Все этапы пройдены')) + '</span><span class="small" style="color:var(--me);font-weight:600">' + _('Открыть карту') + '</span></button>';
 }
 function network() {
   const max = Math.max(1, ...S.roles.map((r) => r.n));
-  return '<section class="sec"><header><h2>Сеть сейчас</h2><span class="mute num">' + S.people + ' ' + plural(S.people, 'участник', 'участника', 'участников') + '</span></header><div class="net"><svg viewBox="-75 -75 150 150" aria-hidden="true">' +
+  return '<section class="sec"><header><h2>' + _('Сеть сейчас') + '</h2><span class="mute num">' + S.people + ' ' + plural(S.people, _('участник'), _('участника'), _('участников')) + '</span></header><div class="net"><svg viewBox="-75 -75 150 150" aria-hidden="true">' +
     S.roles.map((r, i) => '<path d="' + petal(28 + 45 * Math.sqrt(r.n / max), 24) + '" transform="rotate(' + i * 72 + ')" fill="' + r.color + '"/>').join('') + '</svg><ul>' +
-    S.roles.map((r) => '<li><i style="background:' + r.color + '"></i>' + esc(r.many) + '<b class="num">' + r.n + '</b></li>').join('') + '</ul></div><p class="small mute">По анкетам и выбору участников. Один человек может быть в нескольких ролях.</p></section>';
+    S.roles.map((r) => '<li><i style="background:' + r.color + '"></i>' + esc(r.many) + '<b class="num">' + r.n + '</b></li>').join('') + '</ul></div><p class="small mute">' + _('По анкетам и выбору участников. Один человек может быть в нескольких ролях.') + '</p></section>';
 }
 const COIN = '<svg class="coin" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="#b87a22"/><circle cx="26" cy="24.500" r="22.500" fill="#f2b04a"/><g transform="translate(26 25)" fill="#8a5712">' + [0, 72, 144, 216, 288].map((a) => '<path d="' + petal(16, 6) + '" transform="rotate(' + a + ')"/>').join('') + '</g></svg>';
 const GIFT = '<svg viewBox="0 0 76 76" aria-hidden="true"><rect x="10" y="34" width="56" height="34" rx="6" fill="#ec8a5e"/><rect x="6" y="24" width="64" height="15" rx="5" fill="#f5a37c"/><path d="M33 24h10v44H33z" fill="#f2d9a0"/><path d="M38 24C22 24 16 8 27 7c7 0 11 9 11 17zM38 24C54 24 60 8 49 7c-7 0-11 9-11 17z" fill="none" stroke="#f2d9a0" stroke-width="5" stroke-linejoin="round"/></svg>';
-function giftCard() { const g = S.me.gift; return g ? '<section class="gift">' + GIFT + '<div><h2>' + esc(g.title) + '</h2><p class="small">' + esc(g.text) + '</p></div><button class="btn" data-do="gift">Забрать ' + g.coins + ' ' + esc(S.me.club.unit) + '</button></section>' : ''; }
-function balCard() { const c = S.me.club; return c ? '<button class="bal" data-do="coins">' + COIN + '<span><span class="small mute">Баланс</span><span class="n num">' + c.coins + '</span><span class="small">' + esc(c.unit) + '</span></span><span class="link">История</span></button>' : ''; }
+function giftCard() { const g = S.me.gift; return g ? '<section class="gift">' + GIFT + '<div><h2>' + esc(g.title) + '</h2><p class="small">' + esc(g.text) + '</p></div><button class="btn" data-do="gift">' + _('Забрать') + ' ' + g.coins + ' ' + esc(S.me.club.unit) + '</button></section>' : ''; }
+function balCard() { const c = S.me.club; return c ? '<button class="bal" data-do="coins">' + COIN + '<span><span class="small mute">' + _('Баланс') + '</span><span class="n num">' + c.coins + '</span><span class="small">' + esc(c.unit) + '</span></span><span class="link">' + _('История') + '</span></button>' : ''; }
+// the link of one's own; those who came by the form of the team have none until they fill in the club's
+function inviteCard() {
+  const c = S.me.club, q = S.me.quests.find((x) => x.id === 'invite');
+  if (c && c.link) return '<section class="ref"><h2>' + _('Ваша ссылка для приглашений') + '</h2><p class="small mute">' + _('За каждого, кто заполнит анкету по ней: +') + c.invite + ' ' + esc(c.unit) + ' ' + _('и +') + q.xp + ' ' + _('опыта.') + '</p><input class="in" id="reflink" type="text" readonly value="' + esc(c.link) + '" aria-label="' + _('Ваша ссылка') + '"><div class="duo"><button class="btn" data-do="copy">' + _('Скопировать') + '</button><button class="btn alt" data-do="share">' + _('Отправить') + '</button></div></section>';
+  return S.form ? '<section class="ref"><h2>' + _('Ваша ссылка для приглашений') + '</h2><p class="small mute">' + _('Личная ссылка и баланс появятся, когда вы заполните анкету клуба.') + '</p><a class="btn alt" href="' + esc(S.form) + '">' + _('Заполнить анкету клуба') + '</a></section>' : '';
+}
+// the clipboard may be closed inside Telegram: then the old way through the field, then the link itself to hold and copy
+async function copyLink() {
+  const f = $('#reflink'), link = S.me.club.link;
+  let ok = await (navigator.clipboard ? navigator.clipboard.writeText(link).then(() => true, () => false) : false);
+  if (!ok && f) { f.focus(); f.setSelectionRange(0, link.length); try { ok = document.execCommand('copy'); } catch (e) { /* closed too */ } }
+  if (!ok) return sheet('<h2>' + _('Ваша ссылка') + '</h2><p style="overflow-wrap:anywhere;user-select:all;-webkit-user-select:all">' + esc(link) + '</p>');
+  buzz('success'); toast(_('Ссылка скопирована'));
+}
 function coinSheet() {
-  const c = S.me.club, rows = (c.bonus ? [['Вы среди первых ' + c.first + ' участников', c.bonus]] : []).concat(c.invited ? [['Пришли по вашей ссылке: ' + c.invited, c.invited * c.invite]] : [], c.gifts.map((g) => [g.title, g.n]));
-  sheet('<h2>' + c.coins + ' ' + esc(c.unit) + '</h2>' + (rows.length ? '<div>' + rows.map((r) => '<div class="ft offer"><span>' + esc(r[0]) + '</span><span class="pr num" style="color:var(--sun)">+' + r[1] + '</span></div>').join('') + '</div>' : '<p class="mute">Начислений пока нет.</p>') + '<p class="small mute">Это баллы сети за участие, на деньги они не меняются. За каждого друга, который заполнит анкету по вашей ссылке: +' + c.invite + '.</p>' + (c.link ? '<button class="btn alt" data-do="share">Пригласить друга</button>' : ''));
+  const c = S.me.club, rows = (c.bonus ? [[_('Вы среди первых') + ' ' + c.first + ' ' + _('участников'), c.bonus]] : []).concat(c.invited ? [[_('Пришли по вашей ссылке:') + ' ' + c.invited, c.invited * c.invite]] : [], c.gifts.map((g) => [g.title, g.n]));
+  sheet('<h2>' + c.coins + ' ' + esc(c.unit) + '</h2>' + (rows.length ? '<div>' + rows.map((r) => '<div class="ft offer"><span>' + esc(r[0]) + '</span><span class="pr num" style="color:var(--sun)">+' + r[1] + '</span></div>').join('') + '</div>' : '<p class="mute">' + _('Начислений пока нет.') + '</p>') + '<p class="small mute">' + _('Это баллы сети за участие, на деньги они не меняются. За каждого друга, который заполнит анкету по вашей ссылке: +') + c.invite + '.</p>' + (c.link ? '<button class="btn alt" data-do="share">' + _('Пригласить друга') + '</button>' : ''));
 }
 function meView() {
   const me = S.me, rs = me.roles.map(roleOf), lv = me.level, c = me.club;
   const open = me.quests.filter((q) => !q.done), first = open[0], rest = me.quests.filter((q) => q !== first).sort((a, b) => (a.done && a.kind !== 'invite') - (b.done && b.kind !== 'invite'));
   const pct = lv.to ? ((lv.xp - lv.from) / (lv.to - lv.from)) * 100 : 100;
-  return '<div class="wrap col two"><div class="col"><section class="hero"><div class="emblem">' + emblem(rs, lv) + '</div>' + (rs.length > 1 ? '<div class="extra">' + rs.slice(1).map(badge).join('') + '</div>' : '') + '<div><h1>' + esc(me.name || 'Участник') + '</h1><p class="role">' + (rs.length ? rs.map((x) => '<span style="color:' + x.color + '">' + esc(x.name) + '</span>').join('<span class="mute"> · </span>') : 'Роль не выбрана') + '</p></div>' +
-    '<div class="xp"><div class="row"><b>Уровень ' + lv.n + ' · ' + esc(lv.name) + '</b><span class="mute num">' + (lv.to ? lv.xp + ' / ' + lv.to : lv.xp + ' опыта') + '</span></div>' + bar(pct, 'Опыт до следующего уровня') + (lv.next ? '<p class="small mute">До уровня «' + esc(lv.next) + '» ещё ' + (lv.to - lv.xp) + ' опыта</p>' : '<p class="small mute">Вы дошли до последнего уровня</p>') + '</div>' +
-    (c ? '<p class="small mute">Участник сети №' + c.no + '</p>' : '') +
-    '<button class="link" data-do="choose">Изменить роли</button></section>' + giftCard() + balCard() + growCard() + '<button class="q" data-do="card"><span class="mark">' + svg('user') + '</span><span><b>Моя карточка</b><span class="t">' + (!me.card ? 'Расскажите о себе в каталоге сети' : me.card.held ? 'Скрыта командой' : me.card.on ? 'Видна в каталоге сети' : 'Скрыта из каталога') + '</span></span><span class="gain">' + (me.card ? 'Открыть' : 'Создать') + '</span></button>' + (me.form ? '<button class="q" data-do="answers"><span class="mark">' + svg('form') + '</span><span><b>Моя анкета</b><span class="t">Посмотреть и изменить свои ответы</span></span><span class="gain">Открыть</span></button>' : '') + '</div>' +
-    '<div class="col"><section class="sec"><header><h2>Задания</h2><span class="mute num">' + me.quests.filter((q) => q.done).length + ' из ' + me.quests.length + '</span></header><ul class="quests">' + (first ? questRow(first, true) : '') + rest.map((q) => questRow(q)).join('') + '</ul></section>' + network() + '</div></div>';
+  return '<div class="wrap col two"><div class="col"><section class="hero"><div class="emblem">' + emblem(rs, lv) + '</div>' + (rs.length > 1 ? '<div class="extra">' + rs.slice(1).map(badge).join('') + '</div>' : '') + '<div><h1>' + esc(me.name || _('Участник')) + '</h1><p class="role">' + (rs.length ? rs.map((x) => '<span style="color:' + x.color + '">' + esc(x.name) + '</span>').join('<span class="mute"> · </span>') : _('Роль не выбрана')) + '</p></div>' +
+    '<div class="xp"><div class="row"><b>' + _('Уровень') + ' ' + lv.n + ' · ' + esc(lv.name) + '</b><span class="mute num">' + (lv.to ? lv.xp + ' / ' + lv.to : lv.xp + ' ' + _('опыта')) + '</span></div>' + bar(pct, _('Опыт до следующего уровня')) + (lv.next ? '<p class="small mute">' + _('До уровня «') + esc(lv.next) + _('» ещё') + ' ' + (lv.to - lv.xp) + ' ' + _('опыта') + '</p>' : '<p class="small mute">' + _('Вы дошли до последнего уровня') + '</p>') + '</div>' +
+    (c && c.no ? '<p class="small mute">' + _('Участник сети №') + c.no + '</p>' : '') +
+    '<div class="links"><button class="link" data-do="choose">' + _('Изменить роли') + '</button>' + langBtn() + '</div></section>' + balCard() + giftCard() + inviteCard() + '<button class="q" data-do="card"><span class="mark">' + svg('user') + '</span><span><b>' + _('Моя карточка') + '</b><span class="t">' + (!me.card ? _('Расскажите о себе в каталоге сети') : me.card.held ? _('Скрыта командой') : me.card.on ? _('Видна в каталоге сети') : _('Скрыта из каталога')) + '</span></span><span class="gain">' + (me.card ? _('Открыть') : _('Создать')) + '</span></button>' + (me.form ? '<button class="q" data-do="answers"><span class="mark">' + svg('form') + '</span><span><b>' + _('Моя анкета') + '</b><span class="t">' + _('Посмотреть и изменить свои ответы') + '</span></span><span class="gain">' + _('Открыть') + '</span></button>' : '') + (S.group && !me.quests.some((q) => q.id === 'group' && !q.done) ? '<button class="q" data-quest="group"><span class="mark">' + svg('group') + '</span><span><b>' + _('Группа сети') + '</b><span class="t">' + _('Общение, объявления и темы по ролям') + '</span></span><span class="gain">' + _('Открыть') + '</span></button>' : '') + growCard() + '</div>' +
+    '<div class="col"><section class="sec"><header><h2>' + _('Задания') + '</h2><span class="mute num">' + me.quests.filter((q) => q.done).length + ' ' + _('из') + ' ' + me.quests.length + '</span></header><ul class="quests">' + (first ? questRow(first, true) : '') + rest.map((q) => questRow(q)).join('') + '</ul></section>' + network() + '</div></div>';
 }
 // the answers of the form: a step opens in the sheet, together with the steps its answers call for
 const isOther = (v) => typeof v === 'string' && v.startsWith('Другое');
@@ -390,22 +425,22 @@ const holds = (w, a) => !w || listOf(a[w.q]).some((x) => w.in.includes(x));
 let E = null; const edits = {};
 function answersView() {
   const f = S.me.form, a = f.answers;
-  return '<div class="wrap" style="max-width:680px"><button class="link" data-do="back">Назад в профиль</button><h1 style="margin:6px 0 8px">Моя анкета</h1><p class="mute" style="margin-bottom:16px">Ответы видит команда проекта, другие участники их не видят. В каталоге показывается только то, что вы написали в своей карточке.</p>' + f.steps.map((s) => {
-    const rows = s.groups.filter((g) => holds(g.when, a)).reduce((r, g) => r.concat(g.qs), []).filter((q) => listOf(a[q.id]).length).map((q) => '<dt>' + esc(q.short) + '</dt><dd>' + esc(listOf(a[q.id]).map((x) => (isOther(x) ? x.replace(/^Другое: /, '') : x)).join(', ')) + '</dd>');
-    return '<section class="ans"><header><h2>' + esc(s.title) + '</h2><button class="link" data-edit="' + s.id + '" aria-label="Изменить: ' + esc(s.title) + '">Изменить</button></header>' + (rows.length ? '<dl>' + rows.join('') + '</dl>' : '<p class="small mute">Пока без ответа.</p>') + '</section>';
+  return '<div class="wrap" style="max-width:680px"><button class="link" data-do="back">' + _('Назад в профиль') + '</button><h1 style="margin:6px 0 8px">' + _('Моя анкета') + '</h1><p class="mute" style="margin-bottom:16px">' + _('Ответы видит команда проекта, другие участники их не видят. В каталоге показывается только то, что вы написали в своей карточке.') + '</p>' + f.steps.map((s) => {
+    const rows = s.groups.filter((g) => holds(g.when, a)).reduce((r, g) => r.concat(g.qs), []).filter((q) => listOf(a[q.id]).length).map((q) => '<dt>' + esc(_(q.short)) + '</dt><dd>' + esc(listOf(a[q.id]).map((x) => (isOther(x) ? x.replace(/^Другое: /, '') : _(x))).join(', ')) + '</dd>');
+    return '<section class="ans"><header><h2>' + esc(_(s.title)) + '</h2><button class="link" data-edit="' + s.id + '" aria-label="' + _('Изменить:') + ' ' + esc(_(s.title)) + '">' + _('Изменить') + '</button></header>' + (rows.length ? '<dl>' + rows.join('') + '</dl>' : '<p class="small mute">' + _('Пока без ответа.') + '</p>') + '</section>';
   }).join('') + '</div>';
 }
 function editor(bad) {
   const all = Object.assign({}, S.me.form.answers, E.vals), wrong = bad || [];
   const field = (q) => {
     const v = all[q.id], l = listOf(v), oth = l.find(isOther);
-    let h = '<div class="fq" data-fq="' + q.id + '"' + (q.opts ? ' role="group" aria-label="' + esc(q.label) + '"' : '') + '>' + (q.opts ? '<b>' + esc(q.label) + (q.req ? ' *' : '') + '</b>' : '<label for="f-' + q.id + '">' + esc(q.label) + (q.req ? ' *' : '') + '</label>') + (q.hint ? '<span class="small mute">' + esc(q.hint) + '</span>' : '');
-    if (q.opts) h += q.opts.concat(q.other ? ['Другое'] : []).map((o) => '<button class="opt" role="' + (q.t === 'one' ? 'radio' : 'checkbox') + '" aria-checked="' + (o === 'Другое' ? !!oth : l.includes(o)) + '" data-opt="' + esc(o) + '"><i aria-hidden="true"></i><span>' + esc(o) + '</span></button>').join('') + (oth ? '<input class="in" data-oth="' + q.id + '" maxlength="200" aria-label="Свой вариант" placeholder="Напишите свой вариант" value="' + esc(oth.replace(/^Другое(: )?/, '')) + '">' : '');
-    else h += q.t === 'area' ? '<textarea id="f-' + q.id + '" data-fin="' + q.id + '" maxlength="2000" placeholder="' + esc(q.ph) + '">' + esc(v || '') + '</textarea>' : '<input class="in" id="f-' + q.id + '" data-fin="' + q.id + '" type="' + q.t + '" maxlength="200" placeholder="' + esc(q.ph) + '" value="' + esc(v || '') + '">';
-    return h + (wrong.includes(q.id) ? '<p class="err" role="alert">' + (l.length ? 'Проверьте ответ' : 'Нужен ответ') + '</p>' : '') + '</div>';
+    let h = '<div class="fq" data-fq="' + q.id + '"' + (q.opts ? ' role="group" aria-label="' + esc(_(q.label)) + '"' : '') + '>' + (q.opts ? '<b>' + esc(_(q.label)) + (q.req ? ' *' : '') + '</b>' : '<label for="f-' + q.id + '">' + esc(_(q.label)) + (q.req ? ' *' : '') + '</label>') + (q.hint ? '<span class="small mute">' + esc(_(q.hint)) + '</span>' : '');
+    if (q.opts) h += q.opts.concat(q.other ? ['Другое'] : []).map((o) => '<button class="opt" role="' + (q.t === 'one' ? 'radio' : 'checkbox') + '" aria-checked="' + (o === 'Другое' ? !!oth : l.includes(o)) + '" data-opt="' + esc(o) + '"><i aria-hidden="true"></i><span>' + esc(_(o)) + '</span></button>').join('') + (oth ? '<input class="in" data-oth="' + q.id + '" maxlength="200" aria-label="' + _('Свой вариант') + '" placeholder="' + _('Напишите свой вариант') + '" value="' + esc(oth.replace(/^Другое(: )?/, '')) + '">' : '');
+    else h += q.t === 'area' ? '<textarea id="f-' + q.id + '" data-fin="' + q.id + '" maxlength="2000" placeholder="' + esc(_(q.ph)) + '">' + esc(v || '') + '</textarea>' : '<input class="in" id="f-' + q.id + '" data-fin="' + q.id + '" type="' + q.t + '" maxlength="200" placeholder="' + esc(_(q.ph)) + '" value="' + esc(v || '') + '">';
+    return h + (wrong.includes(q.id) ? '<p class="err" role="alert">' + (l.length ? _('Проверьте ответ') : _('Нужен ответ')) + '</p>' : '') + '</div>';
   };
   const top = dlg.open ? dlg.scrollTop : 0;
-  sheet('<h2>' + esc(E.step.title) + '</h2>' + E.step.groups.filter((g) => holds(g.when, all)).map((g, i) => (i ? '<h3>' + esc(g.title) + '</h3>' : '') + g.qs.filter((q) => holds(q.when, all)).map(field).join('')).join('') + '<div class="save"><p class="err" id="err" role="alert" hidden></p><button class="btn" data-do="saveform">Сохранить</button></div>');
+  sheet('<h2>' + esc(_(E.step.title)) + '</h2>' + E.step.groups.filter((g) => holds(g.when, all)).map((g, i) => (i ? '<h3>' + esc(_(g.title)) + '</h3>' : '') + g.qs.filter((q) => holds(q.when, all)).map(field).join('')).join('') + '<div class="save"><p class="err" id="err" role="alert" hidden></p><button class="btn" data-do="saveform">' + _('Сохранить') + '</button></div>');
   dlg.scrollTop = top;
 }
 function editStep(id) { const step = S.me.form.steps.find((s) => s.id === id); E = { step, vals: edits[id] || (edits[id] = {}) }; editor(); dlg.scrollTop = 0; }
@@ -413,7 +448,7 @@ function pickOpt(qid, o) {
   const q = E.step.groups.reduce((r, g) => r.concat(g.qs), []).find((x) => x.id === qid), cur = listOf(E.vals[qid] !== undefined ? E.vals[qid] : S.me.form.answers[qid]), same = (x) => (o === 'Другое' ? isOther(x) : x === o);
   if (q.t === 'one') E.vals[qid] = cur.find(same) || o;
   else if (cur.some(same)) E.vals[qid] = cur.filter((x) => !same(x));
-  else if (q.max && cur.length >= q.max) return toast('Можно выбрать не больше ' + q.max);
+  else if (q.max && cur.length >= q.max) return toast(_('Можно выбрать не больше') + ' ' + q.max);
   else E.vals[qid] = cur.concat([o]);
   editor();
   const box = $('[data-fq="' + qid + '"]', dlg), b = [...box.querySelectorAll('.opt')].find((x) => x.dataset.opt === o); if (b) b.focus({ preventScroll: true });
@@ -422,31 +457,31 @@ async function saveForm(b) {
   b.disabled = true;
   const all = Object.assign({}, S.me.form.answers, E.vals), out = {}, id = E.step.id;
   E.step.groups.forEach((g) => g.qs.forEach((q) => { if (all[q.id] !== undefined) out[q.id] = all[q.id]; }));
-  try { if (await act({ op: 'answers', step: id, answers: out })) { delete edits[id]; dlg.close(); toast('Ответы сохранены'); } }
+  try { if (await act({ op: 'answers', step: id, answers: out })) { delete edits[id]; dlg.close(); toast(_('Ответы сохранены')); } }
   catch (x) { if (x.code !== 'bad_answers') throw x; editor(x.fields); fault(dlg, x); const w = $('[data-fq="' + x.fields[0] + '"]', dlg); if (w) w.scrollIntoView({ block: 'center' }); }
 }
 // the public profile and the catalogue
 const colorOf = (p) => (roleOf(p.roles[0]) || {}).color || '#5ccd99';
 const face = (p) => '<span class="face" aria-hidden="true">' + (/^\/f\/[\w-]+$/.test(p.photo || '') ? '<img src="' + p.photo + '" alt="" loading="lazy">' : esc(p.name.trim().split(/\s+/).map((x) => (Array.from(x.replace(/[^\p{L}\p{N}]/gu, ''))[0] || '')).join('').slice(0, 2).toUpperCase() || '?')) + '</span>';
-const tagsOf = (p) => '<span class="tags">' + p.roles.map(roleOf).filter(Boolean).map((x) => '<span class="tg r" style="--c:' + x.color + '">' + esc(x.name) + '</span>').join('') + (p.online ? '<span class="tg">Онлайн</span>' : '') + (p.offline ? '<span class="tg">Офлайн</span>' : '') + (p.me ? '<span class="tg">Это вы</span>' : '') + (p.held ? '<span class="tg">Скрыта командой</span>' : '') + '</span>';
-const inner = (p) => { const f = p.formats.find((x) => x.n.trim()); return '<span class="hd">' + face(p) + '<span><b>' + esc(p.name || 'Ваше имя') + '</b><span class="ln small mute">' + esc([p.does || 'Направление', (p.place && p.place.name) || p.city || 'Город'].join(' · ')) + '</span></span></span>' + (p.say || p.about ? '<span class="ds">' + esc(p.say || p.about) + '</span>' : '') + tagsOf(p) + (f ? '<span class="ft"><span class="mute">' + esc(f.n) + '</span><span class="pr">' + esc(f.p) + '</span></span>' : ''); };
+const tagsOf = (p) => '<span class="tags">' + p.roles.map(roleOf).filter(Boolean).map((x) => '<span class="tg r" style="--c:' + x.color + '">' + esc(x.name) + '</span>').join('') + (p.online ? '<span class="tg">' + _('Онлайн') + '</span>' : '') + (p.offline ? '<span class="tg">' + _('Офлайн') + '</span>' : '') + (p.me ? '<span class="tg">' + _('Это вы') + '</span>' : '') + (p.held ? '<span class="tg">' + _('Скрыта командой') + '</span>' : '') + '</span>';
+const inner = (p) => { const f = p.formats.find((x) => x.n.trim()); return '<span class="hd">' + face(p) + '<span><b>' + esc(p.name || _('Ваше имя')) + '</b><span class="ln small mute">' + esc([p.does || _('Направление'), (p.place && _(p.place.name)) || p.city || _('Город')].join(' · ')) + '</span></span></span>' + (p.say || p.about ? '<span class="ds">' + esc(p.say || p.about) + '</span>' : '') + tagsOf(p) + (f ? '<span class="ft"><span class="mute">' + esc(f.n) + '</span><span class="pr">' + esc(f.p) + '</span></span>' : ''); };
 const mine = () => Object.assign({}, card, { roles: S.me.roles, photo: card.photo ? S.me.photo : '' });
-const may = '<span class="mute" style="font-weight:400">(необязательно)</span>';
-const fmtRows = () => card.formats.map((f, i) => '<div class="fmt"><input class="in" data-fmt="' + i + '" data-k="n" maxlength="100" aria-label="Формат" placeholder="Сессия, 60 минут" value="' + esc(f.n) + '"><input class="in" data-fmt="' + i + '" data-k="p" maxlength="40" aria-label="Цена или условия" placeholder="Цена" value="' + esc(f.p) + '"><button data-unfmt="' + i + '" aria-label="Убрать">' + svg('x') + '</button></div>').join('') + (card.formats.length < 6 ? '<button class="link" data-do="addfmt">Добавить формат</button>' : '');
+const may = '<span class="mute" style="font-weight:400">' + _('(необязательно)') + '</span>';
+const fmtRows = () => card.formats.map((f, i) => '<div class="fmt"><input class="in" data-fmt="' + i + '" data-k="n" maxlength="100" aria-label="' + _('Формат') + '" placeholder="' + _('Сессия, 60 минут') + '" value="' + esc(f.n) + '"><input class="in" data-fmt="' + i + '" data-k="p" maxlength="40" aria-label="' + _('Цена или условия') + '" placeholder="' + _('Цена') + '" value="' + esc(f.p) + '"><button data-unfmt="' + i + '" aria-label="' + _('Убрать') + '">' + svg('x') + '</button></div>').join('') + (card.formats.length < 6 ? '<button class="link" data-do="addfmt">' + _('Добавить формат') + '</button>' : '');
 function cardView() {
   const me = S.me, c = card, was = me.card;
   const inp = (k, label, ph, max) => '<div class="fld"><label for="c-' + k + '">' + label + '</label><input class="in" id="c-' + k + '" data-card="' + k + '" maxlength="' + max + '" placeholder="' + ph + '" value="' + esc(c[k]) + '"' + (k === 'link' ? ' inputmode="url" autocapitalize="off"' : '') + '></div>';
   const area = (k, label, ph, max) => '<div class="fld"><label for="c-' + k + '">' + label + '</label><textarea id="c-' + k + '" data-card="' + k + '" maxlength="' + max + '" placeholder="' + ph + '" style="min-height:92px">' + esc(c[k]) + '</textarea></div>';
   const sw = (k, t, sum) => '<button class="sw" role="switch" aria-checked="' + !!c[k] + '" data-sw="' + k + '"><span><b style="font-weight:600">' + t + '</b>' + (sum ? '<span class="small mute" style="display:block">' + sum + '</span>' : '') + '</span><i aria-hidden="true"></i></button>';
-  return '<div class="wrap col" style="max-width:600px;gap:20px"><div class="sec"><button class="link" data-do="back">Назад в профиль</button><h1>Моя карточка</h1><p class="mute">' + (was && was.held ? 'Команда скрыла карточку из каталога. Напишите координатору, чтобы её вернули.' : was ? (was.on ? 'Карточка видна в каталоге.' : 'Сейчас карточка скрыта из каталога.') : me.form ? 'Мы начали её по вашей анкете. Проверьте и оставьте только то, что готовы показать.' : 'Расскажите о себе другим участникам.') + '</p></div>' +
-    '<div class="sec"><p class="small mute">Так вас увидят в каталоге</p><div class="pc" id="preview" style="--c:' + colorOf(mine()) + '">' + inner(mine()) + '</div></div>' +
-    inp('name', 'Имя или название', 'Как вас представить', 60) + inp('city', 'Город и страна', 'Тбилиси, Грузия', 80) + inp('does', 'Направление', 'Керамика', 80) + inp('say', 'Одна фраза о вас ' + may, 'Глина честная: руку видно сразу', 160) + area('about', 'О себе ' + may, 'Чем вы живёте, сколько лет в деле, что для вас важно', 800) +
-    '<div>' + sw('online', 'Работаю онлайн') + sw('offline', 'Встречаюсь вживую') + '</div>' +
-    '<div class="fld"><b style="font-weight:600">Форматы и условия ' + may + '</b><div id="fmts" class="fld">' + fmtRows() + '</div></div>' +
-    area('give', 'Что вы даёте сети ' + may, 'Например: провожу мастер-классы для гостей хаба', 400) + area('want', 'Кого или что ищете ' + may, 'Например: площадку на лето и мастера по звуку', 400) +
-    inp('link', 'Сайт или соцсеть ' + may, 'instagram.com/…', 300) +
-    '<div>' + (me.username ? sw('tg', 'Можно написать в Telegram', 'Участники увидят ваш @' + esc(me.username)) : '<p class="small mute">У вас нет имени пользователя в Telegram, поэтому кнопки «Написать» не будет. Укажите ссылку, по которой с вами можно связаться.</p>') + (me.photo ? sw('photo', 'Показать фото', 'Фото из вашего Telegram') : '') + '</div>' +
-    '<div class="sec"><p class="small mute">Карточку увидят команда проекта и участники, заполнившие анкету. Телефон, почта и остальные ответы анкеты в неё не попадают. Скрыть её можно в любой момент.</p><p class="err" id="err" role="alert" hidden></p><button class="btn" data-do="savecard">' + (was && was.on ? 'Сохранить' : 'Показать в каталоге') + '</button>' + (was && was.on ? '<button class="link" data-do="hidecard">Скрыть из каталога</button>' : '') + '</div></div>';
+  return '<div class="wrap col" style="max-width:600px;gap:20px"><div class="sec"><button class="link" data-do="back">' + _('Назад в профиль') + '</button><h1>' + _('Моя карточка') + '</h1><p class="mute">' + (was && was.held ? _('Команда скрыла карточку из каталога. Напишите координатору, чтобы её вернули.') : was ? (was.on ? _('Карточка видна в каталоге.') : _('Сейчас карточка скрыта из каталога.')) : me.form ? _('Мы начали её по вашей анкете. Проверьте и оставьте только то, что готовы показать.') : _('Расскажите о себе другим участникам.')) + '</p></div>' +
+    '<div class="sec"><p class="small mute">' + _('Так вас увидят в каталоге') + '</p><div class="pc" id="preview" style="--c:' + colorOf(mine()) + '">' + inner(mine()) + '</div></div>' +
+    inp('name', _('Имя или название'), _('Как вас представить'), 60) + inp('city', _('Город и страна'), _('Тбилиси, Грузия'), 80) + inp('does', _('Направление'), _('Керамика'), 80) + inp('say', _('Одна фраза о вас') + ' ' + may, _('Глина честная: руку видно сразу'), 160) + area('about', _('О себе') + ' ' + may, _('Чем вы живёте, сколько лет в деле, что для вас важно'), 800) +
+    '<div>' + sw('online', _('Работаю онлайн')) + sw('offline', _('Встречаюсь вживую')) + '</div>' +
+    '<div class="fld"><b style="font-weight:600">' + _('Форматы и условия') + ' ' + may + '</b><div id="fmts" class="fld">' + fmtRows() + '</div></div>' +
+    area('give', _('Что вы даёте сети') + ' ' + may, _('Например: провожу мастер-классы для гостей хаба'), 400) + area('want', _('Кого или что ищете') + ' ' + may, _('Например: площадку на лето и мастера по звуку'), 400) +
+    inp('link', _('Сайт или соцсеть') + ' ' + may, 'instagram.com/…', 300) +
+    '<div>' + (me.username ? sw('tg', _('Можно написать в Telegram'), _('Участники увидят ваш @') + esc(me.username)) : '<p class="small mute">' + _('У вас нет имени пользователя в Telegram, поэтому кнопки «Написать» не будет. Укажите ссылку, по которой с вами можно связаться.') + '</p>') + (me.photo ? sw('photo', _('Показать фото'), _('Фото из вашего Telegram')) : '') + '</div>' +
+    '<div class="sec"><p class="small mute">' + _('Карточку увидят команда проекта и участники, заполнившие анкету. Телефон, почта и остальные ответы анкеты в неё не попадают. Скрыть её можно в любой момент.') + '</p><p class="err" id="err" role="alert" hidden></p><button class="btn" data-do="savecard">' + (was && was.on ? _('Сохранить') : _('Показать в каталоге')) + '</button>' + (was && was.on ? '<button class="link" data-do="hidecard">' + _('Скрыть из каталога') + '</button>' : '') + '</div></div>';
 }
 // the map of the demo: land in dots, longitude 4 to 142, latitude 62 to -22
 const LAND='fe7ffffffffffffff8,6e3ffffffffffffff8,2c7fffffffffffffe0,28ffffffffffffffe0,7ffffffffffffffff0,fffffffffffffffff0,fffffffffffffffff0,ffffffffffffffffe0,f7f87fffffffffffc0,19f03fffffffffff80,24f7fffffffffffe08,00dfffffffffff8408,200fffffffffffe610,e000ffffffffffc4f0,f000ffffffffffc100,feffffffffffffe000,fffffdffffffffe000,fffefe7fffffffc000,fffe7f01ffffff8000,ffff7ff0ffffff0000,ffffbfe07f8ff40000,ffff9fe03f07e80000,ffffdf801e07f02000,ffffde001c01f02000,fffff8001c01f80000,fffff3000c00300800,fffffe000801000800,fffffe000200800800,7ffffc000002c18000,1ffff8000001438000,1ffff0000001cf8000,1fffe0000000c7a080,1fffc0000000672038,0fffc0000000200018,0fffc00000001c0018,07ffc0000000000008,07ffc0000000000000,0fffc20000000001c0,0fffc20000000007c0,0fffce000000001ff8,0fff0e000000001ff8,07ff0c00000000fff8'.split(',');
@@ -454,7 +489,7 @@ const landPath = LAND.map((row, r) => { let d = ''; for (let i = 0; i < row.leng
 function placesOf(l) {
   const m = new Map();
   l.forEach((p) => { const x = m.get(p.place.name) || Object.assign({ n: 0 }, p.place); x.n++; m.set(x.name, x); });
-  return [...m.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'ru'));
+  return [...m.values()].sort((a, b) => b.n - a.n || _(a.name).localeCompare(_(b.name), lang));
 }
 function mapSvg(pl) {
   const pts = pl.filter((p) => p.lat !== undefined && p.lon >= 4 && p.lon <= 142 && p.lat <= 62 && p.lat >= -22).map((p) => ({ p, x: (p.lon - 4) * 4, y: (62 - p.lat) * 4 }));
@@ -462,55 +497,55 @@ function mapSvg(pl) {
   const taken = pts.map((t) => [t.x - 9, t.y - 9, t.x + 9, t.y + 9]), names = [];
   const free = (b) => b[0] >= 0 && b[2] <= 552 && b[1] >= -10 && b[3] <= 340 && !taken.some((t) => b[0] < t[2] && t[0] < b[2] && b[1] < t[3] && t[1] < b[3]);
   pts.slice().sort((a, b) => (b.p.name === city) - (a.p.name === city) || b.p.n - a.p.n).forEach((t) => {
-    const s = t.p.name + ' · ' + t.p.n, w = s.length * 11.5;
+    const s = _(t.p.name) + ' · ' + t.p.n, w = s.length * 11.5;
     for (const [x, y, a] of [[t.x + 14, t.y + 7, 'start'], [t.x - 14, t.y + 7, 'end'], [t.x, t.y - 15, 'middle'], [t.x, t.y + 29, 'middle']]) {
       const l = a === 'start' ? x : a === 'end' ? x - w : x - w / 2, b = [l, y - 14, l + w, y + 3];
       if (free(b)) { taken.push(b); names.push('<text x="' + x + '" y="' + y + '" text-anchor="' + a + '">' + esc(s) + '</text>'); break; }
     }
   });
-  return '<svg viewBox="0 0 552 336" role="group" aria-label="Карта: города сети"><path d="' + landPath + '" stroke="#3b6350" stroke-width="3.4" stroke-linecap="round" fill="none"/>' + pts.map((t) => { const on = t.p.name === city; return '<g class="dot" data-city="' + esc(t.p.name) + '" tabindex="0" role="button" aria-pressed="' + on + '" aria-label="' + esc(t.p.name) + ': ' + t.p.n + '"><circle cx="' + t.x + '" cy="' + t.y + '" r="' + Math.min(30, 13 + t.p.n * 2) + '" fill="' + (on ? 'var(--sun)' : 'var(--leaf)') + '" opacity="' + (on ? .4 : .22) + '"/><circle class="in" cx="' + t.x + '" cy="' + t.y + '" r="7" fill="' + (on ? 'var(--sun)' : 'var(--leaf)') + '" stroke="#14281f" stroke-width="2"/></g>'; }).join('') + names.join('') + '</svg>';
+  return '<svg viewBox="0 0 552 336" role="group" aria-label="' + _('Карта: города сети') + '"><path d="' + landPath + '" stroke="#3b6350" stroke-width="3.4" stroke-linecap="round" fill="none"/>' + pts.map((t) => { const on = t.p.name === city; return '<g class="dot" data-city="' + esc(t.p.name) + '" tabindex="0" role="button" aria-pressed="' + on + '" aria-label="' + esc(_(t.p.name)) + ': ' + t.p.n + '"><circle cx="' + t.x + '" cy="' + t.y + '" r="' + Math.min(30, 13 + t.p.n * 2) + '" fill="' + (on ? 'var(--sun)' : 'var(--leaf)') + '" opacity="' + (on ? .4 : .22) + '"/><circle class="in" cx="' + t.x + '" cy="' + t.y + '" r="7" fill="' + (on ? 'var(--sun)' : 'var(--leaf)') + '" stroke="#14281f" stroke-width="2"/></g>'; }).join('') + names.join('') + '</svg>';
 }
 function folkView() {
   const c = S.me.card;
-  if (!S.manager && !S.me.joined) return '<div class="center"><svg viewBox="-75 -75 150 150" aria-hidden="true">' + S.roles.map((r, i) => '<path d="' + petal(64, 24) + '" transform="rotate(' + i * 72 + ')" fill="' + r.color + '"/>').join('') + '</svg><h1>Каталог сети</h1><p class="mute">Здесь участники находят друг друга по роли, городу и делу. Каталог открывается после анкеты.</p>' + (S.cards ? '<p>Карточек в каталоге: <b class="num">' + S.cards + '</b></p>' : '') + (S.form ? '<a class="btn" href="' + esc(S.form) + '">Заполнить анкету</a>' : '') + '</div>';
-  if (!folk) return '<div class="center"><p class="mute">Открываем каталог…</p></div>';
-  return '<div class="wrap sec" style="gap:14px"><div id="gmap" class="gmap"></div><div><h1>Каталог сети</h1><p class="mute">Мастера, ремесленники, хабы и организаторы ЭкоЧакры.</p></div><div class="seek"><input class="in" type="search" id="find" aria-label="Поиск" placeholder="Имя, город, занятие" value="' + esc(find) + '"><button class="btn" data-do="card">' + (c && c.on ? 'Моя карточка' : 'Создать карточку') + '</button></div><div id="roles" class="chips" role="group" aria-label="Роль"></div><div class="chips" role="group" aria-label="Формат">' + [['online', 'Онлайн'], ['offline', 'Офлайн']].map((x) => '<button class="chip" data-how="' + x[0] + '" aria-pressed="' + (how === x[0]) + '">' + x[1] + '</button>').join('') + '</div><div id="folk"></div></div>';
+  if (!S.manager && !S.me.joined) return '<div class="center"><svg viewBox="-75 -75 150 150" aria-hidden="true">' + S.roles.map((r, i) => '<path d="' + petal(64, 24) + '" transform="rotate(' + i * 72 + ')" fill="' + r.color + '"/>').join('') + '</svg><h1>' + _('Каталог сети') + '</h1><p class="mute">' + _('Здесь участники находят друг друга по роли, городу и делу. Каталог открывается после анкеты.') + '</p>' + (S.cards ? '<p>' + _('Карточек в каталоге:') + ' <b class="num">' + S.cards + '</b></p>' : '') + (S.form ? '<a class="btn" href="' + esc(S.form) + '">' + _('Заполнить анкету') + '</a>' : '') + '</div>';
+  if (!folk) return '<div class="center"><p class="mute">' + _('Открываем каталог…') + '</p></div>';
+  return '<div class="wrap sec" style="gap:14px"><div id="gmap" class="gmap"></div><div><h1>' + _('Каталог сети') + '</h1><p class="mute">' + _('Мастера, ремесленники, хабы и организаторы ЭкоЧакры.') + '</p></div><div class="seek"><input class="in" type="search" id="find" aria-label="' + _('Поиск') + '" placeholder="' + _('Имя, город, занятие') + '" value="' + esc(find) + '"><button class="btn" data-do="card">' + (c && c.on ? _('Моя карточка') : _('Создать карточку')) + '</button></div><div id="roles" class="chips" role="group" aria-label="' + _('Роль') + '"></div><div class="chips" role="group" aria-label="' + _('Формат') + '">' + [['online', _('Онлайн')], ['offline', _('Офлайн')]].map((x) => '<button class="chip" data-how="' + x[0] + '" aria-pressed="' + (how === x[0]) + '">' + x[1] + '</button>').join('') + '</div><div id="folk"></div></div>';
 }
 const norm = (s) => String(s).toLowerCase().replace(/ё/g, 'е');
 // the cards that pass the filters, all of them or all but one: the map and the roles count what the other filters leave
 function pass(but) {
   const w = norm(find).split(/\s+/).filter(Boolean);
-  return folk.filter((p) => (but === 'only' || !only || p.roles.includes(only)) && (but === 'city' || !city || p.place.name === city) && (!how || p[how]) && w.every((x) => norm([p.name, p.city, p.place.name, p.does, p.say, p.about, p.give, p.want].concat(p.formats.map((f) => f.n), p.roles.map((r) => (roleOf(r) || {}).name)).join(' ')).includes(x)));
+  return folk.filter((p) => (but === 'only' || !only || p.roles.includes(only)) && (but === 'city' || !city || p.place.name === city) && (!how || p[how]) && w.every((x) => norm([p.name, p.city, p.place.name, _(p.place.name), p.does, p.say, p.about, p.give, p.want].concat(p.formats.map((f) => f.n), p.roles.map((r) => (roleOf(r) || {}).name)).join(' ')).includes(x)));
 }
 function drawFolk() {
   if (!$('#folk') || !folk) return;
   const l = pass(), pl = placesOf(pass('city')), by = pass('only'), alone = !folk.some((p) => !p.me);
-  $('#gmap').innerHTML = '<h2 style="font-size:18px">Города сети</h2><select id="city" aria-label="Город"><option value="">Все города</option>' + (city && !pl.some((p) => p.name === city) ? [{ name: city, n: 0 }] : []).concat(pl).map((p) => '<option value="' + esc(p.name) + '"' + (p.name === city ? ' selected' : '') + '>' + esc(p.name) + ' · ' + p.n + '</option>').join('') + '</select>' + mapSvg(pl);
+  $('#gmap').innerHTML = '<h2 style="font-size:18px">' + _('Города сети') + '</h2><select id="city" aria-label="' + _('Город') + '"><option value="">' + _('Все города') + '</option>' + (city && !pl.some((p) => p.name === city) ? [{ name: city, n: 0 }] : []).concat(pl).map((p) => '<option value="' + esc(p.name) + '"' + (p.name === city ? ' selected' : '') + '>' + esc(_(p.name)) + ' · ' + p.n + '</option>').join('') + '</select>' + mapSvg(pl);
   const left = $('#roles').scrollLeft;
-  $('#roles').innerHTML = '<button class="chip" data-only="" aria-pressed="' + !only + '">Все ' + by.length + '</button>' + S.roles.map((r) => { const n = by.filter((p) => p.roles.includes(r.id)).length; return '<button class="chip" style="--c:' + r.color + '" data-only="' + r.id + '" aria-pressed="' + (only === r.id) + '">' + esc(r.many) + ' ' + n + '</button>'; }).join('');
+  $('#roles').innerHTML = '<button class="chip" data-only="" aria-pressed="' + !only + '">' + _('Все') + ' ' + by.length + '</button>' + S.roles.map((r) => { const n = by.filter((p) => p.roles.includes(r.id)).length; return '<button class="chip" style="--c:' + r.color + '" data-only="' + r.id + '" aria-pressed="' + (only === r.id) + '">' + esc(r.many) + ' ' + n + '</button>'; }).join('');
   $('#roles').scrollLeft = left;
-  $('#folk').innerHTML = '<div class="count"><span class="mute num" role="status">Найдено: ' + l.length + '</span>' + (find || only || city || how ? '<button class="link" data-do="clear">Сбросить фильтры</button>' : '') + '</div>' + (l.length ? '<div class="folk">' + l.map((p) => '<button class="pc' + (p.held ? ' held' : '') + '" style="--c:' + colorOf(p) + '" data-who="' + p.id + '">' + inner(p) + '</button>').join('') + '</div>' : folk.length ? '<p class="mute">По этим фильтрам никого нет. Снимите один из них.</p>' : '') +
-    (alone ? '<div class="sec" style="margin-top:22px"><p class="mute">' + (folk.length ? 'Вы здесь первый участник. ' : 'Карточек пока нет. ') + 'Другие появятся, когда расскажут о себе.</p>' + (S.me.club && S.me.club.link ? '<button class="btn alt" data-do="share">Пригласить друга</button>' : '') + '</div>' : '');
+  $('#folk').innerHTML = '<div class="count"><span class="mute num" role="status">' + _('Найдено:') + ' ' + l.length + '</span>' + (find || only || city || how ? '<button class="link" data-do="clear">' + _('Сбросить фильтры') + '</button>' : '') + '</div>' + (l.length ? '<div class="folk">' + l.map((p) => '<button class="pc' + (p.held ? ' held' : '') + '" style="--c:' + colorOf(p) + '" data-who="' + p.id + '">' + inner(p) + '</button>').join('') + '</div>' : folk.length ? '<p class="mute">' + _('По этим фильтрам никого нет. Снимите один из них.') + '</p>' : '') +
+    (alone ? '<div class="sec" style="margin-top:22px"><p class="mute">' + (folk.length ? _('Вы здесь первый участник.') + ' ' : _('Карточек пока нет.') + ' ') + _('Другие появятся, когда расскажут о себе.') + '</p>' + (S.me.club && S.me.club.link ? '<button class="btn alt" data-do="share">' + _('Пригласить друга') + '</button>' : '') + '</div>' : '');
 }
 async function loadFolk() {
   if (!S.manager && !S.me.joined) return;
-  try { folk = (await api('people')).people; } catch (e) { if (tab === 'folk') { if (folk) toast(e.message); else $('#app').innerHTML = '<div class="center"><p>' + esc(e.message) + '</p><button class="btn" data-tab="folk">Попробовать ещё раз</button></div>'; } return; }
+  try { folk = (await api('people')).people; } catch (e) { if (tab === 'folk') { if (folk) toast(e.message); else $('#app').innerHTML = '<div class="center"><p>' + esc(e.message) + '</p><button class="btn" data-tab="folk">' + _('Попробовать ещё раз') + '</button></div>'; } return; }
   if (tab === 'folk') { if ($('#find')) drawFolk(); else render(); }
 }
 function whoView() {
   const p = folk.find((x) => x.id === who), host = p.link ? p.link.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') : '';
-  const net = [['Что даёт сети', p.give], ['Кого или что ищет', p.want]].filter((x) => x[1]);
-  return '<div class="wrap one" style="--c:' + colorOf(p) + '"><button class="link" data-do="tofolk">Назад в каталог</button><div class="hd">' + face(p) + '<div><h1>' + esc(p.name) + '</h1><p class="mute">' + esc(p.does) + ' · ' + esc(p.city) + '</p></div></div>' + tagsOf(p) + (p.say ? '<p class="quote">' + esc(p.say) + '</p>' : '') + (p.about ? '<p style="white-space:pre-wrap">' + esc(p.about) + '</p>' : '') +
-    (p.formats.length ? '<section class="box"><h2>Форматы и условия</h2>' + p.formats.map((f) => '<div class="ft"><span>' + esc(f.n) + '</span><span class="pr">' + esc(f.p) + '</span></div>').join('') + '</section>' : '') + (net.length ? '<section class="box"><h2>Взаимодействие с сетью</h2><dl>' + net.map((x) => '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>').join('') + '</dl></section>' : '') +
-    (p.link ? '<a class="link" style="overflow-wrap:anywhere" href="' + esc(p.link) + '" target="_blank" rel="noopener nofollow">' + esc(host) + '</a>' : '') + (p.me ? '<button class="btn alt" data-do="card">Изменить карточку</button>' : p.username ? '<a class="btn" href="https://t.me/' + encodeURIComponent(p.username) + '" data-tg>Написать в Telegram</a>' : p.link ? '' : '<p class="small mute">Участник не указал, как с ним связаться.</p>') +
-    (S.manager && !p.me ? '<button class="link" data-hold="' + p.id + '">' + (p.held ? 'Вернуть в каталог' : 'Скрыть из каталога') + '</button>' : '') + '</div>';
+  const net = [[_('Что даёт сети'), p.give], [_('Кого или что ищет'), p.want]].filter((x) => x[1]);
+  return '<div class="wrap one" style="--c:' + colorOf(p) + '"><button class="link" data-do="tofolk">' + _('Назад в каталог') + '</button><div class="hd">' + face(p) + '<div><h1>' + esc(p.name) + '</h1><p class="mute">' + esc(p.does) + ' · ' + esc(p.city) + '</p></div></div>' + tagsOf(p) + (p.say ? '<p class="quote">' + esc(p.say) + '</p>' : '') + (p.about ? '<p style="white-space:pre-wrap">' + esc(p.about) + '</p>' : '') +
+    (p.formats.length ? '<section class="box"><h2>' + _('Форматы и условия') + '</h2>' + p.formats.map((f) => '<div class="ft"><span>' + esc(f.n) + '</span><span class="pr">' + esc(f.p) + '</span></div>').join('') + '</section>' : '') + (net.length ? '<section class="box"><h2>' + _('Взаимодействие с сетью') + '</h2><dl>' + net.map((x) => '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>').join('') + '</dl></section>' : '') +
+    (p.link ? '<a class="link" style="overflow-wrap:anywhere" href="' + esc(p.link) + '" target="_blank" rel="noopener nofollow">' + esc(host) + '</a>' : '') + (p.me ? '<button class="btn alt" data-do="card">' + _('Изменить карточку') + '</button>' : p.username ? '<a class="btn" href="https://t.me/' + encodeURIComponent(p.username) + '" data-tg>' + _('Написать в Telegram') + '</a>' : p.link ? '' : '<p class="small mute">' + _('Участник не указал, как с ним связаться.') + '</p>') +
+    (S.manager && !p.me ? '<button class="link" data-hold="' + p.id + '">' + (p.held ? _('Вернуть в каталог') : _('Скрыть из каталога')) + '</button>' : '') + '</div>';
 }
 function openCard() { if (!S.me.roles.length) { tab = 'me'; return render(true); } card = card || JSON.parse(JSON.stringify(S.me.card || S.me.cardHint)); tab = 'card'; render(true); }
 const preview = () => { $('#preview').innerHTML = inner(mine()); };
 
 function guestView() {
   return '<div class="wrap col two"><div class="col"><section class="hero"><div class="emblem">' + emblem([], S.me.level) + '</div><h1>' + esc(S.title) + '</h1><p class="mute">' + esc(S.lead) + '</p>' +
-    (S.form ? '<a class="btn" href="' + esc(S.form) + '">Заполнить анкету и начать</a><p class="small mute">После анкеты откроются профиль, роль и первые 100 опыта.</p>' : '<p>Анкета сейчас закрыта. Напишите тому, кто прислал вам эту ссылку.</p>') + '</section>' + growCard() + '</div>' + network() + '</div>';
+    (S.form ? '<a class="btn" href="' + esc(S.form) + '">' + _('Заполнить анкету и начать') + '</a><p class="small mute">' + _('После анкеты откроются ваш профиль, каталог людей и личная ссылка для приглашений.') + '</p>' : '<p>' + _('Анкета сейчас закрыта. Напишите тому, кто прислал вам эту ссылку.') + '</p>') + langBtn() + '</section>' + growCard() + '</div>' + network() + '</div>';
 }
 function mapView() {
   const st = S.map.stages, n = st.length, H = 198, top = 22;
@@ -518,21 +553,21 @@ function mapView() {
   const at = (i) => [i % 2 ? 78.500 : 21.500, top + (n - 1 - i) * H + H / 2], pt = st.map((_, i) => at(i)), h = top + n * H;
   let d = 'M50 ' + h, lit = d;
   pt.forEach(([x, y], i) => { const [px, py] = i ? pt[i - 1] : [50, h], seg = 'C' + px + ' ' + (py - (py - y) * .55) + ' ' + x + ' ' + (y + (py - y) * .55) + ' ' + x + ' ' + y; d += seg; if (st[i].state !== 'next') lit += seg; });
-  return '<div class="top"><div><div class="row"><h1 style="font-size:22px">Карта развития</h1><b class="pct num">' + S.map.pct + '%</b></div>' + bar(S.map.pct, 'Развитие проекта') + '<span class="small mute">Пройдено ' + S.map.done + ' из ' + S.map.of + ' шагов</span></div></div>' +
+  return '<div class="top"><div><div class="row"><h1 style="font-size:22px">' + _('Карта развития') + '</h1><b class="pct num">' + S.map.pct + '%</b></div>' + bar(S.map.pct, _('Развитие проекта')) + '<span class="small mute">' + _('Пройдено') + ' ' + S.map.done + ' ' + _('из') + ' ' + S.map.of + ' ' + _('шагов') + '</span></div></div>' +
     '<div class="world"><svg class="stem" viewBox="0 0 100 ' + h + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '" fill="none" stroke="#2f5140" stroke-width="12" stroke-dasharray="2 18" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="' + lit + '" fill="none" stroke="#5ccd99" stroke-width="11" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>' +
-    st.map((s, i) => '<button class="stage ' + s.state + (i % 2 ? ' r' : '') + '" data-stage="' + s.id + '"><span class="fl">' + flower(s) + '</span><span class="tx"><span class="st num">' + (s.state === 'done' ? 'Пройдено' : s.state === 'now' ? 'Сейчас, ' + s.n + ' из ' + s.of : s.n ? s.n + ' из ' + s.of : 'Впереди') + '</span><h2>' + esc(s.name) + '</h2><p>' + esc(s.sum) + '</p></span></button>').reverse().join('') +
-    '</div><div class="soil">Каждый лепесток на карте: один шаг. Нажмите на цветок, чтобы увидеть шаги.</div>';
+    st.map((s, i) => '<button class="stage ' + s.state + (i % 2 ? ' r' : '') + '" data-stage="' + s.id + '"><span class="fl">' + flower(s) + '</span><span class="tx"><span class="st num">' + (s.state === 'done' ? _('Пройдено') : s.state === 'now' ? _('Сейчас,') + ' ' + s.n + ' ' + _('из') + ' ' + s.of : s.n ? s.n + ' ' + _('из') + ' ' + s.of : _('Впереди')) + '</span><h2>' + esc(s.name) + '</h2><p>' + esc(s.sum) + '</p></span></button>').reverse().join('') +
+    '</div><div class="soil">' + _('Каждый лепесток на карте: один шаг. Нажмите на цветок, чтобы увидеть шаги.') + '</div>';
 }
 function supportView() {
-  const me = S.me, k = S.support.find((x) => x.id === kind), c = me.club;
+  const me = S.me, k = S.support.find((x) => x.id === kind);
   const can = me.joined || S.manager;
-  return '<div class="wrap col two"><section class="sec"><h1>Поддержать развитие</h1><p class="mute">Проект растёт тем, что в него вкладывают люди. Выберите, чем вы готовы помочь, и команда напишет вам лично.</p>' +
-    (S.helpers ? '<p>Помощь уже предложили: <b class="num">' + S.helpers + '</b></p>' : '') +
-    (can ? '<div class="kinds" role="group" aria-label="Чем помочь">' + S.support.map((x) => '<button class="kind" data-kind="' + x.id + '" aria-pressed="' + (x.id === kind) + '">' + esc(x.name) + '</button>').join('') + '</div>' +
-      (k ? '<label for="help">Расскажите подробнее</label><textarea id="help" maxlength="1000" placeholder="' + esc(k.hint) + '">' + esc(drafts['help-' + kind] || '') + '</textarea>' + (kind === 'money' ? '<p class="small mute">Сейчас ничего не списывается. Команда ответит, как перевести и на что пойдут деньги.</p>' : '') + '<p class="err" id="err" role="alert" hidden></p><button class="btn" data-do="support">Предложить помощь</button>' : '') +
-      (me.help.length ? '<h2 style="margin-top:14px">Вы предложили</h2><ul>' + me.help.slice().reverse().map((h) => '<li class="offer"><b>' + esc((S.support.find((x) => x.id === h.kind) || {}).name || '') + '.</b> ' + esc(h.text) + '</li>').join('') + '</ul><p class="small mute">Команда видит это и напишет вам в Telegram.</p>' : '')
-      : S.form ? '<a class="btn" href="' + esc(S.form) + '">Сначала заполнить анкету</a>' : '') + '</section>' +
-    '<div class="col">' + (c && c.link ? '<section class="sec"><h2>Приведите друга</h2><p class="mute">Самая простая поддержка. За каждого, кто заполнит анкету по вашей ссылке, вам +' + c.invite + ' ' + esc(c.unit) + ' и +' + me.quests.find((q) => q.id === 'invite').xp + ' опыта.</p><button class="btn alt" data-do="share">Отправить приглашение</button><button class="link" data-do="copy">Скопировать ссылку</button></section>' : '') + growCard() + '</div></div>';
+  return '<div class="wrap col two"><section class="sec"><h1>' + _('Поддержать развитие') + '</h1><p class="mute">' + _('Проект растёт тем, что в него вкладывают люди. Выберите, чем вы готовы помочь, и команда напишет вам лично.') + '</p>' +
+    (S.helpers ? '<p>' + _('Помощь уже предложили:') + ' <b class="num">' + S.helpers + '</b></p>' : '') +
+    (can ? '<div class="kinds" role="group" aria-label="' + _('Чем помочь') + '">' + S.support.map((x) => '<button class="kind" data-kind="' + x.id + '" aria-pressed="' + (x.id === kind) + '">' + esc(x.name) + '</button>').join('') + '</div>' +
+      (k ? '<label for="help">' + _('Расскажите подробнее') + '</label><textarea id="help" maxlength="1000" placeholder="' + esc(k.hint) + '">' + esc(drafts['help-' + kind] || '') + '</textarea>' + (kind === 'money' ? '<p class="small mute">' + _('Сейчас ничего не списывается. Команда ответит, как перевести и на что пойдут деньги.') + '</p>' : '') + '<p class="err" id="err" role="alert" hidden></p><button class="btn" data-do="support">' + _('Предложить помощь') + '</button>' : '') +
+      (me.help.length ? '<h2 style="margin-top:14px">' + _('Вы предложили') + '</h2><ul>' + me.help.slice().reverse().map((h) => '<li class="offer"><b>' + esc((S.support.find((x) => x.id === h.kind) || {}).name || '') + '.</b> ' + esc(h.text) + '</li>').join('') + '</ul><p class="small mute">' + _('Команда видит это и напишет вам в Telegram.') + '</p>' : '')
+      : S.form ? '<a class="btn" href="' + esc(S.form) + '">' + _('Сначала заполнить анкету') + '</a>' : '') + '</section>' +
+    '<div class="col">' + (can ? inviteCard() : '') + growCard() + '</div></div>';
 }
 function castBox() {
   const c = S.cast; if (!c) return '';
@@ -565,9 +600,9 @@ const stepList = (s, can) => '<ul class="steps">' + s.steps.map((t) => '<li clas
 function render(scroll) {
   const me = S.me, r = roleOf(me.roles[0]), mustChoose = (me.joined || S.manager) && (!r || choosing);
   document.documentElement.style.setProperty('--me', (mustChoose && tab === 'me' ? roleOf(picks()[0]) || {} : r || {}).color || '#5ccd99');
-  document.title = S.title + ': профиль';
+  document.title = S.title + _(': профиль');
   $('#app').innerHTML = tab === 'map' ? mapView() : tab === 'help' ? supportView() : tab === 'team' ? teamView() : tab === 'folk' ? folkView() : tab === 'who' && folk && folk.some((p) => p.id === who) ? whoView() : tab === 'card' && card ? cardView() : tab === 'answers' && me.form ? answersView() : mustChoose ? chooseView() : me.joined || S.manager ? meView() : guestView();
-  const tabs = [['me', 'user', 'Профиль'], ['folk', 'team', 'Люди'], ['map', 'map', 'Карта'], ['help', 'heart', 'Помочь']].concat(S.manager ? [['team', 'shield', 'Команда']] : []);
+  const tabs = [['me', 'user', _('Профиль')], ['folk', 'team', _('Люди')], ['map', 'map', _('Карта')], ['help', 'heart', _('Помочь')]].concat(S.manager ? [['team', 'shield', _('Команда')]] : []);
   $('#nav').hidden = false;
   $('#nav>div').innerHTML = tabs.map((t) => '<button data-tab="' + t[0] + '"' + (t[0] === (tab === 'answers' || tab === 'card' ? 'me' : tab === 'who' ? 'folk' : tab) ? ' aria-current="page"' : '') + '>' + svg(t[1]) + t[2] + '</button>').join('');
   if (tab === 'folk') drawFolk();
@@ -576,20 +611,20 @@ function render(scroll) {
 
 /* ---------- the sheet ---------- */
 const dlg = $('#dlg');
-function sheet(html) { dlg.innerHTML = '<div class="sheet"><button class="x" data-close aria-label="Закрыть">' + svg('x') + '</button>' + html + '</div>'; if (!dlg.open) dlg.showModal(); }
+function sheet(html) { dlg.innerHTML = '<div class="sheet"><button class="x" data-close aria-label="' + _('Закрыть') + '">' + svg('x') + '</button>' + html + '</div>'; if (!dlg.open) dlg.showModal(); }
 dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('[data-close]')) dlg.close(); });
 const fault = (root, e) => { const p = $('#err', root); if (p) { p.textContent = e.message; p.hidden = false; } else toast(e.message); buzz('error'); };
 function openTg(url) { if (inTg && tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank', 'noopener'); }
-function share() { openTg('https://t.me/share/url?url=' + encodeURIComponent(S.me.club.link) + '&text=' + encodeURIComponent('Приглашаю в «' + S.title + '»: сеть людей, мест и мастеров. Анкета занимает около 4 минут.')); }
+function share() { openTg('https://t.me/share/url?url=' + encodeURIComponent(S.me.club.link) + '&text=' + encodeURIComponent(_('Приглашаю в «') + S.title + _('»: сеть людей, мест и мастеров. Анкета занимает около 4 минут.'))); }
 function quest(id) {
   const q = S.me.quests.find((x) => x.id === id);
   if (!q) return;
-  if (q.kind === 'say') return sheet('<h2>' + esc(q.title) + '</h2><label for="say" class="mute" style="font-weight:400">' + esc(q.text) + '</label><textarea id="say" data-draft="' + q.id + '" maxlength="1500">' + esc(drafts[q.id] !== undefined ? drafts[q.id] : q.answer) + '</textarea><p class="small mute">Ответ увидит команда проекта, другие участники его не видят.</p><p class="err" id="err" role="alert" hidden></p><button class="btn" data-say="' + q.id + '">' + (q.done ? 'Сохранить' : 'Отправить и получить +' + q.xp) + '</button>');
+  if (q.kind === 'say') return sheet('<h2>' + esc(q.title) + '</h2><label for="say" class="mute" style="font-weight:400">' + esc(q.text) + '</label><textarea id="say" data-draft="' + q.id + '" maxlength="1500">' + esc(drafts[q.id] !== undefined ? drafts[q.id] : q.answer) + '</textarea><p class="small mute">' + _('Ответ увидит команда проекта, другие участники его не видят.') + '</p><p class="err" id="err" role="alert" hidden></p><button class="btn" data-say="' + q.id + '">' + (q.done ? _('Сохранить') : _('Отправить и получить +') + q.xp) + '</button>');
   if (q.kind === 'role') { choosing = true; picked = null; return render(true); }
   if (q.kind === 'card') return openCard();
-  if (q.kind === 'form' || q.kind === 'more') { if (q.done && S.me.form) { tab = 'answers'; return render(true); } if (S.form) location.href = S.form; else toast('Анкета сейчас закрыта'); return; }
+  if (q.kind === 'form' || q.kind === 'more') { if (q.done && S.me.form) { tab = 'answers'; return render(true); } if (S.form) location.href = S.form + (q.kind === 'more' ? '?go=more' : ''); else toast(_('Анкета сейчас закрыта')); return; }
   if (q.kind === 'group') { openTg(S.group); if (!q.done) act({ op: 'quest', id }).catch((e) => toast(e.message)); return; }
-  if (q.kind === 'invite') { if (S.me.club && S.me.club.link) return share(); return toast('Ссылка появится после анкеты клуба'); }
+  if (q.kind === 'invite') { if (S.me.club && S.me.club.link) return share(); return toast(_('Ссылка появится после анкеты клуба')); }
   if (q.kind === 'support') { tab = 'help'; render(true); }
 }
 
@@ -612,18 +647,19 @@ document.addEventListener('click', async (e) => {
     if (d.do === 'addfmt') { card.formats.push({ n: '', p: '' }); $('#fmts').innerHTML = fmtRows(); $('[data-fmt="' + (card.formats.length - 1) + '"]').focus(); return; }
     if (d.who) { who = d.who; tab = 'who'; backTo = window.scrollY; render(); return window.scrollTo(0, 0); }
     if (d.sw) { card[d.sw] = !card[d.sw]; b.setAttribute('aria-checked', card[d.sw]); return preview(); }
-    if (d.hold) { b.disabled = true; const p = folk.find((x) => x.id === d.hold); if (await act({ op: 'hold', id: p.id, held: !p.held })) { tab = 'folk'; render(true); await loadFolk(); toast(p.held ? 'Карточка снова в каталоге' : 'Карточка скрыта'); } return; }
+    if (d.hold) { b.disabled = true; const p = folk.find((x) => x.id === d.hold); if (await act({ op: 'hold', id: p.id, held: !p.held })) { tab = 'folk'; render(true); await loadFolk(); toast(p.held ? _('Карточка снова в каталоге') : _('Карточка скрыта')); } return; }
     if (d.cast) return await sendCast(b, d.sure);
+    if (d.do === 'lang') { b.disabled = true; const l = lang === 'en' ? 'ru' : 'en'; await speak(l); if (await act({ op: 'lang', lang: l })) { if (folk && tab === 'folk') loadFolk(); } return; }
     if (d.do === 'coins') return coinSheet();
-    if (d.do === 'gift') { b.disabled = true; const n = S.me.gift.coins; if (await act({ op: 'gift' })) { toast('+' + n + ' ' + S.me.club.unit + '. С наступающим!'); burst(); buzz('success'); } return; }
+    if (d.do === 'gift') { b.disabled = true; const n = S.me.gift.coins; if (await act({ op: 'gift' })) { toast('+' + n + ' ' + S.me.club.unit + _('. С наступающим!')); burst(); buzz('success'); } return; }
     if (d.do === 'card') return openCard();
-    if (d.do === 'savecard') { b.disabled = true; const first = !S.me.card || !S.me.card.on; if (await act({ op: 'card', card })) { card = null; if (first && !S.me.card.held) { tab = 'folk'; render(true); loadFolk(); } else { tab = 'me'; render(true); toast('Карточка сохранена'); } } return; }
-    if (d.do === 'hidecard') { b.disabled = true; if (await act({ op: 'card_off' })) { card = null; folk = null; tab = 'me'; render(true); toast('Карточка скрыта из каталога'); } return; }
+    if (d.do === 'savecard') { b.disabled = true; const first = !S.me.card || !S.me.card.on; if (await act({ op: 'card', card })) { card = null; if (first && !S.me.card.held) { tab = 'folk'; render(true); loadFolk(); } else { tab = 'me'; render(true); toast(_('Карточка сохранена')); } } return; }
+    if (d.do === 'hidecard') { b.disabled = true; if (await act({ op: 'card_off' })) { card = null; folk = null; tab = 'me'; render(true); toast(_('Карточка скрыта из каталога')); } return; }
     if (d.pick) { const c = picks(); picked = c.includes(d.pick) ? c.filter((x) => x !== d.pick) : c.concat([d.pick]); render(); $('[data-pick="' + d.pick + '"]').focus({ preventScroll: true }); return; }
     if (d.main) { picked = [d.main].concat(picks().filter((x) => x !== d.main)); render(); $('[data-pick="' + d.main + '"]').focus({ preventScroll: true }); return; }
     if (d.kind) { kind = d.kind; render(); const t = $('#help'); if (t) t.focus({ preventScroll: true }); return; }
     if (d.quest) return quest(d.quest);
-    if (d.stage) { const s = S.map.stages.find((x) => x.id === d.stage); return sheet('<h2>' + esc(s.name) + '</h2><p class="mute">' + esc(s.sum) + '</p>' + stepList(s) + (s.state === 'done' ? '' : '<button class="btn" data-do="tohelp">Помочь этому вырасти</button>')); }
+    if (d.stage) { const s = S.map.stages.find((x) => x.id === d.stage); return sheet('<h2>' + esc(s.name) + '</h2><p class="mute">' + esc(s.sum) + '</p>' + stepList(s) + (s.state === 'done' ? '' : '<button class="btn" data-do="tohelp">' + _('Помочь этому вырасти') + '</button>')); }
     if (d.step) { const on = b.getAttribute('aria-checked') === 'true'; await act({ op: 'step', id: d.step, done: !on }); const n = $('[data-step="' + d.step + '"]'); if (n) n.focus({ preventScroll: true }); return; }
     if (d.say) { b.disabled = true; if (await act({ op: 'quest', id: d.say, text: $('#say').value })) { delete drafts[d.say]; dlg.close(); } return; }
     if (d.edit) return editStep(d.edit);
@@ -633,17 +669,17 @@ document.addEventListener('click', async (e) => {
     if (d.do === 'choose') { choosing = true; picked = null; return render(true); }
     if (d.do === 'back') { tab = 'me'; choosing = false; picked = null; card = null; return render(true); }
     if (d.do === 'role') { const r = picks(); b.disabled = true; choosing = false; if (await act({ op: 'role', roles: r })) { picked = null; window.scrollTo(0, 0); } return; }
-    if (d.do === 'support') { b.disabled = true; const k = kind; kind = ''; try { if (await act({ op: 'support', kind: k, text: $('#help').value })) { delete drafts['help-' + k]; toast('Спасибо! Команда напишет вам лично.'); } else kind = k; } catch (x) { kind = k; throw x; } return; }
-    if (d.do === 'group') { b.disabled = true; if (await act({ op: 'group', link: $('#glink').value })) { delete drafts.group; render(); toast('Ссылка сохранена'); } return; }
+    if (d.do === 'support') { b.disabled = true; const k = kind; kind = ''; try { if (await act({ op: 'support', kind: k, text: $('#help').value })) { delete drafts['help-' + k]; toast(_('Спасибо! Команда напишет вам лично.')); } else kind = k; } catch (x) { kind = k; throw x; } return; }
+    if (d.do === 'group') { b.disabled = true; if (await act({ op: 'group', link: $('#glink').value })) { delete drafts.group; render(); toast(_('Ссылка сохранена')); } return; }
     if (d.do === 'tohelp') { dlg.close(); tab = 'help'; return render(true); }
     if (d.do === 'share') return share();
-    if (d.do === 'copy') { await navigator.clipboard.writeText(S.me.club.link).then(() => toast('Ссылка скопирована'), () => sheet('<h2>Ваша ссылка</h2><p style="overflow-wrap:anywhere;user-select:all">' + esc(S.me.club.link) + '</p>')); }
+    if (d.do === 'copy') return await copyLink();
   } catch (x) { b.disabled = false; fault(dlg.open ? dlg : document, x); }
 });
 
-api('state').then((s) => { S = s; const t = new URLSearchParams(location.search).get('tab') || location.hash.slice(1); if (['map', 'help', 'folk'].includes(t) || (t === 'team' && s.manager)) tab = t; render(true); if (tab === 'folk') loadFolk(); }).catch((e) => {
+api('state').then(async (s) => { await speak(s.lang); S = s; const t = new URLSearchParams(location.search).get('tab') || location.hash.slice(1); if (['map', 'help', 'folk'].includes(t) || (t === 'team' && s.manager)) tab = t; render(true); if (tab === 'folk') loadFolk(); }).catch((e) => {
   const login = e.code === 'unauthorized';
-  $('#app').innerHTML = '<div class="center"><h1>' + (login ? 'Откройте в Telegram' : 'Страница не открылась') + '</h1><p class="mute">' + esc(login ? 'Профиль личный, поэтому он открывается кнопкой в боте: отправьте боту команду /profile.' : e.message) + '</p>' + (login ? '' : '<button class="btn" onclick="location.reload()">Попробовать ещё раз</button>') + '</div>';
+  $('#app').innerHTML = '<div class="center"><h1>' + (login ? _('Откройте в Telegram') : _('Страница не открылась')) + '</h1><p class="mute">' + esc(login ? _('Профиль личный, поэтому он открывается внутри Telegram, без паролей.') : e.message) + '</p>' + (login ? (e.bot ? '<a class="btn" href="https://t.me/' + encodeURIComponent(e.bot) + '?start=w_' + encodeURIComponent(project) + '">' + _('Открыть в Telegram') + '</a>' : '') : '<button class="btn" onclick="location.reload()">' + _('Попробовать ещё раз') + '</button>') + '</div>';
 });
 </script>
 </body>

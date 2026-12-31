@@ -791,8 +791,8 @@ async function onMessage(m) {
   // /profile and w_<project>: the game profile of a participant, open to people outside the dashboard (src/world.js)
   const wd = cmd && cmd[1].toLowerCase() === 'start' ? /^w_([A-Za-z0-9_-]{1,60})$/.exec((cmd[2] || '').trim()) : null;
   if (wd || (cmd && cmd[1].toLowerCase() === 'profile')) {
-    const rows = https() ? (await world.buttons(wd ? wd[1] : '')).map((b) => [b]) : [];
-    return say(m.chat.id, rows.length ? 'Ваш профиль: роль, уровень, задания и карта того, как растёт проект.' : 'Профиля пока нет: страница для этого проекта ещё не открыта.', rows.length ? kb(rows) : undefined);
+    const v = https() ? await world.hello(m.from, wd ? wd[1] : '') : null;
+    return say(m.chat.id, v ? v.text : 'Профиля пока нет: страница для этого проекта ещё не открыта.', v ? v.kb : undefined);
   }
   // ev_<token>: the participant chooses the language; evru_<token>, even_<token>: the organizer has fixed it
   const ev = cmd && cmd[1].toLowerCase() === 'start' ? /^ev([a-z]{2})?_([A-Za-z0-9_-]+)$/.exec((cmd[2] || '').trim()) : null;
@@ -842,6 +842,8 @@ async function onMessage(m) {
     if (!cmd && m.text && !m.forward_origin) return companion.say(m);
   }
   if (!role && !cmd && (await kit.onGuestText(m).catch((e) => { console.error('[kit] guest text:', e.message); return false; }))) return;
+  // a participant who writes to the bot or presses «Start» again is led to their profile, not told that this is a closed dashboard
+  if (!role && https()) { const v = await world.hello(m.from, '', cmd ? 'filled' : 'text'); if (v) return say(m.chat.id, v.text, v.kb); }
   if (!role) return cmd ? onCommand(m, role, cmd[1].toLowerCase(), (cmd[2] || '').trim()) : say(m.chat.id, closedText(m.from));
   // from here on the bot knows who it works for: their level and their projects
   return actor.run(await actorOf(m.from, role), () => {
@@ -869,6 +871,13 @@ async function onCallback(cq) {
   if (er) return guestToggle(cq, er[1], +er[2]);
   const el = /^el:([A-Za-z0-9_-]{1,40}):([a-z]{2,3})$/.exec(data);
   if (el) return guestLang(cq, el[1], el[2]);
+  // «🌐 English» / «🌐 Русский» under the word before the form of a club, and under the one that opens a profile
+  const pl = /^(jl|wl):([a-z]{2}):([A-Za-z0-9_-]{0,60})$/.exec(data);
+  if (pl) {
+    const v = await (pl[1] === 'jl' ? join : world).onLang(cq.from, pl[2], pl[3]);
+    await ack(v ? i18n.of(pl[2]).saved : undefined);
+    return v ? edit(chat, v.text, v.kb) : undefined;
+  }
   // a transcript that fitted no meeting: the one who runs things names the meeting
   const nt = /^nt:([A-Za-z0-9_-]{6,12}):([A-Za-z0-9_-]{1,40}):(\d{8})$/.exec(data);
   if (nt) {

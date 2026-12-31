@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@500;600&display=swap" rel="stylesheet">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="/drop.js"></script>
 <style>
 /* The onboarding form. Same palette and type as the dashboard; one step per screen, answers by tapping. */
 :root{
@@ -58,6 +59,7 @@ a.btn.pri{color:var(--on-accent)}
 .top-t span{white-space:nowrap}
 
 /* hello and home */
+.lng{align-self:flex-end;min-height:44px;margin:-8px 0 -14px;padding:0 4px;font-weight:600;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 .kick{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
 .h1{font:600 34px/1.1 var(--display);letter-spacing:-.02em;overflow-wrap:anywhere}
 .h2{font:600 22px/1.2 var(--display);letter-spacing:-.01em;text-wrap:balance}
@@ -208,6 +210,21 @@ var app=document.getElementById('app'), KEY='prooloog.join.'+token;
 var F=null, info=null, me=null, A={}, scr='load', part='core', step=0, bad={}, busy=false, note='', seen={}, agreed=false, card=false;
 var CHECK='<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 6.5l2.6 2.6L10 3.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
+// The language of the page: Russian in place, English from i18n/en.json by the Russian phrase. Answers go to the server in
+// Russian whatever is on the screen, so an option is shown by _(o) and kept as o.
+var lang='ru', D=null;
+function _(s){return D&&Object.prototype.hasOwnProperty.call(D,s)?D[s]:s}
+function speak(l){
+  var fine=function(d){D=d;lang=d?'en':'ru';document.documentElement.lang=lang;if(F)document.title=_(F.title)};
+  if(l!=='en'){fine(null);return Promise.resolve()}
+  return fetch('/i18n/en.json').then(function(r){if(!r.ok)throw 0;return r.json()}).then(fine,function(){fine(null)});
+}
+function langBtn(){return !preview&&F&&(F.langs||[]).indexOf('en')>=0?'<button type="button" class="lng" data-act="lang" lang="'+(lang==='en'?'ru':'en')+'">'+(lang==='en'?'Русский':'English')+'</button>':''}
+function setLang(){
+  var l=lang==='en'?'ru':'en';if(busy)return;
+  var y=window.scrollY,go=function(){return speak(l).then(function(){bad={};note='';render();window.scrollTo(0,y)})};
+  go();if(initData)api('POST','/me',{initData:initData,lang:l}).catch(function(){});
+}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function theme(){var dark=tg&&tg.colorScheme?tg.colorScheme==='dark':window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches;document.documentElement.setAttribute('data-theme',dark?'dark':'light')}
 function haptic(k){try{if(tg&&tg.HapticFeedback){if(k==='ok'||k==='error')tg.HapticFeedback.notificationOccurred(k==='ok'?'success':'error');else tg.HapticFeedback.selectionChanged()}}catch(e){}}
@@ -235,7 +252,7 @@ function under(q,o){var s=stepOf(q);return s?s.qs.filter(function(x){return nest
 function feeds(qid){return F.steps.some(function(s){return (s.when&&s.when.q===qid)||s.qs.some(function(q){return q.when&&q.when.q===qid})})}
 // the questions everybody gets: follow-ups and branches are not counted in advance
 function qCount(p){return F.steps.filter(function(s){return s.part===p&&!s.when}).reduce(function(n,s){return n+s.qs.filter(function(q){return !q.when}).length},0)}
-function plural(n,a,b,c){var m=n%100,d=n%10;return m>10&&m<20?c:d===1?a:d>1&&d<5?b:c}
+function plural(n,a,b,c){if(lang==='en')return n===1?a:c;var m=n%100,d=n%10;return m>10&&m<20?c:d===1?a:d>1&&d<5?b:c}
 function isOther(v){return typeof v==='string'&&v.indexOf('Другое')===0}
 function otherText(v){return isOther(v)?v.replace(/^Другое(: )?/,''):''}
 
@@ -287,7 +304,7 @@ function editor(){
   return h+'<div class="acts"><button type="button" class="btn" data-act="ed-close">Отмена</button><button type="button" class="btn pri" data-act="ed-save"'+(edBusy?' disabled':'')+'>'+(edBusy?'Сохраняю…':'Сохранить')+'</button></div></div>';
 }
 function edDone(j){
-  edBusy=false;ed=null;edNote='';info=j;F=j.form;card=j.access==='card';document.title=F.title;
+  edBusy=false;ed=null;edNote='';info=j;F=j.form;card=j.access==='card';document.documentElement.toggleAttribute('data-drop',/^ecochakra/.test(F.id));document.title=F.title;
   // an answer typed into the preview may no longer fit its question
   A={};bad={};
   var ss=scr==='form'?steps(part):[];if(scr==='form'&&step>=ss.length)step=Math.max(0,ss.length-1);
@@ -327,94 +344,96 @@ function render(){
   var h='';
   if(scr==='form')seen[part+step]=true;
   if(scr==='gate')h=gate();else if(scr==='hello')h=hello();else if(scr==='form')h=formScr();else if(scr==='home')h=home();
-  else if(scr==='error')h='<div class="body"><h1 class="h2">Не получилось открыть анкету</h1><p class="lead">'+esc(note)+'</p><button class="btn wide" data-act="reload">Обновить</button></div>';
-  if(preview&&scr!=='error')h='<p class="prev" role="note"><b>Предпросмотр.</b> Так анкету видит человек. Ответы не сохраняются, обязательные вопросы можно пропускать.</p>'+h;
+  else if(scr==='error')h='<div class="body"><h1 class="h2">' + _('Не получилось открыть анкету') + '</h1><p class="lead">'+esc(note)+'</p><button class="btn wide" data-act="reload">' + _('Обновить') + '</button></div>';
+  if(preview&&scr!=='error')h='<p class="prev" role="note"><b>' + _('Предпросмотр.') + '</b> ' + _('Так анкету видит человек. Ответы не сохраняются, обязательные вопросы можно пропускать.') + '</p>'+h;
   if(preview&&ed)h+=editor();
   app.innerHTML=h;
   try{if(tg&&tg.BackButton){if(scr==='form')tg.BackButton.show();else tg.BackButton.hide()}}catch(e){}
 }
 function gate(){
   var url=info&&info.bot?'https://t.me/'+info.bot+'?start=join_'+token:'';
-  return '<div class="body"><p class="kick">'+esc(F?F.kicker:'Анкета')+'</p><h1 class="h1">'+esc(F?F.title:'Анкета')+'</h1><p class="lead">Анкета открывается внутри Telegram: так мы узнаём вас без паролей и регистрации.</p>'+
-    (url?'<a class="btn pri" style="flex:none" href="'+esc(url)+'">Открыть в Telegram</a>':'')+'</div>';
+  return '<div class="body">'+langBtn()+'<p class="kick">'+esc(_(F?F.kicker:'Анкета'))+'</p><h1 class="h1">'+esc(_(F?F.title:'Анкета'))+'</h1><p class="lead">' + _('Анкета открывается внутри Telegram: так мы узнаём вас без паролей и регистрации.') + '</p>'+
+    (url?'<a class="btn pri" style="flex:none" href="'+esc(url)+'">' + _('Открыть в Telegram') + '</a>':'')+'</div>';
 }
 function hello(){
   var n=qCount('core'), first=me&&me.user.name?me.user.name.split(' ')[0]:'';
-  var polls=(F.polls||[]).length?(F.pollsNote||'проголосовать'):'';
-  return '<div class="body pad-b"><p class="kick">'+esc(F.kicker||'Анкета')+'</p><h1 class="h1">'+esc(F.title)+'</h1><p class="lead">'+(first?esc(first)+', здравствуйте! ':'')+esc(F.intro||'')+'</p>'+
-    '<div class="facts"><div class="fact"><b>1</b><span>'+n+' '+plural(n,'вопрос','вопроса','вопросов')+', '+esc(F.coreTime||'пара минут')+'. Почти везде достаточно нажать на вариант.</span></div>'+
-    '<div class="fact"><b>2</b><span>'+(card?'Некоторые ответы раскрываются парой уточняющих вопросов. После отправки откроется страница о проекте «'+esc(info.project)+'».':F.after?esc(F.after):'Сразу после отправки вы в проекте «'+esc(info.project)+'»: видите задачи команды и можете вести свои.')+'</span></div>'+
-    (polls?'<div class="fact"><b>3</b><span>В конце можно '+esc(polls)+'.</span></div>':'')+'</div>'+
-    edBtn('form','','Изменить заголовок и тексты')+
-    (preview?'<button class="link" data-act="pv-home">Показать, что человек видит после анкеты</button>':'')+
-    (me.owner?'<p class="small">Вы координатор: анкета сохранится как ваша, доступы не меняются.</p><button class="link" data-act="home">'+(card?'Посмотреть страницу о проекте без анкеты':'Посмотреть голоса без анкеты')+'</button>':'')+
-    '</div><div class="foot"><button class="btn pri" data-act="begin">Начать</button></div>';
+  var polls=(F.polls||[]).length?(F.pollsNote||_('проголосовать')):'';
+  return '<div class="body pad-b">'+langBtn()+'<p class="kick">'+esc(_(F.kicker||'Анкета'))+'</p><h1 class="h1">'+esc(_(F.title))+'</h1><p class="lead">'+(first?esc(first)+_(', здравствуйте!') + ' ':'')+esc(_(F.intro||''))+'</p>'+
+    '<div class="facts"><div class="fact"><b>1</b><span>'+n+' '+plural(n,_('вопрос'),_('вопроса'),_('вопросов'))+', '+esc(_(F.coreTime||'пара минут'))+_('. Почти везде достаточно нажать на вариант.') + '</span></div>'+
+    '<div class="fact"><b>2</b><span>'+(card?_('Некоторые ответы раскрываются парой уточняющих вопросов.') + ' '+(info.profile?_('После отправки откроется ваш профиль: роль, баланс и люди сети.'):_('После отправки откроется страница о проекте «')+esc(_(info.project))+(lang==='en'?'”.':'».')):F.after?esc(F.after):_('Сразу после отправки вы в проекте «')+esc(_(info.project))+_('»: видите задачи команды и можете вести свои.'))+'</span></div>'+
+    (polls?'<div class="fact"><b>3</b><span>' + _('В конце можно') + ' '+esc(polls)+'.</span></div>':'')+'</div>'+
+    edBtn('form','',_('Изменить заголовок и тексты'))+
+    (preview?'<button class="link" data-act="pv-home">' + _('Показать, что человек видит после анкеты') + '</button>':'')+
+    (me.owner?'<p class="small">' + _('Вы координатор: анкета сохранится как ваша, доступы не меняются.') + '</p><button class="link" data-act="home">'+(card?_('Посмотреть страницу о проекте без анкеты'):_('Посмотреть голоса без анкеты'))+'</button>':'')+
+    '</div><div class="foot"><button class="btn pri" data-act="begin">' + _('Начать') + '</button></div>';
 }
 function formScr(){
   var ss=steps(part), s=ss[step], last=step===ss.length-1, h='';
-  h+='<div class="top"><div class="bar" role="tablist" aria-label="Шаги анкеты">'+ss.map(function(x,i){return '<button type="button" role="tab" aria-selected="'+(i===step)+'" class="seg'+(i===step?' cur':i<step||seen[part+i]?' on':'')+'" data-act="go" data-i="'+i+'" aria-label="Шаг '+(i+1)+': '+esc(x.title)+'"><i></i></button>'}).join('')+'</div><div class="top-t"><b>'+esc(s.title)+'</b><span>'+(part==='more'?'по желанию · ':'')+(step+1)+' из '+ss.length+'</span></div></div>';
-  h+='<div class="body pad-t pad-b"><h1 class="h2">'+esc(s.title)+'</h1>'+edBtn('step',s.id,'Изменить название шага')+(s.text?'<p class="lead">'+esc(s.text)+'</p>':'')+shown(s).filter(function(q){return !nested(q)}).map(function(q){
+  h+='<div class="top"><div class="bar" role="tablist" aria-label="' + _('Шаги анкеты') + '">'+ss.map(function(x,i){return '<button type="button" role="tab" aria-selected="'+(i===step)+'" class="seg'+(i===step?' cur':i<step||seen[part+i]?' on':'')+'" data-act="go" data-i="'+i+'" aria-label="' + _('Шаг') + ' '+(i+1)+': '+esc(_(x.title))+'"><i></i></button>'}).join('')+'</div><div class="top-t"><b>'+esc(_(s.title))+'</b><span>'+(part==='more'?_('по желанию ·') + ' ':'')+(step+1)+' ' + _('из') + ' '+ss.length+'</span></div></div>';
+  h+='<div class="body pad-t pad-b"><h1 class="h2">'+esc(_(s.title))+'</h1>'+edBtn('step',s.id,_('Изменить название шага'))+(s.text?'<p class="lead">'+esc(_(s.text))+'</p>':'')+shown(s).filter(function(q){return !nested(q)}).map(function(q){
     // follow-ups sit inside their question and open on an answer: in editing each gets a button of its own right away
-    return question(q)+edBtn('q',q.id,'Изменить вопрос')+(editing?s.qs.filter(function(x){return nested(x)===q}).map(function(x){return edBtn('q',x.id,'Уточняющий: '+String(x.label).slice(0,40))}).join(''):'');
+    return question(q)+edBtn('q',q.id,_('Изменить вопрос'))+(editing?s.qs.filter(function(x){return nested(x)===q}).map(function(x){return edBtn('q',x.id,_('Уточняющий:') + ' '+String(x.label).slice(0,40))}).join(''):'');
   }).join('');
-  if(canEdit()&&editing&&info.edit.own)h+='<button type="button" class="edb" data-act="ed-add" data-id="'+esc(s.id)+'">+ Вопрос</button>';
-  if(part==='core'&&last&&F.agree)h+='<button type="button" class="agree'+(agreed?' on':'')+(bad._agree?' bad':'')+'" role="checkbox" aria-checked="'+agreed+'" data-act="agree"><span class="mk">'+CHECK+'</span><span>'+esc(F.agree)+'</span></button>'+(bad._agree?'<p class="q-e" role="alert">'+esc(bad._agree)+'</p>':'');
-  if(part==='core'&&last&&F.consent)h+='<p class="small">'+esc(F.consent)+'</p>';
-  if(part==='core'&&last&&(F.consent||F.agree))h+=edBtn('form','','Изменить текст согласия');
+  if(canEdit()&&editing&&info.edit.own)h+='<button type="button" class="edb" data-act="ed-add" data-id="'+esc(s.id)+'">' + _('+ Вопрос') + '</button>';
+  if(part==='core'&&last&&F.agree)h+='<button type="button" class="agree'+(agreed?' on':'')+(bad._agree?' bad':'')+'" role="checkbox" aria-checked="'+agreed+'" data-act="agree"><span class="mk">'+CHECK+'</span><span>'+esc(_(F.agree))+'</span></button>'+(bad._agree?'<p class="q-e" role="alert">'+esc(bad._agree)+'</p>':'');
+  if(part==='core'&&last&&F.consent)h+='<p class="small">'+esc(_(F.consent))+'</p>';
+  if(part==='core'&&last&&(F.consent||F.agree))h+=edBtn('form','',_('Изменить текст согласия'));
   if(note)h+='<p class="q-e" role="alert">'+esc(note)+'</p>';
-  h+='</div><div class="foot"><button class="btn" data-act="back" aria-label="Назад">Назад</button><button class="btn pri" data-act="next"'+(busy?' disabled':'')+'>'+(busy?'Сохраняю…':part==='core'?(last?'Отправить':'Дальше'):(last?'Готово':'Сохранить и дальше'))+'</button></div>';
+  h+='</div><div class="foot"><button class="btn" data-act="back" aria-label="' + _('Назад') + '">' + _('Назад') + '</button><button class="btn pri" data-act="next"'+(busy?' disabled':'')+'>'+(busy?_('Сохраняю…'):part==='core'?(last?_('Отправить'):_('Дальше')):(last?_('Готово'):_('Сохранить и дальше')))+'</button></div>';
   return h;
 }
 function question(q){
-  var v=A[q.id], h='<div class="q'+(q.sub?' sub':'')+(bad[q.id]?' bad':'')+'" data-q="'+esc(q.id)+'">'+(q.sub?'<span class="q-of">'+esc(q.sub)+'</span>':'')+'<label class="q-l"'+(q.opts?'':' for="i-'+esc(q.id)+'"')+'>'+esc(q.label)+(q.req?' <span class="req" aria-hidden="true">*</span>':'')+'</label>';
-  if(q.hint)h+='<p class="q-h">'+esc(q.hint)+'</p>';
+  var v=A[q.id], h='<div class="q'+(q.sub?' sub':'')+(bad[q.id]?' bad':'')+'" data-q="'+esc(q.id)+'">'+(q.sub?'<span class="q-of">'+esc(_(q.sub))+'</span>':'')+'<label class="q-l"'+(q.opts?'':' for="i-'+esc(q.id)+'"')+'>'+esc(_(q.label))+(q.req?' <span class="req" aria-hidden="true">*</span>':'')+'</label>';
+  if(q.hint)h+='<p class="q-h">'+esc(_(q.hint))+'</p>';
   if(q.opts){
     var arr=q.t==='many'?(Array.isArray(v)?v:[]):(v?[v]:[]), other=arr.filter(isOther)[0];
     h+='<div class="opts'+(q.row?' row':'')+'" role="group">'+q.opts.concat(q.other?['Другое']:[]).map(function(o){
       var on=o==='Другое'&&q.other?other!==undefined:arr.indexOf(o)>=0;
-      return '<button type="button" class="o '+(q.t==='one'?'one':'many')+(on?' on':'')+'" aria-pressed="'+on+'" data-act="pick" data-q="'+esc(q.id)+'" data-o="'+esc(o)+'"><span class="mk">'+CHECK+'</span><span>'+esc(o)+'</span>'+(q.lead&&on&&arr[0]===o?'<span class="tag">основная</span>':'<span></span>')+'</button>'+(on?under(q,o).map(question).join(''):'');
+      return '<button type="button" class="o '+(q.t==='one'?'one':'many')+(on?' on':'')+'" aria-pressed="'+on+'" data-act="pick" data-q="'+esc(q.id)+'" data-o="'+esc(o)+'"><span class="mk">'+CHECK+'</span><span>'+esc(_(o))+'</span>'+(q.lead&&on&&arr[0]===o?'<span class="tag">' + _('основная') + '</span>':'<span></span>')+'</button>'+(on?under(q,o).map(question).join(''):'');
     }).join('')+'</div>';
-    if(q.other&&other!==undefined)h+='<input type="text" id="oth-'+esc(q.id)+'" data-oth="'+esc(q.id)+'" maxlength="200" placeholder="Напишите свой вариант" value="'+esc(otherText(other))+'" aria-label="Свой вариант">';
+    if(q.other&&other!==undefined)h+='<input type="text" id="oth-'+esc(q.id)+'" data-oth="'+esc(q.id)+'" maxlength="200" placeholder="' + _('Напишите свой вариант') + '" value="'+esc(otherText(other))+'" aria-label="' + _('Свой вариант') + '">';
   }else if(q.t==='area'){
-    h+='<textarea id="i-'+esc(q.id)+'" data-in="'+esc(q.id)+'" maxlength="2000" placeholder="'+esc(q.ph||'')+'">'+esc(v||'')+'</textarea>';
+    h+='<textarea id="i-'+esc(q.id)+'" data-in="'+esc(q.id)+'" maxlength="2000" placeholder="'+esc(_(q.ph||''))+'">'+esc(v||'')+'</textarea>';
   }else{
-    h+='<input id="i-'+esc(q.id)+'" data-in="'+esc(q.id)+'" type="'+(q.t==='text'?'text':q.t)+'" inputmode="'+({tel:'tel',email:'email',url:'url'}[q.t]||'text')+'" autocomplete="'+esc(q.ac||'off')+'" maxlength="200" placeholder="'+esc(q.ph||'')+'" value="'+esc(v||'')+'">';
+    h+='<input id="i-'+esc(q.id)+'" data-in="'+esc(q.id)+'" type="'+(q.t==='text'?'text':q.t)+'" inputmode="'+({tel:'tel',email:'email',url:'url'}[q.t]||'text')+'" autocomplete="'+esc(q.ac||'off')+'" maxlength="200" placeholder="'+esc(_(q.ph||''))+'" value="'+esc(v||'')+'">';
   }
   if(bad[q.id])h+='<p class="q-e" role="alert">'+esc(bad[q.id])+'</p>';
   return h+'</div>';
 }
 function home(){
-  var nm=qCount('more'), h='<div class="body">'+(me.joined?'<div class="ok"><svg width="26" height="26" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 6.5l2.6 2.6L10 3.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>':'')+
-    '<h1 class="h2">'+(card?(me.joined?'Спасибо! Анкета принята':'Проект «'+esc(info.project)+'»'):me.joined?'Вы в проекте «'+esc(info.project)+'»':'Проект «'+esc(info.project)+'»')+'</h1><p class="lead">'+
-    (card?(me.joined?'Мы свяжемся с вами в Telegram.'+(me.owner?' Анкету заполнили: '+me.people+'.':''):'Анкету заполнили: '+me.people+'.'):me.joined?'Анкета принята. Участников в проекте: '+me.people+'.':'Анкету заполнили: '+me.people+'.')+'</p>';
+  var nm=qCount('more'), h='<div class="body">'+langBtn()+(me.joined?'<div class="ok"><svg width="26" height="26" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 6.5l2.6 2.6L10 3.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>':'')+
+    '<h1 class="h2">'+(card?(me.joined?_('Спасибо! Анкета принята'):_('Проект «')+esc(_(info.project))+(lang==='en'?'”':'»')):me.joined?_('Вы в проекте «')+esc(_(info.project))+(lang==='en'?'”':'»'):_('Проект «')+esc(_(info.project))+(lang==='en'?'”':'»'))+'</h1><p class="lead">'+
+    (card?(me.joined?_('Мы свяжемся с вами в Telegram.')+(me.owner?' ' + _('Анкету заполнили:') + ' '+me.people+'.':''):_('Анкету заполнили:') + ' '+me.people+'.'):me.joined?_('Анкета принята. Участников в проекте:') + ' '+me.people+'.':_('Анкету заполнили:') + ' '+me.people+'.')+'</p>';
+  // where to go next comes first: without it the page of thanks is a dead end
+  if(me.joined&&info.profile)h+='<div class="card"><h3>' + _('Дальше: ваш профиль') + '</h3><p class="small">' + _('Выберите роль, заберите Эко-Коины, найдите своих людей в каталоге и войдите в группу сети.') + '</p><a class="btn pri" style="flex:none" href="'+esc(info.profile)+'">' + _('Открыть мой профиль') + '</a></div>';
   if(card&&me.show){
     var sw=me.show;
-    h+='<div class="card show"><p class="kick">О проекте</p><h3>'+esc(sw.title)+'</h3>'+(sw.text?'<p>'+esc(sw.text)+'</p>':'')+((sw.points||[]).length?'<ul>'+sw.points.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>':'')+'</div>';
+    h+='<div class="card show"><p class="kick">' + _('О проекте') + '</p><h3>'+esc(sw.title)+'</h3>'+(sw.text?'<p>'+esc(_(sw.text))+'</p>':'')+((sw.points||[]).length?'<ul>'+sw.points.map(function(x){return '<li>'+esc(_(x))+'</li>'}).join('')+'</ul>':'')+'</div>';
   }
   if(me.club)h+=clubCards(me.club);
   (me.polls||[]).forEach(function(p){
-    var max=Math.max.apply(null,p.opts.map(function(o){return o.n}).concat([1])), tail=(p.closed?'Голосование закрыто.':p.mine.length?'Ваш голос учтён. Его можно изменить.':p.multi?'Нажмите на все подходящие варианты.':'Нажмите на подходящий вариант.')+' Проголосовали: '+p.voters+'.';
+    var max=Math.max.apply(null,p.opts.map(function(o){return o.n}).concat([1])), tail=(p.closed?_('Голосование закрыто.'):p.mine.length?_('Ваш голос учтён. Его можно изменить.'):p.multi?_('Нажмите на все подходящие варианты.'):_('Нажмите на подходящий вариант.'))+' ' + _('Проголосовали:') + ' '+p.voters+'.';
     h+='<div class="card"><h3>'+esc(p.title)+'</h3><p class="small">'+esc(p.q||'')+'</p>';
     if(p.kind==='time'){
       // a grid of hours: the count on each, the leader marked, names listed under the grid
-      h+='<p class="small">Время '+esc(p.zone||'')+'.'+localNote(p)+'</p><div class="tg">'+p.opts.map(function(o){
+      h+='<p class="small">' + _('Время') + ' '+esc(p.zone||'')+'.'+localNote(p)+'</p><div class="tg">'+p.opts.map(function(o){
         var on=p.mine.indexOf(o.t)>=0;
-        return '<button type="button" class="tm'+(on?' on':'')+(p.lead===o.t?' lead':'')+'" aria-pressed="'+on+'" aria-label="'+esc(o.t)+', голосов: '+o.n+'" data-act="vote" data-p="'+esc(p.id)+'" data-o="'+esc(o.t)+'"><span class="tm-t">'+esc(o.t)+'</span><span class="tm-n">'+(o.n||'')+'</span></button>';
+        return '<button type="button" class="tm'+(on?' on':'')+(p.lead===o.t?' lead':'')+'" aria-pressed="'+on+'" aria-label="'+esc(o.t)+_(', голосов:') + ' '+o.n+'" data-act="vote" data-p="'+esc(p.id)+'" data-o="'+esc(o.t)+'"><span class="tm-t">'+esc(o.t)+'</span><span class="tm-n">'+(o.n||'')+'</span></button>';
       }).join('')+'</div>';
-      if(p.lead)h+='<p class="win"><b>'+esc(p.lead)+'</b> — пока большинство'+(p.toEvent?'. На это время встреча стоит в календаре проекта.':'.')+'</p>';
+      if(p.lead)h+='<p class="win"><b>'+esc(p.lead)+'</b> ' + _('— пока большинство')+(p.toEvent?_('. На это время встреча стоит в календаре проекта.'):'.')+'</p>';
       var who=p.opts.filter(function(o){return o.n});
       if(who.length)h+='<div class="wl">'+who.map(function(o){return '<div><b>'+esc(o.t)+'</b><span>'+esc(o.who.join(', '))+'</span></div>'}).join('')+'</div>';
     }else{
       h+='<div class="pv">'+p.opts.map(function(o){
         var on=p.mine.indexOf(o.t)>=0;
-        return '<button type="button" class="po'+(on?' on':'')+'" aria-pressed="'+on+'" data-act="vote" data-p="'+esc(p.id)+'" data-o="'+esc(o.t)+'"><i class="fill" style="width:'+(o.n/max*100).toFixed(0)+'%"></i><span class="mk'+(p.multi?'':' rnd')+'">'+CHECK+'</span><span><span class="po-t">'+esc(o.t)+'</span><span class="po-w">'+(o.who.length?esc(o.who.join(', ')):'пока никто')+'</span></span><span class="po-n">'+o.n+'</span></button>';
+        return '<button type="button" class="po'+(on?' on':'')+'" aria-pressed="'+on+'" data-act="vote" data-p="'+esc(p.id)+'" data-o="'+esc(o.t)+'"><i class="fill" style="width:'+(o.n/max*100).toFixed(0)+'%"></i><span class="mk'+(p.multi?'':' rnd')+'">'+CHECK+'</span><span><span class="po-t">'+esc(o.t)+'</span><span class="po-w">'+(o.who.length?esc(o.who.join(', ')):_('пока никто'))+'</span></span><span class="po-n">'+o.n+'</span></button>';
       }).join('')+'</div>';
     }
     h+='<p class="small" id="pn-'+esc(p.id)+'">'+tail+'</p></div>';
   });
-  h+='<div class="hero">'+(card?'':'<a class="btn pri" style="flex:none" href="/">Открыть проект</a>');
-  if(me.joined&&nm)h+='<div class="card"><h3>'+(me.more?'Расширенная анкета':'Расскажите о себе больше')+'</h3><p class="small">'+esc(F.moreIntro||'')+' '+nm+' '+plural(nm,'вопрос','вопроса','вопросов')+', '+esc(F.moreTime||'')+'.</p><button class="btn wide" data-act="more">'+(me.more?'Изменить ответы':'Дополнить анкету')+'</button></div>';
-  h+='<button class="link" data-act="edit">'+(me.joined?'Изменить основные ответы':'Заполнить анкету')+'</button></div></div>';
+  h+='<div class="hero">'+(card?'':'<a class="btn pri" style="flex:none" href="/">' + _('Открыть проект') + '</a>');
+  if(me.joined&&nm)h+='<div class="card"><h3>'+(me.more?_('Расширенная анкета'):_('Расскажите о себе больше'))+'</h3><p class="small">'+esc(_(F.moreIntro||''))+' '+nm+' '+plural(nm,_('вопрос'),_('вопроса'),_('вопросов'))+', '+esc(_(F.moreTime||''))+'.</p><button class="btn wide" data-act="more">'+(me.more?_('Изменить ответы'):_('Дополнить анкету'))+'</button></div>';
+  h+='<button class="link" data-act="edit">'+(me.joined?_('Изменить основные ответы'):_('Заполнить анкету'))+'</button></div></div>';
   return h;
 }
 
@@ -423,30 +442,30 @@ function home(){
 // The numbers come from the server every few seconds while the page is open (clubTick), so a newcomer shows at once.
 function clubCards(c){
   var left=Math.max(0,c.first-c.total), pct=Math.min(100,Math.round(c.total/Math.max(1,c.first)*100)), h='';
-  h+='<div class="card" id="club-first"><p class="kick">Первые '+c.first+'</p><div class="cnt"><b id="club-total">'+Math.min(c.total,c.first)+'</b><span>из '+c.first+' мест занято</span></div>'+
-    '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="'+c.first+'" aria-valuenow="'+Math.min(c.total,c.first)+'" aria-label="Занято мест"><i style="width:'+pct+'%"></i></div>'+
-    '<p class="small">'+(left?(c.bonus?'Каждый из первых '+c.first+' участников получает '+c.bonus+' '+esc(c.unit)+'. Осталось мест: '+left+'.':'Осталось мест: '+left+'.'):'Первые '+c.first+' мест заняты. Участников клуба: '+c.total+'.')+'</p></div>';
+  h+='<div class="card" id="club-first"><p class="kick">' + _('Первые') + ' '+c.first+'</p><div class="cnt"><b id="club-total">'+Math.min(c.total,c.first)+'</b><span>' + _('из') + ' '+c.first+' ' + _('мест занято') + '</span></div>'+
+    '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="'+c.first+'" aria-valuenow="'+Math.min(c.total,c.first)+'" aria-label="' + _('Занято мест') + '"><i style="width:'+pct+'%"></i></div>'+
+    '<p class="small">'+(left?(c.bonus?_('Каждый из первых') + ' '+c.first+' ' + _('участников получает') + ' '+c.bonus+' '+esc(_(c.unit))+_('. Осталось мест:') + ' '+left+'.':_('Осталось мест:') + ' '+left+'.'):_('Первые') + ' '+c.first+' ' + _('мест заняты. Участников клуба:') + ' '+c.total+'.')+'</p></div>';
   if(!c.no)return h;
   var inv=c.invited.length;
-  h+='<div class="card" id="club-me"><p class="kick">Ваш счёт</p><div class="stats">'+
-    '<div><b>№'+c.no+'</b><span>ваш номер</span></div><div><b id="club-inv">'+inv+'</b><span>'+plural(inv,'пришёл','пришли','пришли')+' от вас</span></div><div class="main"><b id="club-coins">'+c.coins+'</b><span>'+esc(c.unit)+'</span></div></div>'+
-    '<div class="calc">'+(c.founder&&c.bonus?'<div><span>Место в первой сотне</span><span>+'+c.bonus+'</span></div>':'')+
-    (c.invite?'<div><span>Приглашённые: '+inv+' × '+c.invite+'</span><span>+'+inv*c.invite+'</span></div>':'')+'<div class="sum"><span>Итого</span><span>'+c.coins+' '+esc(c.unit)+'</span></div></div>'+
-    (inv?'<p class="small">По вашей ссылке: '+esc(c.invited.join(', '))+'.</p>':'')+(c.by?'<p class="small">Вас пригласил(а) '+esc(c.by)+'.</p>':'')+'</div>';
-  if(c.link)h+='<div class="card"><h3>Ваша ссылка для приглашений</h3><p class="small">Отправьте её друзьям или поставьте в сторис. Кто заполнит анкету по ней, засчитается вам'+(c.invite?': +'+c.invite+' '+esc(c.unit)+' за каждого':'')+'.</p>'+
-    '<input class="mylink" id="club-link" type="text" readonly value="'+esc(c.link)+'" aria-label="Ваша ссылка" data-act="sel">'+
-    '<div class="two"><button class="btn wide" type="button" data-act="club-copy">Скопировать</button><button class="btn pri wide" type="button" data-act="club-share">Отправить</button></div>'+
+  h+='<div class="card" id="club-me"><p class="kick">' + _('Ваш счёт') + '</p><div class="stats">'+
+    '<div><b>'+(lang==='en'?'#':'№')+c.no+'</b><span>' + _('ваш номер') + '</span></div><div><b id="club-inv">'+inv+'</b><span>'+plural(inv,_('пришёл'),_('пришли'),_('пришли'))+' ' + _('от вас') + '</span></div><div class="main"><b id="club-coins">'+c.coins+'</b><span>'+esc(_(c.unit))+'</span></div></div>'+
+    '<div class="calc">'+(c.founder&&c.bonus?'<div><span>' + _('Место в первой сотне') + '</span><span>+'+c.bonus+'</span></div>':'')+
+    (c.invite?'<div><span>' + _('Приглашённые:') + ' '+inv+' × '+c.invite+'</span><span>+'+inv*c.invite+'</span></div>':'')+'<div class="sum"><span>' + _('Итого') + '</span><span>'+c.coins+' '+esc(_(c.unit))+'</span></div></div>'+
+    (inv?'<p class="small">' + _('По вашей ссылке:') + ' '+esc(c.invited.join(', '))+'.</p>':'')+(c.by?'<p class="small">' + _('Вас пригласил(а)') + ' '+esc(c.by)+'.</p>':'')+'</div>';
+  if(c.link)h+='<div class="card"><h3>' + _('Ваша ссылка для приглашений') + '</h3><p class="small">' + _('Отправьте её друзьям или поставьте в сторис. Кто заполнит анкету по ней, засчитается вам')+(c.invite?': +'+c.invite+' '+esc(_(c.unit))+' ' + _('за каждого'):'')+'.</p>'+
+    '<input class="mylink" id="club-link" type="text" readonly value="'+esc(c.link)+'" aria-label="' + _('Ваша ссылка') + '" data-act="sel">'+
+    '<div class="two"><button class="btn wide" type="button" data-act="club-copy">' + _('Скопировать') + '</button><button class="btn pri wide" type="button" data-act="club-share">' + _('Отправить') + '</button></div>'+
     '<p class="small" id="club-note" role="status"></p></div>';
   return h;
 }
 function clubCopy(){
   var c=me&&me.club, el=document.getElementById('club-note');if(!c||!c.link)return;
-  var done=function(){if(el)el.textContent='Ссылка скопирована.';haptic('ok')}, fall=function(){var i=document.getElementById('club-link');if(i){i.focus();i.select()}if(el)el.textContent='Ссылка выделена: скопируйте её.'};
+  var done=function(){if(el)el.textContent=_('Ссылка скопирована.');haptic('ok')}, fall=function(){var i=document.getElementById('club-link');if(i){i.focus();i.select()}if(el)el.textContent=_('Ссылка выделена: скопируйте её.')};
   try{navigator.clipboard.writeText(c.link).then(done,fall)}catch(e){fall()}
 }
 function clubShare(){
   var c=me&&me.club;if(!c||!c.link)return;
-  var u='https://t.me/share/url?url='+encodeURIComponent(c.link)+'&text='+encodeURIComponent('Приглашаю в клуб «'+info.project+'». Анкета занимает несколько минут, прямо в Telegram.');
+  var u='https://t.me/share/url?url='+encodeURIComponent(c.link)+'&text='+encodeURIComponent(_('Приглашаю в клуб «')+_(info.project)+_('». Анкета занимает несколько минут, прямо в Telegram.'));
   try{if(tg&&tg.openTelegramLink){tg.openTelegramLink(u);return}}catch(e){}
   window.open(u,'_blank','noopener');
 }
@@ -472,7 +491,7 @@ function localNote(p){
   try{
     var t0=p.opts[0].t, d=new Date(p.date+'T'+t0+':00'+p.offset), z=p.offset.split(':'), min=(+z[0])*60+(z[0].charAt(0)==='-'?-1:1)*(+z[1]||0);
     if(isNaN(d)||-d.getTimezoneOffset()===min)return '';
-    return ' На вашем устройстве другой пояс: '+t0+' здесь — это '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+' у вас.';
+    return ' ' + _('На вашем устройстве другой пояс:') + ' '+t0+' ' + _('здесь — это') + ' '+d.toLocaleTimeString(lang==='en'?'en-GB':'ru-RU',{hour:'2-digit',minute:'2-digit'})+' ' + _('у вас.');
   }catch(e){return ''}
 }
 function pick(qid,o,el){
@@ -482,7 +501,7 @@ function pick(qid,o,el){
     var arr=Array.isArray(v)?v.slice():[], i=o==='Другое'&&q.other?arr.findIndex(isOther):arr.indexOf(o);
     if(i>=0)arr.splice(i,1);
     else{
-      if(q.max&&arr.length>=q.max){el.classList.remove('nope');void el.offsetWidth;el.classList.add('nope');haptic('error');bad[qid]='Можно выбрать не больше '+q.max+'. Снимите один из вариантов.';return paint(qid)}
+      if(q.max&&arr.length>=q.max){el.classList.remove('nope');void el.offsetWidth;el.classList.add('nope');haptic('error');bad[qid]=_('Можно выбрать не больше') + ' '+q.max+_('. Снимите один из вариантов.');return paint(qid)}
       arr.push(o);
     }
     A[qid]=arr;
@@ -500,10 +519,10 @@ function check(s){
   bad={};
   shown(s).forEach(function(q){
     var v=A[q.id], empty=q.t==='many'?!(Array.isArray(v)&&v.length):!String(v||'').trim();
-    if(q.req&&empty)bad[q.id]=q.opts?'Выберите вариант':'Заполните это поле';
-    else if(!empty&&q.t==='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v).trim()))bad[q.id]='Проверьте адрес: в нём должны быть @ и точка';
-    else if(!empty&&q.t==='tel'&&String(v).replace(/\D/g,'').length<5)bad[q.id]='Проверьте номер: слишком мало цифр';
-    else if(q.t==='many'&&q.max&&Array.isArray(v)&&v.length>q.max)bad[q.id]='Можно выбрать не больше '+q.max;
+    if(q.req&&empty)bad[q.id]=q.opts?_('Выберите вариант'):_('Заполните это поле');
+    else if(!empty&&q.t==='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v).trim()))bad[q.id]=_('Проверьте адрес: в нём должны быть @ и точка');
+    else if(!empty&&q.t==='tel'&&String(v).replace(/\D/g,'').length<5)bad[q.id]=_('Проверьте номер: слишком мало цифр');
+    else if(q.t==='many'&&q.max&&Array.isArray(v)&&v.length>q.max)bad[q.id]=_('Можно выбрать не больше') + ' '+q.max;
   });
   return !Object.keys(bad).length;
 }
@@ -520,7 +539,7 @@ function next(){
   }
   if(!check(s)){haptic('error');render();return toFirstBad()}
   if(part==='core'&&!last){step++;render();return window.scrollTo(0,0)}
-  if(part==='core'&&F.agree&&!agreed){bad._agree='Без согласия анкета не сохраняется. Отметьте эту строку.';haptic('error');return render()}
+  if(part==='core'&&F.agree&&!agreed){bad._agree=_('Без согласия анкета не сохраняется. Отметьте эту строку.');haptic('error');return render()}
   busy=true;render();
   api('POST','/submit',{initData:initData,part:part,answers:payload(part),agree:agreed}).then(function(j){
     busy=false;me=j;A=Object.assign({},A,j.answers);keep();
@@ -529,10 +548,10 @@ function next(){
   },function(e){
     busy=false;
     if(e.code==='bad_answers'&&e.fields.length){
-      e.fields.forEach(function(id){bad[id]='Проверьте этот ответ'});
+      e.fields.forEach(function(id){bad[id]=_('Проверьте этот ответ')});
       var i=ss.findIndex(function(x){return x.qs.some(function(q){return e.fields.indexOf(q.id)>=0})});if(i>=0)step=i;
     }
-    note=e.code==='no_consent'?'Без согласия на хранение данных анкета не сохраняется.':e.code==='link_closed'?'Ссылка на анкету больше не действует. Попросите у организатора новую.':e.code==='unauthorized'?'Telegram не подтвердил вход. Закройте окно и откройте анкету из бота ещё раз.':e.code==='network'?'Нет связи с сервером. Ответы сохранены на этом устройстве: попробуйте ещё раз через минуту.':'Не получилось сохранить. Попробуйте ещё раз.';
+    note=e.code==='no_consent'?_('Без согласия на хранение данных анкета не сохраняется.'):e.code==='link_closed'?_('Ссылка на анкету больше не действует. Попросите у организатора новую.'):e.code==='unauthorized'?_('Telegram не подтвердил вход. Закройте окно и откройте анкету из бота ещё раз.'):e.code==='network'?_('Нет связи с сервером. Ответы сохранены на этом устройстве: попробуйте ещё раз через минуту.'):_('Не получилось сохранить. Попробуйте ещё раз.');
     haptic('error');render();toFirstBad();
   });
 }
@@ -554,13 +573,13 @@ function back(){
 }
 function vote(pid,o){
   var p=me.polls.filter(function(x){return x.id===pid})[0];if(!p||busy)return;
-  if(preview){var pn=document.getElementById('pn-'+pid);if(pn)pn.textContent='В предпросмотре голос не сохраняется.';return}
+  if(preview){var pn=document.getElementById('pn-'+pid);if(pn)pn.textContent=_('В предпросмотре голос не сохраняется.');return}
   var picks=p.mine.slice(), i=picks.indexOf(o);
   if(i>=0)picks.splice(i,1);else if(p.multi)picks.push(o);else picks=[o];
   busy=true;haptic();
   api('POST','/vote',{initData:initData,poll:pid,picks:picks}).then(function(j){busy=false;me=j;render()},function(e){
     busy=false;var n=document.getElementById('pn-'+pid);
-    if(n)n.textContent=e.code==='core_first'?'Голосование открывается после анкеты.':e.code==='closed'?'Голосование уже закрыто.':'Не получилось сохранить голос. Попробуйте ещё раз.';
+    if(n)n.textContent=e.code==='core_first'?_('Голосование открывается после анкеты.'):e.code==='closed'?_('Голосование уже закрыто.'):_('Не получилось сохранить голос. Попробуйте ещё раз.');
   });
 }
 function begin(p){
@@ -582,6 +601,7 @@ app.addEventListener('click',function(e){
   if(a==='pick')pick(t.getAttribute('data-q'),t.getAttribute('data-o'),t);
   else if(a==='next')next();
   else if(a==='agree'){agreed=!agreed;delete bad._agree;haptic();var y=window.scrollY;render();window.scrollTo(0,y)}
+  else if(a==='lang')setLang();
   else if(a==='go')go(+t.getAttribute('data-i'));
   else if(a==='back')back();
   else if(a==='begin'||a==='edit')begin('core');
@@ -616,18 +636,21 @@ app.addEventListener('input',function(e){
 theme();
 try{if(tg){tg.ready();tg.expand();if(tg.onEvent)tg.onEvent('themeChanged',theme);if(tg.BackButton)tg.BackButton.onClick(back)}}catch(e){}
 function fail(e){
-  note=preview?(e.code==='no_form'?'У этого проекта нет такой анкеты.':'Предпросмотр не открылся. Закрой это окно и открой его из дэшборда ещё раз.'):e.code==='link_closed'?'Ссылка на анкету больше не действует. Попросите у организатора новую.':e.code==='unauthorized'?'Telegram не подтвердил вход. Закройте окно и откройте анкету из бота ещё раз.':'Сервер не отвечает. После простоя он просыпается около минуты: обновите страницу чуть позже.';
+  note=preview?(e.code==='no_form'?_('У этого проекта нет такой анкеты.'):_('Предпросмотр не открылся. Закрой это окно и открой его из дэшборда ещё раз.')):e.code==='link_closed'?_('Ссылка на анкету больше не действует. Попросите у организатора новую.'):e.code==='unauthorized'?_('Telegram не подтвердил вход. Закройте окно и откройте анкету из бота ещё раз.'):_('Сервер не отвечает. После простоя он просыпается около минуты: обновите страницу чуть позже.');
   scr='error';render();
 }
-if(!token){note='В ссылке нет кода анкеты.';scr='error';render()}
+if(!token){note=_('В ссылке нет кода анкеты.');scr='error';render()}
 else api('GET','').then(function(j){
-  info=j;F=j.form;card=j.access==='card';document.title=F.title;
+  info=j;F=j.form;card=j.access==='card';document.documentElement.toggleAttribute('data-drop',/^ecochakra/.test(F.id));document.title=F.title;
   if(/^[a-z-]{1,24}$/.test(F.skin||''))document.documentElement.setAttribute('data-skin',F.skin);
   if(preview){me=j.me;A={};agreed=false;scr='hello';render();return tell()}
-  if(!initData){scr='gate';return render()}
-  return api('POST','/me',{initData:initData}).then(function(m){
+  var many=(F.langs||[]).indexOf('en')>=0;
+  if(!initData)return speak(many&&!/^(ru|uk|be|kk|ky|uz|tg|hy|az|ka)\b/i.test(navigator.language||'ru')?'en':'ru').then(function(){scr='gate';render()});
+  return api('POST','/me',{initData:initData}).then(function(m){return speak(m.lang).then(function(){return m})}).then(function(m){
     me=m;A=Object.assign({},kept(),m.answers);agreed=!!m.agreed;
-    scr=m.joined?'home':'hello';render();
+    scr=m.joined?'home':'hello';
+    if(m.joined&&/[?&]go=more/.test(location.search))return begin('more');
+    render();
   });
 }).catch(fail);
 })();
