@@ -644,3 +644,25 @@ test('общие миссии: старое состояние открывае�
   const art = PAGE.slice(PAGE.indexOf('const comic = {'));
   CONTENT.agency.liveCases.forEach(c => assert.ok(art.includes('\n    ' + c.scene + ': () =>'), c.scene));
 });
+
+test('каталог общих миссий полный, номера не повторяются, тексты помещаются в правку', () => {
+  const l = CONTENT.agency.liveCases, ids = l.concat(CONTENT.agency.missions).map(x => x.id);
+  assert.deepEqual(l.map(x => x.id).join(' '), 'L01 L02 L03 L04 L05 L06 L07 L08 R01 R02 R03 R04 R05 R06 R07 R08 R09 D01 D02 D03 D04 D05');
+  assert.equal(new Set(ids).size, ids.length);
+  l.forEach(c => { ['title', 'text', 'task', 'purpose', 'success', 'alternative', 'duration', 'cue', 'criterion', 'other'].forEach(k => assert.ok(c[k], c.id + ' ' + k)); assert.ok(c.text.length <= 400 && c.task.length <= 200 && c.success.length <= 250 && c.alternative.length <= 250, c.id); });
+  const { call, of } = agency(), host = { id: '1', name: 'Саша', host: true };
+  call(host, 'liveCaseStart', { caseId: 'D02' });
+  call(host, 'liveCaseResolve', { runId: of(host).live.active.runId, outcome: 'success' });
+  assert.deepEqual(of(guest(9)).live.found, [], 'танец не даёт открытия');
+});
+
+test('саундтрек: список для диджея', () => {
+  const engine = createEngine(CONTENT), call = (u, a, p) => engine.call(u, a, p).out;
+  const wind = CONTENT.track.options.flatMap(o => o.songs).find(x => x[1] === 'Earth, Wind & Fire, September')[0];
+  call(host, 'trackStatus', { status: 'open' });
+  call({ id: 'g1', name: 'Нина' }, 'trackLike', { song: wind, on: true });
+  const { songs } = call(host, 'trackReport').report, rows = songs.split('\r\n');
+  assert.ok(rows[1].startsWith('"1";"' + wind + '";"Earth, Wind & Fire";"September";') && rows[1].endsWith(';"1";"https://youtu.be/' + wind + '"'), rows[1]);
+  assert.equal(rows.length - 1, new Set(CONTENT.track.options.flatMap(o => o.songs).map(x => x[0])).size);
+  assert.ok(!songs.includes('Нина'), 'имён гостей нет');
+});

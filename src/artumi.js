@@ -57,6 +57,7 @@ async function sendReport(to, out) {
       if (!lines.length || part.length + lines[0].length > 3900) { await T.tg('sendMessage', { chat_id: to, text: part, link_preview_options: { is_disabled: true } }); part = ''; }
     }
     await T.sendDocument(to, 'artumi-soundtrack.csv', Buffer.from(out.report.csv), 'Голоса и песни таблицей', 'text/csv');
+    await T.sendDocument(to, 'artumi-dj.csv', Buffer.from(out.report.songs), 'Песни для диджея: сверху те, что понравились гостям', 'text/csv');
     out.sent = true;
   } catch (e) {
     console.error('[artumi] report:', e.message);
