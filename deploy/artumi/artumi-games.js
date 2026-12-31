@@ -2179,7 +2179,7 @@ textarea::placeholder{color:#93b4d2}
 .chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;min-height:44px;padding:0 16px;border-radius:22px;font-weight:500;color:var(--soft)}
 .chips [aria-pressed=true]{color:var(--ink)}
-.count{font-size:64px;line-height:1;font-variant-numeric:tabular-nums}
+.count{font-size:clamp(40px,14vw,60px);line-height:1;font-variant-numeric:tabular-nums;flex:none;overflow-wrap:normal}.count+p{flex:1;min-width:0}
 .switch{display:flex;padding:0;align-items:center;justify-content:space-between;width:100%;min-height:52px;gap:12px}
 .switch::after{content:"";flex:none;width:52px;height:32px;border-radius:16px;background:radial-gradient(circle at 16px 16px,#17406f 4px,#5f97ff 11px,transparent 12px) var(--deep);box-shadow:inset 0 0 0 1.5px #3f6da6}
 .switch[aria-checked=true]::after{background:radial-gradient(circle at 36px 16px,#fff3c4 3px,#ffb04d 11px,transparent 12px) #a8480c;box-shadow:inset 0 0 0 1.5px #ff8e2e}
