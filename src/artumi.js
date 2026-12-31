@@ -3,6 +3,7 @@
 // no server of its own: its developer adds one button to the cafe's bot. Guests sign in with the signature Telegram
 // gives them, through this bot or through the cafe's one. The state is one record in Postgres: a free Render
 // instance has no disk that survives a restart.
+const crypto = require('crypto');
 const express = require('express');
 const cfg = require('./config');
 const db = require('./db');
@@ -86,8 +87,35 @@ async function sendOrder(out) {
   clearTimeout(timer);
 }
 
+// A page inside Telegram cannot save a file by itself: Telegram downloads it by a link. The guest's page draws the
+// certificate, the picture stays in memory for a few minutes under an address nobody can guess.
+const certs = new Map(); // guest → { token, png, at }
+const CERT_LIFE = 10 * 60000, CERT_MAX = 60, PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const sweep = () => { for (const [k, c] of certs) if (Date.now() - c.at > CERT_LIFE) certs.delete(k); };
+async function saveCert(req, res) {
+  const user = await whoIs(req.get('X-Init') || '');
+  if (!user) return res.status(401).json({ ok: false, error: 'Открой игры кнопкой в боте.' });
+  if (!Buffer.isBuffer(req.body) || !req.body.subarray(0, 8).equals(PNG)) return res.status(400).json({ ok: false, error: CONTENT.texts.error });
+  sweep();
+  certs.delete(user.id);
+  if (certs.size >= CERT_MAX) certs.delete(certs.keys().next().value);
+  const token = crypto.randomBytes(18).toString('hex');
+  certs.set(user.id, { token, png: req.body, at: Date.now() });
+  res.json({ ok: true, path: PATH + '/cert/' + token + '.png' });
+}
+function sendCert(req, res) {
+  sweep();
+  const c = [...certs.values()].find((x) => x.token + '.png' === req.params.file);
+  if (!c) return res.status(404).type('text').send('Ссылка устарела. Нажми «Скачать сертификат» ещё раз.');
+  res.setHeader('Content-Disposition', 'attachment; filename="artumi-santa-agency-2027.png"');
+  res.setHeader('Access-Control-Allow-Origin', 'https://web.telegram.org');
+  res.type('png').send(c.png);
+}
+
 function routes(app, limiter) {
   app.get(PATH, (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.type('html').send(PAGE); });
+  app.post(PATH + '/cert', limiter(200, 60000), express.raw({ type: 'image/png', limit: '900kb' }), (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); saveCert(req, res).catch(next); });
+  app.get(PATH + '/cert/:file', (req, res) => { res.setHeader('Cache-Control', 'no-store'); sendCert(req, res); });
   // All guests sit behind one address, the cafe's Wi-Fi, and every open page asks for news every 3 seconds.
   app.post(PATH, limiter(3000, 60000), express.json({ limit: '60kb' }), (req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
