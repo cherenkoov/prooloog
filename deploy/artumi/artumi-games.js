@@ -2846,7 +2846,7 @@ const line = (name, label, max) => { const el = field(name, label, max); el.clas
 const missionsText = n => n + ' ' + plural(n, 'миссия', 'миссии', 'миссий');
 const episode = (o, n) => kadr(o.id, o.scene, 'Выпуск ' + n + '. ' + (o.name || (o.dept ? 'Лично твоему отделу' : 'Санта на связи')), o.text + (o.hit && S.agency.corp && S.agency.corp.shown ? ' Влияние корпорации: −' + o.hit + '.' : ''), /^corp/.test(o.scene) && /^Корпорация/.test(o.name) ? 'Корпорация' : o.ded ? 'Дед Мороз' : o.name && o.dept ? 'Санта твоему отделу' : 'Санта');
 // Общая шкала: гости вместе ослабляют корпорацию. На полночь она не влияет.
-const corpBar = () => { const X = S.features.agency && S.agency.corp; return X && (X.shown || S.me.host) && h('div', { class: 'note stack corp' }, scene(X.over || !X.hp ? 'corpnap' : X.hp > 50 ? 'corpscare' : 'corpshaky'),
+const corpBar = desk => { const X = S.features.agency && S.agency.corp; return X && (X.shown || S.me.host) && h('div', { class: 'note stack' + (desk ? '' : ' corp') }, !desk && scene(X.over || !X.hp ? 'corpnap' : X.hp > 50 ? 'corpscare' : 'corpshaky'),
   h('div', { class: 'bar top' }, h('div', {}, h('span', {}, 'Влияние «' + C.agency.corp.name + '»'), h('em', {}, X.hp + ' / 100')), h('i', { w: X.hp })),
   h('p', { class: 'soft small' }, !X.shown ? 'Гости увидят шкалу после второго письма.' : X.over ? (X.hp ? 'Корпорация отключилась на эту ночь. Праздник работает.' : 'Корпорация ушла на каникулы. Это сделали вы!') : 'Тайные миссии и общие дела вместе ослабляют корпорацию. Её лозунг: «' + C.agency.corp.slogan + '».')); };
 const powerOf = me => me.power === 'custom' ? { name: me.powerText, text: 'Твоя собственная. Такой больше ни у кого нет.' } : C.agency.powers.find(p => p.id === me.power);
@@ -3201,7 +3201,7 @@ function casesPanel() {
 const PANELS = {
   santa() {
     const H = S.agency.host, sent = t => H.orders.some(o => o.text === t);
-    return h('div', { class: 'stack wide' }, corpBar(), casesPanel(),
+    return h('div', { class: 'stack wide' }, corpBar(true), casesPanel(),
       h('div', { class: 'stack edit' }, h('h2', {}, 'Сообщение от Санты'), h('div', { class: 'chips in' }, [['all', 'Всем']].concat(C.agency.depts.map(d => [d.id, d.short])).map(([id, name]) => h('button', { 'aria-pressed': String(orderTo === id), on: () => { orderTo = id; draw(true); } }, name))),
         field('santa', 'Напишите сами или возьмите готовое ниже', C.host.orderMax),
         orderOf && h('button', { class: 'tag', style: 'min-height:44px;justify-self:start', on: () => { orderOf = ''; draw(true); } }, 'Картинка: ' + (C.host.orders.find(o => o.id === orderOf) || {}).name + ' ✕'),
