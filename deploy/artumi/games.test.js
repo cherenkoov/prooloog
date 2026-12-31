@@ -677,7 +677,8 @@ test('корпорация: шкала считается из сделанно�
   run('L01'); assert.equal(hp(), 85, 'второй «Контакт» уже ничего не снимает');
   did('g1', 1); assert.equal(hp(), 83, 'повторы миссии не считаются');
   run('L02'); assert.equal(hp(), 68);
-  did('1', 5, { host: true }); assert.equal(hp(), 68, 'миссии ведущих не считаются');
+  did('1', 1, { host: true }); assert.equal(hp(), 66, 'миссии ведущих тоже считаются: шкала общая');
+  did('1', 0, { host: true });
   run('L03', 'skipped'); assert.equal(hp(), 68);
   run('R06'); assert.equal(hp(), 68, 'без подтверждения открытия нет');
   a.call(host, 'santaSend', { text: 'Отчёт', order: 'A02' });
