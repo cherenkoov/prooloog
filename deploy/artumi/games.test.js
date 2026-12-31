@@ -530,7 +530,7 @@ test('комикс: событие приносит свой рисунок, с�
   assert.deepEqual(of(guest(1)).orders.map(o => [o.scene, o.name]), [['santa', ''], ['strike', CONTENT.agency.orders[1].name]]);
   const art = PAGE.slice(PAGE.indexOf('const comic = {'));
   CONTENT.agency.comic.concat(CONTENT.agency.orders).forEach(x => assert.ok(art.includes('\n    ' + x.scene + ': () =>'), x.scene));
-  assert.equal(call(guest(2), 'state', { first: true }).content.agency.comic.length, 6);
+  assert.equal(call(guest(2), 'state', { first: true }).content.agency.comic.length, 8);
 });
 
 test('приз симпатий и итоги: один голос, не за себя, расклад только после закрытия, таблица заморожена', () => {
