@@ -4857,6 +4857,17 @@ test('the New Year games: open to guests by the bot link, two hosts, the state s
   assert.equal((await play(EVE, 'state')).json.state.agency.orders[0].text, 'Олени бастуют');
   assert.equal((await play(EVE, 'santaSend', { text: 'Я Санта', push: true })).json.ok, false);
   assert.equal(tgCalls.length, before + 1);
+  // the certificate: Telegram downloads the picture by a link that only the guest gets
+  const png = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.from('picture')]);
+  const cert = (init, raw) => call('POST', '/ny2027/cert', { raw, type: 'image/png', headers: { 'x-init': init } });
+  assert.equal((await cert(initData(EVE, 0, '9:OTHER'), png)).status, 401);
+  assert.equal((await cert(initData(EVE), Buffer.from('<svg/>'))).status, 400);
+  const first = (await cert(initData(EVE), png)).json.path, second = (await cert(initData(EVE), png)).json.path;
+  assert.match(second, /^\/ny2027\/cert\/[0-9a-f]{36}\.png$/);
+  assert.equal((await call('GET', first)).status, 404, 'the newer picture replaces the older one');
+  const file = await call('GET', second);
+  assert.deepEqual([file.status, file.headers.get('content-type'), file.headers.get('access-control-allow-origin')], [200, 'image/png', 'https://web.telegram.org']);
+  assert.match(file.headers.get('content-disposition'), /^attachment; filename=/);
   const round = (await play(BOB, 'roundStart', { content: 'Q01' })).json.state.round;
   // both guests answer at once
   await Promise.all([EVE, { id: 777009, first_name: 'Нина' }].map((u) => play(u, 'vote', { round: round.id, option: round.options[0].id })));

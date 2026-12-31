@@ -1663,6 +1663,54 @@ const corpBar = () => { const X = S.features.agency && S.agency.corp; return X &
 const powerOf = me => me.power === 'custom' ? { name: me.powerText, text: 'Твоя собственная. Такой больше ни у кого нет.' } : C.agency.powers.find(p => p.id === me.power);
 const finale = () => { return h('div', { class: 'comic' }, kadr('final', 'podium', 'Финал. Смена окончена.', 'Операция «Вернуть сказку» завершена. Благодарим сотрудников батумского филиала. Сезонная смена окончена. Отпуск на 365 дней, а полномочия делать маленькие чудеса остаются бессрочными!', 'Санта')); };
 const caseCard = () => { const l = liveNow(); return l && hang(h('button', { class: 'call toy pink', on: () => go('case') }, h('span', {}, 'Санта на связи. Новое досье'), h('b', {}, l.title), h('i', {}, 'Открыть досье'))); };
+// Сертификат картинкой: те же слова, что на экране, на холсте 1080 точек в ширину.
+async function certImage() {
+  const me = S.agency.me, d = deptOf(me.dept), W = 540, big = '"Dela Gothic One","Golos Text",sans-serif', text = '"Golos Text",system-ui,sans-serif';
+  try { await Promise.all([document.fonts.load('400 34px "Dela Gothic One"', me.code), document.fonts.load('400 18px "Golos Text"', S.me.name), document.fonts.load('600 18px "Golos Text"', 'Эльф')]); } catch (e) {}
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  const rows = [['400 16px ' + text, 'Santa Agency. Батумский филиал', '#6b4a2a', 0], null, ['600 20px ' + text, 'Удостоверение эльфа на вечер', '#140b10', 26], ['400 36px ' + big, me.code, '#140b10', 14],
+    ['400 20px ' + text, S.me.name + ', ' + me.rank.toLowerCase(), '#140b10', 14], powerOf(me) && ['400 20px ' + text, 'Суперсила: ' + powerOf(me).name, '#140b10', 10], ['600 20px ' + text, d.name, '#140b10', 16], ['400 16px ' + text, '«' + d.motto + '»', '#6b4a2a', 2],
+    ['400 20px ' + text, 'Опыт: ' + me.xp + ' XP. Миссий: ' + me.n.mission + '.', '#140b10', 14], ['400 16px ' + text, 'Сезонная смена 2026/2027. Право создавать маленькие чудеса не ограничено сроком действия контракта. Спасибо, что были рядом!', '#6b4a2a', 14]].filter(x => x !== false && x !== undefined && x !== '');
+  // Перенос по словам, а слишком длинное слово режется по буквам.
+  const wrap = (str, max) => { const out = ['']; str.split(/\s+/).forEach(w => { const last = out[out.length - 1], next = last ? last + ' ' + w : w; if (g.measureText(next).width <= max) { out[out.length - 1] = next; return; } if (last) out.push(''); for (const ch of w) { if (g.measureText(out[out.length - 1] + ch).width > max) out.push(''); out[out.length - 1] += ch; } }); return out; };
+  const PIC = 226, boxes = []; let y = 44;
+  rows.forEach(x => { if (!x) { boxes.push({ pic: y + 14 }); y += 14 + PIC; return; } g.font = x[0]; const size = +/(\d+)px/.exec(x[0])[1], lead = Math.round(size * (size > 30 ? 1.15 : 1.4)); y += x[3]; wrap(x[1], W - 88).forEach(t => { boxes.push({ font: x[0], t, fill: x[2], y: y + lead / 2 }); y += lead; }); });
+  const H = y + 104;
+  c.width = W * 2; c.height = Math.ceil(H) * 2; g.scale(2, 2);
+  const round = (x, top, w, hh, rad) => { g.beginPath(); g.moveTo(x + rad, top); g.arcTo(x + w, top, x + w, top + hh, rad); g.arcTo(x + w, top + hh, x, top + hh, rad); g.arcTo(x, top + hh, x, top, rad); g.arcTo(x, top, x + w, top, rad); g.closePath(); };
+  g.fillStyle = '#fffaee'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#c98f2c'; g.lineWidth = 3; round(12, 12, W - 24, H - 24, 20); g.stroke(); g.lineWidth = 1.5; round(19, 19, W - 38, H - 38, 15); g.stroke();
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const b of boxes) if (b.t) { g.font = b.font; g.fillStyle = b.fill; g.fillText(b.t, W / 2, b.y); }
+  else { const pw = W - 76, sky = g.createLinearGradient(0, b.pic, 0, b.pic + PIC); sky.addColorStop(0, '#04172f'); sky.addColorStop(1, '#0a4a7c'); g.save(); round(38, b.pic, pw, PIC, 16); g.clip(); g.fillStyle = sky; g.fillRect(38, b.pic, pw, PIC);
+    // Рисунок берёт цвета из общих определений страницы, поэтому они едут вместе с ним.
+    const defs = [...document.querySelectorAll('defs')].map(x => new XMLSerializer().serializeToString(x)).join(''), art = new XMLSerializer().serializeToString(svg('0 0 390 190', ART.agency()));
+    const img = new Image(); img.src = 'data:image/svg+xml,' + encodeURIComponent(art.replace(/^<svg/, '<svg width="780" height="380"').replace('>', '>' + defs));
+    await new Promise(done => { img.onload = img.onerror = done; }); if (img.naturalWidth) g.drawImage(img, 38, b.pic, pw, pw * 190 / 390); g.restore(); }
+  g.font = '400 16px ' + text; g.fillStyle = '#6b4a2a';
+  [['Санта', 'подписано варежкой'], ['Николай и Саша', '01.01.2027']].forEach((l, i) => { g.textAlign = i ? 'right' : 'left'; l.forEach((t, n) => g.fillText(t, i ? W - 42 : 42, y + 38 + n * 23)); });
+  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('png')), 'image/png'));
+}
+let saving = false;
+// Внутри Telegram страница сама файл сохранить не может: картинка на минуты ложится на сервер, и Telegram скачивает её по ссылке.
+async function saveCert() {
+  if (saving) return;
+  saving = true; draw(true);
+  const name = 'artumi-santa-agency-2027.png';
+  try {
+    const blob = await certImage();
+    if (tg) {
+      const r = await fetch(location.pathname.replace(/\/$/, '') + '/cert', { method: 'POST', headers: { 'Content-Type': 'image/png', 'X-Init': initData }, body: blob }), j = await r.json();
+      if (!j.ok) throw new Error(j.error);
+      const url = new URL(j.path, location.href).href;
+      if (tg.isVersionAtLeast('8.0') && tg.downloadFile) tg.downloadFile({ url, file_name: name }, yes => { if (yes) toast('Сертификат скачивается.'); }); else openLink(url);
+    } else {
+      const a = h('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }
+    buzz('success');
+  } catch (e) { buzz('error'); toast('Не получилось скачать. Попробуй ещё раз или сделай скриншот.'); }
+  saving = false; draw(true);
+}
 // Выпуски вечера: сообщения Санты и итоги общих миссий по времени, новые сверху.
 const feed = () => S.agency.orders.concat(S.agency.live.log).sort((a, b) => b.at - a.at);
 const GAME_OF = { majority: ['guess', 'majority', 'К голосованию'], quiz: ['round', 'rounds', 'К квизу'], bingo: ['bingo', 'bingo', 'К бинго'], music: ['music', 'music', 'Заказать песню'], compass: ['compass', 'compass', 'К компасу'], power: ['power', 'agency', 'Выбрать суперсилу'] };
@@ -1756,7 +1804,7 @@ power ? h('div', { class: 'note stack' }, h('b', {}, power.name), h('p', {}, pow
       h('b', {}, 'Удостоверение эльфа на вечер'), h('p', { class: 'big' }, me.code), h('p', {}, S.me.name + ', ' + me.rank.toLowerCase()), powerOf(me) && h('p', {}, 'Суперсила: ' + powerOf(me).name), h('p', {}, h('b', {}, deptOf(me.dept).name), h('br'), h('small', {}, '«' + deptOf(me.dept).motto + '»')),
       h('p', {}, 'Опыт: ' + me.xp + ' XP. Миссий: ' + me.n.mission + '.'), h('small', {}, 'Сезонная смена 2026/2027. Право создавать маленькие чудеса не ограничено сроком действия контракта. Спасибо, что были рядом!'),
       h('div', { class: 'row' }, h('small', {}, 'Санта', h('br'), 'подписано варежкой'), h('small', {}, 'Николай и Саша', h('br'), '01.01.2027')))),
-      h('p', { class: 'soft' }, 'Сделай скриншот на память.'))];
+      btn(saving ? 'Готовим картинку…' : 'Скачать сертификат', saveCert, 'main', { disabled: saving }))];
   },
   fav() {
     const v = S.agency.fav;
