@@ -365,7 +365,7 @@ test('саундтрек: ведущий меняет песни в плеере
   const save = (...list) => call(host, 'songsSave', { id: 'disco', songs: list.map(([name, link]) => ({ name, link })) }).ok;
   const was = songs(), id = 'xFrGuyw1V8s';
   assert.equal(call(guest(1), 'songsSave', { id: 'disco', songs: [{ name: 'X', link: 'https://youtu.be/' + id }] }).ok, false);
-  assert.deepEqual([save(), save(['', '']), save(['ABBA', 'https://open.spotify.com/track/1']), save(['', 'https://youtu.be/' + id]), save(['ABBA', 'https://youtu.be/short']), save(...Array(6).fill(['A', 'https://youtu.be/' + id]))], [false, false, false, false, false, false]);
+  assert.deepEqual([save(), save(['', '']), save(['ABBA', 'https://open.spotify.com/track/1']), save(['', 'https://youtu.be/' + id]), save(['ABBA', 'https://youtu.be/short']), save(...Array(121).fill(['A', 'https://youtu.be/' + id]))], [false, false, false, false, false, false]);
   assert.deepEqual(songs(), was);
   for (const link of ['https://youtu.be/' + id + '?si=1', 'https://www.youtube.com/watch?v=' + id + '&list=1', 'https://m.youtube.com/watch?app=desktop&v=' + id, 'https://music.youtube.com/watch?v=' + id, 'https://youtube.com/shorts/' + id]) {
     assert.equal(save(['ABBA, Dancing Queen', link], ['', '']), true, link);
@@ -377,9 +377,22 @@ test('саундтрек: ведущий меняет песни в плеере
   assert.deepEqual(songs(), was);
 });
 
+test('саундтрек: новые списки песен целы и заменяют прежние правки один раз', () => {
+  const by = Object.fromEntries(CONTENT.track.options.map(o => [o.id, o.songs]));
+  assert.deepEqual(['disco', 'eighties', 'eurodance', 'party'].map(k => by[k].length), [75, 100, 61, 100]);
+  Object.values(by).forEach(l => { assert.equal(new Set(l.map(x => x[0])).size, l.length); l.forEach(([id, name]) => { assert.match(id, /^[\w-]{11}$/); assert.ok(name.length <= 100 && name.includes(', '), name); }); });
+  const old = JSON.parse(JSON.stringify(createEngine(CONTENT).dump())), own = [['xFrGuyw1V8s', 'Своя, песня']];
+  delete old.edits.lists; old.edits.songs = { disco: own, soviet: own };
+  const songs = e => e.call(guest(1), 'state', { first: true }).out.content.track.options;
+  const e = createEngine(CONTENT, old);
+  assert.deepEqual([songs(e)[0].songs.length, songs(e).find(o => o.id === 'soviet').songs], [75, own]);
+  e.call(host, 'songsSave', { id: 'disco', songs: [{ name: own[0][1], link: 'https://youtu.be/' + own[0][0] }] });
+  assert.deepEqual(songs(createEngine(CONTENT, JSON.parse(JSON.stringify(e.dump()))))[0].songs, own);
+});
+
 test('саундтрек: лайки песен в плеере', () => {
   const engine = createEngine(CONTENT), call = (u, a, p) => engine.call(u, a, p).out;
-  const [abba, gees] = [CONTENT.track.options[0].songs[1][0], CONTENT.track.options[0].songs[2][0]];
+  const [abba, gees] = [CONTENT.track.options[0].songs.find(x => x[1] === 'ABBA, Dancing Queen')[0], CONTENT.track.options[0].songs.find(x => x[1] === "Bee Gees, Stayin' Alive")[0]];
   const like = (i, song, on = true) => call(guest(i), 'trackLike', { song, on });
   assert.equal(like(1, abba).ok, false); // голосование ещё не открыто
   call(host, 'trackStatus', { status: 'open' });
@@ -393,8 +406,8 @@ test('саундтрек: лайки песен в плеере', () => {
   // песню заменили: лайки за прежнюю остаются в отчёте
   call(host, 'songsSave', { id: 'disco', songs: [{ name: 'Новая', link: 'https://youtu.be/xFrGuyw1V8s' }] });
   const { text, csv } = call(host, 'trackReport').report;
-  assert.match(text, /Лайки в плеере:\nABBA, Gimme! Gimme! Gimme!: 2\nBee Gees/);
-  assert.match(csv, /ABBA, Gimme! Gimme! Gimme!; Bee Gees/);
+  assert.match(text, /Лайки в плеере:\nABBA, Dancing Queen: 2\nBee Gees/);
+  assert.match(csv, /ABBA, Dancing Queen; Bee Gees/);
   const old = JSON.parse(JSON.stringify(engine.dump())); delete old.track.likes; // состояние, сохранённое до лайков
   assert.equal(createEngine(CONTENT, old).call(guest(1), 'trackLike', { song: 'xFrGuyw1V8s', on: true }).out.ok, true);
 });

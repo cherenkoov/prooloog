@@ -67,7 +67,7 @@ async function sendReport(to, out) {
 function routes(app, limiter) {
   app.get(PATH, (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.type('html').send(PAGE); });
   // All guests sit behind one address, the cafe's Wi-Fi, and every open page asks for news every 3 seconds.
-  app.post(PATH, limiter(3000, 60000), express.json({ limit: '20kb' }), (req, res, next) => {
+  app.post(PATH, limiter(3000, 60000), express.json({ limit: '60kb' }), (req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     play(req, res).catch(next);
   });

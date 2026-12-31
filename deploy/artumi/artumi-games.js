@@ -463,13 +463,349 @@ const CONTENT = {
     "max": 3,
     "options": [
       { "id": "disco", "text": "Disco & Funk", "years": "70–80-е",
-        "songs": [["Gs069dndIYk", "Earth, Wind & Fire, September"], ["XEjLoHdbVeE", "ABBA, Gimme! Gimme! Gimme!"], ["fNFzfwLM72c", "Bee Gees, Stayin' Alive"]] },
+        "songs": [
+          ["Gs069dndIYk", "Earth, Wind & Fire, September"],
+          ["c3vtOEiO6TY", "Sylvester, You Make Me Feel (Mighty Real)"],
+          ["zx0_xHliFNo", "Donna Summer, Hot Stuff"],
+          ["aXgSHL7efKg", "CHIC, Le Freak"],
+          ["E2muOFNlvVk", "Diana Ross, I'm Coming Out"],
+          ["SkypZuY6ZvA", "Bee Gees, Night Fever"],
+          ["fI569nw0YUQ", "Cheryl Lynn, Got to Be Real"],
+          ["TFfws7uhtXQ", "Bee Gees, You Should Be Dancing"],
+          ["u-XqzY5y8uA", "Lipps Inc., Funkytown"],
+          ["1eRBRL27rCQ", "Anita Ward, Ring My Bell"],
+          ["bjnFXgdyyLw", "Carl Douglas, Kung Fu Fighting"],
+          ["GQcCRo2b-ZE", "Tavares, More Than A Woman"],
+          ["6dYWe1c3OyU", "Gloria Gaynor, I Will Survive"],
+          ["MH2E6peFz3Q", "KC & The Sunshine Band, That's the Way (I Like It)"],
+          ["DkjwyAk2GRw", "Michael Jackson, Don't Stop 'Til You Get Enough"],
+          ["fNFzfwLM72c", "Bee Gees, Stayin' Alive"],
+          ["j3-R8oVuwmE", "The Trammps, Disco Inferno"],
+          ["PP_JBPGkd-Y", "CHIC, Good Times"],
+          ["GTR27qWXGqU", "Heatwave, Boogie Nights"],
+          ["xFrGuyw1V8s", "ABBA, Dancing Queen"],
+          ["BXIBEW5MLuU", "KC & The Sunshine Band, Get Down Tonight"],
+          ["CS9OO0S5w2k", "Village People, Y.M.C.A."],
+          ["w3e8SXWjNg4", "Peaches & Herb, Shake Your Groove Thing"],
+          ["LjG7-5kbevo", "Kool & The Gang, Ladies Night"],
+          ["Po0BbGMSX4g", "Diana Ross, Upside Down"],
+          ["3GwjfUFyY6M", "Kool & The Gang, Celebration"],
+          ["god7hAPv8f0", "Earth, Wind & Fire, Boogie Wonderland"],
+          ["SFzMs2SN--s", "Van McCoy, The Hustle"],
+          ["8iwBM_YB1sE", "The Pointer Sisters, I'm So Excited"],
+          ["nqxVMLVe62U", "The Jacksons, Blame It on the Boogie"],
+          ["ku7W0BZcxdw", "LaBelle, Lady Marmalade"],
+          ["gSP_Jqn5eUM", "Hues Corporation, Rock the Boat"],
+          ["NQG66QVZI0k", "Barry White, You're The First, The Last, My Everything"],
+          ["l5aZJBLAu1E", "The Weather Girls, It's Raining Men"],
+          ["x0I6mhZ5wMw", "Barry White, Can't Get Enough Of Your Love, Babe"],
+          ["8sAbzZjXLy8", "Thelma Houston, Don't Leave Me This Way"],
+          ["-crgQGdpZR0", "ABBA, Take A Chance On Me"],
+          ["r3Rd33DvJ7w", "The Emotions, Best of My Love"],
+          ["ayh2nPkkKuk", "Candi Staton, Young Hearts Run Free"],
+          ["yZBfry8bA0w", "Donna Summer, I Feel Love"],
+          ["FYGTT7YhywA", "Boney M., Daddy Cool"],
+          ["5UCbUXo9ZVE", "Tavares, Heaven Must Be Missing An Angel"],
+          ["V5AztWseIdU", "Donna Summer, Love To Love You Baby"],
+          ["k7qHQiv4cEI", "Gloria Gaynor, Never Can Say Goodbye"],
+          ["vqZY8P42pLo", "Donna Summer, Last Dance"],
+          ["xzW3uNh91ak", "Village People, Macho Man"],
+          ["jLK3sQhnbIw", "Silver Convention, Fly Robin Fly"],
+          ["uyGY2NfYpeE", "Sister Sledge, We Are Family"],
+          ["QjZbPA1cMIU", "Ohio Players, Love Rollercoaster"],
+          ["Bucljr7jX3I", "Donna Summer, Bad Girls"],
+          ["c3e0cuDoX_0", "A Taste Of Honey, Boogie Oogie Oogie"],
+          ["i2FW1WJc0lg", "McFadden & Whitehead, Ain't No Stoppin' Us Now"],
+          ["phNLASyPsUU", "Commodores, Lady (You Bring Me Up)"],
+          ["vz9pZW5OvM4", "Vicki Sue Robinson, Turn the Beat Around"],
+          ["V1lRIGvhX8g", "The Three Degrees, TSOP (The Sound of Philadelphia)"],
+          ["_BlkTSKqE_8", "The O'Jays, Love Train"],
+          ["PkxaunLybuM", "Rose Royce, Car Wash"],
+          ["cdEoclFadWI", "Harold Melvin & The Blue Notes, The Love I Lost"],
+          ["OMbty5vEBGU", "Evelyn \"Champagne\" King, Shame"],
+          ["G9y7iglijMQ", "Andrea True Connection, More, More, More"],
+          ["sw1OwMrh7XA", "Heatwave, The Groove Line"],
+          ["y2PpLJ80CsM", "Silver Convention, Get Up and Boogie"],
+          ["PblSmVR7hCk", "Manu Dibango, Soul Makossa"],
+          ["aKmJxpKKvYM", "CHIC, Everybody Dance"],
+          ["NZZVCED3gxQ", "Phyllis Hyman, You Know How to Love Me"],
+          ["S4jGRe9m-Pw", "Teena Marie, I Need Your Lovin'"],
+          ["qRYnbd2tW78", "The Whispers, And the Beat Goes On"],
+          ["YqGZqHoVKXA", "CHIC, Dance, Dance, Dance (Yowsah, Yowsah, Yowsah)"],
+          ["cQEmpk-aS-Q", "Shalamar, The Second Time Around"],
+          ["Hcp5HtfT0eI", "The Isley Brothers, It's a Disco Night (Rock Don't Stop)"],
+          ["PVRQMlbkt74", "Johnnie Taylor, Disco Lady"],
+          ["36RAB8sKeY4", "Eddie Kendricks, Girl You Need A Change Of Mind"],
+          ["DVSH2FQcqPc", "Ashford & Simpson, Found a Cure"],
+          ["5i4Q1fkg9no", "The Supremes, I'm Gonna Let My Heart Do The Walking"],
+          ["ibLiesZP8PA", "Disco Tex & The Sex-O-Lettes, Get Dancin'"]] },
       { "id": "eighties", "text": "Хиты 80-х", "years": "",
-        "songs": [["djV11Xbc914", "a-ha, Take On Me"], ["eNvUS-6PTbs", "Modern Talking, Cheri Cheri Lady"], ["eH3giaIzONA", "Whitney Houston, I Wanna Dance With Somebody"]] },
+        "songs": [
+          ["6Cs3Pvmmv0E", "George Michael, Faith"],
+          ["79fzeNUqQbQ", "Madonna, Like a Prayer"],
+          ["j2F4INQFjEI", "Belinda Carlisle, Heaven Is A Place On Earth"],
+          ["m3-hY-hlhBg", "Whitney Houston, How Will I Know"],
+          ["djV11Xbc914", "a-ha, Take on Me"],
+          ["lDK9QqIzhwk", "Bon Jovi, Livin' On A Prayer"],
+          ["FTQbiNvZqaY", "TOTO, Africa"],
+          ["oRdxUFDoQe0", "Michael Jackson, Beat It"],
+          ["3eT464L1YRA", "Bryan Adams, Heaven"],
+          ["pAgnJDJN4VA", "AC/DC, Back In Black"],
+          ["6p-lDYPR2P8", "Madonna, Material Girl"],
+          ["92cwKCU8Z5c", "ABBA, The Winner Takes It All"],
+          ["bWcASV2sey0", "Bonnie Tyler, Holding Out for a Hero"],
+          ["Qt2mbGP6vFI", "Phil Collins, Another Day in Paradise"],
+          ["6dOwHzCHfgA", "Cutting Crew, (I Just) Died In Your Arms"],
+          ["yRYFKcMa_Ek", "Daryl Hall & John Oates, Maneater"],
+          ["ElN_4vUvTPs", "Michael Jackson, Human Nature"],
+          ["lcOxhH8N3Bo", "Bonnie Tyler, Total Eclipse of the Heart"],
+          ["eH3giaIzONA", "Whitney Houston, I Wanna Dance with Somebody (Who Loves Me)"],
+          ["8PGppDW8kD0", "Bronski Beat, Smalltown Boy"],
+          ["r3Pr1_v7hsw", "Foreigner, I Want to Know What Love Is"],
+          ["aGCdLKXNF3w", "Tears For Fears, Everybody Wants To Rule The World"],
+          ["4TYv2PhG89A", "Sade, Smooth Operator"],
+          ["YkADj0TPrJA", "Phil Collins, In the Air Tonight"],
+          ["9f06QZCVUHg", "Bryan Adams, Summer Of '69"],
+          ["1ti2YCFgCoI", "Bob Marley & The Wailers, Could You Be Loved"],
+          ["AIOAlaACuv4", "Tracy Chapman, Fast Car"],
+          ["129kuDCQtHs", "Bruce Springsteen, Dancing In the Dark"],
+          ["qeMFqkcPYcg", "Eurythmics, Sweet Dreams (Are Made of This)"],
+          ["YHRvDo8rUoQ", "Alphaville, Forever Young"],
+          ["sO4vI8P88NM", "Michael Jackson, Thriller"],
+          ["siO6dkqidc4", "The Smiths, There Is a Light That Never Goes Out"],
+          ["lrpXArn3hII", "Bruce Springsteen, I'm On Fire"],
+          ["BN1WwnEDWAM", "The Clash, Should I Stay or Should I Go"],
+          ["hCuMWrfXG4E", "Billy Joel, Uptown Girl"],
+          ["XfR9iY5y94s", "Men At Work, Down Under"],
+          ["eNvUS-6PTbs", "Modern Talking, Cheri Cheri Lady"],
+          ["8D4hcrkI2xU", "Earth, Wind & Fire, Let's Groove"],
+          ["EErSKhC0CZs", "Daryl Hall & John Oates, You Make My Dreams (Come True)"],
+          ["gm5F1-kfaJ8", "Laura Branigan, Self Control"],
+          ["wuvtoyVi7vY", "Phil Collins, Against All Odds (Take a Look at Me Now)"],
+          ["2f1Ny74_ou0", "Metallica, Master Of Puppets"],
+          ["EPOIS5taqA8", "Kim Carnes, Bette Davis Eyes"],
+          ["UbxUSsFXYo4", "Dolly Parton, 9 to 5"],
+          ["S_E2EHVxNAE", "Richard Marx, Right Here Waiting"],
+          ["1ZZQuj6htF4", "Michael Jackson, P.Y.T. (Pretty Young Thing)"],
+          ["uCGD9dT12C0", "Fleetwood Mac, Little Lies"],
+          ["9jK-NcRmVcw", "Europe, The Final Countdown"],
+          ["1Cw1ng75KP0", "Heart, Alone"],
+          ["VtPLdL5GWDg", "Stevie Wonder, I Just Called To Say I Love You"],
+          ["GC5E8ie2pdM", "Tina Turner, The Best"],
+          ["mwgg1Pu6cNg", "Fleetwood Mac, Gypsy"],
+          ["Zi_XLOBDo_Y", "Michael Jackson, Billie Jean"],
+          ["bJ9r8LMU9bQ", "The Clash, Rock the Casbah"],
+          ["SwYN7mTi6HM", "Van Halen, Jump"],
+          ["iPUmE-tne5U", "Katrina & The Waves, Walking On Sunshine"],
+          ["aGSKrC7dGcY", "Depeche Mode, Enjoy the Silence"],
+          ["nCBASt507WA", "Bryan Adams, Run To You"],
+          ["uxX2gA18grk", "Billy Ocean, Caribbean Queen (No More Love On the Run)"],
+          ["eFTLKWw542g", "Billy Joel, We Didn't Start the Fire"],
+          ["SGyOaCXr8Lw", "The Rolling Stones, Start Me Up"],
+          ["_6FBfAQ-NDE", "Depeche Mode, Just Can't Get Enough"],
+          ["OCAdHBrVD2E", "The Smiths, How Soon Is Now?"],
+          ["DqoLMGSBGYc", "Tracy Chapman, Baby Can I Hold You"],
+          ["BshxCIjNEjY", "ABBA, Super Trouper"],
+          ["1k8craCGpgs", "Journey, Don't Stop Believin'"],
+          ["s86K-p089R8", "Bon Jovi, Runaway"],
+          ["btPJPFnesV4", "Survivor, Eye of the Tiger"],
+          ["jaiaaar88EM", "Def Leppard, Hysteria"],
+          ["oJL-lCzEXgI", "Duran Duran, Hungry Like the Wolf"],
+          ["uq-gYOrU8bA", "Paul Simon, You Can Call Me Al"],
+          ["KrZHPOeOxQQ", "Bon Jovi, You Give Love A Bad Name"],
+          ["VsNtkuJEgRQ", "Stevie Nicks, Edge of Seventeen"],
+          ["ujNeHIo7oTE", "U2, With Or Without You"],
+          ["4N1iwQxiHrs", "The Outfield, Your Love"],
+          ["zpzdgmqIHOQ", "Madonna, La Isla Bonita"],
+          ["NrLkTZrPZA4", "Elton John, Sacrifice"],
+          ["Lp2qcCrdBLA", "Modern Talking, Brother Louie"],
+          ["d27gTrPPAyk", "Sting, Englishman In New York"],
+          ["cAxA-okbK_Q", "The Cars, Drive"],
+          ["ILWSp0m9G2U", "Irene Cara, Flashdance...What a Feeling"],
+          ["aENX1Sf3fgQ", "The Police, Every Little Thing She Does Is Magic"],
+          ["yQHhqDRn4_c", "Peter Cetera, Glory of Love"],
+          ["74mL5f7tr5w", "Stevie Wonder, Part-Time Lover"],
+          ["6Uxc9eFcZyM", "Duran Duran, Save a Prayer"],
+          ["EPhWR4d3FJQ", "Bruce Springsteen, Born in the U.S.A."],
+          ["J9gKyRmic20", "Crowded House, Don't Dream It's Over"],
+          ["qmOLtTGvsbM", "TOTO, Rosanna"],
+          ["CRfy1yorkec", "Chicago, You're the Inspiration"],
+          ["H9tEvfIsDyo", "Prince, Kiss"],
+          ["Qq4j1LtCdww", "Alice Cooper, Poison"],
+          ["wJ6zs2WSCjk", "Christopher Cross, Arthur's Theme (Best That You Can Do)"],
+          ["WtdRv6GT9Zg", "Frankie Goes To Hollywood, The Power Of Love"],
+          ["tT4d1LQy4es", "Alannah Myles, Black Velvet"],
+          ["yG07WSu7Q9w", "Simply Red, Holding Back the Years"],
+          ["SVOuYquXuuc", "Yes, Owner of a Lonely Heart"],
+          ["Bx51eegLTY8", "Berlin, Take My Breath Away"],
+          ["nvlTJrNJ5lA", "Tom Petty, I Won't Back Down"],
+          ["zpOULjyy-n8", "REO Speedwagon, Can't Fight This Feeling"],
+          ["cFH5JgyZK1I", "Talk Talk, It's My Life"]] },
       { "id": "eurodance", "text": "Eurodance", "years": "90-е",
-        "songs": [["HEXWRTEbj1I", "Haddaway, What Is Love"], ["JYIaWeVL1JM", "SNAP!, Rhythm Is A Dancer"], ["p3l7fgvrEKM", "GALA, Freed From Desire"]] },
+        "songs": [
+          ["ZMtf_ouMTHw", "Culture Beat, Mr. Vain"],
+          ["ViP87WipSm0", "La Bouche, Be My Lover"],
+          ["rFmGxGUaqZc", "Haddaway, What Is Love"],
+          ["NzZIbrKbSCE", "Ice Mc, It's a Rainy Day"],
+          ["Pav2f4b-1ZE", "Real McCoy, Another Night"],
+          ["JYIaWeVL1JM", "SNAP!, Rhythm Is A Dancer"],
+          ["oW0VovnyjPY", "Dr. Alban, It's My Life"],
+          ["r6FVk2k4qsM", "2 Unlimited, No Limit"],
+          ["0Bb_w7nOBwg", "Captain Jack, Captain Jack"],
+          ["S4JQ917l4xM", "7dance, Come with us"],
+          ["wgAKnsO6N-s", "Magic Affair, Omen III"],
+          ["AvwX81COn6Y", "Corona, The Rhythm of the Night"],
+          ["zA52uNzx7Y4", "Eiffel 65, Blue (Da Ba Dee)"],
+          ["4SBkMIX1aDE", "Fun Factory, Close to You"],
+          ["IBnshjEceKA", "Masterboy, Feel The Heat Of The Night"],
+          ["uKXxDHKPQgI", "7dance, Up and Away"],
+          ["V-rS174AUT0", "Captain Hollywood Project, More And More"],
+          ["ZyhrYis509A", "Aqua, Barbie Girl"],
+          ["AA-y4oqjOUs", "Prince Ital Joe, United"],
+          ["qZYGKFLTIzM", "Mr. President, Up'n Away"],
+          ["U955SJLMqCg", "Pharao, There Is a Star"],
+          ["xeJ3LDWfRuE", "Mo-Do, Eins Zwei Polizei"],
+          ["Se237UXFKlQ", "A Touch Of Class, Around the World (La La La La La)"],
+          ["y3KihWJRh6U", "Cappella, U Got 2 Let The Music"],
+          ["7uhWJATdXMA", "Maxx, Get A Way"],
+          ["rqs6pverp5U", "Ice Mc, Think About the Way"],
+          ["WDkIEzAiEfg", "Daze, Toy Boy"],
+          ["Du5IKruLDZs", "DJ BoBo, Somebody Dance with Me"],
+          ["vuo8kD5zF5I", "Reel 2 Real, I Like To Move It"],
+          ["Hy8kmNEo1i8", "Scatman John, Scatman (ski-ba-bop-ba-dop-bop)"],
+          ["_dx0qWHL7dc", "Real McCoy, Run Away"],
+          ["mOYZaiDZ7BM", "Rednex, Cotton Eye Joe"],
+          ["wh-07BzfgYY", "Ace of Base, Beautiful Life"],
+          ["lHjNmyzrVvM", "Alice Deejay, Better Off Alone"],
+          ["6Zbi0XmGtMw", "Vengaboys, We like to Party! (The Vengabus)"],
+          ["w15oWDh02K4", "Gigi D'Agostino, L'amour Toujours"],
+          ["pKxJca7LLNM", "Dr. Alban, Sing Hallelujah!"],
+          ["tiKcjawMVgI", "Daddy DJ, Daddy DJ"],
+          ["NzQukhhp734", "HERBIE, Right Type of Mood"],
+          ["zq6RCqg2H04", "2 Brothers On The 4th Floor, Dreams (Will Come Alive)"],
+          ["LM9kN4v065Y", "Rozalla, Everybody's Free (To Feel Good)"],
+          ["stPmAjQFhpA", "Solid Base, This Is How We Do It"],
+          ["pQkdvn0SoIY", "DJ BoBo, Love Is All Around"],
+          ["2wUvlTUi8kQ", "French Affair, Sexy"],
+          ["6M3Kg1_5xFw", "Twenty 4 Seven, Slave To The Music"],
+          ["AjV2efqAQIE", "U96, Love Sees No Colour"],
+          ["i3pf39fsqxA", "B.G. The Prince Of Rap, The Colour of My Dreams"],
+          ["K9Tw8baMPpM", "E-Type, Set The World On Fire"],
+          ["FWcZzwphG40", "Basic Element, This Must Be a Dream"],
+          ["-Tghu0N7LZs", "Centory, Take It to the Limit"],
+          ["yJZZSOvyd3M", "Double You, Run to Me"],
+          ["9EcjWd-O4jI", "Technotronic, Pump Up The Jam"],
+          ["8DNQRtmIMxk", "Whigfield, Saturday Night"],
+          ["_WWy0c9fyLs", "Le Click, Tonight Is The Night"],
+          ["RxGhIY35nFM", "Corona, Baby Baby"],
+          ["_iyuiYB2N3k", "Mr. President, I Give You My Heart"],
+          ["9cQlVww0zKo", "Sash!, Ecuador"],
+          ["6KpCMsixGF0", "Basic Element, The Promise Man"],
+          ["Ai6G6eqjvjA", "Daze, Superhero"],
+          ["5RQxHyCTi18", "Captain Jack, Drill Instructor"],
+          ["eUSLy1NTSJk", "Lady Violet, Inside to Outside"]] },
       { "id": "party", "text": "Party Hits", "years": "2000-е",
-        "songs": [["ViwtNLUqkMY", "Beyoncé, Crazy In Love"], ["yd8jh9QYfEs", "Rihanna, Don't Stop The Music"], ["uSD4vsh1zDA", "The Black Eyed Peas, I Gotta Feeling"]] },
+        "songs": [
+          ["2Abk1jAONjw", "Lady Gaga, Just Dance"],
+          ["oEauWw9ZGrA", "Rihanna, Pon de Replay"],
+          ["oPQ3o14ksaM", "Sean Paul, Get Busy"],
+          ["zudbz4hOcbc", "David Guetta, When Love Takes Over"],
+          ["DUT5rEU6pqM", "Shakira, Hips Don't Lie"],
+          ["GxBSyx85Kp8", "USHER, Yeah!"],
+          ["U5rLz5AZBIA", "Timbaland, The Way I Are"],
+          ["kTHNpusq654", "Katy Perry, Hot N Cold"],
+          ["LOZuxwVk7TU", "Britney Spears, Toxic"],
+          ["AV4smtJrIOM", "Cascada, Everytime We Touch"],
+          ["E1mU6h4Xdxc", "Rihanna, Disturbia"],
+          ["iP6XpLQM2Cs", "Kesha, TiK ToK"],
+          ["CcCw1ggftuQ", "Flo Rida, Right Round"],
+          ["C7H5WSe0Gyw", "David Guetta, Sexy Bitch"],
+          ["ViwtNLUqkMY", "Beyoncé, Crazy In Love"],
+          ["weRHyjj34ZE", "Shakira, Whenever, Wherever"],
+          ["kE0unyetlBw", "Alex Gaudino, Destination Calabria"],
+          ["2CiHQpN58Mo", "Daddy Yankee, Gasolina"],
+          ["PWgvGjAhvIw", "Outkast, Hey Ya!"],
+          ["RQa7SvVCdZk", "Christina Aguilera, Lady Marmalade"],
+          ["dW2MmuA1nI4", "Sean Paul, Temperature"],
+          ["GeZZr_p6vB8", "Nelly, Hot In Herre"],
+          ["5qm8PH4xAss", "50 Cent, In Da Club"],
+          ["vk6014HuxcE", "JAY-Z, Empire State Of Mind"],
+          ["YVkUvmDQ3HY", "Eminem, Without Me"],
+          ["CvBfHwUxHIk", "Rihanna, Umbrella"],
+          ["3gOHvDP_vCs", "Justin Timberlake, SexyBack"],
+          ["elueA2rofoo", "Britney Spears, Gimme More"],
+          ["PLolag3YSYU", "Nelly Furtado, Maneater"],
+          ["XPpTgCho5ZA", "Maroon 5, This Love"],
+          ["uSD4vsh1zDA", "Black Eyed Peas, I Gotta Feeling"],
+          ["bESGLojNYSo", "Lady Gaga, Poker Face"],
+          ["eJO5HU_7_1w", "Eminem, The Real Slim Shady"],
+          ["MYxAiK6VnXw", "Outkast, Ms. Jackson"],
+          ["CduA0TULnow", "Britney Spears, Oops!...I Did It Again"],
+          ["BuMBmK5uksg", "The Game, Hate It Or Love It"],
+          ["ZaI2IlHwmgQ", "Black Eyed Peas, Pump It"],
+          ["-nQFdzvm36s", "JAY-Z, 03' Bonnie & Clyde"],
+          ["znlFu_lemsU", "Mary J. Blige, Family Affair"],
+          ["TSVHoHyErBQ", "Justin Timberlake, Rock Your Body"],
+          ["mMfxI3r_LyA", "Modjo, Lady (Hear Me Tonight)"],
+          ["I7HahVwYpwo", "Black Eyed Peas, Meet Me Halfway"],
+          ["FGBhQbmPwH8", "Daft Punk, One More Time"],
+          ["GllEDACUbNo", "50 Cent, Just A Lil Bit"],
+          ["EDwb9jOVRtU", "Madonna, Hung Up"],
+          ["lVhJ_A8XUgc", "Britney Spears, Circus"],
+          ["5sMKX22BHeE", "Chris Brown, Forever"],
+          ["xFYQQPAOz7Y", "Eminem, Lose Yourself"],
+          ["SRcnnId15BA", "50 Cent, Candy Shop"],
+          ["c18441Eh_WE", "Kylie Minogue, Can't Get You out of My Head"],
+          ["rMqayQ-U74s", "Britney Spears, Womanizer"],
+          ["QZXc39hT8t4", "Dr. Dre, The Next Episode"],
+          ["RtSDWq6HsJE", "Nelly, Ride Wit Me"],
+          ["Ro7yHf_pU14", "Kardinal Offishall, Dangerous"],
+          ["IXmF4GbA86E", "Rihanna, SOS"],
+          ["N3xU63cBj0U", "50 Cent, P.I.M.P."],
+          ["VpvyG2NrS1Y", "Fat Joe, What's Luv?"],
+          ["6vwNcNOTVzY", "Kanye West, Gold Digger"],
+          ["atz_aZA3rf0", "Ne-Yo, Because Of You"],
+          ["zMaNfqfsMtE", "Justin Timberlake, Summer Love"],
+          ["iEe_eraFWWs", "Black Eyed Peas, My Humps"],
+          ["yeKpRl3-Uh0", "Guru Josh Project, Infinity 2008"],
+          ["Se237UXFKlQ", "A Touch Of Class, Around the World (La La La La La)"],
+          ["qetW6R9Jxs4", "Eric Prydz, Call on Me"],
+          ["8UFIYGkROII", "Soulja Boy, Crank That (Soulja Boy)"],
+          ["iBHNgV6_znU", "Ciara, 1, 2 Step"],
+          ["tAp9BKosZXs", "Katy Perry, I Kissed A Girl"],
+          ["z_aC5xPQ2f4", "Ne-Yo, Closer"],
+          ["w6QGe-pXgdI", "Chris Brown, Run It!"],
+          ["GNqYWkiBHHw", "50 Cent, Disco Inferno"],
+          ["1mB0tP1I-14", "Lady Gaga, LoveGame"],
+          ["Kk8eJh4i8Lo", "La Roux, Bulletproof"],
+          ["kMIaYXxLnUA", "Juanes, A Dios Le Pido"],
+          ["Oai1V7kaFBk", "Sisqo, Thong Song"],
+          ["9osbpEHvQVE", "will.i.am, I Like To Move It"],
+          ["Kgjkth6BRRY", "Gwen Stefani, Hollaback Girl"],
+          ["gAjR4_CbPpQ", "Daft Punk, Harder, Better, Faster, Stronger"],
+          ["wfTC2o05OEw", "Blu Cantrell, Breathe"],
+          ["KDKva-s_khY", "Timbaland, If We Ever Meet Again"],
+          ["GP3Exc5tCtc", "Kevin Lyttle, Turn Me On"],
+          ["cjIvu7e6Wq8", "Missy Elliott, Work It"],
+          ["uUGFhVWPOFs", "Sean Paul, We Be Burnin'"],
+          ["LMOKlXfXn50", "Blu Cantrell, Hit 'Em Up Style (Oops!)"],
+          ["u2_E62NY3hg", "Nina Sky, Move Ya Body"],
+          ["4m48GqaOz90", "Black Eyed Peas, Boom Boom Pow"],
+          ["RZuJ_OHBN78", "Beyoncé, Naughty Girl"],
+          ["XNtTEibFvlQ", "LMFAO, Shots"],
+          ["k85mRPqvMbE", "Crazy Frog, Axel F"],
+          ["dly6p4Fu5TE", "Jennifer Lopez, Jenny from the Block"],
+          ["umAL-6-j1Ew", "Yeah Yeah Yeahs, Heads Will Roll"],
+          ["xI5NQ-0Ubfs", "Outkast, The Way You Move"],
+          ["CtwJvgPJ9xw", "Chamillionaire, Ridin'"],
+          ["YNSxNsr4wmA", "The Pussycat Dolls, Don't Cha"],
+          ["C27NShgTQE4", "*NSYNC, Bye Bye Bye"],
+          ["SPlQpGeTbIE", "Junior Senior, Move Your Feet"],
+          ["FPoKiGQzbSQ", "Missy Elliott, Get Ur Freak On"],
+          ["y6120QOlsfU", "Darude, Sandstorm"],
+          ["Wmc8bQoL-J0", "Destiny's Child, Survivor"],
+          ["BnO3nijfYmU", "Robbie Williams, Rock DJ"],
+          ["g4tpuu-Up90", "Michael Jackson, You Rock My World"]] },
       { "id": "modern", "text": "Современная танцевальная музыка", "years": "",
         "songs": [["oygrmJFKYZY", "Dua Lipa, Don't Start Now"], ["4NRXx6U8ABQ", "The Weeknd, Blinding Lights"], ["ekr2nIex040", "ROSÉ и Bruno Mars, APT."]] },
       { "id": "soviet", "text": "Советские хиты", "years": "",
@@ -583,6 +919,8 @@ function createEngine(base, saved, opts) {
 
   // Правки ведущих: S.edits[раздел][id][поле] = текст. Исходный CONTENT не меняется, к нему всегда можно вернуться.
   if (!S.edits) S.edits = {};
+  // 31 декабря в плеер встали новые списки Алекса. Прежние правки этих жанров один раз снимаем, иначе они закрыли бы новые песни.
+  if (S.edits.lists !== 2) { ['disco', 'eighties', 'eurodance', 'party'].forEach(id => { if (S.edits.songs) delete S.edits.songs[id]; }); S.edits.lists = 2; }
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const copy = x => JSON.parse(JSON.stringify(x));
   const sections = c => [
@@ -915,7 +1253,7 @@ function createEngine(base, saved, opts) {
     songsSave(u, p) {
       const o = byId(TR.options, p.id);
       if (!o || !Array.isArray(p.songs)) fail(T.stale_button);
-      const songs = p.songs.slice(0, 20).map(x => [String(x && x.link || '').trim(), String(x && x.name || '').replace(/\s+/g, ' ').trim()]).filter(x => x[0] || x[1]).map(([link, name], i) => {
+      const songs = p.songs.slice(0, 200).map(x => [String(x && x.link || '').trim(), String(x && x.name || '').replace(/\s+/g, ' ').trim()]).filter(x => x[0] || x[1]).map(([link, name], i) => {
         const id = YOUTUBE.exec(link);
         if (!name) fail('Песня ' + (i + 1) + ': напишите исполнителя и название.');
         if (name.length > 100) fail('Песня ' + (i + 1) + ': слишком длинное название.');
@@ -923,7 +1261,7 @@ function createEngine(base, saved, opts) {
         return [id[1], name];
       });
       if (!songs.length) fail('Оставьте хотя бы одну песню.');
-      if (songs.length > 5) fail('Можно не больше пяти песен.');
+      if (songs.length > 120) fail('Можно не больше 120 песен.');
       const all = S.edits.songs || (S.edits.songs = {});
       if (JSON.stringify(songs) === JSON.stringify(o.songs)) delete all[o.id]; else all[o.id] = songs;
       S.rev = (S.rev || 0) + 1;
@@ -1595,18 +1933,28 @@ function like(video) {
   paint();
   return el;
 }
-const youtube = (video, name) => h('iframe', { src: 'https://www.youtube-nocookie.com/embed/' + video + '?autoplay=1&playsinline=1&rel=0', title: name, allow: 'autoplay; encrypted-media; fullscreen; picture-in-picture', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin' });
+const youtube = (video, name) => h('iframe', { src: 'https://www.youtube-nocookie.com/embed/' + video + '?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=' + encodeURIComponent(location.origin), title: name, allow: 'autoplay; encrypted-media; fullscreen; picture-in-picture', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin' });
 // Этот экран строится один раз и дальше меняет себя сам: иначе каждая перерисовка обрывала бы песню.
 function trackPick() {
   if (trackNode) return trackNode;
   picks = picks || (S.track.vote ? S.track.vote.picks.slice() : []);
-  let on = null; // { id, at, box, button }
+  let on = null; // { id, at, box, button, frame, bad }
+  // Плеер YouTube сам сообщает, что песня кончилась или ролик не открылся: включаем следующую. Пять отказов подряд — останавливаемся.
+  addEventListener('message', e => {
+    if (!on || !on.frame || e.source !== on.frame.contentWindow || !/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
+    let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+    const state = m.event === 'onStateChange' ? m.info : m.info && m.info.playerState;
+    if (state === 1) on.bad = 0;
+    if (m.event === 'onError' ? ++on.bad <= 5 : state === 0) { on.at++; play(); }
+  });
   const stop = () => { if (!on) return; on.box.replaceChildren(); on.button.replaceChildren(svg('0 0 24 24', PLAY)); on.button.setAttribute('aria-label', 'Послушать'); on = null; };
   const play = () => {
     const songs = C.track.options.find(o => o.id === on.id).songs, [video, name] = songs[on.at % songs.length];
+    const frame = on.frame = youtube(video, name);
+    frame.addEventListener('load', () => frame.contentWindow && frame.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*'));
     on.box.replaceChildren(h('div', { class: 'player' },
-      youtube(video, name),
-      h('div', { class: 'song' }, h('p', {}, h('b', {}, name)), like(video)),
+      frame,
+      h('div', { class: 'song' }, h('p', {}, h('b', {}, name), h('span', { class: 'soft small', style: 'display:block' }, (on.at % songs.length + 1) + ' из ' + songs.length)), like(video)),
       h('div', { class: 'row' }, btn('Следующая', () => { on.at++; play(); }, 'slim'), btn('Открыть в YouTube', () => openLink('https://youtu.be/' + video), 'slim line'))));
   };
   const send = btn(S.track.vote ? 'Сохранить выбор' : 'Подтвердить выбор', () => act('trackVote', { picks }, () => { picks = null; buzz('success'); step(S.track.vote.song ? 'done' : 'wish'); }), 'main', { disabled: !picks.length });
@@ -1623,7 +1971,7 @@ function trackPick() {
     const button = h('button', { class: 'listen', 'aria-label': 'Послушать', on: () => {
       const same = on && on.id === o.id; stop();
       if (same) return;
-      on = { id: o.id, at: 0, box, button }; button.replaceChildren(svg('0 0 24 24', STOP)); button.setAttribute('aria-label', 'Остановить'); play();
+      on = { id: o.id, at: 0, box, button, bad: 0 }; button.replaceChildren(svg('0 0 24 24', STOP)); button.setAttribute('aria-label', 'Остановить'); play();
     } }, svg('0 0 24 24', PLAY));
     return h('div', { class: 'stack' }, h('div', { class: 'row' }, button, pick), box);
   });
@@ -1776,6 +2124,12 @@ function songsEditor() {
       if (editDirty() && sure !== 'leave') { sure = 'leave'; toast('Правка не сохранена. Нажмите ещё раз, чтобы выйти без неё.'); return draw(true); }
       closeEdit();
     }), h('div', { class: 'stack' }, h('h2', {}, 'Песни: ' + o.text), h('p', { class: 'soft' }, 'Гости слушают их по порядку. Нужны название и ссылка на ролик YouTube.'))),
+    h('div', { class: 'stack' }, edit.songs.length < 120 && btn('Добавить песню', () => { edit.songs.unshift({ name: '', link: '' }); draw(true); }, 'line'),
+      btn('Сохранить', () => act('songsSave', { id: edit.id, songs: edit.songs }, done('Песни сохранены.')), 'main'),
+      o.edited && btn(sure === 'reset' ? 'Точно вернуть исходные песни' : 'Вернуть исходные песни', () => {
+        if (sure !== 'reset') { sure = 'reset'; return draw(true); }
+        act('songsReset', { id: edit.id }, done('Вернули исходные песни.'));
+      }, 'line')),
     edit.songs.map((song, i) => {
       const box = h('div', {});
       return h('div', { class: 'stack edit' }, input(song, 'name', 'Песня ' + (i + 1) + ', исполнитель и название', 100), input(song, 'link', 'Ссылка на YouTube', 300),
@@ -1786,13 +2140,7 @@ function songsEditor() {
           playing = playing === box ? null : box;
           if (playing) box.replaceChildren(h('div', { class: 'player' }, youtube(id[1], song.name)));
         }, 'slim'), edit.songs.length > 1 && btn('Убрать', () => { edit.songs.splice(i, 1); draw(true); }, 'slim line')), box);
-    }),
-    h('div', { class: 'stack' }, edit.songs.length < 5 && btn('Добавить песню', () => { edit.songs.push({ name: '', link: '' }); draw(true); }, 'line'),
-      btn('Сохранить', () => act('songsSave', { id: edit.id, songs: edit.songs }, done('Песни сохранены.')), 'main'),
-      o.edited && btn(sure === 'reset' ? 'Точно вернуть исходные песни' : 'Вернуть исходные песни', () => {
-        if (sure !== 'reset') { sure = 'reset'; return draw(true); }
-        act('songsReset', { id: edit.id }, done('Вернули исходные песни.'));
-      }, 'line')));
+    }));
 }
 function editor() {
   const c = cardOf(edit.kind, edit.id), hasOptions = c.fields.some(f => f[0].startsWith('option:'));
@@ -1856,7 +2204,7 @@ const PANELS = {
       }), 'main'), h('p', { class: 'soft small' }, 'Отчёт и таблица CSV придут в чат с ботом Prooloog.'),
         report && h('div', { class: 'note wrap', style: 'white-space:pre-line' }, report), report && btn('Скопировать отчёт', () => (navigator.clipboard ? navigator.clipboard.writeText(report) : Promise.reject()).then(() => toast('Отчёт скопирован.'), () => toast('Не удалось скопировать на этом телефоне.')), 'line')),
       h('div', {}, h('h2', {}, 'Песни в плеере'), h('div', { class: 'list' }, C.track.options.map(o => h('button', { on: () => openSongs(o) },
-        h('span', {}, o.text, h('span', { class: 'soft small', style: 'display:block' }, o.songs.map(x => { const l = t.liked.find(y => y.id === x[0]); return x[1] + (l ? ' ♥ ' + l.count : ''); }).join('; '))), h('span', { class: 'tag' }, 'Изменить'))))),
+        h('span', {}, o.text, h('span', { class: 'soft small', style: 'display:block' }, 'Песен: ' + o.songs.length + o.songs.map(x => { const l = t.liked.find(y => y.id === x[0]); return l ? '; ' + x[1] + ' ♥ ' + l.count : ''; }).join(''))), h('span', { class: 'tag' }, 'Изменить'))))),
       !open && (t.voters > 0 || t.liked.length > 0) && btn(sure === 'track' ? 'Точно удалить голоса, песни и лайки' : 'Удалить голоса, песни и лайки', () => { if (sure !== 'track') { sure = 'track'; return draw(true); } act('trackClear', {}, () => { sure = false; report = ''; toast('Голоса удалены.'); }); }, 'line'));
   },
   round() {
@@ -2095,7 +2443,7 @@ function createHandler(options) {
     req.on('data', c => { size += c.length; if (size <= 20000) chunks.push(c); });
     req.on('end', () => {
       try {
-        if (size > 20000) return json(res, 413, { ok: false, error: CONTENT.texts.error });
+        if (size > 60000) return json(res, 413, { ok: false, error: CONTENT.texts.error });
         let body;
         try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (e) { body = null; }
         if (!body || typeof body !== 'object') return json(res, 400, { ok: false, error: CONTENT.texts.error });
