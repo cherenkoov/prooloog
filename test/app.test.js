@@ -4413,7 +4413,37 @@ test('the world of a project: a profile for a role, quests and levels, the map o
     '3.1': 'Тбилиси, Грузия', '3.2': 'Нет, но хочу быть участником сети', '4.1': ['Медиа и продвижение'], '9.3': ['Знания и обучение'], '5.1': ['Обучение и передача знаний'], '6.1': ['Участник сети / путешественник'],
     '7.1': 'До 2', '8.1': ['Обсуждаемо'], '9.1': 'Пока затрудняюсь ответить', '10.5': 'Пока затрудняюсь ответить' } } })).status, 200);
   const hello = sinceMark(n, 'sendMessage').find((c) => String(c.params.chat_id) === String(ZOE.id) && c.params.reply_markup);
-  assert.equal(hello.params.reply_markup.inline_keyboard[1][0].web_app.url, 'https://prooloog.test/world/' + W);
+  assert.equal(hello.params.reply_markup.inline_keyboard[0][0].web_app.url, 'https://prooloog.test/world/' + W);
+
+  // the English: the bot offers it, the choice holds for the form, the profile and the messages; what is stored stays Russian
+  const ANN = { id: 900805, first_name: 'Ann', language_code: 'en' }, kbOf = (c) => c.params.reply_markup.inline_keyboard;
+  await update(msg(ANN, { text: '/start join_' + wtok }));
+  assert.match(lastSay().params.text, /Form for members and masters/); assert.doesNotMatch(lastSay().params.text, /[А-Яа-я]/);
+  assert.equal(kbOf(lastSay())[1][0].callback_data, 'jl:ru:' + wtok);
+  await update(tap(ANN, 'jl:ru:' + wtok)); assert.match(lastSay().params.text, /Анкета участника и мастера/);
+  await update(tap(ANN, 'jl:en:' + wtok)); assert.match(lastSay().params.text, /Form for members and masters/);
+  const me5 = await call('POST', '/api/join/' + wtok + '/me', { json: { initData: initData(ANN) } }); assert.equal(me5.json.lang, 'en');
+  const e0 = await st(ANN);
+  assert.equal(e0.lang, 'en'); assert.equal(e0.roles.find((x) => x.id === 'craft').name, 'Artisan'); assert.doesNotMatch(JSON.stringify([e0.title, e0.lead, e0.roles, e0.map]), /[А-Яа-я]/);
+  assert.equal((await st(ZOE)).lang, 'ru');
+  assert.equal((await ch(ZOE, { op: 'lang', lang: 'en' })).json.lang, 'en');
+  assert.equal((await st(ZOE)).me.form.answers['2.2'], 'Керамика'); assert.equal((await st(ZOE)).me.form.answers['0.1'], 'Участник клуба');
+  assert.equal((await ch(ZOE, { op: 'lang', lang: 'xx' })).status, 400);
+
+  // whoever has filled the form in is led to the profile: by the link of the form, by a bare /start, by a word to the bot
+  for (const text of ['/start join_' + wtok, '/start', 'hello']) {
+    await update(msg(ZOE, { text })); assert.doesNotMatch(lastSay().params.text, /закрытый/);
+    assert.equal(kbOf(lastSay())[0][0].web_app.url, 'https://prooloog.test/world/' + W, text);
+  }
+  await update(msg({ id: 900899, first_name: 'Чужой' }, { text: '/start' })); assert.match(lastSay().params.text, /закрытый/i);
+  await ch(ZOE, { op: 'lang', lang: 'ru' });
+
+  // the early form of the team counts as well: the balance, the link and the gift are there, the numbers of the club do not move
+  const TASHA = { id: 900806, first_name: 'Таша' }, irasNo = (await st(IRA)).me.club.no;
+  await db.setDoc('joins', 'ecochakra-900806', Object.assign(entry(TASHA.id, {}), { form: 'ecochakra', at: '2020-01-01T00:00:00Z' }));
+  const t0 = (await st(TASHA)).me;
+  assert.deepEqual([t0.joined, t0.club.no, t0.club.coins > 0, /^https:\/\/t\.me\//.test(t0.club.link), (await st(IRA)).me.club.no], [true, 0, true, true, irasNo]);
+  await db.deleteDoc('joins', 'ecochakra-900806');
 
   // her own answers: seen by her alone, changed a step at a time; the contact card follows the phone it took from them
   const z0 = await st(ZOE), card = async () => (await db.getDoc('contacts', 'jn-900804')).data;
@@ -4864,4 +4894,22 @@ test('the New Year games: open to guests by the bot link, two hosts, the state s
   assert.equal(Object.keys(kept.rounds[0].votes).length, 2);
   const engine = require('../deploy/artumi/artumi-games.js').createEngine(require('../deploy/artumi/artumi-games.js').CONTENT, kept);
   assert.equal(engine.call({ id: String(OWNER.id), name: 'Alex', host: true }, 'state').out.state.host.answered, 2);
+});
+
+test('the English of the club: every phrase of the form, the profile and the bot has it, with the same blanks', async () => {
+  const fs = require('node:fs'), root = path.join(__dirname, '..') + '/', read = (f) => fs.readFileSync(root + f, 'utf8'), json = (f) => JSON.parse(read(f)), keys = new Set();
+  const add = (s) => { if (/[А-Яа-яЁё]/.test(s)) keys.add(s); };
+  const walk = (v, skip) => { if (typeof v === 'string') add(v); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (!skip.includes(k)) walk(x, skip); };
+  for (const f of ['public/join.html', 'public/world.html', 'src/world.js', 'src/join.js']) {
+    for (const m of read(f).matchAll(/(?<![\w$])_\(([^()]*?'(?:[^'\\]|\\.)*'(?:[^()']*'(?:[^'\\]|\\.)*')*)/g)) for (const x of m[1].matchAll(/'((?:[^'\\]|\\.)*)'/g)) add(x[1].replace(/\\n/g, '\n').replace(/\\'/g, "'"));
+  }
+  for (const m of read('public/world.html').match(/const ERR = \{.*\};/)[0].matchAll(/'([^']*)'/g)) add(m[1]);
+  walk(json('forms/ecochakra-club.json'), ['id', 'q', 'in', 'invite', 'short', 'master', 'src', 'consent']);
+  walk(json('worlds/ecochakra.json'), ['match', 'team']);
+  json('worlds/places.json').places.forEach((p) => add(p[0]));
+  const en = json('i18n/en.json'), blanks = (s) => (s.match(/\{[\d.]+\}/g) || []).sort().join();
+  assert.ok(keys.size > 700);
+  assert.deepEqual([...keys].filter((k) => !Object.hasOwn(en, k)), []);
+  assert.deepEqual(Object.entries(en).filter(([k, v]) => !v || /[А-Яа-яЁё]/.test(v) || blanks(k) !== blanks(v)), []);
+  assert.equal((await call('GET', '/i18n/en.json')).json['Скопировать'], 'Copy');
 });

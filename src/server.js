@@ -97,6 +97,8 @@ function build() {
 
   app.get('/healthz', (req, res) => res.type('text').send('ok'));
   app.get('/', (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.type('html').send(page()); });
+  // the English of the club's pages, by the Russian phrase (src/i18n.js)
+  app.get('/i18n/en.json', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(__dirname, '..', 'i18n', 'en.json')); });
   app.get('/shim.js', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(PUBLIC, 'shim.js')); });
   // The onboarding page: a form that ends with the person attached to a project.
   app.get('/join/:token', (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.sendFile(path.join(PUBLIC, 'join.html')); });

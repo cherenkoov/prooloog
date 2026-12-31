@@ -85,4 +85,28 @@ const guess = (code) => (/^ru\b/i.test(String(code || '')) ? 'ru' : 'en');
 const offer = (code) => { const g = guess(code); return [g].concat(ORDER.filter((x) => x !== g)); };
 const PICK = '🌐 Выберите язык · Choose your language';
 
-module.exports = { LANGS, ORDER, ok, of, guess, offer, PICK };
+// The club's own pages and messages (the form, the profile, the words of the bot) are written in Russian in their places,
+// and i18n/en.json holds the English of each phrase, keyed by the Russian one. A phrase that is not there stays Russian:
+// so does a question reworded in the dashboard until its translation is added. The pages load the same file.
+const EN = require('../i18n/en.json');
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+// tr('en')('Вам +{0}', 10): a phrase in the language, with its blanks filled in
+const tr = (lang) => (s, ...a) => String(lang === 'en' && has(EN, s) ? EN[s] : s).replace(/\{(\d)\}/g, (m, i) => (a[i] === undefined ? m : a[i]));
+// a whole definition in the language: every string of it that has a translation, but not the fields named in `skip`
+function deep(v, lang, skip) {
+  if (lang === 'ru') return v;
+  if (typeof v === 'string') return tr(lang)(v);
+  if (Array.isArray(v)) return v.map((x) => deep(x, lang, skip));
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, skip.includes(k) ? x : deep(x, lang, skip)]));
+  return v;
+}
+// The language of a person of a club: what they chose (kept beside the choice made for meetings); then Russian for those who
+// have filled in the form, which was in Russian before there was a choice; then the language of their Telegram.
+const NEAR = /^(ru|uk|be|kk|ky|uz|tg|hy|az|ka)\b/i;
+async function personal(user, filled) {
+  const v = user && user.id ? await require('./db').kvGet('lang:' + user.id) : '';
+  return ok(v) ? v : filled || !user || !user.language_code || NEAR.test(user.language_code) ? 'ru' : 'en';
+}
+const choose = (id, lang) => require('./db').kvSet('lang:' + id, lang);
+
+module.exports = { LANGS, ORDER, ok, of, guess, offer, PICK, EN, tr, deep, personal, choose };
