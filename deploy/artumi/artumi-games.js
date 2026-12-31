@@ -1392,10 +1392,10 @@ function createEngine(base, saved, opts) {
     return out;
   }
   // Влияние корпорации, 100 → 0. Счётчика нет: всё считается из сделанного, поэтому повтор ничего не снимает.
-  // Тайная миссия засчитывается гостю один раз, открытие одно на всех, финал замораживает шкалу.
+  // Шкала общая, поэтому миссии ведущих тоже считаются (в споре за награду нет). Тайная миссия засчитывается человеку один раз, открытие одно на всех, финал замораживает шкалу.
   const foundNow = () => [...new Set(S.agency.live.log.filter(x => x.outcome !== 'skipped').map(x => x.fragment).filter(Boolean))];
   function corpHp(finale) {
-    const X = AG.corp, tasks = Object.values(S.missions).filter(m => !m.host).reduce((n, m) => n + (m.paid || []).length, 0);
+    const X = AG.corp, tasks = Object.values(S.missions).reduce((n, m) => n + Math.max((m.paid || []).length, m.done - (m.repeats || 0)), 0);
     return Math.max(0, 100 - Math.min(X.missionMax, X.mission * tasks) - X.find * foundNow().filter(f => X.finds.includes(f)).length - (finale ? X.finale : 0));
   }
   const corpNow = () => S.agency.corp.final ? S.agency.corp.final.hp : corpHp(false);
@@ -2124,6 +2124,7 @@ body:has(.ping) #app{padding-bottom:calc(180px + env(safe-area-inset-bottom))}
 .cell[aria-pressed=true]{font-weight:600}
 .cell.won{background:#05203f8c;box-shadow:inset 0 0 0 2px #fff0a0}
 .note{border-radius:22px;padding:16px 18px;background:radial-gradient(farthest-side,#17406f 40%,#2a6199)}
+.corp{padding-top:0;overflow:hidden}.corp img{display:block;width:calc(100% + 36px);max-width:none;margin:0 -18px;aspect-ratio:390/216;object-fit:cover;object-position:top}.corp .bar i{background:#04172f}.corp .bar.top i::before{background:linear-gradient(90deg,#ff9c3c,#e5352b)}
 .note.win{background:radial-gradient(farthest-side,#0f4a52 35%,#2f7a64 80%,#5fae7c 108%);color:var(--ink)}
 .mission{--a:48%;--b:78%;--c:104%;--d:122%;padding:38px 38px 42px;min-height:250px;display:grid;align-content:center;gap:14px;text-align:center}
 
@@ -2434,6 +2435,19 @@ const MASCOT = (() => {
   const person = (x, y, skin, coat, hair, hat) => shape('M' + (x - 34) + ' 262C' + (x - 36) + ' ' + (y + 34) + ' ' + (x - 20) + ' ' + (y + 24) + ' ' + x + ' ' + (y + 24) + 'S' + (x + 36) + ' ' + (y + 34) + ' ' + (x + 34) + ' 262Z', coat, 5) + dot(x, y, 24, skin, 5) +
     '<path d="M' + (x - 24) + ' ' + (y + 2) + 'C' + (x - 28) + ' ' + (y - 34) + ' ' + (x + 28) + ' ' + (y - 34) + ' ' + (x + 24) + ' ' + (y + 2) + 'C' + (x + 12) + ' ' + (y - 14) + ' ' + (x - 12) + ' ' + (y - 14) + ' ' + (x - 24) + ' ' + (y + 2) + 'Z" fill="' + hair + '" ' + ink + ' stroke-width="4.500"/>' +
     line('M' + (x - 11) + ' ' + (y + 4) + 'q3-5 6 0M' + (x + 5) + ' ' + (y + 4) + 'q3-5 6 0M' + (x - 7) + ' ' + (y + 11) + 'q7 7 14 0', 3) + (hat ? shape('M' + (x - 15) + ' ' + (y - 21) + 'L' + (x + 3) + ' ' + (y - 58) + 'L' + (x + 17) + ' ' + (y - 20) + 'Z', hat, 4.5) : '');
+  const tower = m => { const rage = m === 'rage', nap = m === 'nap', wall = rage ? '#4a3a5c' : nap ? '#8a97ae' : '#65708f', dark = rage ? '#20122e' : '#2b3547', lit = rage ? '#ff5a3c' : nap ? '#fff0a0' : '#ffc46b';
+    const arm = shape('M112 150C70 150 66 108 40 104C30 92 22 82 14 78C20 92 20 98 22 104C10 100 2 100-6 104C6 110 12 114 18 120C10 124 4 132 0 142C14 134 24 132 34 130C48 150 66 184 112 184Z', wall, 6);
+    const cloud = (x, y, k) => put('<path d="M-46 14C-66 12-62-10-42-10C-38-32-8-34 0-18C16-34 44-26 42-8C62-6 60 14 42 14Z" fill="' + (rage ? '#1c0a1e' : nap ? '#d9e6f5' : '#1f2947') + '" ' + ink + ' stroke-width="5"/>', x, y, k);
+    const bolt = (x, y, k, t) => put(shape('M4-34L-16 6H-2L-8 36L18-8H4L14-34Z', '#fff0a0', 4.5), x, y, k, t);
+    const face = nap ? line('M150 98q14 12 28 0M212 98q14 12 28 0', 6) + dot(195, 142, 9, '#38465e', 4.5)
+      : rage ? shape('M136 74L184 98C180 118 146 122 136 74Z', '#ff3b2a', 5) + shape('M254 74L206 98C210 118 244 122 254 74Z', '#ff3b2a', 5) + dot(166, 98, 5, '#fff0a0', 0) + dot(224, 98, 5, '#fff0a0', 0) + line('M128 62L188 88M262 62L202 88', 8)
+      : dot(164, 96, 18, '#fff8ea', 5) + dot(226, 96, 18, '#fff8ea', 5) + dot(167, 101, 6, '#140b10', 0) + dot(223, 101, 6, '#140b10', 0) + line('M140 78L172 66M250 78L218 66', 6) + shape('M270 62C278 76 282 82 276 90C268 96 260 88 264 78Z', '#8fd0ff', 4);
+    const mouth = nap ? '' : rage ? shape('M128 132Q195 116 262 132L250 190Q195 206 140 190Z', '#120610', 6) + '<path d="M132 134L144 158L156 129L170 156L183 126L195 154L207 126L220 156L234 129L246 158L258 134M144 188L154 168L168 194L182 170L195 197L208 170L222 194L236 168L246 188" fill="#fff4dc" ' + ink + ' stroke-width="4"/>'
+      : line('M144 156L156 144L169 158L182 144L195 158L208 144L221 158L234 144L246 156', 6);
+    return (rage ? rays(195, 120, '#5a1a3e') : nap ? snow + dot(338, 46, 24, '#fff0a0', 5) : '') + cloud(62, 40, 1) + cloud(330, nap ? 108 : 38, nap ? .7 : 1.05) + (rage ? bolt(52, 74, .9, 8) + bolt(344, 74, 1, -10) : '') + floor(212, dark) +
+      [[4, 150, 40], [330, 140, 52], [370, 164, 40]].map(b => box(b[0], b[1], b[2], 70, 3, dark, 5)).join('') + (nap ? '' : arm + '<g transform="translate(390 0) scale(-1 1)">' + arm + '</g>') +
+      shape(rage ? 'M118 46L96-6L150 34ZM272 46L294-6L240 34Z' : 'M118 46L106 14L146 36ZM272 46L284 14L244 36Z', rage ? '#e5352b' : '#7c8aa8', 6) + box(110, 34, 170, 184, 8, wall, 7) + '<path d="M118 42H138V210H118Z" fill="#fff" opacity=".12"/>' +
+      [0, 1, 2, 3].map(i => box(126 + i * 37, 44, 26, 12, 2, i % 2 ? dark : lit, 3.5)).join('') + face + mouth + (nap ? say(272, 66, 26, 'Z', '#fff8ea') + say(296, 42, 20, 'z', '#fff8ea') + put(box(-62, -17, 124, 34, 6, '#fff4dc', 5) + say(0, 8, 19, 'ЗАКРЫТО', '#e5352b'), 195, 184, 1, -4) : box(150, 198, 90, 20, 3, '#fff4dc', 4.5) + line('M158 204L178 206L194 209L214 208L232 214', 3)); };
   const kid = body => body.replace(/<path [^>]*fill="#(c27a38|e39a45)"\/>/, '').replace(/<g [^>]*stroke="#(8d4d20|b8662a)"[^>]*>.*?<\/g>/, ''); // без бороды
   const plain = draw => { const was = dressed; dressed = false; const out = draw(); dressed = was; return out; };
   const comic = {
@@ -2521,6 +2535,10 @@ const MASCOT = (() => {
     corp: () => ['#4b5a73', '<path d="M30 50q-26 0-22-20q6-16 24-12q12-20 34-10q20-6 22 14q18 4 10 20q-4 10-20 8ZM290 56q-22 0-18-18q6-14 22-10q12-18 32-8q20-6 20 14q18 4 10 18q-4 8-18 6Z" fill="#2b3547" ' + ink + ' stroke-width="5"/>' + '<path d="M46 70l-8 22M78 70l-8 22M314 74l-8 22M346 74l-8 22" stroke="#bfe4ff" stroke-width="4" stroke-linecap="round"/>' + floor(216, '#2b3547') +
       box(112, 34, 166, 184, 6, '#7d8aa0', 6) + [0, 1, 2].map(i => box(126 + i * 50, 112, 34, 28, 3, i === 1 ? '#fff0a0' : '#38465e', 4)).join('') + box(174, 160, 42, 58, 4, '#38465e', 5) + dot(206, 192, 3, '#fff0a0', 0) + box(126, 46, 138, 54, 6, '#fff4dc', 5) + line('M140 58L172 70L196 64L240 90', 9) + '<path d="M140 58L172 70L196 64L240 90" fill="none" stroke="#e5352b" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>' + line('M240 90l-14 0M240 90l-4-13', 5) +
       shape('M14 262C14 222 30 206 58 206S102 222 102 262Z', '#38465e', 6) + dot(58, 172, 33, '#ffc9a0', 6) + '<path d="M26 164C26 128 90 128 90 164C76 152 40 152 26 164Z" fill="#241203" ' + ink + ' stroke-width="4"/>' + line('M42 168l10 4M74 168l-10 4M46 190q12-10 24 0', 5) + shape('M52 208H64L68 246L58 256L48 246Z', '#e5352b', 4) + put(box(-22, -28, 44, 56, 4, '#fff4dc', 5) + line('M-12-14H12M-12-2H12M-12 10H4', 4), 330, 176, 1, 10)],
+    // Корпорация над шкалой: небоскрёб-чудовище. Слабеет вместе со шкалой, в конце засыпает.
+    corpscare: () => ['#3a1230', tower('rage')],
+    corpshaky: () => ['#33406b', tower('fear')],
+    corpnap: () => ['#2a6199', tower('nap')],
     // Корпорация уходит на каникулы.
     corpoff: () => ['#5f97ff', dot(334, 48, 28, '#fff0a0', 5) + floor(216, '#ffd98f') + box(40, 34, 166, 184, 6, '#7d8aa0', 6) + [0, 1, 2].map(i => box(54 + i * 50, 112, 34, 28, 3, '#38465e', 4)).join('') + box(102, 160, 42, 58, 4, '#38465e', 5) + put(box(-72, -26, 144, 52, 6, '#fff4dc', 5) + say(0, 9, 24, 'КАНИКУЛЫ', '#e5352b'), 123, 74, 1, -5) +
       shape('M238 262C238 222 254 206 284 206S330 222 330 262Z', '#ff66a3', 6) + dot(284, 170, 34, '#ffc9a0', 6) + shape('M236 152Q284 100 332 152Q284 138 236 152Z', '#ffc46b', 5) + '<path d="M258 164H280V172Q269 182 258 172ZM288 164H310V172Q299 182 288 172Z" fill="#140b10"/>' + line('M280 166H288M270 188q14 12 28 0', 5) + box(340, 194, 42, 40, 6, '#c98f2c', 5) + line('M352 194v-12h18v12', 5)],
@@ -2589,6 +2607,7 @@ const ART = {
 };
 const pics = {};
 const picture = name => h('div', { class: 'pic', 'aria-hidden': 'true' }, ART[name] ? svg('0 0 390 190', ART[name]()) : pics[name + quest()] || (pics[name + quest()] = h('img', { alt: '', src: MASCOT(name, '', quest()) })));
+const scene = art => pics['c-' + art] || (pics['c-' + art] = h('img', { alt: '', src: MASCOT('comic:' + art) }));
 // Кадр комикса: подпись сверху, рисунок, реплика с хвостиком к тому, кто говорит (at: доля ширины).
 const kadr = (key, art, cap, text, who, at) => h('figure', { class: 'frame' }, cap && h('figcaption', {}, cap),
   pics['c' + key] || (pics['c' + key] = h('img', { alt: '', src: MASCOT('comic:' + art) })), text && h('p', { style: '--at:' + (at || 50) + '%' }, who && h('b', {}, who), text));
@@ -2827,7 +2846,7 @@ const line = (name, label, max) => { const el = field(name, label, max); el.clas
 const missionsText = n => n + ' ' + plural(n, 'миссия', 'миссии', 'миссий');
 const episode = (o, n) => kadr(o.id, o.scene, 'Выпуск ' + n + '. ' + (o.name || (o.dept ? 'Лично твоему отделу' : 'Санта на связи')), o.text + (o.hit && S.agency.corp && S.agency.corp.shown ? ' Влияние корпорации: −' + o.hit + '.' : ''), /^corp/.test(o.scene) && /^Корпорация/.test(o.name) ? 'Корпорация' : o.ded ? 'Дед Мороз' : o.name && o.dept ? 'Санта твоему отделу' : 'Санта');
 // Общая шкала: гости вместе ослабляют корпорацию. На полночь она не влияет.
-const corpBar = () => { const X = S.features.agency && S.agency.corp; return X && (X.shown || S.me.host) && h('div', { class: 'note stack' },
+const corpBar = desk => { const X = S.features.agency && S.agency.corp; return X && (X.shown || S.me.host) && h('div', { class: 'note stack' + (desk ? '' : ' corp') }, !desk && scene(X.over || !X.hp ? 'corpnap' : X.hp > 50 ? 'corpscare' : 'corpshaky'),
   h('div', { class: 'bar top' }, h('div', {}, h('span', {}, 'Влияние «' + C.agency.corp.name + '»'), h('em', {}, X.hp + ' / 100')), h('i', { w: X.hp })),
   h('p', { class: 'soft small' }, !X.shown ? 'Гости увидят шкалу после второго письма.' : X.over ? (X.hp ? 'Корпорация отключилась на эту ночь. Праздник работает.' : 'Корпорация ушла на каникулы. Это сделали вы!') : 'Тайные миссии и общие дела вместе ослабляют корпорацию. Её лозунг: «' + C.agency.corp.slogan + '».')); };
 const powerOf = me => me.power === 'custom' ? { name: me.powerText, text: 'Твоя собственная. Такой больше ни у кого нет.' } : C.agency.powers.find(p => p.id === me.power);
@@ -3033,6 +3052,7 @@ power ? h('div', { class: 'note stack' }, h('b', {}, power.name), h('p', {}, pow
           h('div', { class: 'row' }, btn(B.replace, () => act('missionReplace', { id: m.id })), btn(B.skip, back, 'line')))]
         : [justDone && talk(C.texts.mission_done, 'joy'),
           btn(S.missionsDone ? B.next : B.get, () => act('missionGet', {}, () => { justDone = false; }), 'main'),
+          corpBar(),
           S.missionsDone > 0 && !(S.race && !S.champion) && h('p', { class: 'soft' }, 'Выполнено за вечер: ' + S.missionsDone)], award)];
   },
   round() {
@@ -3181,7 +3201,7 @@ function casesPanel() {
 const PANELS = {
   santa() {
     const H = S.agency.host, sent = t => H.orders.some(o => o.text === t);
-    return h('div', { class: 'stack wide' }, corpBar(), casesPanel(),
+    return h('div', { class: 'stack wide' }, corpBar(true), casesPanel(),
       h('div', { class: 'stack edit' }, h('h2', {}, 'Сообщение от Санты'), h('div', { class: 'chips in' }, [['all', 'Всем']].concat(C.agency.depts.map(d => [d.id, d.short])).map(([id, name]) => h('button', { 'aria-pressed': String(orderTo === id), on: () => { orderTo = id; draw(true); } }, name))),
         field('santa', 'Напишите сами или возьмите готовое ниже', C.host.orderMax),
         orderOf && h('button', { class: 'tag', style: 'min-height:44px;justify-self:start', on: () => { orderOf = ''; draw(true); } }, 'Картинка: ' + (C.host.orders.find(o => o.id === orderOf) || {}).name + ' ✕'),
