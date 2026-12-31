@@ -4844,7 +4844,7 @@ test('the New Year games: open to guests by the bot link, two hosts, the state s
   await play(EVE, 'trackVote', { picks: ['disco', 'party'] });
   const calls = tgCalls.length, report = (await play(BOB, 'trackReport')).json;
   assert.equal(report.sent, true);
-  assert.deepEqual(tgCalls.slice(calls).map((c) => c.method), ['sendMessage', 'sendDocument']);
+  assert.deepEqual(tgCalls.slice(calls).map((c) => c.method), ['sendMessage', 'sendDocument', 'sendDocument']);
   assert.match(tgCalls[calls].params.text, /Проголосовали: 1/);
   assert.equal((await play(EVE, 'trackReport')).json.report, undefined, 'the report is for the hosts');
   // Santa writes into the game and into the chats of those who signed the contract
