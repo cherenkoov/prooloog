@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@500;600&display=swap" rel="stylesheet">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="/drop.js"></script>
 <style>
 /* The onboarding form. Same palette and type as the dashboard; one step per screen, answers by tapping. */
 :root{
@@ -303,7 +304,7 @@ function editor(){
   return h+'<div class="acts"><button type="button" class="btn" data-act="ed-close">Отмена</button><button type="button" class="btn pri" data-act="ed-save"'+(edBusy?' disabled':'')+'>'+(edBusy?'Сохраняю…':'Сохранить')+'</button></div></div>';
 }
 function edDone(j){
-  edBusy=false;ed=null;edNote='';info=j;F=j.form;card=j.access==='card';document.title=F.title;
+  edBusy=false;ed=null;edNote='';info=j;F=j.form;card=j.access==='card';document.documentElement.toggleAttribute('data-drop',/^ecochakra/.test(F.id));document.title=F.title;
   // an answer typed into the preview may no longer fit its question
   A={};bad={};
   var ss=scr==='form'?steps(part):[];if(scr==='form'&&step>=ss.length)step=Math.max(0,ss.length-1);
@@ -640,7 +641,7 @@ function fail(e){
 }
 if(!token){note=_('В ссылке нет кода анкеты.');scr='error';render()}
 else api('GET','').then(function(j){
-  info=j;F=j.form;card=j.access==='card';document.title=F.title;
+  info=j;F=j.form;card=j.access==='card';document.documentElement.toggleAttribute('data-drop',/^ecochakra/.test(F.id));document.title=F.title;
   if(/^[a-z-]{1,24}$/.test(F.skin||''))document.documentElement.setAttribute('data-skin',F.skin);
   if(preview){me=j.me;A={};agreed=false;scr='hello';render();return tell()}
   var many=(F.langs||[]).indexOf('en')>=0;

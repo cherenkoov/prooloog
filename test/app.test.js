@@ -4913,3 +4913,11 @@ test('the English of the club: every phrase of the form, the profile and the bot
   assert.deepEqual(Object.entries(en).filter(([k, v]) => !v || /[А-Яа-яЁё]/.test(v) || blanks(k) !== blanks(v)), []);
   assert.equal((await call('GET', '/i18n/en.json')).json['Скопировать'], 'Copy');
 });
+
+test('the lists of ЭкоЧакра: the page draws what opens over a select, the desks of other projects keep the native one', async () => {
+  const r = await call('GET', '/drop.js');
+  assert.equal(r.status, 200); assert.match(r.headers.get('content-type'), /javascript/); new Function(r.text);
+  const world = (await call('GET', '/world/p-ecochakra')).text, desk = (await call('GET', '/desk/p-ecochakra')).text;
+  assert.match(world, /<html data-drop /); assert.match(world, /src="\/drop\.js"/);
+  assert.doesNotMatch(desk, /<html[^>]*data-drop/); assert.match(desk, /\^\\\/desk\\\/p-ecochakra/);
+});
