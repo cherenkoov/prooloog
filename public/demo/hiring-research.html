@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>AI in hiring: a case study</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Research by Alexander Cherenkov: four types of hiring, 60 steps, and a decision for each one about whether AI should help.">
+<meta property="og:title" content="Where AI helps in hiring, and where it stays out">
+<meta property="og:description" content="Four types of hiring, 60 steps, one decision for each. Research by Alexander Cherenkov.">
+<meta name="robots" content="noindex">
+<link rel="preload" href="/works/fonts/Fyodor-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* The type and the palette of the owner's portfolio (public/works.html): navy ink on cream, isometric blocks. */
+@font-face{font-family:"Fyodor";src:url(/works/fonts/Fyodor-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Fliege Mono";src:url(/works/fonts/FliegeMono-Light.woff2) format("woff2");font-weight:300;font-display:swap}
+@font-face{font-family:"Fliege Mono";src:url(/works/fonts/FliegeMono-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+:root{--cream:#F6F7ED;--navy:#001F3F;--lime:#DBE64C;--green:#74C365;--blue:#8DB4F5;--pink:#F5A3AE;--sun:#EB5528;--amber:#F7A428;--mute:#3f566d;--line:rgba(0,31,63,.2);
+--display:"Fyodor",Impact,sans-serif;--mono:"Fliege Mono",ui-monospace,SFMono-Regular,Menlo,monospace;color-scheme:light}
+*,::before,::after{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:20px}
+body{margin:0;background:var(--cream);color:var(--navy);font:400 16px/1.6 var(--mono);overflow-x:clip}
+h1,h2,h3{font-family:var(--display);font-weight:700;text-transform:uppercase;line-height:1;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,5.4vw,76px);line-height:.95}h2{font-size:clamp(30px,4vw,52px);max-width:20ch}h3{font-size:20px;line-height:1.1}
+p,ul,ol,dl,dd,figure{margin:0}ul,ol{padding:0;list-style:none}p{max-width:64ch}a{color:inherit;text-underline-offset:4px}
+b{font-weight:400;background:linear-gradient(transparent 62%,var(--lime) 62%)}
+:focus-visible{outline:3px solid #1E488F;outline-offset:3px}
+.band{padding:clamp(48px,7vw,104px) max(4vw,16px)}.in{max-width:1240px;margin:auto}
+.lead{margin-top:20px;font-size:clamp(17px,1.5vw,20px);line-height:1.5}
+.navy{background:var(--navy);color:var(--cream)}.navy b{background:none;color:var(--lime)}.navy :focus-visible{outline-color:var(--lime)}
+.lime{background:var(--lime)}.rose{background:#FBD0D3}.rose b,.lime b{background:none;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
+
+/* hero */
+.hero{position:relative;overflow:hidden;padding-top:clamp(28px,4vw,56px);padding-bottom:0}
+.hero .in{position:relative;min-height:min(820px,62vw)}
+.hero .tx{position:relative;z-index:1;max-width:610px}
+.by{margin-bottom:clamp(24px,3.4vw,48px);font-size:15px}
+.city{position:absolute;right:-60px;bottom:0;width:min(1080px,84%);height:auto;overflow:visible}
+.key{display:grid;gap:8px;margin-top:24px;font-size:15px}.key li{display:flex;gap:12px;align-items:center}
+.key i{flex:none;width:22px;height:22px;background:var(--c)}
+
+/* how it was done */
+.how{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin-top:44px;counter-reset:h}
+.how li{counter-increment:h;padding:0 20px 0 0;font-size:15px}
+.how li::before{content:counter(h);display:grid;place-items:center;width:44px;height:44px;margin-bottom:18px;background:var(--lime);color:var(--navy);font:700 20px/1 var(--display);box-shadow:-0px 0 0 0 transparent}
+.how h3{margin-bottom:10px;font-size:18px}.how p{line-height:1.5;color:#d4dde0}
+
+/* map */
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:36px}
+button{font:inherit;color:inherit;border:0;border-radius:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.tabs button{min-height:56px;padding:12px 14px;background:transparent;box-shadow:inset 0 0 0 2px var(--navy);text-align:left;font:700 17px/1.1 var(--display);text-transform:uppercase}
+.tabs button[aria-pressed=true]{background:var(--c);box-shadow:inset 0 0 0 2px var(--navy),inset 0 -8px 0 var(--navy)}
+.ex{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,4vw,64px);margin-top:28px;align-items:start}
+.card{background:#fff;padding:clamp(18px,2vw,30px);min-height:430px;display:flex;flex-direction:column}
+.card h3{font-size:clamp(22px,2.2vw,30px);margin:8px 0 12px}.card .wh{font-size:14px;color:var(--mute)}
+.card .ai{margin-top:18px;padding:14px 16px;background:var(--c)}.card .ai strong{display:block;font:700 15px/1.2 var(--display);text-transform:uppercase;margin-bottom:6px}
+.nav{display:flex;gap:10px;margin-top:auto;padding-top:22px}.nav button{flex:1;min-height:48px;background:var(--navy);color:var(--cream);font:700 15px/1 var(--display);text-transform:uppercase}
+.nav button:active{transform:translateY(2px)}
+.st{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 16px;align-items:center;padding:11px 0;border-top:2px solid var(--line)}.st:first-child{border:0;padding-top:0}
+.st div{display:flex;flex-wrap:wrap;gap:8px}.st button{width:48px;height:48px;background:var(--c);font:700 17px/1 var(--display)}
+.st button.no{background:var(--sun);color:var(--navy)}.st button[aria-pressed=true]{box-shadow:0 0 0 3px var(--cream),0 0 0 6px var(--navy)}
+.ty{margin-top:18px;max-width:76ch}
+
+/* how a map is built */
+.lanes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:40px}
+.lanes>li:not(.bx){grid-column:var(--x);grid-row:1/6;background:color-mix(in srgb,var(--c) 45%,#fff);border-left:3px solid #CFE0FB}.lanes h4{margin:0;padding:12px 16px;background:var(--c);font:700 16px/1.2 var(--display);text-transform:uppercase}
+.bx{position:relative;grid-column:var(--x);grid-row:var(--y);margin:16px 14px 0 17px;padding:16px;background:#fff;font-size:14px;line-height:1.45;display:grid;gap:9px}.lanes::before{content:"";grid-row:1;grid-column:1;height:44px}.bx:last-child{margin-bottom:16px}
+.bx h3{font-size:18px}.bx small{display:none}.bx .q{padding:8px 10px;background:#8FD3FF}.bx .n{padding:8px 10px;background:var(--pink)}.fk{outline:3px solid #D9566B}
+.parts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 32px;margin-top:32px;font-size:15px}.parts p{margin-top:8px;line-height:1.5}
+
+/* four types */
+.types{margin-top:40px;display:grid;gap:0}.types article{display:grid;grid-template-columns:minmax(0,3fr) repeat(3,minmax(0,4fr));gap:16px 32px;padding:24px 0;border-top:2px solid var(--navy)}
+.types h3{font-size:24px}.types small{display:block;margin-top:8px;font:400 14px/1.4 var(--mono);text-transform:none}
+.types h4,.idea h4{margin:0 0 4px;font:400 14px/1.4 var(--mono);color:var(--mute)}.types p{font-size:15px;line-height:1.5}
+
+/* four ideas */
+.idea{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:20px 56px;padding:36px 0;border-top:2px solid var(--navy)}.ideas{margin-top:44px}
+.idea h3{font-size:clamp(24px,2.6vw,34px)}.idea .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 32px}.idea p{font-size:15px;line-height:1.55}
+.idea>div>p{margin-top:14px;font-size:16px}
+details{grid-column:1/-1;background:var(--navy);color:var(--cream)}summary{min-height:52px;padding:14px 18px;cursor:pointer;font:700 16px/1.5 var(--display);text-transform:uppercase}details p{padding:0 18px 20px;max-width:78ch}
+
+/* one line through four steps */
+.trace{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:44px}
+.trace li{background:#fff;padding:18px;font-size:15px;line-height:1.5;display:flex;flex-direction:column;gap:12px}.trace li:nth-child(n+2){margin-top:calc((var(--i) - 1)*26px)}.trace h3{font-size:18px}
+.trace q,.trace mark{background:var(--lime);color:inherit;quotes:"“" "”"}
+
+/* sources that changed the design */
+.ev{margin-top:44px;display:grid;gap:0}.ev li{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,5fr) minmax(0,5fr);gap:12px 40px;padding:26px 0;border-top:2px solid rgba(246,247,237,.3);align-items:start}
+.ev strong{font:700 clamp(44px,5.6vw,80px)/.85 var(--display);color:var(--lime)}.ev small{font-size:14px;color:#b9c7cf;display:block;margin-bottom:4px}
+
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 64px;margin-top:40px}.cols h3{margin-bottom:14px;font-size:24px}
+.cols li{padding:11px 0;border-top:2px solid var(--navy)}
+.foot{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}.foot a{display:inline-flex;align-items:center;min-height:52px;padding:10px 20px;background:var(--lime);color:var(--navy);font:700 16px/1.15 var(--display);text-transform:uppercase;text-decoration:none}
+.src{margin-top:48px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 48px;font-size:14px}
+@media(hover:hover){.st button:hover,.tabs button:hover{filter:brightness(.94)}.foot a:hover{background:#fff}}
+@media(max-width:960px){.how{grid-template-columns:minmax(0,1fr);gap:26px}.how li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 18px;padding:0}.how li::before{grid-row:1/3;margin:0}
+.types article,.ex,.idea,.ev li{grid-template-columns:minmax(0,1fr)}.trace{grid-template-columns:minmax(0,1fr)}.trace li:nth-child(n+2){margin:0}.trace li:not(:last-child)::after{content:"";align-self:start;border:9px solid transparent;border-top:12px solid var(--navy);border-bottom:0;margin:0 0 -30px}
+.hero .in{min-height:0}.city{position:static;display:block;width:calc(100% + 40px);margin:-30px -20px 0}.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:960px){.lanes{display:block}.lanes::before,.lanes>li:not(.bx){display:none}.bx{margin:0 0 26px}.bx:last-child{margin:0}.bx small{display:block;font-size:14px;color:var(--mute)}.bx:not(:last-child)::after{content:"";position:absolute;left:18px;bottom:-20px;border:9px solid transparent;border-top:12px solid var(--navy);border-bottom:0}.parts{grid-template-columns:repeat(2,minmax(0,1fr))}#steps{order:-1}}
+@media(max-width:560px){#steps{display:flex;flex-wrap:wrap;gap:9px}.st,.st div{display:contents}.st span{display:none}body{font-size:15px}.cols,.src,.idea .two{grid-template-columns:minmax(0,1fr)}.st{grid-template-columns:minmax(0,1fr)}.card{min-height:470px}.tabs button{font-size:15px}.st button{width:46px;height:46px}}
+@media(prefers-reduced-motion:no-preference){.city g{animation:up .6s cubic-bezier(.2,.8,.3,1) backwards;animation-delay:calc(var(--n)*12ms)}@keyframes up{from{transform:translateY(-26px);opacity:0}}}
+</style></head><body>
+
+<header class="band hero"><div class="in"><div class="tx">
+<p class="by">Research by Alexander Cherenkov, December 2026</p>
+<h1>Where AI helps in hiring, and where it stays out</h1>
+<p class="lead">Four types of hiring, 60 steps from the first request to the first working day, and one decision for each step. AI prepares evidence and drafts in 52 of them. It never decides about a person.</p>
+<ul class="key"><li><i style="--c:linear-gradient(90deg,var(--lime) 50%,var(--green) 50%)"></i>A block is a step where AI supports people</li><li><i style="--c:var(--sun)"></i>A house is one of the 8 steps left without AI</li></ul>
+</div><svg class="city" id="city" role="img" aria-label="A drawn city of four streets, one for each type of hiring. 52 blocks are steps where AI helps, 8 orange houses are steps without AI."></svg></div></header>
+
+<section class="band navy"><div class="in">
+<h2>The question and the route to an answer</h2>
+<p class="lead">The starting point was the application task for an L&amp;D and AI internship at Viseven. A recruiter spends hours every week on CVs, interview questions, feedback summaries and updates in the candidate database (ATS). Where could AI help?</p>
+<ol class="how">
+<li><h3>Map the process</h3><p>I drew four types of hiring as flowcharts with a lane for each role, built from 15 public guides and articles plus the vacancy itself.</p></li>
+<li><h3>Decide step by step</h3><p>For each of the 60 steps I asked what AI could prepare, what stays with a person, and whether AI is needed at all.</p></li>
+<li><h3>Compare the types</h3><p>The same idea can help in one type and harm in another, so I read the four maps side by side.</p></li>
+<li><h3>Go deep on four tasks</h3><p>I turned the recruiter's tasks from the brief into four workflows, each with a prompt, a risk and a measure.</p></li>
+<li><h3>Check against evidence</h3><p>I read studies on AI bias, interview research, Lever's documentation and EU law. Several findings changed the design.</p></li>
+</ol></div></section>
+
+<section class="band" style="background:#CFE0FB"><div class="in">
+<h2>How a map is built</h2>
+<p class="lead">A fragment of the map for structured hiring, steps 12 to 15. Every map is drawn with the same four elements, so the types can be compared.</p>
+<ol class="lanes">
+<li style="--c:#C9B5DC;--x:1"><h4>Manager</h4></li><li style="--c:#A9D5CD;--x:2"><h4>Recruiter</h4></li><li style="--c:#F3D9A0;--x:3"><h4>Interviewers</h4></li><li style="--c:#B9CBE8;--x:4"><h4>Candidate</h4></li>
+<li class="bx" style="--x:3;--y:2"><small>Interviewers</small><h3>12. Scores before discussion</h3><p class="q">AI: shows where opinions differ</p></li>
+<li class="bx fk" style="--x:1;--y:3"><small>Manager</small><h3>13. Enough evidence?</h3><p class="q">AI: facts for and against, no advice</p><p>Yes: prepare the offer</p><p class="n">No: check the missing criterion, back to step 11</p></li>
+<li class="bx" style="--x:2;--y:4"><small>Recruiter</small><h3>14. References and offer</h3><p class="q">AI: drafts the offer from agreed terms</p></li>
+<li class="bx fk" style="--x:4;--y:5"><small>Candidate</small><h3>15. Does the candidate agree?</h3><p class="q">AI: collects open questions</p><p>Yes: the offer is signed</p><p class="n">No: discuss terms or return to other finalists</p></li>
+</ol>
+<ul class="parts"><li><h3>Lanes</h3><p>A column for each role shows who holds the step.</p></li><li><h3>Stages</h3><p>The same six for every type: need, preparation, search, selection, decision, start.</p></li><li><h3>Forks</h3><p>Each yes/no question says what happens after a “no”.</p></li><li><h3>AI notes</h3><p>A blue note says what AI prepares, and a switch shows the same map without AI.</p></li></ul>
+</div></section>
+
+<section class="band" id="map"><div class="in">
+<h2>Walk through all 60 steps</h2>
+<p class="lead">Pick a type of hiring, then a step. Orange means there is no AI in it, with the reason.</p>
+<div class="tabs" role="group" aria-label="Type of hiring" id="tabs"></div>
+<p class="ty" id="ty"></p>
+<div class="ex"><div class="card" id="card" aria-live="polite"></div><div id="steps"></div></div>
+</div></section>
+
+<section class="band rose"><div class="in">
+<h2>What the comparison showed</h2>
+<p class="lead">The stages are almost the same everywhere. The types differ in where they spend effort, and that decides where AI is useful.</p>
+<div class="types" id="types"></div>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Four workflows, one scorecard</h2>
+<p class="lead">What connects them is a scorecard: <b>5–6 must-have criteria</b> agreed with the hiring manager before the first CV is opened. Without it, each AI step invents its own idea of a good candidate.</p>
+<div class="ideas" id="ideas"></div>
+</div></section>
+
+<section class="band" style="background:#FFD89B"><div class="in">
+<h2>Follow one line of a CV</h2>
+<p class="lead">An invented candidate for an invented vacancy, Junior Project Coordinator. Claude drafted the outputs from the prompts above. Watch how a small doubt about a budget survives to the last step.</p>
+<ol class="trace">
+<li><h3>CV</h3><p>“Coordinated a team of 6 volunteers for a two-day student conference; <mark>kept the budget in Google Sheets</mark>.”</p></li>
+<li style="--i:2"><h3>Evidence check</h3><p>Works with a budget: <mark>partly shown</mark>. Worth asking: how big was it, and who approved spending?</p><p>Written English, B2: not found. Ask for a short written task.</p></li>
+<li style="--i:3"><h3>Question</h3><p>“Tell me about a moment when the conference <mark>budget did not match the plan</mark>. What did you do?”</p><p>Strong answer: an amount, an action, a result. Weak: “I just tracked it.”</p></li>
+<li style="--i:4"><h3>Feedback</h3><p>Interviewer A: clear example, moved money from printing to catering and told the organiser.</p><p>Interviewer B: <mark>small budget, not sure it scales</mark>.</p></li>
+<li style="--i:5"><h3>ATS draft</h3><p>Open question: <mark>larger budgets</mark>.</p><p>English: missing. Next step: missing. Owner: missing.</p><p>The recruiter fills the gaps and confirms.</p></li>
+</ol></div></section>
+
+<section class="band navy"><div class="in">
+<h2>Evidence that changed the design</h2>
+<ul class="ev">
+<li><strong>85 / 9</strong><p><small>What was found</small>Three language models ranking CVs preferred white-associated names 85% of the time and Black-associated names 9%. <a href="https://www.washington.edu/news/2024-10-31/ai-bias-resume-screening-race-gender">University of Washington, 2024</a></p><p><small>What changed</small>No ranking and no score. Names and photos are removed before the AI step.</p></li>
+<li><strong>90%</strong><p><small>What was found</small>When AI advice was severely biased, people followed it around 90% of the time. <a href="https://www.washington.edu/news/2025-11-10/people-mirror-ai-systems-hiring-biases-study-finds">University of Washington, 2025</a></p><p><small>What changed</small>“A human decides” is not enough protection. The recruiter writes a first impression before opening the AI output.</p></li>
+<li><strong>.42</strong><p><small>What was found</small>Structured interviews have the highest average validity among common selection methods, though results vary between studies. <a href="https://www.siop.org/tip-article/is-cognitive-ability-the-best-predictor-of-job-performance">SIOP on Sackett et al., 2022</a></p><p><small>What changed</small>The scorecard and the shared questions matter more than the tool. AI supports the structure.</p></li>
+<li><strong>2027</strong><p><small>What was found</small>The EU AI Act treats AI that filters or evaluates candidates as high-risk. Those duties apply from 2 December 2027. <a href="https://www.lewissilkin.com/insights/2026/07/27/the-digital-omnibus-on-ai-enters-into-force-today-102nedo">Lewis Silkin, July 2026</a></p><p><small>What changed</small>Legal reviews the process before the first test. This is a reading of a summary, not legal advice.</p></li>
+</ul></div></section>
+
+<section class="band lime"><div class="in">
+<h2>Start with feedback, leave CVs for last</h2>
+<p class="lead">In feedback and ATS updates the gain is easy to measure and errors are easy to notice. In CV review a hidden error costs a candidate the most.</p>
+<div class="cols"><div><h3>A two-week test</h3><ul>
+<li>Before: agree on the scorecard with one hiring manager, get the tool approved, time the current process for 5–10 candidates.</li>
+<li>Week 1: feedback and ATS drafts with copy and paste. Write down every correction.</li>
+<li>Week 2: add interview questions. Try the CV check only on CVs a recruiter has already reviewed.</li>
+<li>Continue if time goes down and corrections are small. Stop if correcting takes as long as doing it by hand, or if one invented fact reaches the ATS.</li></ul></div>
+<div><h3>What is not known yet</h3><ul>
+<li>The maps combine public guides and my own judgement. They do not describe how any particular company works inside.</li>
+<li>I did not interview recruiters or test the prompts on real candidates.</li>
+<li>I do not promise time savings. The full maps carry rough guesses of hours, not measurements.</li>
+<li>Next, I would watch a recruiter work for an hour and ask which of the four tasks takes the most time.</li></ul></div></div>
+</div></section>
+
+<footer class="band navy"><div class="in">
+<h2>How it was made</h2>
+<p class="lead" id="made">I made the maps, the research and this page myself, working with Claude as an AI assistant. The example outputs are Claude’s drafts from the prompts shown above.</p>
+<div class="foot"><a href="/demo/hiring">Full maps, in Russian</a><a href="/works?lang=en">More work by Alexander</a></div>
+<ul class="src">
+<li><a href="https://jobs.lever.co/viseven/fbc41b5c-44eb-4dcd-a826-1e462e278585">Viseven: the vacancy with the task</a></li>
+<li><a href="https://rework.withgoogle.com/intl/en/guides/a-guide-to-structured-interviewing-for-better-hiring-practices">Google re:Work: structured interviewing</a></li>
+<li><a href="https://fortune.com/2024/12/20/ups-hiring-time-top-hr-executive/">Fortune: how UPS hires at volume</a></li>
+<li><a href="https://help.lever.co/hc/en-us/articles/28234792927901">Lever: AI interview transcripts and summaries</a></li>
+<li><a href="https://hire.lever.co/developer/documentation">Lever: developer documentation</a></li>
+<li>An independent study, not commissioned by or affiliated with the companies named here. The sources of the maps are listed under the maps.</li>
+</ul></div></footer>
+
+<script>{
+const S=['Need','Preparation','Search','Selection','Decision','Start'];
+// [stage, who, title, what happens, AI's part or '', why there is no AI]. The same steps and order as in F of demo/hiring.html
+const T=[
+{n:'Structured',e:'support manager, designer, analyst',c:'#DBE64C',t:'#F3F9BC',s:'#9DB52E',
+d:'Criteria are fixed before the first candidate, and everyone is measured by them in the same way.',
+w:['Preparation: the same questions and scale for everyone','Scorecard draft, CV quotes, notes by criterion, a view of where interviewers disagree','Scores and hire advice. Each interviewer also scores before the discussion'],
+p:[
+[0,'Manager','A need appears','Someone leaves, work grows or a new task comes up. The manager writes or dictates the goal this person should reach.','Turns dictation or notes into a structured request. The manager checks it.'],
+[0,'Manager','Role and budget agreed?','The company checks whether the task can be solved without hiring.','Suggests a budget range with reasons and options without hiring. The manager and finance decide.'],
+[1,'Recruiter','Kick-off meeting','Recruiter and manager agree on the goal, the must-have skills and who is responsible for what.','Drafts the vacancy from the meeting notes. The recruiter checks it.'],
+[1,'Manager','Scorecard','The manager writes down who is needed and how to check it. Only must-haves.','Drafts the card and flags vague qualities such as “stress resistance”.'],
+[1,'Recruiter','Interview plan','Each quality gets a stage and a person who checks it. Deal-breakers come first.','Spreads qualities across stages, finds repeats and what nobody checks.'],
+[1,'Recruiter','Set of questions','Questions about past experience and work situations, and a task for the skill.','Drafts questions from the scorecard.'],
+[2,'Recruiter','Publishing and search','Website, job boards, referrals, and messages to people who are not looking.','Adapts the vacancy for each channel.'],
+[2,'Candidate','Application','The candidate sends a CV and answers short questions.','Answers questions about the role from approved answers only. The candidate writes the application.'],
+[3,'Recruiter','Must-have criteria met?','The CV is compared with the scorecard.','Finds quotes in the CV for each criterion, without scores. Drafts a polite refusal for the recruiter to check.'],
+[3,'Recruiter','Short call','Motivation, pay expectations, start date.','Records the call with consent and sums it up. The recruiter checks.'],
+[3,'Interviewers','Interview and task','One interviewer for each criterion, the same questions for all.','Records with consent and sums up. The interviewer checks.'],
+[3,'Interviewers','Scores before discussion','Everyone fills in the card before hearing colleagues.','Brings the notes together and shows where opinions differ.'],
+[4,'Manager','Enough evidence?','The team discusses facts from the cards, and the manager decides.','Lists facts for and against and open questions. Gives no advice on hiring.'],
+[4,'Recruiter','References and offer','References with consent, then the terms in writing.','Drafts the offer from agreed terms. The recruiter checks the sum, the date and the title.'],
+[4,'Candidate','Does the candidate agree?','The candidate compares terms and asks questions.','Collects doubts from earlier talks so each gets an answer. Does not persuade or bargain.'],
+[5,'Recruiter','Preparing the start','Documents, equipment, access, a mentor.','Plans the first week and answers common questions.'],
+[5,'Candidate','First working day','Meeting the team. Recruiter and manager check in during the first weeks.','Prepares questions for the check-ins. A person does the talking.']]},
+{n:'Volume',e:'40 baristas for the summer',c:'#74C365',t:'#B5E6A8',s:'#2E8B57',
+d:'Many identical jobs at once. The winner answers fast and brings the person to the first shift.',
+w:['Speed, and not losing people between steps','Answering questions, moving interviews, checking documents, finding why people leave in 90 days','Yes/no conditions (a simple rule), the offer (a template), the call to a no-show (a person)'],
+p:[
+[0,'Site manager','Staffing plan','How many people, where and by what day, before the season starts.','Forecasts needs from past seasons. The site manager corrects it.'],
+[1,'Recruiter','Deadlines for stages','Every step has a limit for an answer, including the manager’s.','Shows where candidates are lost and which deadline to shorten.'],
+[2,'Recruiter','Ads in several channels','Pay and schedule are stated at once. Past candidates get a message.','Writes versions of the ad for each site.'],
+[2,'Candidate','Form on the phone','Under five minutes, no CV: skills, schedule, district.','Takes answers by voice or in the candidate’s language and fills in the fields. The candidate checks.'],
+[3,'System','Hard conditions met?','For example legal age, the right to work, the shifts needed. A recruiter looks at unclear forms.','','A yes/no condition needs a simple rule. It is more reliable and easy to explain.'],
+[3,'System','Self-booked interview','The candidate picks a time and the system reminds them.','A chatbot answers questions and moves the meeting.'],
+[3,'Recruiter','Group or video interview','A short format with one scorecard for all.','With everyone’s consent, sorts answers by person and criterion. Does not judge looks, voice or emotions.'],
+[4,'Site manager','Do we hire?','The decision has to be quick, because candidates have other offers.','Puts the facts on one screen, without rating or advice. The manager decides.'],
+[4,'System','Offer on the phone','Pay, address, schedule and what happens on the first day.','','The terms are fixed, so a template is enough and cannot invent anything.'],
+[4,'Candidate','Does the candidate agree?','Signing from the phone.','Answers questions from approved answers and collects reasons for refusals.'],
+[5,'System','Checks and documents','They start by themselves after signing.','Notices an unreadable photo or an expired date and asks for a new one. A person confirms.'],
+[5,'Recruiter','Contact before the shift','Introduction, meeting the manager, clear instructions.','Answers the newcomer’s questions and calls a recruiter when it sees doubt.'],
+[5,'Site manager','Came to the first shift?','The weakest point of volume hiring. If not, call the person, then the reserve.','','When someone does not come, a personal call matters more than an automatic message.'],
+[5,'Candidate','First shift','Each site counts who arrived and who is still there after 90 days.','Finds in feedback why people leave and passes it to the next plan.']]},
+{n:'Key role',e:'sales director, CFO, partner',c:'#8DB4F5',t:'#CFE0FB',s:'#2F6BE0',
+d:'For roles where a mistake is expensive. It follows the Who and Topgrading methods: a close look at the past, checked with former managers.',
+w:['Checking the past: long interviews and references','Career timeline, results nobody has checked yet, references compared with the candidate’s story','Asking for reference calls, asking referees, the first day: these rest on trust between people'],
+p:[
+[0,'Manager','Mission of the role','One or two sentences: why this position exists.','Asks the manager clarifying questions and drafts the role card from the answers.'],
+[1,'Manager','Role card','Three to eight measurable results and the qualities needed.','Checks that every result can be measured.'],
+[2,'Hiring team','Search through the network','One question to people you know: who is the strongest person you would recommend?','Drafts messages for different channels. People finish the personal ones themselves.'],
+[2,'Candidate','A condition known in advance','Candidates hear at once that they will arrange talks with former managers at the end.','','This request rests on trust, so a person makes it.'],
+[3,'Hiring team','A strong match?','A short interview: goals, strengths, weaknesses, how past managers would rate them.','With consent, compares the answers with the role card and shows what to ask next.'],
+[3,'Manager','Whole-career interview','Every job in order: results, mistakes, why they left.','With consent, transcribes and builds a timeline with gaps.'],
+[3,'Hiring team','Focused interview','Other colleagues check results and qualities from the role card.','Shows which results nobody has checked yet and suggests questions.'],
+[4,'Candidate','Candidate arranges the calls','The candidate asks the referees for consent personally.','','Referees agree because someone they know asks them.'],
+[4,'Referees','Seven conversations','In the Who method: three managers, two peers or customers, two reports.','Compares referees’ words with the candidate’s story and marks differences. Recorded only with consent.'],
+[4,'Manager','Able and willing?','Skills and motivation are compared with the role card.','Builds a table: result, evidence, doubts. No final score, no advice.'],
+[4,'Manager','A personal offer','Five topics: fit with goals, family, freedom, money, enjoyment.','Collects what matters to the person and drafts. The manager decides on money and terms.'],
+[4,'Candidate','Does the candidate agree?','Doubts are discussed before signing.','Reminds the team of doubts the candidate raised earlier.'],
+[5,'Manager','First 100 days','The role card becomes a work plan, with the manager as a mentor.','Drafts the plan from the role card. Manager and new director edit it together.'],
+[5,'Candidate','First working day','The person knows which results are expected, because they have seen the role card.','','The first day is about people meeting each other.']]},
+{n:'Internship',e:'L&D intern, junior designer',c:'#F5A3AE',t:'#FBD0D3',s:'#D9566B',
+d:'Nobody asks for experience, so the team looks at thinking and the task. The internship itself is a long check for both sides. Based on the public Viseven vacancy; its internal process is not published, so several steps are assumptions.',
+w:['Learning and thinking, because there is no experience to check','Quotes from the task, questions about the reasoning, a useful comment after a refusal','“Is the task attached?” (the system checks), guessing whether AI wrote it, the first day in the job'],
+p:[
+[0,'L&D team','A task appears','The team needs an internal knowledge base about AI.','Finds repeated questions from employees and suggests tasks. The team chooses.'],
+[1,'L&D team','Scope for an intern','A real task with a clear result, not random errands.','Splits the task into weeks and marks what is too hard for a beginner.'],
+[1,'Mentor','Mentor and learning plan','Who helps, how often they meet, what the person will learn.','Drafts the learning plan. The mentor adapts it.'],
+[2,'Recruiter','Publishing','The vacancy goes out on job sites.','Drafts versions for each site and checks that the requirements suit an intern.'],
+[2,'Intern','Application with a task','A CV and one page: the problem, solutions with AI, how to use them.','Answers candidates’ questions about terms and the task.'],
+[3,'Recruiter','Is the task attached?','Applications without it are not considered.','','The system can see whether a file is there.'],
+[3,'Recruiter','Reading the CV and the task','The vacancy says AI may assist, and people make the final decision.','Picks quotes for each criterion, without scores. Does not guess whether AI wrote the text.'],
+[3,'Recruiter','Video call','Motivation, schedule, spoken English.','With consent, records and sums up. The recruiter checks.'],
+[4,'L&D team','Discussing the task','Why this option, what the candidate checked, where AI would be wrong.','Prepares questions about the choices the candidate made.'],
+[4,'L&D team','Ready to teach this person?','The team looks at thinking and willingness to learn, not at years.','Sums up facts for and against and drafts a useful comment for a refusal. A person decides and sends it.'],
+[4,'Recruiter','Offer','Stipend, 3–4 hours a day, flexible, remote.','Drafts the letter. The recruiter checks the terms.'],
+[5,'Mentor','First week','Access, introductions, a first small task.','Answers from internal guides with a link to the source. With no answer, sends the intern to the mentor.'],
+[5,'Intern','Two or three months of work','Interviews with employees, testing ideas, guides for colleagues.','With consent, transcribes interviews and drafts guides. The intern tests each one with people.'],
+[5,'L&D team','A place and mutual interest?','The intern shows results and the team gives feedback.','Collects the results, feedback and what the intern learned.'],
+[5,'Intern','First day in the job','The person already knows the team and the tasks.','','There is nothing to automate: the team and the access are the same.']]}];
+const I=[
+['CV evidence check','Remove name, photo, age and contacts. The recruiter writes a one-line first impression, and only then opens the comparison with the scorecard.','A table: criterion, status, exact quote','The criteria, and who goes to interview','Good candidates use other words, so “not found” must mean “ask”, never “reject”.','Minutes per CV, and how many “not found” items a recruiter finds after all','You help a recruiter check a CV against a scorecard. For each criterion return: status (“shown”, “partly”, “not found”), the exact quote from the CV, and one thing worth asking. If there is no quote, the status is “not found”. Do not guess, do not give a score, do not recommend hiring or rejecting. Scorecard: […] CV: […]'],
+['Interview kit','Take the “partly” and “not found” items and turn them into questions. Four core questions stay the same for everyone.','Three questions about this candidate’s gaps, with signs of a strong and a weak answer','Choosing, editing, asking','If personal questions replace the shared ones, candidates can no longer be compared.','Preparation time, and how many drafted questions are used','Write 3 interview questions about the gaps below. Ask about real past situations, one topic per question, in plain language. For each, describe what a strong and a weak answer would include. Do not ask about family, health, age, religion or nationality. Gaps: […]'],
+['Feedback summary','Rough notes, or a transcript made with consent, are sorted by criterion. The interviewer checks the draft the same day.','One summary by criterion, with disagreements kept visible','Correcting it and drawing the conclusion','A smooth summary can hide a disagreement or add a fact.','Time from interview to complete feedback, and corrections per summary','Sort the interview notes by scorecard criterion. For each: evidence, concerns, open questions. If interviewers disagree, show both views and who holds them. Add nothing that is not in the notes. Do not write a final recommendation. Notes: […]'],
+['ATS update, one confirmation','The approved summary becomes a draft entry. The recruiter sees before and after, and confirms. It can start as copy and paste and later use Lever’s API.','A ready entry and a list of missing fields','Confirming before anything is saved','A wrong record looks official and stays. So AI never changes a stage or sends a refusal by itself.','Minutes per update, and the share of records with no empty fields','Turn the approved summary into an ATS note with these fields: stage, evidence by criterion, open questions, next step, owner, date. Use only the summary. Write “missing” where there is no information. Suggest nothing about hiring. Summary: […]']];
+const $=s=>document.querySelector(s),h=s=>s.replace(/&/g,'&amp;');
+$('#types').innerHTML=T.map(t=>`<article><h3>${t.n}<small>${h(t.e)}</small></h3>${['Where the effort goes','Where AI helps most','Where AI stays out'].map((l,i)=>`<div><h4>${l}</h4><p>${h(t.w[i])}</p></div>`).join('')}</article>`).join('');
+$('#ideas').innerHTML=I.map((x,i)=>`<article class="idea"><div><h3>${x[0]}</h3><p>${x[1]}</p></div><div class="two">${['AI prepares','A person keeps','What can go wrong','How to measure it'].map((l,j)=>`<div><h4>${l}</h4><p>${x[j+2]}</p></div>`).join('')}</div><details${i?'':' open'}><summary>The prompt</summary><p>${x[6]}</p></details></article>`).join('');
+// the map
+let a=0,b=0;
+const card=()=>{const t=T[a],s=t.p[b],c=$('#card');c.style.setProperty('--c',s[4]?t.c:'#F7A428');
+ c.innerHTML=`<p class="wh">Step ${b+1} of ${t.p.length}. ${S[s[0]]}. ${h(s[1])}</p><h3>${s[2]}</h3><p>${h(s[3])}</p><div class="ai"><strong>${s[4]?'AI supports':'No AI here'}</strong>${h(s[4]||s[5])}</div><div class="nav"><button type="button" data-d="-1">Back</button><button type="button" data-d="1">Next step</button></div>`;
+ document.querySelectorAll('#steps button').forEach((x,i)=>x.setAttribute('aria-pressed',i===b))};
+const type=()=>{const t=T[a];$('#ty').textContent=t.d;document.querySelectorAll('#tabs button').forEach((x,i)=>x.setAttribute('aria-pressed',i===a));
+ $('#steps').style.setProperty('--c',t.c);
+ $('#steps').innerHTML=S.map((n,k)=>`<div class="st"><span>${n}</span><div>${t.p.map((s,i)=>s[0]===k?`<button type="button" data-i="${i}" class="${s[4]?'':'no'}" aria-label="Step ${i+1}: ${s[2]}${s[4]?'':', no AI'}">${i+1}</button>`:'').join('')}</div></div>`).join('');card()};
+$('#tabs').innerHTML=T.map((t,i)=>`<button type="button" data-t="${i}" style="--c:${t.c}">${t.n}</button>`).join('');
+$('#tabs').onclick=e=>{const x=e.target.closest('button');if(x){a=+x.dataset.t;b=0;type()}};
+$('#steps').onclick=e=>{const x=e.target.closest('button');if(x){b=+x.dataset.i;card()}};
+$('#card').onclick=e=>{const x=e.target.closest('button');if(!x)return;const d=+x.dataset.d;b+=d;
+ if(b<0||b>=T[a].p.length){a=(a+d+4)%4;b=d>0?0:T[a].p.length-1;const k=b;type();b=k}card();$(`#card [data-d="${d}"]`).focus({preventScroll:true})};
+type();
+// the city: a street for each type, a block for each step; x runs up and to the right, y down and to the right
+const X=.866*50,Y=25,pt=(x,y,z)=>[(x+y)*X,(y-x)*Y-z*50],P=(...q)=>'M'+q.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L')+'Z';
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const dots=(o,u,v,n)=>{let d='';while(n--){const r=rnd(),k=rnd()**2.4;d+=`M${(o[0]+u[0]*r+v[0]*k).toFixed(1)} ${(o[1]+u[1]*r+v[1]*k).toFixed(1)}h1.3v1.3h-1.3z`}return d};
+const B=[];T.forEach((t,j)=>t.p.forEach((s,i)=>B.push([i,j*1.75,s[4]?[.72,1.02,.86,1.18][(i*3+j)%4]:1.75,s[4]?t:{c:'#F7A428',t:'#FFC670',s:'#EB5528'},!s[4]])));
+B.sort((p,q)=>(p[1]-p[0])-(q[1]-q[0]));
+const g=B.map(([x,y,z,c,house],n)=>{const A=pt(x,y,0),L=pt(x,y+1,0),R=pt(x+1,y+1,0),At=pt(x,y,z),Lt=pt(x,y+1,z),Rt=pt(x+1,y+1,z),Bt=pt(x+1,y,z);
+ const m=(p,q,u,v)=>[p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u-v*50];
+ return `<g style="--n:${n}"><path fill="${c.c}" d="${P(A,L,Lt,At)}"/><path fill="${c.s}" d="${P(L,R,Rt,Lt)}"/><path fill="${c.t}" d="${P(At,Lt,Rt,Bt)}"/>${house?`<path fill="#001F3F" d="${P(m(L,R,.34,0),m(L,R,.68,0),m(L,R,.68,.8),m(L,R,.34,.8))}"/>`:''}<path fill="#001F3F" d="${dots(A,[L[0]-A[0],L[1]-A[1]],[0,-z*30],26)}${house?'':dots(L,[R[0]-L[0],R[1]-L[1]],[0,-z*40],44)}"/></g>`}).join('');
+const w=(17+6.25)*X,top=-17*Y-90;$('#city').setAttribute('viewBox',`0 ${top} ${w.toFixed(0)} ${(6.25*Y-top+6).toFixed(0)}`);$('#city').innerHTML=g;
+}</script></body></html>
