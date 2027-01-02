@@ -247,9 +247,9 @@ body{position:relative}
 .stage-p{position:relative;display:grid;place-items:center;overflow:hidden;border-radius:clamp(24px,3vw,36px);padding:clamp(22px,4vw,56px) clamp(16px,3.4vw,48px);background:var(--bgp);isolation:isolate}
 .stage-p::before{content:"";position:absolute;inset:-30%;z-index:-1;background:radial-gradient(40% 45% at 30% 20%,var(--glow),transparent 70%),radial-gradient(35% 40% at 80% 90%,var(--glow2,transparent),transparent 70%)}
 /* websites stand on the canvas itself: just the browser window, no plate under it */
-.w-nest .stage-p,.w-tucan .stage-p{padding:0;overflow:visible;border-radius:0;background:none;min-height:0}
-.w-nest .stage-p::before,.w-tucan .stage-p::before{content:none}
-.w-nest .win,.w-tucan .win{max-width:none;box-shadow:0 0 0 1px rgba(0,31,63,.16)}
+.w-nest .stage-p,.w-tucan .stage-p,.w-portal .stage-p{padding:0;overflow:visible;border-radius:0;background:none;min-height:0}
+.w-nest .stage-p::before,.w-tucan .stage-p::before,.w-portal .stage-p::before{content:none}
+.w-nest .win,.w-tucan .win,.w-portal .win{max-width:none;box-shadow:0 0 0 1px rgba(0,31,63,.16)}
 .w-show{--bgp:#dfe3ea;--glow:rgba(255,255,255,.9);--glow2:rgba(30,72,143,.18)}
 .w-meet{--bgp:#9cb6de;--glow:rgba(255,255,255,.55);--glow2:rgba(243,211,74,.55)}
 .w-art{--bgp:#efe7d2;--glow:rgba(0,194,203,.4);--glow2:rgba(255,204,0,.5)}
@@ -294,7 +294,7 @@ body{position:relative}
 @media (min-width:980px){
   .work{grid-template-columns:minmax(0,7fr) minmax(0,5fr);align-items:center;gap:clamp(36px,4vw,64px)}
   .stage-p{min-height:min(72vh,600px)}
-  .w-nest .stage-p,.w-tucan .stage-p{min-height:0}
+  .w-nest .stage-p,.w-tucan .stage-p,.w-portal .stage-p{min-height:0}
   .win{--tilt:7deg}
   .work.in .win{--tilt:0deg}
 }
@@ -539,6 +539,23 @@ body{position:relative}
       </div>
     </article>
 
+    <article class="work w-portal">
+      <div class="stage-p"><div class="win"><div class="chrome"><i></i><i></i><i></i><span>portaldancefamily.com</span></div>
+        <div class="screen"><video src="/works/video/portal.mp4" poster="/works/video/portal-poster.jpg" muted loop playsinline preload="none" aria-label="Запись: главная страница Portal Dance Family пролистывается сверху вниз"></video></div></div></div>
+      <div class="copy">
+        <p class="tag">Сайт · танцевальные шоу</p>
+        <h3>Portal Dance Family</h3>
+        <p class="sub">Сайт коллектива, который ставит шоу для отелей</p>
+        <dl>
+          <div><dt>Задача</dt><dd>Показать шоу так, чтобы отель выбрал своё и сразу написал, а артист нашёл кастинг.</dd></div>
+          <div><dt>Что сделал</dt><dd>Видео на первом экране, страница с промороликом у каждого шоу, фотогалереи, форма заказа и анкета на кастинг. Тексты, фото и видео меняются в админке, а перевод она предлагает сама.</dd></div>
+          <div><dt>Результат</dt><dd>Сайт работает на четырёх языках. Заказ шоу и кастинг артистов идут через него.</dd></div>
+        </dl>
+        <ul class="facts"><li><b>4</b>языка</li><li><b>6</b>шоу</li><li>анкета на кастинг</li></ul>
+        <a class="link" href="https://portaldancefamily.com/" data-out>Открыть сайт<svg viewBox="0 0 33.6 12.672" aria-hidden="true"><path d="M23.376 12.672C23.696 11.84 24.048 11.072 24.432 10.368C24.816 9.632 25.248 8.944 25.728 8.304H0V4.368H25.728C25.28 3.728 24.864 3.056 24.48 2.352C24.096 1.616 23.744 .832 23.424 0H27.072C29.056 2.336 31.232 4.112 33.6 5.328V7.392C31.232 8.544 29.056 10.304 27.072 12.672H23.376Z" fill="currentColor"/></svg></a>
+      </div>
+    </article>
+
     <article class="work w-show">
       <div class="stage-p"><div class="phones-t"><div class="reel" tabindex="0" aria-label="Экраны ShowTime, листаются вбок"><div class="ph on"><img src="/works/img/showtime-departure.jpg" alt="ShowTime: выезд на площадку, время отправления и прибытия" loading="lazy" width="900" height="1948"></div><div class="ph"><img src="/works/img/showtime-schedule.jpg" alt="ShowTime: календарь выездов на месяц" loading="lazy" width="900" height="1948"></div><div class="ph"><img src="/works/img/showtime-guest.jpg" alt="ShowTime: обзор труппы в гостевом доступе" loading="lazy" width="450" height="974"></div></div><div class="dots" aria-hidden="true"><b class="on"></b><b></b><b></b></div></div></div>
       <div class="copy">
@@ -670,6 +687,10 @@ var EN={
 'Лендинг TucanBRAS: «Learn Portuguese — and fly to Brazil» и статуя Христа':'TucanBRAS landing page: “Learn Portuguese — and fly to Brazil” and the statue of Christ','Лендинг · онлайн-школа':'Landing page · online school','Школа португальского с бразильским акцентом':'A Portuguese school with a Brazilian accent',
 'Превратить прайс в причину начать. Три разные аудитории: переезжают в Бразилию, влюблены в неё, сдают CELPE-BRAS.':'Turn a price list into a reason to start. Three different audiences: people moving to Brazil, people in love with it, people taking CELPE-BRAS.',
 'Страница как путь, а не каталог. Преподаватели — люди, а не дипломы. Ученик выбирает преподавателя и тариф прямо на странице, платит картой или криптой и продолжает в кабинете в Telegram. Три языка, тексты школа правит сама.':'The page is a journey, not a catalogue. Teachers are people, not diplomas. A student picks a teacher and a plan right on the page, pays by card or crypto and carries on in a Telegram account. Three languages, and the school edits the copy itself.',
+'Запись: главная страница Portal Dance Family пролистывается сверху вниз':'Recording: the Portal Dance Family home page scrolling from top to bottom','Сайт · танцевальные шоу':'Website · dance shows','Сайт коллектива, который ставит шоу для отелей':'The website of a company that stages shows for hotels',
+'Показать шоу так, чтобы отель выбрал своё и сразу написал, а артист нашёл кастинг.':'Present the shows so that a hotel can pick one and write straight away, and an artist can find the casting.',
+'Видео на первом экране, страница с промороликом у каждого шоу, фотогалереи, форма заказа и анкета на кастинг. Тексты, фото и видео меняются в админке, а перевод она предлагает сама.':'Video on the first screen, a page with a promo video for every show, photo galleries, a booking form and a casting application. Text, photos and videos are edited in the admin panel, which suggests the translations itself.',
+'Сайт работает на четырёх языках. Заказ шоу и кастинг артистов идут через него.':'The site is live in four languages. Show bookings and artist casting go through it.','шоу':'shows','анкета на кастинг':'casting application',
 'Работает и набирает учеников.':'Live and enrolling students.','языка':'languages','аудитории':'audiences','карта и крипта':'card and crypto','Открыть сайт':'Open the site',
 'Экраны ShowTime, листаются вбок':'ShowTime screens, swipe sideways','ShowTime: выезд на площадку, время отправления и прибытия':'ShowTime: a trip to the venue with departure and arrival times','ShowTime: календарь выездов на месяц':'ShowTime: a month of trips in a calendar','ShowTime: обзор труппы в гостевом доступе':'ShowTime: the troupe overview in guest access',
 'Telegram mini app · инструмент':'Telegram mini app · tool','Мини-приложение для гастролирующих шоу':'A mini app for touring shows',
