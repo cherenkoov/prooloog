@@ -206,9 +206,13 @@ test('page, health and the webhook lock', async () => {
   const hiring = await call('GET', '/demo/hiring');
   assert.equal(hiring.status, 200);
   assert.match(hiring.text, /Схемы найма/);
+  const hiringEn = await call('GET', '/demo/hiring-en');
+  assert.equal(hiringEn.status, 200);
+  assert.match(hiringEn.text, /Hiring maps/);
   const research = await call('GET', '/demo/hiring-research');
   assert.equal(research.status, 200);
   assert.match(research.text, /AI in hiring: a case study/);
+  assert.match(research.text, /href="\/demo\/hiring-en"/);
   const musiclab = await call('GET', '/demo/musiclab');
   assert.equal(musiclab.status, 200);
   assert.match(musiclab.text, /Онлайн-заказ для Music Lab/);
