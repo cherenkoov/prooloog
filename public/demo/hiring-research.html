@@ -302,11 +302,13 @@ type();
 // the city: a street for each type, a block for each step; x runs up and to the right, y down and to the right
 const X=.866*50,Y=25,pt=(x,y,z)=>[(x+y)*X,(y-x)*Y-z*50],P=(...q)=>'M'+q.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L')+'Z';
 let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+// the dots of a shadow are cut along the edges of their face
+const shade=(id,face,d)=>`<clipPath id="city-${id}"><path d="${face}"/></clipPath><path clip-path="url(#city-${id})" fill="#001F3F" d="${d}"/>`;
 const dots=(o,u,v,n)=>{let d='';while(n--){const r=rnd(),k=rnd()**2.4;d+=`M${(o[0]+u[0]*r+v[0]*k).toFixed(1)} ${(o[1]+u[1]*r+v[1]*k).toFixed(1)}h1.3v1.3h-1.3z`}return d};
 const B=[];T.forEach((t,j)=>t.p.forEach((s,i)=>B.push([i,j*1.75,s[4]?[.72,1.02,.86,1.18][(i*3+j)%4]:1.75,s[4]?t:{c:'#F7A428',t:'#FFC670',s:'#EB5528'},!s[4]])));
 B.sort((p,q)=>(p[1]-p[0])-(q[1]-q[0]));
 const g=B.map(([x,y,z,c,house],n)=>{const A=pt(x,y,0),L=pt(x,y+1,0),R=pt(x+1,y+1,0),At=pt(x,y,z),Lt=pt(x,y+1,z),Rt=pt(x+1,y+1,z),Bt=pt(x+1,y,z);
  const m=(p,q,u,v)=>[p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u-v*50];
- return `<g style="--n:${n}"><path fill="${c.c}" d="${P(A,L,Lt,At)}"/><path fill="${c.s}" d="${P(L,R,Rt,Lt)}"/><path fill="${c.t}" d="${P(At,Lt,Rt,Bt)}"/>${house?`<path fill="#001F3F" d="${P(m(L,R,.34,0),m(L,R,.68,0),m(L,R,.68,.8),m(L,R,.34,.8))}"/>`:''}<path fill="#001F3F" d="${dots(A,[L[0]-A[0],L[1]-A[1]],[0,-z*30],26)}${house?'':dots(L,[R[0]-L[0],R[1]-L[1]],[0,-z*40],44)}"/></g>`}).join('');
+ return `<g style="--n:${n}"><path fill="${c.c}" d="${P(A,L,Lt,At)}"/><path fill="${c.s}" d="${P(L,R,Rt,Lt)}"/><path fill="${c.t}" d="${P(At,Lt,Rt,Bt)}"/>${house?`<path fill="#001F3F" d="${P(m(L,R,.34,0),m(L,R,.68,0),m(L,R,.68,.8),m(L,R,.34,.8))}"/>`:''}${shade(`a${n}`,P(A,L,Lt,At),dots(A,[L[0]-A[0],L[1]-A[1]],[0,-z*30],26))}${house?'':shade(`b${n}`,P(L,R,Rt,Lt),dots(L,[R[0]-L[0],R[1]-L[1]],[0,-z*40],44))}</g>`}).join('');
 const w=(17+6.25)*X,top=-17*Y-90;$('#city').setAttribute('viewBox',`0 ${top} ${w.toFixed(0)} ${(6.25*Y-top+6).toFixed(0)}`);$('#city').innerHTML=g;
 }</script></body></html>
