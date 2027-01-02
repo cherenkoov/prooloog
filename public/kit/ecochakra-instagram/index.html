@@ -246,10 +246,11 @@ function vProf(){
 }
 
 /* ---------- plan ---------- */
-var PLAN={tasks:[]},S={tasks:{},team:[],log:[]},F={day:'',filter:'all',month:'2026-12'};
+var PLAN={tasks:[]},S={tasks:{},team:[],log:[],projectTeam:[],project:''},F={day:'',filter:'all',month:'2026-12'};
 var ME=TG?'':(function(){try{return localStorage.getItem('kit.me')||''}catch(e){return ''}})();
 function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function tState(id){return S.tasks[id]||{}}
+function allTeam(){return (S.projectTeam||[]).concat(S.team||[])}
 function shown(){
   return PLAN.tasks.filter(function(t){var s=tState(t.id);
     if(F.filter==='open'&&s.done)return false;
@@ -269,7 +270,7 @@ function calHtml(list){
   return h;
 }
 function taskHtml(t){
-  var s=tState(t.id),opts='<option value="">Кто делает?</option>'+S.team.map(function(n){return '<option'+(s.who===n?' selected':'')+'>'+esc(n)+'</option>'}).join('');
+  var s=tState(t.id),opts='<option value="">Кто делает?</option>'+allTeam().map(function(n){return '<option'+(s.who===n?' selected':'')+'>'+esc(n)+'</option>'}).join('');
   return '<div class="task'+(s.done?' is-done':'')+'"><button class="tick" data-tick="'+t.id+'" aria-pressed="'+!!s.done+'" aria-label="'+(s.done?'Снять отметку':'Отметить сделанным')+': '+esc(t.title)+'">'+IC.ok.replace('currentColor','#fff')+'</button>'+
     '<div><div class="tt">'+esc(t.title)+'</div><div class="tmeta"><span class="tag '+t.kind+'">'+KIND[t.kind]+'</span>'+
     '<select class="who'+(s.who?' set':'')+'" data-who="'+t.id+'" aria-label="Ответственный">'+opts+'</select>'+
@@ -284,12 +285,12 @@ function vPlan(){
   var chip=function(v,l){return '<button class="chip" data-f="'+esc(v)+'" aria-pressed="'+(F.filter===v)+'">'+esc(l)+'</button>'};
   var h='<div><p class="kick">Контент-план</p><h1>Первые две недели</h1><p class="lead" style="margin-top:6px">Выберите ответственного у каждой задачи и ставьте галочку, когда готово. Отметки видит вся команда.</p></div>';
   h+='<section class="card"><div class="sp"><h2>Готово '+done+' из '+all.length+'</h2><span class="small num">'+pct+'%</span></div><div class="bar"><span style="width:'+pct+'%"></span></div></section>';
-  h+='<section class="card"><h2>Команда</h2><div class="team">'+(S.team.length?S.team.map(function(n){return '<span class="chip">'+esc(n)+'<button class="x" data-rm="'+esc(n)+'" aria-label="Убрать '+esc(n)+'">×</button></span>'}).join(''):'<span class="small">Добавьте всех, кто работает над аккаунтом, чтобы назначать задачи.</span>')+'</div>'+
+  h+='<section class="card"><h2>Команда</h2><div class="team">'+(allTeam().length?(S.projectTeam||[]).map(function(n){return '<span class="chip" title="Из команды проекта">'+esc(n)+'</span>'}).join('')+S.team.map(function(n){return '<span class="chip">'+esc(n)+'<button class="x" data-rm="'+esc(n)+'" aria-label="Убрать '+esc(n)+'">×</button></span>'}).join(''):'<span class="small">Добавьте всех, кто работает над аккаунтом, чтобы назначать задачи.</span>')+'</div>'+((S.projectTeam||[]).length?'<p class="small">Команда подтянута из проекта «'+esc(S.project)+'» в Prooloog. Здесь можно добавить ещё людей только для Instagram.</p>':'')+'<div hidden>'+'</div>'+
     '<form class="add" id="f-team"><input id="team-in" maxlength="40" placeholder="Имя" autocomplete="off" aria-label="Имя участника"><button class="btn pri" type="submit">Добавить</button></form>'+
     (TG?'':'<p class="small">Вы отмечаете как: <b>'+(ME?esc(ME):'не указано')+'</b> · <button class="lnk" data-me>'+(ME?'изменить':'указать имя')+'</button></p>')+'</section>';
   h+='<section class="card"><div class="mhead"><button data-mon="-1" aria-label="Предыдущий месяц">‹</button><h2>'+mName+'</h2><button data-mon="1" aria-label="Следующий месяц">›</button></div><div class="cal">'+calHtml(list)+'</div>'+
     (F.day?'<button class="btn" data-day="">Показать все дни</button>':'<p class="small">Нажмите на день, чтобы увидеть только его задачи.</p>')+'</section>';
-  h+='<div class="filters">'+chip('all','Все')+chip('open','Не сделано')+chip('free','Без ответственного')+chip('done','Сделано')+S.team.map(function(n){return chip('p:'+n,n)}).join('')+'</div>';
+  h+='<div class="filters">'+chip('all','Все')+chip('open','Не сделано')+chip('free','Без ответственного')+chip('done','Сделано')+allTeam().map(function(n){return chip('p:'+n,n)}).join('')+'</div>';
   var keys=Object.keys(byDay).sort();
   h+=keys.length?keys.map(function(d){return '<section class="day"><h3>'+fmtDay(d)+(d===todayStr()?' · сегодня':'')+'</h3>'+byDay[d].map(taskHtml).join('')+'</section>'}).join(''):'<div class="empty">Задач по этому фильтру нет.</div>';
   if(S.log.length)h+='<section class="card"><h2>Последние изменения</h2><ul class="log">'+S.log.slice(-8).reverse().map(function(l){return '<li>'+esc(l.by)+': '+esc(nice(l.text))+' · '+when(l.at)+'</li>'}).join('')+'</ul></section>';
@@ -309,7 +310,7 @@ function send(body){
 }
 function askName(then){
   $('dlg').innerHTML='<div class="dlg" data-close><form class="dlg-in" id="f-me"><h2>Как вас зовут?</h2><p class="small">Имя увидят рядом с вашими отметками.</p>'+
-    (S.team.length?'<div class="team">'+S.team.map(function(n){return '<button type="button" class="chip" data-pick="'+esc(n)+'">'+esc(n)+'</button>'}).join('')+'</div>':'')+
+    (allTeam().length?'<div class="team">'+allTeam().map(function(n){return '<button type="button" class="chip" data-pick="'+esc(n)+'">'+esc(n)+'</button>'}).join('')+'</div>':'')+
     '<div class="add"><input id="me-in" maxlength="40" placeholder="Имя" value="'+esc(ME)+'"><button class="btn pri" type="submit">Готово</button></div></form></div>';
   var set=function(n){n=String(n||'').trim();if(!n)return;ME=n;try{localStorage.setItem('kit.me',n)}catch(e){}$('dlg').innerHTML='';vPlan();if(then)then()};
   $('f-me').onsubmit=function(e){e.preventDefault();set($('me-in').value)};

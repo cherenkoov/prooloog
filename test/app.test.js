@@ -184,6 +184,20 @@ test('a kit: the page, its files and the marks of the team', async () => {
   assert.equal(r.json.account, 'eco.chakra');
   assert.equal((await call('POST', '/kit/ecochakra-instagram/state', { json: { op: 'account', username: 'эко чакра' } })).status, 400);
   assert.equal((await call('GET', '/kit/ecochakra-instagram/state')).json.account, 'eco.chakra');
+  // the kit belongs to the project its kit.json names: the people of that project's team are the kit's team too
+  const db = require('../src/db');
+  await db.setDoc('projects', 'p-kit-eco', { name: 'EcoChakra' });
+  await db.setDoc('joins', 'jk-eco-1', { project: 'p-kit-eco', core: true, tg: '777055', name: 'Таша', username: 'tasha_eco', form: 'team' });
+  let st = (await call('GET', '/kit/ecochakra-instagram/state')).json;
+  assert.equal(st.project, 'EcoChakra');
+  assert.deepEqual(st.projectTeam, ['Таша']);
+  r = await call('POST', '/kit/ecochakra-instagram/state', { json: { op: 'mark', task: 'post-1', who: 'Таша', by: 'Саша' } });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.tasks['post-1'].who, 'Таша');
+  assert.equal((await call('POST', '/kit/ecochakra-instagram/state', { json: { op: 'team', remove: 'Таша', by: 'Саша' } })).status, 400, 'the project team is changed in the dashboard');
+  assert.equal((await call('POST', '/kit/ecochakra-instagram/state', { json: { op: 'team', add: 'Таша', by: 'Саша' } })).status, 400);
+  await db.deleteDoc('joins', 'jk-eco-1');
+  await db.deleteDoc('projects', 'p-kit-eco');
 });
 
 test('page, health and the webhook lock', async () => {
